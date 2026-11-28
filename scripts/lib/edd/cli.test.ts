@@ -277,6 +277,22 @@ describe('gate keys and branch contracts', () => {
     expect(res.out).toContain('depth standard');
   });
 
+  test('a script behind bun --bun run, and any script under an opaque runner, is a gate key', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const pkg = (leaf: string, other: string): string => JSON.stringify({ scripts: { 'q': 'bun --bun run leaf', 'leaf': leaf, 'o': '$npm_execpath run hidden', 'hidden': other } });
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(`${screens('bun run q')}`.replace("cmd: 'bun run q', where: [pre-push, ci] }", "cmd: 'bun run q', where: [pre-push, ci] }\n    - { id: o, cmd: 'bun run o', where: [ci] }")), 'package.json': pkg('exit 0', 'exit 0') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const leaf = r.commit('chore: leaf', { 'package.json': pkg('true', 'exit 0') });
+    const a = run(r.dir, ['verify', '--base', base]);
+    expect(a.code).toBe(1);
+    r.git('update-ref', 'refs/remotes/origin/main', leaf);
+    r.commit('chore: hidden', { 'package.json': pkg('true', 'true') });
+    const b = run(r.dir, ['verify', '--base', leaf]);
+    expect(b.code).toBe(1);
+    expect(b.out).toContain('depth standard');
+  });
+
   test('a changed include fragment changes the resolved contract and is a gate change', () => {
     const r = makeRepo();
     repos.push(r);

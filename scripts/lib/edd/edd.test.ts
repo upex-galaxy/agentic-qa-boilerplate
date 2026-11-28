@@ -14,7 +14,7 @@ import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { checkSignature, verifyAgentic } from './verify.ts';
+import { checkSignature, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -541,5 +541,43 @@ describe('the first signer never vouches for the rest of its own change', () => 
     const v = verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null });
     expect(v.signature).not.toBe('valid');
     expect(v.ok).toBe(false);
+  });
+});
+
+describe('scriptRefs: the package.json scripts a command reaches', () => {
+  test.each([
+    ['bun run leaf', ['leaf']],
+    ['bun --bun run leaf', ['leaf']],
+    ['bun --filter=. run leaf', ['leaf']],
+    ['bun --filter . run leaf', ['leaf']],
+    ['bun run --silent leaf', ['leaf']],
+    ['bun run "leaf"', ['leaf']],
+    ["bun run 'leaf'", ['leaf']],
+    ['bun leaf', ['leaf']],
+    ['npm run leaf', ['leaf']],
+    ['npm test', ['test']],
+    ['pnpm leaf', ['leaf']],
+    ['pnpm run leaf', ['leaf']],
+    ['yarn leaf', ['leaf']],
+    ['yarn run leaf', ['leaf']],
+    ['FOO=1 env BAR=2 bun run leaf', ['leaf']],
+    ["sh -c 'bun run leaf'", ['leaf']],
+    ['bun run a && npm run b; yarn c | pnpm d', ['a', 'b', 'c', 'd']],
+    ['bun x leaf', []],
+    ['bunx --bun leaf', []],
+    ['npm install', []],
+  ] as const)('%s', (text, names) => {
+    expect(scriptRefs(text)).toEqual({ names: [...names], opaque: false });
+  });
+
+  test('a runner or a name it cannot read makes the reach opaque', () => {
+    expect(scriptRefs('$npm_execpath run leaf').opaque).toBe(true);
+    expect(scriptRefs('bun run $NAME').opaque).toBe(true);
+    expect(scriptRefs('bun run `echo leaf`').opaque).toBe(true);
+  });
+
+  test('the reach follows script to script and reports an opaque body', () => {
+    expect(reachedScripts(['bun run a'], { a: 'bun --bun run b', b: 'tsc' })).toEqual({ names: ['a', 'b'], opaque: false });
+    expect(reachedScripts(['bun run a'], { a: '$npm_execpath run b' }).opaque).toBe(true);
   });
 });

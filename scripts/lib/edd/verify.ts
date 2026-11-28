@@ -45,25 +45,104 @@ function docAt(cwd: string, ref: string): Record<string, unknown> | null {
 }
 
 export const RESOLVED_CONTRACT_KEY = 'evidence (resolved contract)';
-const BUN_SCRIPT = /\bbun\s+(?:run\s+)?(?:-\S+\s+)*([^\s;&|()<>'"`-][^\s;&|()<>'"`]*)/g;
+const RUNNERS = new Set(['bun', 'npm', 'pnpm', 'yarn']);
+const VALUE_FLAGS = new Set(['--filter', '-F', '--cwd', '--env-file', '--config', '-c', '--preload', '-r', '--prefix', '--workspace', '-w']);
+const NPM_SHORT = new Set(['test', 'start', 'stop', 'restart']);
 const MAX_SCRIPTS = 200;
 
-export function staticScriptNames(cmds: string[]): string[] {
-  return [...new Set(cmds.flatMap(c => [...c.matchAll(BUN_SCRIPT)].map(m => m[1]).filter(n => n !== 'run')))];
+export interface ScriptRefs { names: string[], opaque: boolean }
+
+function shellCommands(text: string): string[][] {
+  const out: string[][] = [];
+  let words: string[] = [];
+  let word = '';
+  let has = false;
+  let quote: string | null = null;
+  const endWord = (): void => {
+    if (has) { words.push(word); }
+    word = '';
+    has = false;
+  };
+  const endCommand = (): void => {
+    endWord();
+    if (words.length > 0) { out.push(words); }
+    words = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === quote) { quote = null; }
+      else if (ch === '\\' && quote === '"' && i + 1 < text.length) { word += text[++i]; }
+      else { word += ch; }
+    }
+    else if (ch === '\'' || ch === '"') { quote = ch; has = true; }
+    else if (ch === '\\' && i + 1 < text.length) { word += text[++i]; has = true; }
+    else if (ch === '\n' || ';&|()'.includes(ch)) { endCommand(); }
+    else if (/\s/.test(ch)) { endWord(); }
+    else { word += ch; has = true; }
+  }
+  endCommand();
+  return out;
 }
 
-export function reachedScripts(cmds: string[], ...scripts: (Record<string, unknown> | null)[]): string[] {
+function commandRefs(words: string[], depth: number): ScriptRefs {
+  const none: ScriptRefs = { names: [], opaque: false };
+  let i = 0;
+  while (i < words.length && (words[i] === 'env' || /^\w+=/.test(words[i]))) { i++; }
+  const cmd = words[i];
+  if (cmd === undefined) { return none; }
+  if (['sh', 'bash', 'zsh'].includes(cmd) && words[i + 1] === '-c' && words[i + 2] !== undefined) {
+    return depth < 3 ? scriptRefs(words[i + 2], depth + 1) : { names: [], opaque: true };
+  }
+  if (/[$`]/.test(cmd)) { return { names: [], opaque: true }; }
+  const runner = cmd.split('/').pop() ?? cmd;
+  if (!RUNNERS.has(runner)) { return none; }
+  i++;
+  const skipFlags = (): void => {
+    while (i < words.length && words[i].startsWith('-')) { i += VALUE_FLAGS.has(words[i]) ? 2 : 1; }
+  };
+  skipFlags();
+  const explicit = words[i] === 'run' || words[i] === 'run-script';
+  if (explicit) {
+    i++;
+    skipFlags();
+  }
+  const name = words[i];
+  if (name === undefined) { return none; }
+  if (/[$`]/.test(name)) { return { names: [], opaque: true }; }
+  if (runner === 'npm' && !explicit) { return NPM_SHORT.has(name) ? { names: [name], opaque: false } : none; }
+  if (runner === 'bun' && !explicit && (name === 'x' || name === 'exec')) { return none; }
+  return { names: [name], opaque: false };
+}
+
+export function scriptRefs(text: string, depth = 0): ScriptRefs {
+  const refs = shellCommands(text).map(w => commandRefs(w, depth));
+  return { names: [...new Set(refs.flatMap(r => r.names))], opaque: refs.some(r => r.opaque) };
+}
+
+export function reachedScripts(cmds: string[], ...scripts: (Record<string, unknown> | null)[]): ScriptRefs {
   const seen = new Set<string>();
-  const queue = staticScriptNames(cmds);
-  while (queue.length > 0 && seen.size < MAX_SCRIPTS) {
+  const first = cmds.map(c => scriptRefs(c));
+  const queue = first.flatMap(r => r.names);
+  let opaque = first.some(r => r.opaque);
+  while (queue.length > 0) {
+    if (seen.size >= MAX_SCRIPTS) {
+      opaque = true;
+      break;
+    }
     const name = queue.shift()!;
     if (seen.has(name)) { continue; }
     seen.add(name);
-    const bodies = scripts.map(s => s?.[name]).filter((v): v is string => typeof v === 'string');
-    queue.push(...staticScriptNames(bodies));
+    for (const body of scripts.map(s => s?.[name]).filter((v): v is string => typeof v === 'string')) {
+      const r = scriptRefs(body);
+      queue.push(...r.names);
+      opaque ||= r.opaque;
+    }
   }
-  return [...seen];
+  return { names: [...seen], opaque };
 }
+
+export const OPAQUE_SCRIPTS_KEY = 'package.json scripts (a reached script runs a script whose name cannot be read)';
 
 function scriptsAt(cwd: string, ref: string): Record<string, unknown> | null {
   const raw = showFile(cwd, ref, 'package.json');
@@ -94,9 +173,11 @@ export function gateKeysChanged(cwd: string, base: string, head: string, loaded:
   }
   const before = scriptsAt(cwd, fork);
   const after = scriptsAt(cwd, head);
-  for (const name of reachedScripts(loaded.contract.static.map(s => s.cmd), before, after)) {
+  const reach = reachedScripts(loaded.contract.static.map(s => s.cmd), before, after);
+  for (const name of reach.names) {
     if (scriptValue(before, name) !== scriptValue(after, name)) { keys.push(`package.json scripts.${name}`); }
   }
+  if (reach.opaque && canonical(before) !== canonical(after)) { keys.push(OPAQUE_SCRIPTS_KEY); }
   return keys;
 }
 
