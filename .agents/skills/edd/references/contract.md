@@ -48,6 +48,8 @@ The configuration files of the lint, type and format tools are gate paths of the
 
 The owner decided where this stops: `bun.lock`, `node_modules/`, the `dependencies` and `devDependencies` of `package.json`, and the script files a static check executes (`scripts/*.ts`, at any level) stay ordinary code, at the depth their paths take. The reason is that the gate catches mistakes and drift, not a deliberate weakening. With `depth.default: none` and no rule for those paths, such a change needs no agentic evidence, and the static checks run on the pushed tree with it in place.
 
+The shipped contract scopes a `test-run` check to the gate paths, `.agents/project.yaml` and `package.json`, so a change to the gate asks for a report of the gate's own test suites as its agentic evidence. A test in `scripts/lib/edd` fails when a gate path of the shipped contract, or of this repo's, would require no agentic check.
+
 The agent may raise depth for one delivery with `--depth` when it judges the change riskier than its paths say. It never lowers it. A rule that sets the wrong depth is fixed in the contract, in its own change, so the reader sees the correction.
 
 ## Skill fragments

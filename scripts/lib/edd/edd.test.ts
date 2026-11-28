@@ -9,7 +9,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
 import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
-import { changeDepth, gatePathsTouched, requiredAgentic } from './depth.ts';
+import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
@@ -597,5 +597,30 @@ describe('the tool configs a static check reads are gate paths', () => {
     for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
       expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('none');
     }
+  });
+});
+
+describe('a gate path never resolves to no agentic check', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
+  const sample = (glob: string): string => glob.replace(/\*\*/g, 'a/b').replace(/\*/g, 'x');
+  test.each([
+    ['this repo', loadContract(treeReader(root), 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    const { agentic, depth, human } = loaded.contract;
+    for (const glob of human.paths) {
+      const file = sample(glob);
+      expect(globMatch(glob, file)).toBe(true);
+      expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('gate-tests');
+    }
+    for (const file of ['.agents/project.yaml', 'package.json']) {
+      expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toContain('gate-tests');
+    }
+    for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {
+      expect(changeDepth([file], depth).depth, file).toBe('standard');
+    }
+    expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
+    expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
   });
 });

@@ -190,6 +190,32 @@ evidence:
       tool: playwright-cli
       envs: [local]
       min_depth: light
+      paths: ['cli/sprint-board/app/**']
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      paths:
+        [
+          '.github/workflows/**',
+          '.husky/**',
+          'scripts/edd.ts',
+          'scripts/lib/edd/**',
+          'scripts/git-policy.ts',
+          '.agents/edd/**',
+          'CODEOWNERS',
+          '.agents/skills/*/evidence.yaml',
+          'eslint.config*',
+          'kata-eslint-plugin.js',
+          '**/tsconfig*.json',
+          '.prettierrc*',
+          '.prettierignore',
+          'bunfig.toml',
+          '.oxlintrc*.json',
+          '.agents/project.yaml',
+          'package.json',
+        ]
     - id: changed-specs
       kind: test-run
       tool: playwright
