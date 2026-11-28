@@ -26,7 +26,7 @@ import { HEAVY_E2E } from './lib/heavy-e2e.ts';
 import { buildUpFixture } from './ui-up-fixture.ts';
 
 const REPO = resolve(import.meta.dir, '..');
-// The fixture rolls THIS repo back 30 commits and syncs it forward from itself:
+// The fixture rolls THIS repo back at least 30 commits and syncs it forward from itself:
 // it needs that much history, and it means something only in the boilerplate's
 // own checkout (a scaffolded project is not an upstream of anything).
 const deep = HEAVY_E2E && contractsEnforced(REPO) && spawnSync('git', ['-C', REPO, 'rev-parse', '--verify', '-q', 'HEAD~30']).status === 0;
