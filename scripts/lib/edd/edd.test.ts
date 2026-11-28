@@ -588,8 +588,9 @@ describe('the tool configs a static check reads are gate paths', () => {
   test.each([
     ['this repo', loadContract(treeReader(root), 'working tree')],
     ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+    ['the shipped default', loadContract(() => null, 'no project.yaml')],
   ] as const)('%s', (_, loaded) => {
-    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json']) {
+    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json', 'scripts/sub/eslint.config.js', 'probe-fmt/.prettierrc', 'pkg/prettier.config.mjs', '.editorconfig', 'pkg/.editorconfig', 'pkg/.oxlintrc.json', 'pkg/bunfig.toml']) {
       expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('standard');
       expect(gatePathsTouched([file], loaded.contract.human.paths), file).toEqual([file]);
     }

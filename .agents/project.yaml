@@ -206,13 +206,15 @@ evidence:
           '.agents/edd/**',
           'CODEOWNERS',
           '.agents/skills/*/evidence.yaml',
-          'eslint.config*',
+          '**/eslint.config*',
           'kata-eslint-plugin.js',
           '**/tsconfig*.json',
-          '.prettierrc*',
-          '.prettierignore',
-          'bunfig.toml',
-          '.oxlintrc*.json',
+          '**/.prettierrc*',
+          '**/prettier.config.*',
+          '**/.prettierignore',
+          '**/.editorconfig',
+          '**/bunfig.toml',
+          '**/.oxlintrc*.json',
           '.agents/project.yaml',
           'package.json',
         ]
@@ -242,13 +244,15 @@ evidence:
               '.agents/edd/**',
               'CODEOWNERS',
               '.agents/skills/*/evidence.yaml',
-              'eslint.config*',
+              '**/eslint.config*',
               'kata-eslint-plugin.js',
               '**/tsconfig*.json',
-              '.prettierrc*',
-              '.prettierignore',
-              'bunfig.toml',
-              '.oxlintrc*.json',
+              '**/.prettierrc*',
+              '**/prettier.config.*',
+              '**/.prettierignore',
+              '**/.editorconfig',
+              '**/bunfig.toml',
+              '**/.oxlintrc*.json',
             ],
           depth: standard,
         }
@@ -267,13 +271,15 @@ evidence:
       - '.agents/edd/**'
       - 'CODEOWNERS'
       - '.agents/skills/*/evidence.yaml'
-      - 'eslint.config*'
+      - '**/eslint.config*'
       - 'kata-eslint-plugin.js'
       - '**/tsconfig*.json'
-      - '.prettierrc*'
-      - '.prettierignore'
-      - 'bunfig.toml'
-      - '.oxlintrc*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
     keys:
       [
         evidence,
