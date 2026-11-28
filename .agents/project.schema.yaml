@@ -384,7 +384,13 @@ evidence:
       tool: playwright
       envs: [local, staging]
       min_depth: standard
-      paths: ['tests/**', 'playwright.config.ts']
+      paths: ['tests/**', 'api/**', 'playwright.config.ts']
+    - id: evidence-page-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/evidence-page/**']
   # Proportional depth. Order: none < light < standard < deep. The agent may raise depth for a run,
   # never lower it; lowering means editing this block, a gate-key edit the record marks.
   depth:

@@ -221,7 +221,13 @@ evidence:
       tool: playwright
       envs: [local, staging]
       min_depth: standard
-      paths: ['tests/**', 'playwright.config.ts']
+      paths: ['tests/**', 'api/**', 'playwright.config.ts']
+    - id: evidence-page-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/evidence-page/**']
   depth:
     default: none
     rules:

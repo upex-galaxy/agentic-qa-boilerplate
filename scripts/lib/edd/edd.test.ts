@@ -621,5 +621,10 @@ describe('a gate path never resolves to no agentic check', () => {
     }
     expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
     expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
+    for (const file of ['api/x.ts', 'cli/evidence-page/x.ts']) {
+      const d = changeDepth([file], depth).depth;
+      expect(d, file).not.toBe('none');
+      expect(requiredAgentic(agentic, d, [file]).length, file).toBeGreaterThan(0);
+    }
   });
 });
