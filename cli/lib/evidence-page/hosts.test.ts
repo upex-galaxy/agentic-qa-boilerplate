@@ -52,6 +52,16 @@ describe('describePage', () => {
   });
 });
 
+describe('describePage on a bug pack', () => {
+  it('names a deferred retest case, so the gallery card never reads as a plain pass', () => {
+    const pack = demoBugPack({ error: 'b.png', fixed: 'c.png' });
+    const retest = pack.tcs.find(c => c.status === 'PASSED');
+    if (!retest) { throw new Error('the demo bug pack has no passed retest case'); }
+    retest.status = 'DEFERRED';
+    expect(describePage(pack)).toBe('DEMO-7120 staging evidence: 0 of 1 cases passed, 1 deferred, waiting for owner OK');
+  });
+});
+
 describe('evidenceUrlError', () => {
   it('accepts both claude.ai artifact forms', () => {
     expect(evidenceUrlError(URL_A, HOSTS)).toBeNull();
