@@ -89,6 +89,7 @@ export function signerKeys(text: string): string[] {
 }
 
 export const BOILERPLATE_REPOS = ['upex-galaxy/agentic-qa-boilerplate', 'upex-galaxy/agentic-dev-boilerplate'];
+export const BOILERPLATE_REPO_IDS = [1211207463, 1234288216];
 export const MAINTAINER_KEYS = ['ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIInZZXBSD8v49PZrtNF+KiooYml3r99AVGQgmA0ZvLf+'];
 
 export function listsOnlyMaintainer(text: string | null): boolean {

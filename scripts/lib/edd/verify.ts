@@ -11,7 +11,7 @@ import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, 
 import { changeDepth, depthRank, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
-import { BOILERPLATE_REPOS, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, signerKeys, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
+import { BOILERPLATE_REPO_IDS, BOILERPLATE_REPOS, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, signerKeys, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
 
 export const MAX_COMMITS = 2000;
 
@@ -273,8 +273,9 @@ export function checkSignature(cwd: string, sha: string, allowedSigners: string 
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-export function untouchedCopy(cwd: string, ref: string, slug: string | null): boolean {
+export function untouchedCopy(cwd: string, ref: string, slug: string | null, repoId: number | null = null): boolean {
   if (slug !== null && BOILERPLATE_REPOS.includes(slug.toLowerCase())) { return false; }
+  if (repoId !== null && BOILERPLATE_REPO_IDS.includes(repoId)) { return false; }
   if (!listsOnlyMaintainer(signersAt(cwd, ref))) { return false; }
   const versions = git(cwd, ['log', '--full-history', '--format=%H', ref, '--', ALLOWED_SIGNERS]).out.split('\n').map(s => s.trim()).filter(Boolean);
   if (versions.length > MAX_COMMITS) { return false; }

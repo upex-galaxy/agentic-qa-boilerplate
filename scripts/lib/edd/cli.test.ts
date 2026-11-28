@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
-import { MAINTAINER_KEYS } from './signers.ts';
+import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const GATES = resolve(import.meta.dir, '..', '..', '..', '.husky', 'framework-gates.sh');
@@ -538,6 +538,15 @@ describe('a copy of the boilerplate seats its own first signer', () => {
       expect(res.code, slug).toBe(code);
       const ci = ciPush(r, base, head, 'refs/heads/main', { repository: { full_name: slug, default_branch: 'main' } });
       expect(ci.code, slug).toBe(code);
+    }
+  });
+
+  test('a renamed or transferred boilerplate is known by its repository id; another id stays a copy', () => {
+    for (const [id, code] of [[BOILERPLATE_REPO_IDS[0], 1], [BOILERPLATE_REPO_IDS[1], 1], [42, 0]] as const) {
+      const { r, base } = copy('upex-galaxy/agentic-qa-boilerplate-v2');
+      const head = r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
+      const ci = ciPush(r, base, head, 'refs/heads/main', { repository: { id, full_name: 'upex-galaxy/agentic-qa-boilerplate-v2', default_branch: 'main' } });
+      expect(ci.code, String(id)).toBe(code);
     }
   });
 
