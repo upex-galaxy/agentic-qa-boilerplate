@@ -1004,7 +1004,15 @@ export function makeAgentCompatibilityHook(
     sink.step(deferSkillsAlias
       ? 'Revisando superficies de los harnesses (el alias .claude/skills espera al commit de la migración)…'
       : 'Regenerando superficies de los harnesses (alias .claude/skills)…');
-    const repair = repairAgentSurfaces(root, { deferSkillsAlias });
+    let repair: ReturnType<typeof repairAgentSurfaces>;
+    try { repair = repairAgentSurfaces(root, { deferSkillsAlias }); }
+    catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const check = checkAgentCompatibility(root);
+      runFacts.compat = { ...check, ok: false, errors: [message, ...check.errors] };
+      sink.step(`El alias .claude/skills no se pudo reparar: ${message.split('\n')[0]}`);
+      return;
+    }
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
     runFacts.shadowingCommandsMoved = repair.shadowingCommandsMoved;

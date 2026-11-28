@@ -362,6 +362,16 @@ describe('compatibility repair lifecycle', () => {
     expect(() => repairClaudeSkillsAlias(root, 'linux')).toThrow('Refusing to replace');
   });
 
+  test.skipIf(!HAS_CLAUDE)('the updater hook reports a refused alias as a step and a broken contract, not as a thrown hook', async () => {
+    const root = compatibilityFixture();
+    mkdirSync(join(root, '.claude/skills/own'), { recursive: true });
+    writeFileSync(join(root, '.claude/skills/own/SKILL.md'), 'mine\n');
+    const steps: string[] = [];
+    await makeAgentCompatibilityHook(recordingSink(steps), root)({ applied: [] } as never);
+    expect(steps.at(-1)).toContain('no se pudo reparar: Refusing to replace');
+    expect(steps.join('\n')).not.toContain('Compatibilidad lista');
+  });
+
   test.skipIf(!HAS_CLAUDE)('installer and updater repairs are idempotent', async () => {
     const root = compatibilityFixture();
     const first = repairRepositoryCompatibility(root, 'linux');
