@@ -106,7 +106,12 @@ export function sessionIdentity(root: string, env: Record<string, string | undef
   return { worktree, session };
 }
 
-export function seatMessage(id: { worktree: string, session: string } | null): string {
+function trailerValue(v: string): string {
+  return v.split(/[\r\n]/)[0].trim();
+}
+
+export function seatMessage(given: { worktree: string, session: string } | null): string {
+  const id = given && trailerValue(given.session) && trailerValue(given.session) !== 'unknown' ? { worktree: trailerValue(given.worktree) || 'unknown', session: trailerValue(given.session) } : null;
   const body = `This commit seats the first signer of this project: ${ALLOWED_SIGNERS} now lists the installing user's signing key in place of the boilerplate maintainer's key. The copy never delivered under evidence, so the gate trusts this signer on first use.`;
   return `${[SEAT_SUBJECT, '', body, ...(id ? ['', `Worktree: ${id.worktree}`, `Session: ${id.session}`] : [])].join('\n')}\n`;
 }

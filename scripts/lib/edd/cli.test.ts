@@ -599,13 +599,14 @@ describe('a copy of the boilerplate seats its own first signer', () => {
   });
 
   test('the seating commit carries the Worktree and Session trailers when a session identity exists', () => {
-    for (const [env, trailers] of [[{ EDD_SESSION: 's-1', EDD_WORKTREE: 'w-1' }, ['w-1', 's-1']], [{ EDD_SESSION: '', EDD_WORKTREE: '' }, []]] as const) {
+    for (const [env, trailers] of [[{ EDD_SESSION: 's-1', EDD_WORKTREE: 'w-1' }, ['w-1', 's-1']], [{ EDD_SESSION: '', EDD_WORKTREE: '' }, []], [{ EDD_SESSION: '  ', EDD_WORKTREE: '' }, []], [{ EDD_SESSION: 's-2\nCo-Authored-By: x', EDD_WORKTREE: 'w-2\nWorktree: forged' }, ['w-2', 's-2']]] as const) {
       const { r } = copy('someone/my-copy');
       r.git('config', 'gpg.format', 'ssh');
       r.git('config', 'user.signingkey', `key::${ME}`);
       const p = Bun.spawnSync(['bun', EDD, 'signers'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
       expect(p.exitCode).toBe(0);
-      expect(r.git('log', '-1', '--format=%(trailers:key=Worktree,valueonly)%(trailers:key=Session,valueonly)').split('\n').filter(Boolean)).toEqual([...trailers]);
+      expect(r.git('log', '-1', '--format=%(trailers:key=Worktree,valueonly)%(trailers:key=Session,valueonly)').split('\n')).toEqual(trailers.length > 0 ? [...trailers] : ['']);
+      expect(r.git('log', '-1', '--format=%(trailers:key=Co-Authored-By)')).toBe('');
     }
   });
 
