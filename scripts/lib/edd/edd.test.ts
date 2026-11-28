@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
-import { contractDigest, ContractError, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
+import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
@@ -579,5 +579,23 @@ describe('scriptRefs: the package.json scripts a command reaches', () => {
   test('the reach follows script to script and reports an opaque body', () => {
     expect(reachedScripts(['bun run a'], { a: 'bun --bun run b', b: 'tsc' })).toEqual({ names: ['a', 'b'], opaque: false });
     expect(reachedScripts(['bun run a'], { a: '$npm_execpath run b' }).opaque).toBe(true);
+  });
+});
+
+
+describe('the tool configs a static check reads are gate paths', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
+  test.each([
+    ['this repo', loadContract(treeReader(root), 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json']) {
+      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('standard');
+      expect(gatePathsTouched([file], loaded.contract.human.paths), file).toEqual([file]);
+    }
+    for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
+      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('none');
+    }
   });
 });

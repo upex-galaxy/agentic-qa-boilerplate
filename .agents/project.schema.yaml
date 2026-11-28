@@ -376,6 +376,13 @@ evidence:
               '.agents/edd/**',
               'CODEOWNERS',
               '.agents/skills/*/evidence.yaml',
+              'eslint.config*',
+              'kata-eslint-plugin.js',
+              '**/tsconfig*.json',
+              '.prettierrc*',
+              '.prettierignore',
+              'bunfig.toml',
+              '.oxlintrc*.json',
             ],
           depth: standard,
         }
@@ -395,6 +402,13 @@ evidence:
       - '.agents/edd/**'
       - 'CODEOWNERS'
       - '.agents/skills/*/evidence.yaml'
+      - 'eslint.config*'
+      - 'kata-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '.prettierrc*'
+      - '.prettierignore'
+      - 'bunfig.toml'
+      - '.oxlintrc*.json'
     keys: [
         evidence,
         git_strategy.strategy,
