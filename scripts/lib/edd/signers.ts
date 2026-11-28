@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 
 import { ALLOWED_SIGNERS } from './contract.ts';
-import { git, showFile } from './git.ts';
+import { git, primaryRoot, showFile } from './git.ts';
 
 export const SIGNERS_HEADER = [
   '# Public SSH keys whose signature the EDD verifier accepts on an evidence commit',
@@ -97,9 +97,23 @@ export function listsOnlyMaintainer(text: string | null): boolean {
   return keys.length > 0 && keys.every(k => MAINTAINER_KEYS.includes(k));
 }
 
-export function commitSigners(root: string): string | null {
+export const SEAT_SUBJECT = 'chore(edd): seat the project signer in place of the boilerplate maintainer key';
+
+export function sessionIdentity(root: string, env: Record<string, string | undefined> = process.env): { worktree: string, session: string } | null {
+  const session = env.EDD_SESSION?.trim();
+  if (!session || session === 'unknown') { return null; }
+  const worktree = env.EDD_WORKTREE?.trim() || (primaryRoot(root) === root ? 'primary' : basename(root));
+  return { worktree, session };
+}
+
+export function seatMessage(id: { worktree: string, session: string } | null): string {
+  const body = `This commit seats the first signer of this project: ${ALLOWED_SIGNERS} now lists the installing user's signing key in place of the boilerplate maintainer's key. The copy never delivered under evidence, so the gate trusts this signer on first use.`;
+  return `${[SEAT_SUBJECT, '', body, ...(id ? ['', `Worktree: ${id.worktree}`, `Session: ${id.session}`] : [])].join('\n')}\n`;
+}
+
+export function commitSigners(root: string, id: { worktree: string, session: string } | null = sessionIdentity(root)): string | null {
   if (git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']).code !== 0) { return null; }
-  const r = git(root, ['commit', '--only', '-q', '-m', 'chore(edd): seat the project signer in place of the boilerplate maintainer key', '--', ALLOWED_SIGNERS]);
+  const r = git(root, ['commit', '--only', '-q', '-F', '-', '--', ALLOWED_SIGNERS], seatMessage(id));
   return r.code === 0 ? git(root, ['rev-parse', 'HEAD']).out.trim() : null;
 }
 

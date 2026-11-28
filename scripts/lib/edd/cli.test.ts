@@ -593,8 +593,20 @@ describe('a copy of the boilerplate seats its own first signer', () => {
     expect(res.out).toContain('in place of the boilerplate maintainer\'s key');
     expect(r.git('rev-parse', 'HEAD~1')).toBe(base);
     expect(r.git('show', '--name-only', '--format=%s', 'HEAD')).toBe('chore(edd): seat the project signer in place of the boilerplate maintainer key\n\n.agents/edd/allowed_signers');
+    expect(r.git('log', '-1', '--format=%B')).toContain('seats the first signer of this project');
     expect(r.git('diff', '--cached', '--name-only')).toBe('notes.txt');
     expect(readFileSync(join(r.dir, '.agents', 'edd', 'allowed_signers'), 'utf8')).toContain(ME);
+  });
+
+  test('the seating commit carries the Worktree and Session trailers when a session identity exists', () => {
+    for (const [env, trailers] of [[{ EDD_SESSION: 's-1', EDD_WORKTREE: 'w-1' }, ['w-1', 's-1']], [{ EDD_SESSION: '', EDD_WORKTREE: '' }, []]] as const) {
+      const { r } = copy('someone/my-copy');
+      r.git('config', 'gpg.format', 'ssh');
+      r.git('config', 'user.signingkey', `key::${ME}`);
+      const p = Bun.spawnSync(['bun', EDD, 'signers'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } });
+      expect(p.exitCode).toBe(0);
+      expect(r.git('log', '-1', '--format=%(trailers:key=Worktree,valueonly)%(trailers:key=Session,valueonly)').split('\n').filter(Boolean)).toEqual([...trailers]);
+    }
   });
 
   test('edd signers keeps the maintainer key in the boilerplate itself', () => {

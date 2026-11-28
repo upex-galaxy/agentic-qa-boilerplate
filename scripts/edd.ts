@@ -541,7 +541,8 @@ async function main(): Promise<number> {
       const seed = seedAllowedSigners(CWD, { replace: has('--replace') || copy, copy });
       say(seed.message);
       if (copy && seed.status === 'written') {
-        const sha = commitSigners(CWD);
+        const id = identity();
+        const sha = commitSigners(CWD, id.session === 'unknown' ? null : id);
         say(sha ? `edd signers: committed .agents/edd/allowed_signers on its own as ${sha.slice(0, 12)}.` : 'edd signers: the commit failed; commit .agents/edd/allowed_signers on its own before anything else.');
       }
       return seedWarns(seed) ? 1 : 0;
