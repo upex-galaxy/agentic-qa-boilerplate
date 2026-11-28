@@ -5,12 +5,12 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { looksLikeEvidence, readEvidenceMessage } from './attest.ts';
+import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
 import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256 } from './contract.ts';
 import { changeDepth, depthRank, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
-import { listsASigner, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
+import { BOILERPLATE_REPOS, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, signerKeys, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
 
 export const MAX_COMMITS = 2000;
 
@@ -35,6 +35,7 @@ export interface VerifyInput {
   head: string
   loaded: LoadedContract
   allowedSigners: string | null
+  untouchedCopy?: boolean
   signatureOf?: (sha: string) => { signature: Signature, signer: string | null }
   limits?: { commits?: number, diffBytes?: number }
 }
@@ -250,6 +251,21 @@ export function checkSignature(cwd: string, sha: string, allowedSigners: string 
   finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+export function untouchedCopy(cwd: string, ref: string, slug: string | null): boolean {
+  if (slug !== null && BOILERPLATE_REPOS.includes(slug.toLowerCase())) { return false; }
+  if (!listsOnlyMaintainer(signersAt(cwd, ref))) { return false; }
+  const versions = git(cwd, ['log', '--format=%H', ref, '--', ALLOWED_SIGNERS]).out.split('\n').map(s => s.trim()).filter(Boolean);
+  if (versions.length > MAX_COMMITS) { return false; }
+  for (const sha of versions) {
+    const text = signersAt(cwd, sha);
+    if (text !== null && signerKeys(text).some(k => !MAINTAINER_KEYS.includes(k))) { return false; }
+  }
+  const maintainers = `${MAINTAINER_KEYS.map(k => `maintainer namespaces="git" ${k}`).join('\n')}\n`;
+  const evidence = git(cwd, ['log', '--format=%H%x00%s', '--fixed-strings', `--grep=${EVIDENCE_SUBJECT_PREFIX}`, ref]).out.split('\n').map(l => l.split('\0')).filter(([sha, subject]) => sha && looksLikeEvidence(subject ?? ''));
+  if (evidence.length > MAX_COMMITS) { return false; }
+  return evidence.every(([sha]) => checkSignature(cwd, sha, maintainers).signature === 'valid');
+}
+
 function refused(problem: string): AgenticVerdict {
   return { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [problem] };
 }
@@ -265,13 +281,14 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
     if (e instanceof DiffTooLarge) { return refused(`${e.message}; verification refused`); }
     throw e;
   }
-  const baseHasSigner = input.allowedSigners !== null && listsASigner(input.allowedSigners);
+  const copy = input.untouchedCopy === true && listsOnlyMaintainer(input.allowedSigners);
+  const baseHasSigner = input.allowedSigners !== null && listsASigner(input.allowedSigners) && !copy;
   const headSigners = baseHasSigner ? null : signersAt(cwd, head);
   const firstSigner = headSigners !== null && listsASigner(headSigners);
   const files = changedFiles(cwd, base, head).filter(f => !(firstSigner && f === ALLOWED_SIGNERS));
   const keyed = changeDepthWithKeys(cwd, base, files, head, loaded);
   const depth = keyed.depth;
-  const reasons = firstSigner ? [...keyed.reasons, `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : keyed.reasons;
+  const reasons = firstSigner ? [...keyed.reasons, copy ? `${ALLOWED_SIGNERS} gets a first signer of its own while the base lists only the boilerplate maintainer's key and the copy never delivered under evidence: the file itself needs no signed evidence (trusted on first use)` : `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : keyed.reasons;
   const required = requiredAgentic(loaded.contract.agentic, depth, files);
   const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [] };
   if (files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink') { verdict.problems.push(SYMLINK_REFUSED); verdict.ok = false; }

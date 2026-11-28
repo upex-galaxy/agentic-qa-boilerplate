@@ -107,7 +107,9 @@ import { parse as parseYaml } from 'yaml';
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
 import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from '../cli/lib/board-setup.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
-import { seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
+import { remoteSlug } from './lib/edd/git.ts';
+import { commitSigners, seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
+import { untouchedCopy } from './lib/edd/verify.ts';
 
 // ============================================================================
 // CONSTANTS
@@ -1455,9 +1457,15 @@ async function main(): Promise<void> {
 
   const reseeded = await reseedCopiedTemplate(flags);
   if (!flags.dryRun) {
-    const seed = seedAllowedSigners(REPO_ROOT, { replace: reseeded });
+    const copy = untouchedCopy(REPO_ROOT, 'HEAD', remoteSlug(REPO_ROOT));
+    const seed = seedAllowedSigners(REPO_ROOT, { replace: reseeded || copy, copy });
     if (seedWarns(seed)) { log.warn(seed.message); }
     else { log.info(seed.message); }
+    if (copy && seed.status === 'written') {
+      const sha = commitSigners(REPO_ROOT);
+      if (sha) { log.info(`Committed .agents/edd/allowed_signers on its own as ${sha.slice(0, 12)}.`); }
+      else { log.warn('The commit of .agents/edd/allowed_signers failed: commit it on its own before anything else.'); }
+    }
   }
   const loaded = loadProjectYaml();
 

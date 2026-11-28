@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { fakeKey, makeRepo } from './fixture.ts';
-import { fingerprint, listsASigner, seedAllowedSigners, seedWarns, signingPublicKey } from './signers.ts';
+import { fingerprint, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, seedAllowedSigners, seedWarns, signingPublicKey } from './signers.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTestsOnlyFakeKeyForTestsOnly00';
 
@@ -105,5 +105,14 @@ describe('what counts as a listed signer', () => {
     expect(seed.status).toBe('written');
     expect(fingerprint(key)).toMatch(/^SHA256:[\w+/]{43}$/);
     expect(seed.message).toContain(`${fingerprint(key)}, read from ${join(home, 'id_fp.pub')}`);
+  });
+});
+
+describe('a copy that still carries the boilerplate maintainer key', () => {
+  test('listsOnlyMaintainer is true only when every signer line is a maintainer key', () => {
+    expect(listsOnlyMaintainer(`# header\nowner namespaces="git" ${MAINTAINER_KEYS[0]}\n`)).toBe(true);
+    expect(listsOnlyMaintainer(`owner namespaces="git" ${MAINTAINER_KEYS[0]}\nme namespaces="git" ${fakeKey('me')}\n`)).toBe(false);
+    expect(listsOnlyMaintainer('# header only\n')).toBe(false);
+    expect(listsOnlyMaintainer(null)).toBe(false);
   });
 });

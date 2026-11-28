@@ -44,6 +44,12 @@ export function primaryRoot(cwd: string): string {
   return dirname(gitOk(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']));
 }
 
+export function remoteSlug(cwd: string): string | null {
+  const url = git(cwd, ['remote', 'get-url', 'origin']).out.trim();
+  const m = url.match(/github\.com[:/]([^/]+)\/(.+?)(?:\.git)?$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
 export function showFile(cwd: string, ref: string, path: string): string | null {
   const r = git(cwd, ['show', `${ref}:${path}`]);
   return r.code === 0 ? r.out : null;

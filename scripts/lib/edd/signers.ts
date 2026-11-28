@@ -70,14 +70,36 @@ export function fingerprint(key: string): string | null {
   return blob === null ? null : `SHA256:${createHash('sha256').update(blob).digest('base64').replace(/=+$/, '')}`;
 }
 
-export function signerLine(line: string): boolean {
+function lineKey(line: string): string | null {
   const t = line.trim();
-  if (t === '' || t.startsWith('#')) { return false; }
+  if (t === '' || t.startsWith('#')) { return null; }
   const f = t.split(/\s+/);
   for (let i = 1; i + 1 < f.length; i++) {
-    if (keyBlob(f[i], f[i + 1]) !== null) { return true; }
+    if (keyBlob(f[i], f[i + 1]) !== null) { return `${f[i]} ${f[i + 1]}`; }
   }
-  return false;
+  return null;
+}
+
+export function signerLine(line: string): boolean {
+  return lineKey(line) !== null;
+}
+
+export function signerKeys(text: string): string[] {
+  return text.split('\n').map(lineKey).filter((k): k is string => k !== null);
+}
+
+export const BOILERPLATE_REPOS = ['upex-galaxy/agentic-qa-boilerplate', 'upex-galaxy/agentic-dev-boilerplate'];
+export const MAINTAINER_KEYS = ['ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIInZZXBSD8v49PZrtNF+KiooYml3r99AVGQgmA0ZvLf+'];
+
+export function listsOnlyMaintainer(text: string | null): boolean {
+  const keys = text === null ? [] : signerKeys(text);
+  return keys.length > 0 && keys.every(k => MAINTAINER_KEYS.includes(k));
+}
+
+export function commitSigners(root: string): string | null {
+  if (git(root, ['rev-parse', '--verify', '--quiet', 'HEAD']).code !== 0) { return null; }
+  const r = git(root, ['commit', '--only', '-q', '-m', 'chore(edd): seat the project signer in place of the boilerplate maintainer key', '--', ALLOWED_SIGNERS]);
+  return r.code === 0 ? git(root, ['rev-parse', 'HEAD']).out.trim() : null;
 }
 
 export function listsASigner(text: string): boolean {
@@ -104,7 +126,7 @@ export function seedWarns(seed: SignerSeed): boolean {
   return seed.status === 'no-key' || seed.status === 'refused';
 }
 
-export function seedAllowedSigners(root: string, opts: { replace?: boolean, home?: string } = {}): SignerSeed {
+export function seedAllowedSigners(root: string, opts: { replace?: boolean, copy?: boolean, home?: string } = {}): SignerSeed {
   const file = join(root, ALLOWED_SIGNERS);
   if (isSymlink(file)) { return { status: 'refused', message: SYMLINK_REFUSED }; }
   if (!opts.replace && existsSync(file) && listsASigner(readFileSync(file, 'utf8'))) {
@@ -118,6 +140,9 @@ export function seedAllowedSigners(root: string, opts: { replace?: boolean, home
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${[...SIGNERS_HEADER, `${principal} namespaces="git" ${key}`].join('\n')}\n`);
   const which = `${principal}, ${fingerprint(key) ?? key.split(' ')[0]}, read from ${found.from}`;
+  if (replaced && opts.copy) {
+    return { status: 'written', message: `${ALLOWED_SIGNERS} now lists your signing key (${which}) in place of the boilerplate maintainer's key this copy carried. The copy never delivered under evidence, so the gate trusts this first signer of its own on first use: push its commit alone.` };
+  }
   if (replaced) {
     return { status: 'written', message: `${ALLOWED_SIGNERS} now lists your signing key (${which}) in place of the signer it held. The evidence gate reads signers from the base, which still lists the old one, so it refuses this change while it needs evidence signed by a listed key; a copy of the template has no such key.` };
   }

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
+import { MAINTAINER_KEYS } from './signers.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const GATES = resolve(import.meta.dir, '..', '..', '..', '.husky', 'framework-gates.sh');
@@ -504,6 +505,78 @@ describe('the first signer is trusted on first use', () => {
     const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
     expect(res.code).toBe(1);
     expect(res.out).toContain('requires agentic evidence');
+  });
+});
+
+describe('a copy of the boilerplate seats its own first signer', () => {
+  const gated = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: screens, kind: screenshots, envs: [local], min_depth: standard }
+  depth:
+    default: none
+    rules:
+      - { paths: ['.agents/edd/**'], depth: standard }
+`;
+  const MAINTAINER = `# header\nowner namespaces="git" ${MAINTAINER_KEYS[0]}\n`;
+
+  function copy(slug: string): { r: Repo, base: string } {
+    const r = makeRepo();
+    repos.push(r);
+    r.git('remote', 'add', 'origin', `https://github.com/${slug}.git`);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(gated), '.agents/edd/allowed_signers': MAINTAINER });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, base };
+  }
+
+  test('in a copy the replacement needs no signed evidence; in the boilerplate itself it does', () => {
+    for (const [slug, code] of [['someone/my-copy', 0], ['upex-galaxy/agentic-qa-boilerplate', 1], ['upex-galaxy/agentic-dev-boilerplate', 1]] as const) {
+      const { r, base } = copy(slug);
+      const head = r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
+      const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+      expect(res.code, slug).toBe(code);
+      const ci = ciPush(r, base, head, 'refs/heads/main', { repository: { full_name: slug, default_branch: 'main' } });
+      expect(ci.code, slug).toBe(code);
+    }
+  });
+
+  test('a copy that ever listed a signer of its own, or holds evidence not signed by the maintainer, is not untouched', () => {
+    const { r } = copy('someone/my-copy');
+    r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
+    const back = r.commit('chore(edd): back to the maintainer', { '.agents/edd/allowed_signers': MAINTAINER });
+    r.git('update-ref', 'refs/remotes/origin/main', back);
+    const head = r.commit('chore(edd): another signer', { '.agents/edd/allowed_signers': `you namespaces="git" ${fakeKey('you')}\n` });
+    expect(run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${back}\n`).code).toBe(1);
+    const other = copy('someone/other-copy');
+    const ev = other.r.commit('test(evidence): attest abcdef0 standard');
+    other.r.git('update-ref', 'refs/remotes/origin/main', ev);
+    const h2 = other.r.commit('chore(edd): own signer', { '.agents/edd/allowed_signers': `me namespaces="git" ${ME}\n` });
+    expect(run(other.r.dir, ['gate'], `refs/heads/main ${h2} refs/heads/main ${ev}\n`).code).toBe(1);
+  });
+
+  test('edd signers replaces the maintainer key in a copy and commits the file on its own', () => {
+    const { r, base } = copy('someone/my-copy');
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', `key::${ME}`);
+    r.write('notes.txt', 'staged but not committed\n');
+    r.git('add', 'notes.txt');
+    const res = run(r.dir, ['signers']);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('in place of the boilerplate maintainer\'s key');
+    expect(r.git('rev-parse', 'HEAD~1')).toBe(base);
+    expect(r.git('show', '--name-only', '--format=%s', 'HEAD')).toBe('chore(edd): seat the project signer in place of the boilerplate maintainer key\n\n.agents/edd/allowed_signers');
+    expect(r.git('diff', '--cached', '--name-only')).toBe('notes.txt');
+    expect(readFileSync(join(r.dir, '.agents', 'edd', 'allowed_signers'), 'utf8')).toContain(ME);
+  });
+
+  test('edd signers keeps the maintainer key in the boilerplate itself', () => {
+    const { r, base } = copy('upex-galaxy/agentic-qa-boilerplate');
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', `key::${ME}`);
+    const res = run(r.dir, ['signers']);
+    expect(res.out).toContain('already lists a signer');
+    expect(r.git('rev-parse', 'HEAD')).toBe(base);
   });
 });
 

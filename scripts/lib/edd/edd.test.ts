@@ -582,7 +582,6 @@ describe('scriptRefs: the package.json scripts a command reaches', () => {
   });
 });
 
-
 describe('the tool configs a static check reads are gate paths', () => {
   const root = join(import.meta.dir, '..', '..', '..');
   const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
