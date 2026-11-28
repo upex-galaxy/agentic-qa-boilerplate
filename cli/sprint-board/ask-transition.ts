@@ -72,7 +72,7 @@ export function agentRefusal(by: string): string | null {
 }
 
 const actionRefusal = (action: AskAction | undefined, cur: Ask): string | null => {
-  if (action === 'retry' && cur.state !== 'draft-failed' && cur.state !== 'approved') { return `${cur.id} did not fail; nothing to retry`; }
+  if (action === 'retry' && cur.state !== 'draft-failed') { return `${cur.id} did not fail; nothing to retry`; }
   if (action === 'reopen' && cur.state !== 'closed' && cur.state !== 'sent' && cur.state !== 'answered') { return `${cur.id} is not closed; nothing to reopen`; }
   return null;
 };
