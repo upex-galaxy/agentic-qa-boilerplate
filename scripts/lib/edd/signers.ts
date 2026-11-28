@@ -100,6 +100,10 @@ function isSymlink(path: string): boolean {
   catch { return false; }
 }
 
+export function seedWarns(seed: SignerSeed): boolean {
+  return seed.status === 'no-key' || seed.status === 'refused';
+}
+
 export function seedAllowedSigners(root: string, opts: { replace?: boolean, home?: string } = {}): SignerSeed {
   const file = join(root, ALLOWED_SIGNERS);
   if (isSymlink(file)) { return { status: 'refused', message: SYMLINK_REFUSED }; }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { fakeKey, makeRepo } from './fixture.ts';
-import { fingerprint, listsASigner, seedAllowedSigners, signingPublicKey } from './signers.ts';
+import { fingerprint, listsASigner, seedAllowedSigners, seedWarns, signingPublicKey } from './signers.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeKeyForTestsOnlyFakeKeyForTestsOnly00';
 
@@ -60,6 +60,8 @@ describe('the first signer comes from the user', () => {
     r.git('config', 'gpg.format', 'openpgp');
     const seed = seedAllowedSigners(r.dir);
     expect(seed.status).toBe('no-key');
+    expect(seedWarns(seed)).toBe(true);
+    expect(seedWarns({ status: 'written', message: '' })).toBe(false);
     expect(seed.message).toContain('git config --global gpg.format ssh');
   });
 });
@@ -87,6 +89,7 @@ describe('what counts as a listed signer', () => {
     r.git('config', 'user.signingkey', `key::${KEY}`);
     const seed = seedAllowedSigners(r.dir);
     expect(seed.status).toBe('refused');
+    expect(seedWarns(seed)).toBe(true);
     expect(seed.message).toContain('git rm .agents/edd/allowed_signers');
     expect(readFileSync(join(r.dir, 'docs', 'keys.txt'), 'utf8')).toBe('target\n');
   });

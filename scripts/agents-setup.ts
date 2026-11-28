@@ -107,7 +107,7 @@ import { parse as parseYaml } from 'yaml';
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
 import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from '../cli/lib/board-setup.ts';
 import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
-import { seedAllowedSigners } from './lib/edd/signers.ts';
+import { seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
 
 // ============================================================================
 // CONSTANTS
@@ -1456,7 +1456,7 @@ async function main(): Promise<void> {
   const reseeded = await reseedCopiedTemplate(flags);
   if (!flags.dryRun) {
     const seed = seedAllowedSigners(REPO_ROOT, { replace: reseeded });
-    if (seed.status === 'no-key') { log.warn(seed.message); }
+    if (seedWarns(seed)) { log.warn(seed.message); }
     else { log.info(seed.message); }
   }
   const loaded = loadProjectYaml();
