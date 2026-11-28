@@ -667,6 +667,17 @@ describe('edd signers and the path-scoped attest', () => {
     expect(a.out).toContain('gate-tests');
   });
 
+  test('attest asks for gate-review when the base contract declares no agentic check', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\', where: [pre-push, ci] }\n  depth:\n    default: none\n') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('ci: x', { '.github/workflows/ci.yml': 'x\n' });
+    const a = run(r.dir, ['attest']);
+    expect(a.code).toBe(1);
+    expect(a.out).toContain('gate-review');
+  });
+
   test('attest asks only for the checks whose paths the change touches', () => {
     const r = makeRepo();
     repos.push(r);

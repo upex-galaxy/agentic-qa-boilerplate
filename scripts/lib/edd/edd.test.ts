@@ -342,6 +342,63 @@ describe('verifyAgentic', () => {
   });
 });
 
+describe('a gate change never passes with zero agentic evidence', () => {
+  const SCOPED = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: specs, kind: test-run, envs: [local], min_depth: standard, paths: ['tests/**'] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['tests/**'], depth: standard }
+  human:
+    paths: ['.github/workflows/**']
+`;
+  const BARE = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  depth:
+    default: none
+`;
+  const authored = (r: Repo, files: Record<string, string>): string => r.commit('ci: x\n\nSession: author-1', files);
+
+  test('a gate path no check covers takes every agentic check the base declares', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(SCOPED) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { '.github/workflows/ci.yml': 'x\n' });
+    const bare = verifyAgentic({ cwd: r.dir, base, head: r.git('rev-parse', 'HEAD'), loaded, allowedSigners: null, signatureOf: VALID });
+    expect(bare).toMatchObject({ ok: false, depth: 'standard', required: ['specs'] });
+    const head = attestCommit(r, base, { depth: 'standard', checks: [pass('specs', 'local')], digest: loaded.digest });
+    expect(verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID }).ok).toBe(true);
+  });
+
+  test('a base that declares no agentic check asks for the built-in gate-review verdict', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(BARE) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { 'scripts/edd.ts': 'x\n' });
+    const none = verifyAgentic({ cwd: r.dir, base, head: r.git('rev-parse', 'HEAD'), loaded, allowedSigners: null, signatureOf: VALID });
+    expect(none).toMatchObject({ ok: false, depth: 'standard', required: ['gate-review'] });
+    const self = attestCommit(r, base, { depth: 'standard', checks: [pass('gate-review', 'local', 'author-1')], digest: loaded.digest });
+    expect(verifyAgentic({ cwd: r.dir, base, head: self, loaded, allowedSigners: null, signatureOf: VALID }).ok).toBe(false);
+  });
+
+  test('the repair path: such a project lands the change that adds its first agentic check', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(BARE) });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    authored(r, { '.agents/project.yaml': projectYaml(SCOPED) });
+    const head = attestCommit(r, base, { depth: 'standard', checks: [pass('gate-review', 'local')], digest: loaded.digest });
+    const v = verifyAgentic({ cwd: r.dir, base, head, loaded, allowedSigners: null, signatureOf: VALID });
+    expect(v).toMatchObject({ ok: true, required: ['gate-review'] });
+    const next = loadContract(refReader(r.dir, head), head);
+    authored(r, { '.github/workflows/ci.yml': 'y\n' });
+    expect(verifyAgentic({ cwd: r.dir, base: head, head: r.git('rev-parse', 'HEAD'), loaded: next, allowedSigners: null, signatureOf: VALID }).required).toEqual(['specs']);
+  });
+});
+
 describe('malformed evidence and caps', () => {
   test('a non-string verdict_by is a verification failure, never an exception', () => {
     const { r, base, digest } = setup();

@@ -9,8 +9,8 @@ import { parse as parseYaml } from 'yaml';
 
 import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
 import { withReachedConfigs } from './configs.ts';
-import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256 } from './contract.ts';
-import { changeDepth, depthRank, raiseForGateKeys, requiredAgentic } from './depth.ts';
+import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
+import { changeDepth, depthRank, gatePathsTouched, globMatch, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
 import { BOILERPLATE_REPO_IDS, BOILERPLATE_REPOS, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, signerKeys, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
@@ -204,10 +204,39 @@ export function gateKeysChanged(cwd: string, base: string, head: string, loaded:
   return keys;
 }
 
-export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null): { depth: Depth, reasons: string[], files: string[] } {
+export const GATE_REVIEW: AgenticCheck = { id: 'gate-review', kind: 'review', tool: null, envs: ['local'], min_depth: 'standard' };
+
+function keyFile(key: string): string {
+  if (key.startsWith('package.json ')) { return 'package.json'; }
+  const own = key.match(/^(\S*package\.(?:json|yaml)) (?:prettier|eslintConfig)$/);
+  return own ? own[1] : PROJECT_YAML;
+}
+
+export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[] }
+
+export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null): Requirement {
   const reach = withReachedConfigs(cwd, base, head, files);
-  const d = raiseForGateKeys(changeDepth(reach.files, loaded.contract.depth, raise), gateKeysChanged(cwd, base, head, loaded));
-  return { depth: d.depth, reasons: [...d.reasons, ...reach.reasons], files: reach.files };
+  const keys = gateKeysChanged(cwd, base, head, loaded);
+  const gatePaths = gatePathsTouched(reach.files, loaded.contract.human.paths);
+  const d = raiseForGateKeys(changeDepth(reach.files, loaded.contract.depth, raise), keys);
+  let depth = d.depth;
+  const reasons = [...d.reasons, ...reach.reasons];
+  const { agentic } = loaded.contract;
+  let required = requiredAgentic(agentic, depth, reach.files);
+  const gateFiles = [...new Set([...gatePaths, ...keys.map(keyFile)])];
+  const uncovered = gateFiles.filter(f => !required.some(c => !c.paths || c.paths.some(p => globMatch(p, f))));
+  if (uncovered.length > 0) {
+    if (depthRank(depth) < depthRank('standard')) { depth = 'standard'; }
+    if (agentic.length > 0) {
+      required = [...required, ...agentic.filter(c => !required.includes(c))];
+      reasons.push(`no agentic check of the base contract covers the gate change (${uncovered.slice(0, 5).join(', ')}), so every agentic check it declares applies`);
+    }
+    else {
+      required = [GATE_REVIEW];
+      reasons.push(`the base contract declares no agentic check, so the gate change (${uncovered.slice(0, 5).join(', ')}) needs the built-in ${GATE_REVIEW.id} check: a tester's verdict on the change itself`);
+    }
+  }
+  return { depth, reasons, files: reach.files, required };
 }
 
 export function isEvidenceCommit(cwd: string, sha: string): boolean {
@@ -314,7 +343,7 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   const keyed = changeDepthWithKeys(cwd, base, files, head, loaded);
   const depth = keyed.depth;
   const reasons = firstSigner ? [...keyed.reasons, copy ? `${ALLOWED_SIGNERS} gets a first signer of its own while the base lists only the boilerplate maintainer's key and the copy never delivered under evidence: the file itself needs no signed evidence (trusted on first use)` : `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : keyed.reasons;
-  const required = requiredAgentic(loaded.contract.agentic, depth, keyed.files);
+  const required = keyed.required;
   const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [] };
   if (files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink') { verdict.problems.push(SYMLINK_REFUSED); verdict.ok = false; }
   const evidence = findEvidenceCommit(cwd, base, head);

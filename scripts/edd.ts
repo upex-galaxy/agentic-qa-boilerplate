@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
+import { gatePathsTouched } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
@@ -300,8 +300,7 @@ async function attest(): Promise<number> {
   const loaded = load(refReader(CWD, contractSha), contractSha === base ? baseRef : contractRef);
   for (const w of loaded.warnings) { say(`edd: warning: ${w}`); }
   const files = changedFiles(CWD, base, subject);
-  const { depth, files: reached } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
-  const required = requiredAgentic(loaded.contract.agentic, depth, reached);
+  const { depth, required } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
   if (required.length === 0) {
     say(`edd attest: depth ${depth} requires no agentic evidence; nothing to attest.`);
     return 0;
