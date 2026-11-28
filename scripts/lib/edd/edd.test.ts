@@ -108,6 +108,7 @@ depth:
     expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'tests/fixtures/**'], depth: deep }\n      - { paths: ['app/**'], depth: light }\n      - { paths: ['docs/**'], depth: none }\n`)).not.toThrow();
     expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'api/**'], depth: standard }\n`)).toThrow('evidence.depth.rules[0] gives api/** depth standard');
     expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**'], depth: light }\n`)).toThrow('gives tests/** depth light');
+    expect(load(`evidence:\n  agentic:\n    - { id: api, kind: test-run, envs: [local], min_depth: standard, paths: ['api/*'] }\n  depth:\n    default: none\n    rules:\n      - { paths: ['api/**'], depth: standard }\n`)).toThrow('gives api/** depth standard');
     expect(load(`evidence:\n${checks}  depth:\n    default: standard\n`)).toThrow('evidence.depth.default is standard');
     expect(load('evidence:\n  agentic:\n    - { id: any, kind: exploratory, envs: [local], min_depth: light }\n  depth:\n    default: standard\n')).not.toThrow();
     expect(() => loadContract(() => null, 'no project.yaml')).not.toThrow();

@@ -232,7 +232,7 @@ export function loadContract(read: Reader, source: string): LoadedContract {
 
 function covers(check: AgenticCheck, glob: string | null): boolean {
   if (!check.paths) { return true; }
-  return glob !== null && check.paths.some(q => q === glob || new Bun.Glob(q).match(glob));
+  return glob !== null && check.paths.some(q => q === glob || q === '**' || q === '**/*' || (q.endsWith('/**') && glob.startsWith(q.slice(0, -2))));
 }
 
 export function uncoveredDepths(contract: Contract): string[] {
