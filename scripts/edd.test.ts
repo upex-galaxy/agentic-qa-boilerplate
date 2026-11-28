@@ -8,7 +8,8 @@ import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { eddGateReady, migrationFor } from './git-policy.ts';
-import { loadContract, treeReader } from './lib/edd/contract.ts';
+import { loadContract, PROJECT_YAML, treeReader } from './lib/edd/contract.ts';
+import { changeDepth, gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
 
 const ROOT = resolve(import.meta.dir, '..');
 
@@ -36,5 +37,27 @@ describe('git:policy migrate sees the evidence gate of this repo', () => {
     const gs = (parseYaml(readFileSync(join(ROOT, '.agents', 'project.yaml'), 'utf8')) as { git_strategy: GitStrategy }).git_strategy;
     expect(migrationFor(gs, gate).action).not.toBe('blocked');
     expect(migrationFor({ ...gs, policy: { ...gs.policy, direct_push_to_protected: 'allowed' } }, gate)).toMatchObject({ action: 'rewrite', direct_push_to_protected: 'evidence' });
+  });
+});
+
+describe('this repo\'s contract and the shipped schema cover what only this repo has', () => {
+  const schema = readFileSync(join(ROOT, '.agents', 'project.schema.yaml'), 'utf8');
+  test.each([
+    ['this repo', loadContract(treeReader(ROOT), 'working tree')],
+    ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
+  ] as const)('%s', (_, loaded) => {
+    const { agentic, depth, human } = loaded.contract;
+    expect(changeDepth(['kata-eslint-plugin.js'], depth).depth).toBe('standard');
+    expect(gatePathsTouched(['kata-eslint-plugin.js'], human.paths)).toEqual(['kata-eslint-plugin.js']);
+    for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
+      expect(changeDepth([file], depth).depth, file).toBe('none');
+    }
+    expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
+    expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
+    for (const file of ['api/x.ts', 'cli/evidence-page/x.ts']) {
+      const d = changeDepth([file], depth).depth;
+      expect(d, file).not.toBe('none');
+      expect(requiredAgentic(agentic, d, [file]).length, file).toBeGreaterThan(0);
+    }
   });
 });

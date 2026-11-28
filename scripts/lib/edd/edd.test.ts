@@ -650,12 +650,9 @@ describe('the tool configs a static check reads are gate paths', () => {
     ['the shipped schema', loadContract(p => (p === PROJECT_YAML ? schema : null), 'schema')],
     ['the shipped default', loadContract(() => null, 'no project.yaml')],
   ] as const)('%s', (_, loaded) => {
-    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'kata-eslint-plugin.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json', 'scripts/sub/eslint.config.js', 'probe-fmt/.prettierrc', 'pkg/prettier.config.mjs', '.editorconfig', 'pkg/.editorconfig', 'pkg/.oxlintrc.json', 'pkg/bunfig.toml']) {
+    for (const file of ['eslint.config.js', 'eslint.config.base.js', 'tsconfig.json', 'tsconfig.base.json', 'packages/x/tsconfig.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json', '.oxlintrc.base.json', 'scripts/sub/eslint.config.js', 'probe-fmt/.prettierrc', 'pkg/prettier.config.mjs', '.editorconfig', 'pkg/.editorconfig', 'pkg/.oxlintrc.json', 'pkg/bunfig.toml']) {
       expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('standard');
       expect(gatePathsTouched([file], loaded.contract.human.paths), file).toEqual([file]);
-    }
-    for (const file of ['bun.lock', 'node_modules/.bin/prettier', 'scripts/lint-docs.ts']) {
-      expect(changeDepth([file], loaded.contract.depth).depth, file).toBe('none');
     }
   });
 });
@@ -679,13 +676,6 @@ describe('a gate path never resolves to no agentic check', () => {
     }
     for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {
       expect(changeDepth([file], depth).depth, file).toBe('standard');
-    }
-    expect(requiredAgentic(agentic, 'light', ['cli/evidence-page/x.ts']).map(c => c.id)).not.toContain('board-screens');
-    expect(requiredAgentic(agentic, 'light', ['cli/sprint-board/app/x.ts']).map(c => c.id)).toContain('board-screens');
-    for (const file of ['api/x.ts', 'cli/evidence-page/x.ts']) {
-      const d = changeDepth([file], depth).depth;
-      expect(d, file).not.toBe('none');
-      expect(requiredAgentic(agentic, d, [file]).length, file).toBeGreaterThan(0);
     }
   });
 });
