@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
-import { ContractError, DEPTHS, loadContract, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { gatePathsTouched, requiredAgentic } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
@@ -193,8 +193,20 @@ function parseRefs(text: string): PushLine[] {
   return text.split('\n').map(l => l.trim().split(/\s+/)).filter(p => p.length >= 4).map(([localRef, localSha, remoteRef, remoteSha]) => ({ localRef, localSha, remoteRef, remoteSha }));
 }
 
+function declaredProduction(ref: string): string | null {
+  try {
+    const gs = readProjectDoc(refReader(CWD, ref))?.git_strategy as { branches?: { production?: unknown } } | undefined;
+    const declared = gs?.branches?.production;
+    return typeof declared === 'string' && declared ? declared : null;
+  }
+  catch { return null; }
+}
+
 function productionTip(production: string): string | null {
-  return resolveCommit(CWD, 'refs/remotes/origin/HEAD') ?? resolveCommit(CWD, `refs/remotes/origin/${production}`);
+  const head = resolveCommit(CWD, 'refs/remotes/origin/HEAD');
+  if (head === null) { return resolveCommit(CWD, `refs/remotes/origin/${production}`); }
+  const declared = declaredProduction(head);
+  return (declared === null ? null : resolveCommit(CWD, `refs/remotes/origin/${declared}`)) ?? head;
 }
 
 function baseFor(head: string, remoteSha: string, production: string): string {

@@ -307,6 +307,22 @@ describe('gate keys and branch contracts', () => {
     expect(rec.touches_gate.keys).toEqual(['evidence (resolved contract)']);
   });
 
+  test('a new branch takes the production tip the base configuration declares, with origin/HEAD as the fallback', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const trunkYaml = (cmd: string): string => projectYaml(contract(cmd)).replace('production: main', 'production: trunk');
+    const main = r.commit('chore: base', { '.agents/project.yaml': trunkYaml('true') });
+    r.git('update-ref', 'refs/remotes/origin/main', main);
+    r.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    const trunk = r.commit('chore: trunk', { '.agents/project.yaml': trunkYaml('test -f ok.txt') });
+    r.git('update-ref', 'refs/remotes/origin/trunk', trunk);
+    r.git('checkout', '-q', '-b', 'feat');
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    run(r.dir, ['gate'], `refs/heads/feat ${head} refs/heads/feat ${'0'.repeat(40)}\n`);
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
+    expect(rec.contract.read_from).toBe(trunk);
+  });
+
   test('a new branch finds the production tip through origin/HEAD, not through the production its own tree names', () => {
     const { r, base } = fixture('evidence');
     r.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
