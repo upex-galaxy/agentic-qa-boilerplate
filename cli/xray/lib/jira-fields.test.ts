@@ -38,6 +38,14 @@ describe('buildJiraFields', () => {
 });
 
 describe('readJiraFlags', () => {
+  test('a backslash keeps a comma inside a component name', () => {
+    expect(buildJiraFields({ ...base, components: ['Billing\\, Tax,Core', 'Web\\,Mobile'] }).fields.components).toEqual([
+      { name: 'Billing, Tax' },
+      { name: 'Core' },
+      { name: 'Web,Mobile' },
+    ]);
+  });
+
   test('reads repeated component and single flags', () => {
     expect(readJiraFlags({ parent: 'BK-2', component: ['A', 'B,C'], assignee: 'id' })).toEqual({
       parent: 'BK-2',

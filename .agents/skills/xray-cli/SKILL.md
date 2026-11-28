@@ -132,7 +132,7 @@ bun xray test create --project DEMO --summary "Verify login" --json   # {"key":"
 Every `create` also takes three optional Jira fields, passed through to the Jira issue create:
 
 - `--parent <ISSUE-KEY>`: parent issue, for example an Epic.
-- `--component <name>`: Jira component. Repeat the flag or use commas (`--component A --component B` or `--component A,B`).
+- `--component <name>`: Jira component. Repeat the flag or use commas (`--component A --component B` or `--component A,B`). A comma inside a name is written `\,` (`--component 'Billing\, Tax'`).
 - `--assignee <accountId>`: an Atlassian `accountId`, not an email or display name.
 
 Without them the create payload is unchanged.

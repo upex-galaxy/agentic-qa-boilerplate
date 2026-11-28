@@ -15,9 +15,9 @@ export interface JiraCreateFields {
   fields: Record<string, unknown>
 }
 
-function splitList(values: string[] | undefined): string[] {
+function splitList(values: string[] | undefined, escapable = false): string[] {
   return (values ?? [])
-    .flatMap(v => v.split(','))
+    .flatMap(v => (escapable ? v.split(/(?<!\\),/).map(part => part.replaceAll('\\,', ',')) : v.split(',')))
     .map(v => v.trim())
     .filter(Boolean);
 }
@@ -38,7 +38,7 @@ export function buildJiraFields(input: JiraFieldsInput): JiraCreateFields {
   if (parent) {
     fields.parent = { key: parent };
   }
-  const components = splitList(input.components);
+  const components = splitList(input.components, true);
   if (components.length > 0) {
     fields.components = components.map(name => ({ name }));
   }
