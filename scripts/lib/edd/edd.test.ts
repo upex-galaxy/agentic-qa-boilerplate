@@ -14,7 +14,8 @@ import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
+import { reachedConfigs } from './configs.ts';
+import { checkSignature, changeDepthWithKeys, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -579,6 +580,51 @@ describe('scriptRefs: the package.json scripts a command reaches', () => {
   test('the reach follows script to script and reports an opaque body', () => {
     expect(reachedScripts(['bun run a'], { a: 'bun --bun run b', b: 'tsc' })).toEqual({ names: ['a', 'b'], opaque: false });
     expect(reachedScripts(['bun run a'], { a: '$npm_execpath run b' }).opaque).toBe(true);
+  });
+});
+
+describe('a file a tool config reaches through extends or an import takes its depth', () => {
+  const GATED = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['**/tsconfig*.json', '**/eslint.config*', '**/.oxlintrc*.json'] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['**/tsconfig*.json', '**/eslint.config*', '**/.oxlintrc*.json'], depth: standard }
+`;
+  test('tsconfig and oxlint extends and eslint imports are followed transitively; node_modules and unreached files are not', () => {
+    const r = repo();
+    const base = r.commit('chore: base', {
+      '.agents/project.yaml': projectYaml(GATED),
+      'probe-ts/tsconfig.json': '{\n  // a comment\n  "extends": ["@tsconfig/node20", "../config/ts-extra"],\n}\n',
+      'config/ts-extra.json': '{ "extends": "./ts-deeper.json", "compilerOptions": {} }\n',
+      'config/ts-deeper.json': '{ "compilerOptions": {} }\n',
+      '.oxlintrc.json': '{ "extends": ["./config/ox-extra.json", "./node_modules/x/ox.json"] }\n',
+      'config/ox-extra.json': '{}\n',
+      'eslint.config.js': 'import base from \'./config/lint-base.js\';\nexport default base;\n',
+      'config/lint-base.js': 'import rules from \'./lint-rules\';\nexport default [rules];\n',
+      'config/lint-rules.js': 'export default {};\n',
+      'config/other.json': '{}\n',
+    });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    expect(Object.fromEntries(reachedConfigs(r.dir, base))).toEqual({
+      'config/ts-extra.json': 'probe-ts/tsconfig.json',
+      'config/ts-deeper.json': 'probe-ts/tsconfig.json',
+      'config/ox-extra.json': '.oxlintrc.json',
+      'config/lint-base.js': 'eslint.config.js',
+      'config/lint-rules.js': 'eslint.config.js',
+    });
+    for (const [file, root] of [['config/ts-deeper.json', 'probe-ts/tsconfig.json'], ['config/ox-extra.json', '.oxlintrc.json'], ['config/lint-rules.js', 'eslint.config.js']] as const) {
+      const head = r.commit(`chore: ${file}`, { [file]: `${readFileSync(join(r.dir, file), 'utf8')}\n` });
+      const d = changeDepthWithKeys(r.dir, base, [file], head, loaded);
+      expect(d.depth, file).toBe('standard');
+      expect(d.files, file).toEqual([file, root]);
+      expect(requiredAgentic(loaded.contract.agentic, d.depth, d.files).map(c => c.id), file).toEqual(['gate-tests']);
+    }
+    const other = r.commit('chore: other', { 'config/other.json': '{ "a": 1 }\n' });
+    expect(changeDepthWithKeys(r.dir, base, ['config/other.json'], other, loaded).depth).toBe('none');
   });
 });
 

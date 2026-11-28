@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
+import { withReachedConfigs } from './configs.ts';
 import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256 } from './contract.ts';
 import { changeDepth, depthRank, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
@@ -201,8 +202,10 @@ export function gateKeysChanged(cwd: string, base: string, head: string, loaded:
   return keys;
 }
 
-export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null): { depth: Depth, reasons: string[] } {
-  return raiseForGateKeys(changeDepth(files, loaded.contract.depth, raise), gateKeysChanged(cwd, base, head, loaded));
+export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null): { depth: Depth, reasons: string[], files: string[] } {
+  const reach = withReachedConfigs(cwd, base, head, files);
+  const d = raiseForGateKeys(changeDepth(reach.files, loaded.contract.depth, raise), gateKeysChanged(cwd, base, head, loaded));
+  return { depth: d.depth, reasons: [...d.reasons, ...reach.reasons], files: reach.files };
 }
 
 export function isEvidenceCommit(cwd: string, sha: string): boolean {
@@ -308,7 +311,7 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   const keyed = changeDepthWithKeys(cwd, base, files, head, loaded);
   const depth = keyed.depth;
   const reasons = firstSigner ? [...keyed.reasons, copy ? `${ALLOWED_SIGNERS} gets a first signer of its own while the base lists only the boilerplate maintainer's key and the copy never delivered under evidence: the file itself needs no signed evidence (trusted on first use)` : `${ALLOWED_SIGNERS} gets its first signer while the base lists none: the file itself needs no signed evidence (trusted on first use)`] : keyed.reasons;
-  const required = requiredAgentic(loaded.contract.agentic, depth, files);
+  const required = requiredAgentic(loaded.contract.agentic, depth, keyed.files);
   const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [] };
   if (files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink') { verdict.problems.push(SYMLINK_REFUSED); verdict.ok = false; }
   const evidence = findEvidenceCommit(cwd, base, head);
