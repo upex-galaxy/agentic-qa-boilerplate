@@ -8,14 +8,14 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
+import { reachedConfigs } from './configs.ts';
 import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { reachedConfigs } from './configs.ts';
-import { checkSignature, changeDepthWithKeys, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
+import { changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
