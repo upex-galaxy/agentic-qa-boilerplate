@@ -14,7 +14,7 @@ bash $W wake <repo>-pr-<n>   # as a background shell call; it returns when somet
 
 State is machine-wide, so the watch name carries the repository as well as the PR number; `start` refuses a name already used with another `REPO` or `PR`. A watch that ended stays ended: a reopened PR gets a new name (`<repo>-pr-<n>-2`).
 
-Arm it right after `gh pr merge --auto` (or right after opening the PR under `manual`). When `wake` returns, read the events, act, and arm `wake` again at once. A late re-arm loses nothing, because the watcher keeps logging while nobody waits.
+Arm it right after `gh pr merge --auto`, right after opening the PR under `manual`, or, under the shipped default where the agent merges its own PR, right after opening it: the watcher then wakes on each check and on the agent's own merge (`WATCH ENDED ... MERGED`). When `wake` returns, read the events, act, and arm `wake` again at once. A late re-arm loses nothing, because the watcher keeps logging while nobody waits.
 
 | Event line | Means | Act |
 |---|---|---|

@@ -57,9 +57,9 @@ branch -> commits -> agentic run -> attest -> push branch -> gh pr create
        --nothing required, all green--> gh pr merge --<method> --match-head-commit <sha>, now
        --red or pending--> wait (watcher), fix, run it again
   -> arm the PR watcher (waiting.md)
-  -> CI: static jobs + edd/evidence --red--> wake: fix, re-attest if the diff changed, push
+  -> CI: static jobs + edd/evidence (required on the host only under the `forbidden` preset) --red--> wake: fix, re-attest if the diff changed, push
   -> [human-approves] review --changes requested--> wake: address, push, re-attest
-  -> GitHub merges -> wake: WATCH ENDED (MERGED) -> confirm the merge commit is on the base
+  -> merged (GitHub under `forbidden`, the agent otherwise) -> wake: WATCH ENDED (MERGED) -> confirm the merge commit is on the base
 ```
 
 | Step | Actor | Gate | On failure |
@@ -67,9 +67,9 @@ branch -> commits -> agentic run -> attest -> push branch -> gh pr create
 | push the branch | author | the `pre-push` static subset; no agentic requirement on a non-protected branch | push refused |
 | open the PR | author | the body carries the rendered evidence (`bun run edd render --pr`); labels and assignee set before review; a reviewer requested only under `human-approves` | |
 | merge | author | `bun run git:policy verify --merge <base>` exits 0: auto-merge where the host requires the checks, the agent's own merge where it does not | red or pending: wait and fix. Host unreadable: stop and tell the person (human gate 10) |
-| CI | Actions | required: the static jobs and `edd/evidence` | the watcher wakes the author |
+| CI | Actions | the static jobs and `edd/evidence`; the host requires them only under the `forbidden` push preset, and under the shipped default `verify --merge` reads them | the watcher wakes the author |
 | review bot, when `evidence.review.bot` is set | author | fix and answer each finding, up to `evidence.review.max_rounds` rounds | after the cap the finding goes to a person |
-| merge | GitHub | the ruleset | |
+| merge | GitHub under the `forbidden` preset (the ruleset and host auto-merge); the author under the shipped default (the row above) | the ruleset, where the host requires the checks | |
 | close-out | author | `git fetch`, then `git merge-base --is-ancestor <merge-commit> origin/<base>` | report the discrepancy |
 
 **The auto-merge trap.** `gh pr merge --auto` on a PR that GitHub already considers mergeable merges it at once. On a base that requires no check, "auto-merge" means "merge now, red or not". That is why `verify --merge` comes first. A base that requires no check (the shipped default, a stacked PR on another feature branch, an unprotected trunk) never gets `--auto`: the author waits through the watcher until `verify --merge` reads every contract check green on the head, then runs `gh pr merge --<method>`.

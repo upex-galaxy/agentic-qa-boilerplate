@@ -52,7 +52,7 @@ Normal hooks run on it. The forensic trailers stay last.
 
 ## What CI verifies
 
-The check `edd/evidence` runs the verifier from the **default** branch's code (`pull_request_target`), which also supplies the contract and the allowed signers, reading the PR's commits as data and never running them, so a PR cannot edit the verifier that judges it. The ruleset requires that check from the GitHub Actions app, so a status posted with a personal token does not count. A PR can still add a workflow of its own with a job of the same name: it comes from the same Actions app, and GitHub accepts its green check. See the table below. When the real verifier runs, it enforces:
+The check `edd/evidence` runs the verifier from the **default** branch's code (`pull_request_target`), which also supplies the contract and the allowed signers, reading the PR's commits as data and never running them, so a PR cannot edit the verifier that judges it. Where the ruleset requires that check (the `forbidden` push preset), it requires it from the GitHub Actions app, so a status posted with a personal token does not count; under the shipped default nothing on the host requires it. A PR can still add a workflow of its own with a job of the same name: it comes from the same Actions app, and GitHub accepts its green check. See the table below. When the real verifier runs, it enforces:
 
 | Rule | Why |
 |---|---|
