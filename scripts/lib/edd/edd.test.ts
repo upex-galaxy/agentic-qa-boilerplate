@@ -688,6 +688,8 @@ describe('the tool config keys of a package.json are gate keys', () => {
     expect(gateKeysChanged(r.dir, dep, root, loaded)).toEqual(['package.json prettier']);
     const sub = r.commit('chore: lint', { 'pkg/x/package.json': '{ "name": "x", "eslintConfig": {} }\n' });
     expect(gateKeysChanged(r.dir, root, sub, loaded)).toEqual(['pkg/x/package.json eslintConfig']);
+    const yaml = r.commit('chore: yaml', { 'f3/package.yaml': 'name: f3\nprettier:\n  bracketSpacing: false\n' });
+    expect(gateKeysChanged(r.dir, sub, yaml, loaded)).toEqual(['f3/package.yaml prettier']);
   });
 });
 
@@ -720,7 +722,7 @@ describe('a gate path never resolves to no agentic check', () => {
       expect(globMatch(glob, file)).toBe(true);
       expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('gate-tests');
     }
-    for (const file of ['.agents/project.yaml', 'package.json', 'pkg/x/package.json']) {
+    for (const file of ['.agents/project.yaml', 'package.json', 'pkg/x/package.json', 'f3/package.yaml']) {
       expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toContain('gate-tests');
     }
     for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {

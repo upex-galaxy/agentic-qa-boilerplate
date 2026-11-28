@@ -217,6 +217,7 @@ evidence:
           '**/.oxlintrc*.json',
           '.agents/project.yaml',
           '**/package.json',
+          '**/package.yaml',
         ]
     - id: changed-specs
       kind: test-run

@@ -5,6 +5,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { parse as parseYaml } from 'yaml';
+
 import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
 import { withReachedConfigs } from './configs.ts';
 import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, readProjectDoc, refReader, sha256 } from './contract.ts';
@@ -162,7 +164,7 @@ function packageAt(cwd: string, ref: string, path: string): Record<string, unkno
   const raw = showFile(cwd, ref, path);
   if (raw === null) { return {}; }
   try {
-    const pkg = JSON.parse(raw) as unknown;
+    const pkg = (path.endsWith('.yaml') ? parseYaml(raw) : JSON.parse(raw)) as unknown;
     return pkg !== null && typeof pkg === 'object' && !Array.isArray(pkg) ? pkg as Record<string, unknown> : {};
   }
   catch { return null; }
@@ -192,7 +194,7 @@ export function gateKeysChanged(cwd: string, base: string, head: string, loaded:
     if (scriptValue(before, name) !== scriptValue(after, name)) { keys.push(`package.json scripts.${name}`); }
   }
   if (reach.opaque && canonical(before) !== canonical(after)) { keys.push(OPAQUE_SCRIPTS_KEY); }
-  for (const path of changedFiles(cwd, fork, head).filter(f => f === 'package.json' || f.endsWith('/package.json'))) {
+  for (const path of changedFiles(cwd, fork, head).filter(f => /(?:^|\/)package\.(?:json|yaml)$/.test(f))) {
     const was = packageAt(cwd, fork, path);
     const now = packageAt(cwd, head, path);
     for (const key of TOOL_CONFIG_KEYS) {
