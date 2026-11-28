@@ -168,6 +168,10 @@ export function collectChecks(input: CollectInput): { checks: AttestedCheck[], p
   return { checks, problems };
 }
 
+function trailerValue(v: string): string {
+  return v.split(/[\r\n\p{Zl}\p{Zp}]/u)[0].replace(/\p{Cc}/gu, '').trim() || 'unknown';
+}
+
 export function evidenceMessage(payload: AgenticPayload, worktree: string, session: string): string {
   const line = JSON.stringify(payload);
   return [
@@ -178,8 +182,8 @@ export function evidenceMessage(payload: AgenticPayload, worktree: string, sessi
     `Evidence-Subject: ${payload.subject}`,
     `Evidence-Patch-Id: ${payload.patch_id}`,
     `Evidence-Digest: sha256:${sha256(line)}`,
-    `Worktree: ${worktree}`,
-    `Session: ${session}`,
+    `Worktree: ${trailerValue(worktree)}`,
+    `Session: ${trailerValue(session)}`,
     '',
   ].join('\n');
 }

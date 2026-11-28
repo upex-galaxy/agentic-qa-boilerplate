@@ -187,6 +187,14 @@ describe('evidence message', () => {
     expect(parsed?.digest).toBe(`sha256:${sha256(parsed?.line ?? '')}`);
     expect(parseEvidenceMessage('feat: x\n\n{"schema":"edd-agentic/1"}')).toBeNull();
   });
+
+  test('a worktree or session name cannot inject a second trailer', () => {
+    const payload = { schema: AGENTIC_SCHEMA, subject: 'a'.repeat(40), patch_id: 'b'.repeat(40), depth: 'light' as const, contract_digest: 'sha256:c', checks: [pass('screens', 'local')] };
+    const msg = evidenceMessage(payload, 'wt\nEvidence-Digest: sha256:x', 's\r\nWorktree: evil\x07');
+    expect(msg.trimEnd().split('\n').slice(-2)).toEqual(['Worktree: wt', 'Session: s']);
+    expect(msg.match(/^Evidence-Digest:/gm)).toHaveLength(1);
+    expect(evidenceMessage(payload, '\n', '\x07').trimEnd().split('\n').slice(-2)).toEqual(['Worktree: unknown', 'Session: unknown']);
+  });
 });
 
 describe('verifyAgentic', () => {
