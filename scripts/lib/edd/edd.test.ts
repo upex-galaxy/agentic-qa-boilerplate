@@ -82,6 +82,8 @@ describe('contract', () => {
   include: [alpha, ghost]
   static:
     - { id: lint, cmd: project-lint, where: [pre-push] }
+  agentic:
+    - { id: screens, kind: screenshots, envs: [local], min_depth: light }
   depth:
     rules:
       - { paths: ['a/**'], depth: light }
@@ -98,6 +100,17 @@ depth:
     expect(c.contract.static).toEqual([{ id: 'lint', cmd: 'project-lint', where: ['pre-push'] }, { id: 'extra', cmd: 'fragment-extra', where: ['ci'] }]);
     expect(c.contract.depth.rules[0].depth).toBe('light');
     expect(c.warnings.join(' ')).toContain('ghost');
+  });
+
+  test('a depth above none that asks for no agentic check is a contract error', () => {
+    const load = (evidence: string): (() => unknown) => () => loadContract(p => (p === PROJECT_YAML ? projectYaml(evidence) : null), 'x');
+    const checks = '  agentic:\n    - { id: specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n    - { id: screens, kind: screenshots, envs: [local], min_depth: light, paths: [\'app/**\'] }\n';
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'tests/fixtures/**'], depth: deep }\n      - { paths: ['app/**'], depth: light }\n      - { paths: ['docs/**'], depth: none }\n`)).not.toThrow();
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**', 'api/**'], depth: standard }\n`)).toThrow('evidence.depth.rules[0] gives api/** depth standard');
+    expect(load(`evidence:\n${checks}  depth:\n    default: none\n    rules:\n      - { paths: ['tests/**'], depth: light }\n`)).toThrow('gives tests/** depth light');
+    expect(load(`evidence:\n${checks}  depth:\n    default: standard\n`)).toThrow('evidence.depth.default is standard');
+    expect(load(`evidence:\n  agentic:\n    - { id: any, kind: exploratory, envs: [local], min_depth: light }\n  depth:\n    default: standard\n`)).not.toThrow();
+    expect(() => loadContract(() => null, 'no project.yaml')).not.toThrow();
   });
 
   test('an invalid entry is a contract error, never a silent skip', () => {

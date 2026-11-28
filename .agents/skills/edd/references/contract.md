@@ -33,6 +33,8 @@ The gate computes depth from the files the change touches (`git diff --name-only
 
 The paths in `evidence.human.paths` (the gate itself) need a rule of their own placed before any rule that would give them `none`, so a change that replaces the verifier or the signers still carries evidence.
 
+A depth above `none` must ask for at least one agentic check. In a declared contract, every glob of a rule at `light` or deeper needs a check whose `min_depth` is at most that depth and whose `paths` are absent, name the same glob or contain it, and a default above `none` needs such a check with no `paths`. A contract that breaks this is a contract error: `bun run edd check` reports it and the gate refuses, so a path cannot take a depth and still pass with no evidence. Give the path a check of its own or set its depth to `none`.
+
 ## What counts as a change to the gate
 
 A change to a gate key takes depth `standard` or deeper on every path: the pre-push gate, the PR check and the CI push check. The verifier compares the key at the fork point of the change with the key at its head. These are gate keys:

@@ -595,15 +595,30 @@ describe('edd signers and the path-scoped attest', () => {
     expect(none.out).toContain('git config --global gpg.format ssh');
   });
 
+  test('a depth rule that asks for no agentic check: edd check reports it and the gate refuses', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\', where: [pre-push, ci] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'api/**\'], depth: standard }\n') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'api/a.ts': '1\n' });
+    const check = run(r.dir, ['check', '--list']);
+    expect(check.code).toBe(1);
+    expect(check.out).toContain('gives api/** depth standard, and no agentic check');
+    const gate = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(gate.code).toBe(1);
+    expect(gate.out).toContain('no agentic check');
+  });
+
   test('attest asks only for the checks whose paths the change touches', () => {
     const r = makeRepo();
     repos.push(r);
-    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: changed-specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n  depth:\n    default: standard\n') });
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: changed-specs, kind: test-run, envs: [local], min_depth: standard, paths: [\'tests/**\'] }\n    - { id: app-screens, kind: screenshots, envs: [local], min_depth: standard, paths: [\'app/**\'] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'app/**\', \'tests/**\'], depth: standard }\n') });
     r.git('update-ref', 'refs/remotes/origin/main', base);
     r.commit('feat: x', { 'app/a.ts': '1\n' });
     const res = run(r.dir, ['attest']);
-    expect(res.code).toBe(0);
-    expect(res.out).toContain('requires no agentic evidence');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('app-screens');
+    expect(res.out).not.toContain('changed-specs');
   });
 });
 
