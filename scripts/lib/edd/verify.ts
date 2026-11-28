@@ -276,7 +276,7 @@ export function checkSignature(cwd: string, sha: string, allowedSigners: string 
 export function untouchedCopy(cwd: string, ref: string, slug: string | null): boolean {
   if (slug !== null && BOILERPLATE_REPOS.includes(slug.toLowerCase())) { return false; }
   if (!listsOnlyMaintainer(signersAt(cwd, ref))) { return false; }
-  const versions = git(cwd, ['log', '--format=%H', ref, '--', ALLOWED_SIGNERS]).out.split('\n').map(s => s.trim()).filter(Boolean);
+  const versions = git(cwd, ['log', '--full-history', '--format=%H', ref, '--', ALLOWED_SIGNERS]).out.split('\n').map(s => s.trim()).filter(Boolean);
   if (versions.length > MAX_COMMITS) { return false; }
   for (const sha of versions) {
     const text = signersAt(cwd, sha);

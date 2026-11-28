@@ -555,6 +555,24 @@ describe('a copy of the boilerplate seats its own first signer', () => {
     expect(run(other.r.dir, ['gate'], `refs/heads/main ${h2} refs/heads/main ${ev}\n`).code).toBe(1);
   });
 
+  test('a signer seated and removed through merges is still seen in the history', () => {
+    const { r, base } = copy('someone/my-copy');
+    r.git('checkout', '-q', '-b', 'x', base);
+    r.commit('chore(edd): seat a', { '.agents/edd/allowed_signers': `a namespaces="git" ${fakeKey('a')}\n` });
+    r.git('checkout', '-q', '-b', 'y', base);
+    r.commit('feat: y', { 'y.txt': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '-q', '--no-ff', '-m', 'merge x', 'x');
+    r.git('merge', '-q', '--no-ff', '--no-commit', 'y');
+    r.git('checkout', 'y', '--', '.agents/edd/allowed_signers');
+    r.git('commit', '-q', '-m', 'merge y');
+    const tip = r.git('rev-parse', 'HEAD');
+    r.git('update-ref', 'refs/remotes/origin/main', tip);
+    expect(r.git('log', '--format=%s', 'HEAD', '--', '.agents/edd/allowed_signers')).not.toContain('seat a');
+    const head = r.commit('chore(edd): seat b', { '.agents/edd/allowed_signers': `b namespaces="git" ${fakeKey('b')}\n` });
+    expect(run(r.dir, ['verify', '--base', tip, head]).code).toBe(1);
+  });
+
   test('edd signers replaces the maintainer key in a copy and commits the file on its own', () => {
     const { r, base } = copy('someone/my-copy');
     r.git('config', 'gpg.format', 'ssh');
