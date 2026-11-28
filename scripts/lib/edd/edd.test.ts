@@ -3,7 +3,7 @@ import type { Repo } from './fixture.ts';
 
 import type { EvidenceRecord } from './record.ts';
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -622,7 +622,7 @@ describe('a file a tool config reaches through extends or an import takes its de
       'config/other.json': '{}\n',
     });
     const loaded = loadContract(refReader(r.dir, base), base);
-    expect(Object.fromEntries(reachedConfigs(r.dir, base))).toEqual({
+    expect(Object.fromEntries(reachedConfigs(r.dir, base).reached)).toEqual({
       'config/ts-extra.json': 'probe-ts/tsconfig.json',
       'config/ts-deeper.json': 'probe-ts/tsconfig.json',
       'config/ox-extra.json': '.oxlintrc.json',
@@ -638,6 +638,42 @@ describe('a file a tool config reaches through extends or an import takes its de
     }
     const other = r.commit('chore: other', { 'config/other.json': '{ "a": 1 }\n' });
     expect(changeDepthWithKeys(r.dir, base, ['config/other.json'], other, loaded).depth).toBe('none');
+  });
+
+  test('symlinks, comments, escapes, prettier configs and directory imports are followed too', () => {
+    const r = repo();
+    r.write('config/ts-real.json', '{}\n');
+    symlinkSync('ts-real.json', join(r.dir, 'config', 'ts-link.json'));
+    const base = r.commit('chore: base', {
+      'pc/tsconfig.json': '{ "extends": /* c */ "../config/ts-link.json" }\n',
+      'pe/tsconfig.json': '{ "extends": "../config/ts\\u002desc.json" }\n',
+      'config/ts-esc.json': '{}\n',
+      'f1/.prettierrc': '"../config/fmt.json"\n',
+      'config/fmt.json': '{}\n',
+      'f2/prettier.config.mjs': 'import base from \'../config/fmt-base.mjs\';\nexport default base;\n',
+      'config/fmt-base.mjs': 'export default {};\n',
+      'eslint.config.js': 'const rules = require(\'./lint-sub/rules/\');\nmodule.exports = [rules];\n',
+      'lint-sub/rules/index.js': 'module.exports = {};\n',
+    });
+    expect(Object.fromEntries(reachedConfigs(r.dir, base).reached)).toEqual({
+      'config/ts-link.json': 'pc/tsconfig.json',
+      'config/ts-real.json': 'pc/tsconfig.json',
+      'config/ts-esc.json': 'pe/tsconfig.json',
+      'config/fmt.json': 'f1/.prettierrc',
+      'config/fmt-base.mjs': 'f2/prettier.config.mjs',
+      'lint-sub/rules/index.js': 'eslint.config.js',
+    });
+  });
+
+  test('a reach past the cap takes every changed file to the depth of the config that overflowed', () => {
+    const r = repo();
+    const many: Record<string, string> = { 'big/tsconfig.json': `{ "extends": [${Array.from({ length: 2001 }, (_, i) => `"./p${i}.json"`).join(', ')}] }\n` };
+    for (let i = 0; i <= 2000; i++) { many[`big/p${i}.json`] = '{}\n'; }
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(GATED), ...many, 'app/x.ts': '1\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    expect(reachedConfigs(r.dir, base).overflow).toBe('big/tsconfig.json');
+    const head = r.commit('chore: x', { 'app/x.ts': '2\n' });
+    expect(changeDepthWithKeys(r.dir, base, ['app/x.ts'], head, loaded).depth).toBe('standard');
   });
 });
 

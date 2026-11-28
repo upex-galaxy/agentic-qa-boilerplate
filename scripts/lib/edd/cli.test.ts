@@ -648,6 +648,24 @@ describe('edd signers and the path-scoped attest', () => {
     expect(gate.out).toContain('no agentic check');
   });
 
+  test('verify and attest ask for the checks of the tool config that reaches a changed file', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', {
+      '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: gate-tests, kind: test-run, envs: [local], min_depth: standard, paths: [\'**/.oxlintrc*.json\'] }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'**/.oxlintrc*.json\'], depth: standard }\n'),
+      '.oxlintrc.probe.json': '{ "extends": ["./config/ox-a.json"] }\n',
+      'config/ox-a.json': '{}\n',
+    });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('chore: loosen', { 'config/ox-a.json': '{ "rules": {} }\n' });
+    const v = run(r.dir, ['verify', '--base', base, head]);
+    expect(v.code).toBe(1);
+    expect(v.out).toContain('required [gate-tests]');
+    const a = run(r.dir, ['attest']);
+    expect(a.code).toBe(1);
+    expect(a.out).toContain('gate-tests');
+  });
+
   test('attest asks only for the checks whose paths the change touches', () => {
     const r = makeRepo();
     repos.push(r);
