@@ -280,8 +280,8 @@ describe('gate keys and branch contracts', () => {
   test('a script behind bun --bun run, and any script under an opaque runner, is a gate key', () => {
     const r = makeRepo();
     repos.push(r);
-    const pkg = (leaf: string, other: string): string => JSON.stringify({ scripts: { 'q': 'bun --bun run leaf', 'leaf': leaf, 'o': '$npm_execpath run hidden', 'hidden': other } });
-    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(`${screens('bun run q')}`.replace("cmd: 'bun run q', where: [pre-push, ci] }", "cmd: 'bun run q', where: [pre-push, ci] }\n    - { id: o, cmd: 'bun run o', where: [ci] }")), 'package.json': pkg('exit 0', 'exit 0') });
+    const pkg = (leaf: string, other: string): string => JSON.stringify({ scripts: { q: 'bun --bun run leaf', leaf, o: '$npm_execpath run hidden', hidden: other } });
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(`${screens('bun run q')}`.replace('cmd: \'bun run q\', where: [pre-push, ci] }', 'cmd: \'bun run q\', where: [pre-push, ci] }\n    - { id: o, cmd: \'bun run o\', where: [ci] }')), 'package.json': pkg('exit 0', 'exit 0') });
     r.git('update-ref', 'refs/remotes/origin/main', base);
     const leaf = r.commit('chore: leaf', { 'package.json': pkg('true', 'exit 0') });
     const a = run(r.dir, ['verify', '--base', base]);
