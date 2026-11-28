@@ -25,6 +25,7 @@ import {
   watchUntilWake,
 } from './sentinel.ts';
 import { appendEvent, BOARD_DIR, readEvents, readSprint, readTracker, REPO_ROOT, sprintDir, writeAtomic } from './store.ts';
+import { boardConfig } from './sync.ts';
 import { markWatcherExit, registerWatcher } from './watchers.ts';
 
 export interface SentinelFlags {
@@ -96,7 +97,16 @@ function statKey(path: string): string {
   catch { return '-'; }
 }
 
+/** The hours, stop time and day keys read the process clock, so `board.timezone` is the process zone (the board server it starts inherits it). */
+export function applyBoardTimezone(read: () => string | null = () => boardConfig().timezone): void {
+  let zone: string | null = null;
+  try { zone = read(); }
+  catch { /* a broken board config is reported by the commands that need it */ }
+  if (zone) { process.env.TZ = zone; }
+}
+
 export async function runSentinel(slug: string, f: SentinelFlags): Promise<void> {
+  applyBoardTimezone();
   const cfg = configFrom(f);
   const sprint = readSprint(slug);
   if (sprint.closedAt) { throw new Error(`${slug} is closed (${sprint.closedAt}); a sentinel watches an open board only`); }

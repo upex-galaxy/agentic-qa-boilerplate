@@ -631,8 +631,8 @@ while nothing happens. The conductor starts it as a background Bash task; the ha
 conductor when it exits, and its stdout is the reason. Why, and what the conductor does on each
 reason: `.agents/skills/sprint-testing/references/sprint-board.md` §Sentinel.
 
-Every `--every` minutes on the wall-clock grid (:00, :10, ...) inside `--hours` on `--days` (local
-time), it reads `source.json` and `events.ndjson` (never the tracker) and builds a signature: the
+Every `--every` minutes on the wall-clock grid (:00, :10, ...) inside `--hours` on `--days` (in
+`board.timezone`, else the machine's zone), it reads `source.json` and `events.ndjson` (never the tracker) and builds a signature: the
 arrivals list (NEW and RECHECK, by ticket), the UNTRACKED tickets (filtered against the board as
 `arrivals` does), the newest owner answer (`need.answer` or an inbox `msg` by the owner, dock ones
 aside) and every open needs-you a worker raised that nobody answered, plus every ask with its state and

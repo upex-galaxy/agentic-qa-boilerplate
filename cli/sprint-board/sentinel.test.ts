@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { SCHEMA } from './model.ts';
+import { applyBoardTimezone } from './sentinel-run.ts';
 import {
   activeHolds,
   additions,
@@ -936,5 +937,26 @@ describe('the Decision dock', () => {
     expect(wake.details.parts).toEqual(['dock-note']);
     expect(quickCheck(st, { events: [item, note('msg-a')], tracker: board }, mon(10))).toBeNull();
     expect((IMMEDIATE_PARTS as readonly string[]).includes('dock-recheck')).toBe(false);
+  });
+});
+
+describe('board timezone', () => {
+  test('the configured zone sets the clock the hours are read on; none or a broken config leaves it', () => {
+    const before = process.env.TZ;
+    try {
+      const noon = new Date('2026-10-19T12:00:00Z');
+      applyBoardTimezone(() => 'Asia/Tokyo');
+      expect(noon.getHours()).toBe(21);
+      applyBoardTimezone(() => 'America/New_York');
+      expect(noon.getHours()).toBe(8);
+      applyBoardTimezone(() => null);
+      expect(noon.getHours()).toBe(8);
+      applyBoardTimezone(() => { throw new Error('invalid'); });
+      expect(noon.getHours()).toBe(8);
+    }
+    finally {
+      if (before === undefined) { delete process.env.TZ; }
+      else { process.env.TZ = before; }
+    }
   });
 });
