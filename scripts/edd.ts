@@ -398,11 +398,16 @@ function upsertComment(repo: string, number: number, body: string): void {
   if (ghJson(args) === null) { say('edd: warning: the PR comment could not be written'); }
 }
 
+function otherRefs(branch: string): string[] {
+  const out = git(CWD, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin', 'refs/tags']).out.split('\n').map(s => s.trim()).filter(Boolean);
+  return out.filter(r => r !== 'refs/remotes/origin/HEAD' && r !== `refs/remotes/origin/${branch}`);
+}
+
 function verifyCi(): number {
   const eventName = process.env.GITHUB_EVENT_NAME ?? '';
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) { return die('verify --ci needs GITHUB_EVENT_PATH (run it inside GitHub Actions)'); }
-  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, repository?: { full_name?: string, default_branch?: string } };
+  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, before?: string, after?: string, ref?: string, created?: boolean, forced?: boolean, repository?: { full_name?: string, default_branch?: string } };
   const repo = ev.repository?.full_name ?? null;
   const problems: string[] = [];
   let base: string;
@@ -427,10 +432,15 @@ function verifyCi(): number {
     const prod = ev.repository?.default_branch ?? 'main';
     const absent = before === '' || isZeroOid(before);
     const known = !absent && isCommit(CWD, before);
-    if (branch === prod && !known) {
+    if (branch === prod && (!known || ev.forced === true)) {
+      const others = absent ? otherRefs(branch) : [];
+      if (absent && ev.created === true && ev.forced !== true && others.length === 0) {
+        say(`edd verify: ${ev.ref} was created by this push and the repository holds no other branch or tag, so this is its first push: there is no previous tip to verify against. Nothing is verified; the next push is verified against this one.`);
+        return 0;
+      }
       say(absent
-        ? `edd verify: ${ev.ref} was created by this push (the repository's first push, or a delete and recreate of the default branch), so there is no previous tip to verify against and no base contract to read; verification refused. The next push is verified against this one.`
-        : `edd verify: the previous tip ${before.slice(0, 12)} of ${ev.ref} is not in the checkout: a force push rewrote the default branch, so neither the range nor its base contract can be read; verification refused.`);
+        ? `edd verify: ${ev.ref} was created by this push, but the repository already holds ${others.length > 0 ? others.slice(0, 3).join(', ') : 'a push GitHub did not mark as a creation'}, so this may be a delete and recreate of a branch that existed: there is no previous tip to verify against and no base contract to read; verification refused.`
+        : `edd verify: a force push rewrote the default branch ${ev.ref} (previous tip ${before.slice(0, 12)}${known ? '' : ', not in the checkout'}), so the range and its base contract cannot be trusted; verification refused.`);
       return 1;
     }
     const prodTip = branch === prod ? null : resolveCommit(CWD, `refs/remotes/origin/${prod}`);

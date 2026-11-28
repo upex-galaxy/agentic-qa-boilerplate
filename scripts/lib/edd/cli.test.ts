@@ -39,9 +39,9 @@ function run(cwd: string, args: string[], stdin = ''): { code: number, out: stri
   return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
 }
 
-function ciPush(r: Repo, before: string, after: string, ref = 'refs/heads/main'): { code: number, out: string } {
+function ciPush(r: Repo, before: string, after: string, ref = 'refs/heads/main', extra: Record<string, unknown> = {}): { code: number, out: string } {
   const path = join(r.dir, '..', 'push-event.json');
-  writeFileSync(path, JSON.stringify({ before, after, ref, repository: { full_name: 'o/r', default_branch: 'main' } }));
+  writeFileSync(path, JSON.stringify({ before, after, ref, repository: { full_name: 'o/r', default_branch: 'main' }, ...extra }));
   const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'push', GITHUB_EVENT_PATH: path, GITHUB_STEP_SUMMARY: '', GH_TOKEN: '' } });
   return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
 }
@@ -372,15 +372,32 @@ describe('verify --ci on a push', () => {
     expect(ciPush(r, 'd'.repeat(40), head, 'refs/heads/feat').code).toBe(0);
   });
 
-  test('a created default branch has no previous tip and no base contract: refused', () => {
+  test('the first push of a new repository passes with a note; a recreate where other refs exist is refused', () => {
     const r = makeRepo();
     repos.push(r);
     r.commit('chore: base', { '.agents/project.yaml': projectYaml(gated, 'allowed') });
     const head = r.commit('feat: gate', { 'gate/x.ts': '1\n' });
     r.git('update-ref', 'refs/remotes/origin/main', head);
-    const res = ciPush(r, '0'.repeat(40), head);
+    const first = ciPush(r, '0'.repeat(40), head, 'refs/heads/main', { created: true, forced: false });
+    expect(first.code).toBe(0);
+    expect(first.out).toContain('this is its first push');
+    expect(ciPush(r, '0'.repeat(40), head, 'refs/heads/main', { created: true, forced: true }).code).toBe(1);
+    expect(ciPush(r, '0'.repeat(40), head).code).toBe(1);
+    r.git('update-ref', 'refs/remotes/origin/feat', head);
+    const recreate = ciPush(r, '0'.repeat(40), head, 'refs/heads/main', { created: true, forced: false });
+    expect(recreate.code).toBe(1);
+    expect(recreate.out).toContain('may be a delete and recreate');
+  });
+
+  test('a force push GitHub marks as forced is refused even when the previous tip is still in the checkout', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const old = r.commit('chore: base', { '.agents/project.yaml': projectYaml(gated) });
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', head);
+    const res = ciPush(r, old, head, 'refs/heads/main', { forced: true });
     expect(res.code).toBe(1);
-    expect(res.out).toContain('was created by this push');
+    expect(res.out).toContain('a force push rewrote the default branch');
   });
 
   test('a force push to the default branch is refused even when the pushed parent says allowed', () => {
