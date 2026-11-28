@@ -379,7 +379,7 @@ evidence:
           '**/bunfig.toml',
           '**/.oxlintrc*.json',
           '.agents/project.yaml',
-          'package.json',
+          '**/package.json',
         ]
     - id: changed-specs
       kind: test-run

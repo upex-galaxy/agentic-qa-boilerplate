@@ -155,6 +155,18 @@ function scriptsAt(cwd: string, ref: string): Record<string, unknown> | null {
   catch { return null; }
 }
 
+const TOOL_CONFIG_KEYS = ['prettier', 'eslintConfig'];
+
+function packageAt(cwd: string, ref: string, path: string): Record<string, unknown> | null {
+  const raw = showFile(cwd, ref, path);
+  if (raw === null) { return {}; }
+  try {
+    const pkg = JSON.parse(raw) as unknown;
+    return pkg !== null && typeof pkg === 'object' && !Array.isArray(pkg) ? pkg as Record<string, unknown> : {};
+  }
+  catch { return null; }
+}
+
 function scriptValue(scripts: Record<string, unknown> | null, name: string): string {
   return scripts === null ? 'unreadable package.json' : canonical(scripts[name]);
 }
@@ -179,6 +191,13 @@ export function gateKeysChanged(cwd: string, base: string, head: string, loaded:
     if (scriptValue(before, name) !== scriptValue(after, name)) { keys.push(`package.json scripts.${name}`); }
   }
   if (reach.opaque && canonical(before) !== canonical(after)) { keys.push(OPAQUE_SCRIPTS_KEY); }
+  for (const path of changedFiles(cwd, fork, head).filter(f => f === 'package.json' || f.endsWith('/package.json'))) {
+    const was = packageAt(cwd, fork, path);
+    const now = packageAt(cwd, head, path);
+    for (const key of TOOL_CONFIG_KEYS) {
+      if (was === null || now === null ? was !== now : canonical(was[key]) !== canonical(now[key])) { keys.push(`${path} ${key}`); }
+    }
+  }
   return keys;
 }
 

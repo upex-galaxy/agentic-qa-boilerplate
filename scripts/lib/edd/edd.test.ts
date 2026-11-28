@@ -14,7 +14,7 @@ import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { checkSignature, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
+import { checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -582,6 +582,20 @@ describe('scriptRefs: the package.json scripts a command reaches', () => {
   });
 });
 
+describe('the tool config keys of a package.json are gate keys', () => {
+  test('a prettier or eslintConfig key in any package.json raises the change; a dependency does not', () => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CONTRACT), 'package.json': '{ "name": "a" }\n', 'pkg/x/package.json': '{ "name": "x" }\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const dep = r.commit('chore: dep', { 'package.json': '{ "name": "a", "dependencies": { "y": "1" } }\n' });
+    expect(gateKeysChanged(r.dir, base, dep, loaded)).toEqual([]);
+    const root = r.commit('chore: fmt', { 'package.json': '{ "name": "a", "prettier": { "bracketSpacing": false } }\n' });
+    expect(gateKeysChanged(r.dir, dep, root, loaded)).toEqual(['package.json prettier']);
+    const sub = r.commit('chore: lint', { 'pkg/x/package.json': '{ "name": "x", "eslintConfig": {} }\n' });
+    expect(gateKeysChanged(r.dir, root, sub, loaded)).toEqual(['pkg/x/package.json eslintConfig']);
+  });
+});
+
 describe('the tool configs a static check reads are gate paths', () => {
   const root = join(import.meta.dir, '..', '..', '..');
   const schema = readFileSync(join(root, '.agents', 'project.schema.yaml'), 'utf8');
@@ -614,7 +628,7 @@ describe('a gate path never resolves to no agentic check', () => {
       expect(globMatch(glob, file)).toBe(true);
       expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('gate-tests');
     }
-    for (const file of ['.agents/project.yaml', 'package.json']) {
+    for (const file of ['.agents/project.yaml', 'package.json', 'pkg/x/package.json']) {
       expect(requiredAgentic(agentic, 'standard', [file]).map(c => c.id), file).toContain('gate-tests');
     }
     for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.base.json', '.prettierrc', '.prettierignore', 'bunfig.toml', '.oxlintrc.json']) {
