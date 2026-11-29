@@ -26,9 +26,9 @@ This repository chose its strategy; it did not inherit it (`meta.strategy_source
 **Accepted divergence between declared policy and enforced ruleset.** The yaml and the host disagree on one point, and `git_strategy.policy.accepted_divergences` (`.agents/project.yaml`) declares it:
 
 ```
-main.direct_push_to_protected   declared: allowed   enforced: blocked (pull_request rule)
+main.direct_push_to_protected   declared: evidence   enforced: blocked (pull_request rule)
 ```
 
-The ruleset named in that entry requires a pull request on `main`. This repo pushes directly anyway, because the push credential is in that ruleset's bypass list (the ruleset id is in ADR-0006). The remote line `Bypassed rule violations ... Changes must be made through a pull request` is expected here and is not an error. The yaml stays `allowed` because that is how work lands (a standing authorization, which Critical Rule #5 resolves to), and the host rule keeps protecting every contributor who is not on the bypass list. Both sides are correct on purpose. For how `verify`, `--stamp` and `apply` treat an accepted field, see `agent-git.md` > Accepted divergences (mechanism).
+The ruleset named in that entry requires a pull request on `main`. This repo pushes directly anyway, because the push credential is in that ruleset's bypass list (the ruleset id is in ADR-0006). The remote line `Bypassed rule violations ... Changes must be made through a pull request` is expected here and is not an error. The yaml says `evidence` because that is how work lands: a direct push to `main` with no PR and no per-push confirmation, once the pre-push evidence gate (`bun run edd gate`) passes; on a fail there is no push and no question (Critical Rule #5). The bypass skips the host's rules, so the gate is the local check that decides the push, and the host rule keeps protecting every contributor who is not on the bypass list. Both sides are correct on purpose. For how `verify`, `--stamp` and `apply` treat an accepted field, see `agent-git.md` > Accepted divergences (mechanism).
 
 This exception belongs to this repository and travels nowhere. The file is project-owned, so a downstream project receives a generic stub and never this text. A project scaffolded from this boilerplate defines its own answer during Strategy Setup, and `git-flow-master` reports what that host enforces.

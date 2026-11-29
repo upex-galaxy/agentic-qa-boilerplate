@@ -332,7 +332,7 @@ describe('generateSchema, against the real .agents/project.yaml', () => {
   // The two safety reversals. A template that hands a brand-new project
   // standing push authorization with no gate, under a `strategy_source:
   // inherited` that says nobody chose anything, contradicts Critical Rule #5.
-  test.skipIf(!MAINTAINER_CHECKOUT)('ships evidence, not this repo\'s allowed, for direct_push_to_protected', () => {
+  test.skipIf(!MAINTAINER_CHECKOUT)('ships evidence, whatever this repo declares, for direct_push_to_protected', () => {
     const walk = yamlLeafWalk(generateSchema(source, committedSchema()).schema)!;
     expect(walk.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('evidence');
     expect(walk.entries.get('git_strategy.policy.admin_bypass')).toBe(false);

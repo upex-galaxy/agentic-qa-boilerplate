@@ -91,17 +91,18 @@ git_strategy:
   strategy: solo-main
   description: >
     Single long-lived branch (main); single maintainer (this repo is the boilerplate
-    template itself). Work is committed and pushed DIRECTLY to main — never via a PR, and
-    without asking the user to confirm each push (standing authorization). Every push to
-    main is effectively a release of the template. No integration branch, no promotion
-    path, no hotfix ceremony.
-    Operational note for the AI: the GitHub ruleset "ProtectPublic" (require-PR +
-    required-signatures on main/staging/dev) is bypassed AUTOMATICALLY on `git push`
+    template itself). Work is committed and pushed DIRECTLY to main once the pre-push
+    evidence gate (`bun run edd gate`) passes: never via a PR, and without asking the user
+    to confirm each push. A failed gate means no push and no question: fix forward and
+    retry. Every push to main is effectively a release of the template. No integration
+    branch, no promotion path, no hotfix ceremony.
+    Operational note for the AI: the GitHub ruleset "ProtectPublic" (require-PR, required
+    status checks and required-signatures on main/staging/dev) is bypassed AUTOMATICALLY on `git push`
     because the push credential is a repo/org admin — there is NO explicit bypass flag to
     add; a plain `git push origin main` already applies it. The remote line
     "Bypassed rule violations ... Changes must be made through a pull request" is EXPECTED
-    and harmless. Do NOT open a PR, do NOT try to satisfy the rule, do NOT ask to confirm —
-    just commit and push.
+    and harmless. Do NOT open a PR, do NOT try to satisfy the rule, do NOT ask to confirm:
+    commit, let the evidence gate pass, and push.
   branches:
     production: main
     integration: null
@@ -112,34 +113,20 @@ git_strategy:
     feature_merge: n/a
     hotfix_policy: n/a
   policy:
-    direct_push_to_protected: allowed
+    direct_push_to_protected: evidence
     merge_mode: auto
     admin_bypass: true
     require_pr_reviews: 1
     accepted_divergences:
       - field: main.direct_push_to_protected
         enforced: blocked (pull_request rule)
-        accepted: 2026-08-21
+        accepted: 2026-11-28
         reason: >
           The ProtectPublic ruleset requires a PR so non-bypass contributors cannot push
           main directly; this repo's admin credential is on the bypass list and pushes
-          directly (standing authorization — see description). `allowed` describes how
-          work actually lands here; the host rule keeps protecting everyone else. Both
-          sides are correct on purpose.
-      - field: main.merge_mode
-        enforced: allow_auto_merge false
-        accepted: 2026-11-27
-        reason: >
-          Temporary. The host is not configured for merge_mode auto yet: the owner
-          authorizes that host write in the EDD rollout step. Remove this entry when
-          `bun run git:policy verify` reports it STALE.
-      - field: main.required_checks
-        enforced: no required status checks
-        accepted: 2026-11-27
-        reason: >
-          Temporary. The host does not require edd/evidence or the contract's CI checks
-          yet: the owner authorizes that host write in the EDD rollout step. Remove this
-          entry when `bun run git:policy verify` reports it STALE.
+          directly once the pre-push evidence gate passes (see description). `evidence`
+          describes how work actually lands here; the host rule keeps protecting everyone
+          else. Both sides are correct on purpose.
   branch_prefixes:
     precedence: [feat, fix, refactor, test, docs, chore]
     naming_with_key: '{prefix}/{ISSUE-KEY}-{kebab-slug}'
@@ -147,7 +134,7 @@ git_strategy:
   meta:
     setup_version: 1
     created: 2026-06-20
-    policy_verified: 2026-08-21
+    policy_verified: 2026-11-29
     policy_source: accepted
     strategy_source: chosen
 
