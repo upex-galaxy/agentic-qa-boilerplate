@@ -553,7 +553,7 @@ table.tbl .mono{font-size:13px}
     <div class="cards c2 mt-m" style="align-items:start">
       <div class="card acc">
         <h4>The session contract</h4>
-        <p>Scope = <span class="mono">&lt;env&gt;-&lt;YYYY-MM-DD&gt;</span> (e.g. <span class="mono">staging-2026-07-06</span>). State lives in <span class="mono">.session/regression-testing/&lt;scope&gt;/{plan.md, progress.md}</span>. If <span class="mono">progress.md</span> doesn't exist → new session. If it does → offer <b>resume / restart / abort</b> (restart archives first).</p>
+        <p>Scope = <span class="mono">&lt;env&gt;-&lt;YYYY-MM-DD&gt;</span> (e.g. <span class="mono">staging-2026-07-06</span>). State lives in <span class="mono">.session/regression-testing/&lt;scope&gt;/{plan.md, progress.md}</span>. If <span class="mono">progress.md</span> doesn't exist → new session. If it does → <b>resume</b> without asking and say so in the report (restart, which archives first, or abort only when told).</p>
       </div>
       <div class="card acc">
         <h4>The star case: re-attaching the RUN_ID</h4>

@@ -553,7 +553,7 @@ table.tbl .mono{font-size:13px}
     <div class="cards c2 mt-m" style="align-items:start">
       <div class="card acc">
         <h4>El contrato de sesión</h4>
-        <p>Scope = <span class="mono">&lt;env&gt;-&lt;YYYY-MM-DD&gt;</span> (ej. <span class="mono">staging-2026-07-06</span>). Estado en <span class="mono">.session/regression-testing/&lt;scope&gt;/{plan.md, progress.md}</span>. Si <span class="mono">progress.md</span> no existe → sesión nueva. Si existe → ofrecer <b>resume / restart / abort</b> (restart archiva primero).</p>
+        <p>Scope = <span class="mono">&lt;env&gt;-&lt;YYYY-MM-DD&gt;</span> (ej. <span class="mono">staging-2026-07-06</span>). Estado en <span class="mono">.session/regression-testing/&lt;scope&gt;/{plan.md, progress.md}</span>. Si <span class="mono">progress.md</span> no existe → sesión nueva. Si existe → <b>retomar</b> sin preguntar y decirlo en el reporte (restart, que archiva primero, o abort solo si te lo dicen).</p>
       </div>
       <div class="card acc">
         <h4>El caso estrella: re-attach del RUN_ID</h4>

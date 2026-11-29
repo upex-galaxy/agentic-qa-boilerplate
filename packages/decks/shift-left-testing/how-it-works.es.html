@@ -538,7 +538,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
   <h2 class="h2" data-anim="fade-up">Phase 0 · Arrancar <span class="grad">o retomar</span> la sesión</h2>
   <div class="grid g2 mt-m" style="align-items:start;gap:30px">
     <ul class="blist tight anim-stagger-list" style="margin-top:0">
-      <li><b>0.0 Resume check.</b> Existe <code>progress.md</code> del batch? → ofrecer <b>resume / restart / abort</b>. Restart archiva lo anterior como <code>-aborted</code>.</li>
+      <li><b>0.0 Resume check.</b> Existe <code>progress.md</code> del batch? → <b>retomar</b> sin preguntar y decirlo en el reporte. Restart o abort solo si te lo dicen; restart archiva lo anterior como <code>-aborted</code>.</li>
       <li><b>0.1 Modalidad TMS.</b> El mismo probe automático de <code>test-documentation</code> §Phase 0 (A: Xray · B: Jira-native); solo pregunta si fallan los chequeos. Se persiste en <code>plan.md</code> §Inputs.</li>
       <li><b>0.2 Tool skills.</b> <code>/acli</code> siempre (escrituras + búsqueda trivial). Lecturas de detalle → <code>bun run jira:sync-issues</code>, nunca <code>acli view</code>.</li>
       <li><b>0.3 Contexto generado.</b> <code>bun run context:map &lt;slug&gt; --list</code> por cada mapa de negocio + el master test plan. Que el archivo exista no alcanza: un placeholder pasa ese chequeo vacío. Aviso de placeholder o plan ausente → STOP → <b>/project-discovery</b> o el modo de <code>project-context</code>. El glosario <code>business-domain-context</code> se lee igual, pero no frena: un placeholder solo significa que no hay glosario todavía y se refina con las palabras de la Story.</li>

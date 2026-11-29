@@ -538,7 +538,7 @@ h4,.h4{font-size:17px;color:var(--text-1)}
   <h2 class="h2" data-anim="fade-up">Phase 0 · Start <span class="grad">or resume</span> the session</h2>
   <div class="grid g2 mt-m" style="align-items:start;gap:30px">
     <ul class="blist tight anim-stagger-list" style="margin-top:0">
-      <li><b>0.0 Resume check.</b> Is there a <code>progress.md</code> for the batch? → offer <b>resume / restart / abort</b>. Restart archives the previous one as <code>-aborted</code>.</li>
+      <li><b>0.0 Resume check.</b> Is there a <code>progress.md</code> for the batch? → <b>resume</b> without asking and say so in the report. Restart or abort only when told; restart archives the previous one as <code>-aborted</code>.</li>
       <li><b>0.1 TMS modality.</b> The same automatic probe as <code>test-documentation</code> §Phase 0 (A: Xray · B: Jira-native); it only asks if the checks fail. Persisted in <code>plan.md</code> §Inputs.</li>
       <li><b>0.2 Tool skills.</b> <code>/acli</code> always (writes + trivial search). Detail reads → <code>bun run jira:sync-issues</code>, never <code>acli view</code>.</li>
       <li><b>0.3 Generated context.</b> <code>bun run context:map &lt;slug&gt; --list</code> for each business map + the master test plan. A file that exists is not enough: a placeholder passes that check empty. Placeholder warning or missing plan → STOP → <b>/project-discovery</b> or the <code>project-context</code> mode. The <code>business-domain-context</code> glossary is still read, but it doesn't stop you: a placeholder only means there's no glossary yet, and you refine with the words of the Story.</li>
