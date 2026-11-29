@@ -46,7 +46,7 @@ Several gates below wait for a person. What reaches a person at all is decided b
 | Gate | Worker | Routine without a covering brief |
 |------|--------|-----------------------------------|
 | Missing `sprint`, unknown `continue-from` key | The launch brief names both; if not, report to the conductor | Build nothing, report the gap |
-| Story Explanation, per-issue and round summary OK | No checkpoint in a worker; the conductor holds the round | Stop after the reversible output and report |
+| Story Explanation, per-issue and round summary | Goes into the worker's report; nothing waits for an OK | Goes into the report; nothing waits for an OK |
 | Blocking BUG_FOUND, tool failure | Escalate to the conductor and stop the pass | Stop the pass, record the finding in memory, report |
 | Precondition request (Briefing 2 step 5c) | Post it on its own Story; an unknown name goes to the conductor | Post only when the brief covers Jira writes; otherwise note `not requested` and report |
 | Recalibration gate (Briefing 4 step 5) | The conductor confirms with the user | No recalibration and no transition; report |
@@ -242,7 +242,7 @@ ORCHESTRATOR                           SUB-AGENTS
     |-> Pick next issue (see STEP 1)
     |
     |-> Dispatch SESSION START ------> Creates PBI + context.md · session dir + test-session-memory.md
-    |-> Present Story Explanation, WAIT for user OK
+    |-> Report the Story Explanation (no OK awaited)
     |
     |-> Dispatch PLANNING ----------> Updates memory (artifacts, test data)
     |-> Brief user (1-2 lines)
@@ -255,7 +255,7 @@ ORCHESTRATOR                           SUB-AGENTS
     |-> Verify Checklist
     |-> APPEND one entry to sprint progress.md + one comment to the STP
     |-> Archive the issue sub-scope
-    |-> Present per-issue summary, WAIT for user OK
+    |-> Report the per-issue summary (no OK awaited)
     |-> Loop to next issue
 ```
 
@@ -283,7 +283,7 @@ CONDUCTOR                                   WORKERS (one per issue of the round)
     |     append ONE sprint progress.md entry + ONE STP comment   (STEP 4, unchanged)
     |     move the queue row off PENDING · archive the sub-scope
     |     release/close that worker IN THE ACT
-    |-> Round drained -> present the round summary + dashboard (rows waiting for owner OK listed), WAIT for user OK
+    |-> Round drained -> present the round summary + dashboard (rows waiting for owner OK listed), no OK awaited
     |-> Next round; wave advances only when its rounds are exhausted
 ```
 
@@ -291,7 +291,7 @@ Four things hold in the fleet loop:
 
 - STP parity is untouched, and the conductor makes both sprint-altitude writes (`fleet-conductor.md` §10 explains why one writer is kept although appends cannot collide).
 - STEP 4, STEP 5, STEP 6 and STEP 7 below are unchanged. They run per closed issue and at sprint close, whoever executed the issue.
-- A worker never talks to the user. The user's checkpoint is the round, and per-issue detail goes into the round summary.
+- A worker never talks to the user. Per-issue detail goes into the round summary, which is reported and does not stop the next round.
 - A finished worker is closed immediately, not at the end of the round.
 
 ### STEP 1 — Auto-detect the next issue
@@ -363,7 +363,7 @@ Exact instructions:
      wholesale, and this file is the payload every resume and every sub-agent reads.
   5. Extract Team Discussion from the synced comments.md per session-entry-points.md §"Step 1b" rules.
   6. For Bug tickets: include the bug-specific fields (steps to reproduce, expected vs actual) in context.md.
-  7. Write the Story Explanation into test-session-memory.md (the orchestrator presents it to the user).
+  7. Write the Story Explanation into test-session-memory.md (the orchestrator reports it to the user without waiting for a reply).
 
 Report format:
   {
@@ -810,9 +810,9 @@ The orchestrator runs these after Sub-agent 4 finishes.
    Remaining queue:
    {list remaining PENDING issues with priority}
 
-   Ready for the next issue? (waiting for OK)
+   Next: {{PROJECT_KEY}}-{YYY}
    ```
-5. Wait for the user's OK before the next issue. A worker has no checkpoint here: the conductor holds the round. A routine with nobody stops after the reversible output and reports.
+5. Go on to the next issue without waiting for an OK; the summary is part of the report. A project that wants a pause here declares it as a standing instruction in `.agents/instructions/agent-project.md`.
 
 ---
 
@@ -824,7 +824,7 @@ Inspect `test-session-memory.md > Checklist`.
 2. All applicable items are `[x]`: continue with STEP 4's log, STP and queue updates.
 3. An applicable item is still `[ ]`: check Observations for the reason (the items a pending deferral OK holds are a valid one: log the row as waiting for owner OK). A valid reason (for example "N/A — no UI changes") lets you proceed. A missing or unclear reason goes to the user, who answers before you mark the issue done. A worker or a routine reports the open item to its conductor or launcher instead and does not mark the issue done.
 4. Orchestrator-only items:
-   - [ ] Story explained and confirmation received
+   - [ ] Story explained and reported
    - [ ] Sprint `progress.md` entry appended + mirrored as one STP comment
    - [ ] Queue row moved off `PENDING`
    - [ ] Final summary presented to user
@@ -836,7 +836,7 @@ Inspect `test-session-memory.md > Checklist`.
 When `test-session-memory.md` already exists for the next ticket:
 
 1. Read it to find the last completed stage.
-2. Tell the user: "Found interrupted session for `{{PROJECT_KEY}}-{XXX}`. Last completed: {stage}. Resuming from {next stage}."
+2. Say in the report: "Found interrupted session for `{{PROJECT_KEY}}-{XXX}`. Last completed: {stage}. Resumed from {next stage}."
 3. Skip the completed stages and dispatch the next sub-agent in sequence.
 4. The sub-agent reads the existing memory and continues from there.
 5. At sprint altitude the sprint `progress.md` gets its entry only when Stage 3 finally closes the issue, so a resumed issue produces one sprint-level entry, not one per resume.

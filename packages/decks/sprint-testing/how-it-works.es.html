@@ -433,7 +433,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="above">
       <p class="eyebrow">AGENTIC QA · WORKFLOW SKILL</p>
       <h1 class="h1 mono anim-rise-in" data-anim="rise-in" style="font-size:80px"><span class="grad">/</span>sprint-testing</h1>
-      <p class="lede mt-m">QA manual por ticket dentro del sprint: <b>Planning → Execution → Reporting</b>, con gates humanos en cada checkpoint.</p>
+      <p class="lede mt-m">QA manual por ticket dentro del sprint: <b>Planning → Execution → Reporting</b>, con gate humano solo donde está en juego el producto, la seguridad o una acción irreversible.</p>
       <div class="row wrap mt-l" style="gap:12px">
         <span class="chip"><span class="dot" style="background:var(--accent)"></span>Planning · Execution · Reporting</span>
         <span class="chip"><span class="dot" style="background:var(--good)"></span>Story · Bug · Sprint-wide</span>
@@ -460,7 +460,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <span class="warr">→</span>
         <div class="wnode"><span class="wn">Phase 0</span><div class="wt">Resume</div><div class="wd">Lee <span class="mono">progress.md</span></div><div class="wg">resume / restart / abort</div></div>
         <span class="warr">→</span>
-        <div class="wnode"><span class="wn">Entry</span><div class="wt">Session Start</div><div class="wd">Sync ticket · carpeta PBI · plan</div><div class="wg">⏸ explica la Story y ESPERA tu OK</div></div>
+        <div class="wnode"><span class="wn">Entry</span><div class="wt">Session Start</div><div class="wd">Sync ticket · carpeta PBI · plan</div><div class="wg">explica la Story, la reporta y sigue</div></div>
         <span class="warr">→</span>
         <div class="wnode"><span class="wn">Planning</span><div class="wt">Planning</div><div class="wd">Triage · doctrina · ATS + ATP + ATR</div><div class="wg">bug: veto SKIP → solo Code Review</div></div>
         <span class="warr">→</span>
@@ -533,7 +533,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
         <ul class="big tight tight">
           <li>Calcula el <span class="mono">&lt;scope&gt;</span>: <span class="mono">UPEX-123</span> o <span class="mono">sprint-7/UPEX-123</span> (sprint-wide).</li>
           <li>Lee <span class="mono">progress.md</span>: última etapa completada, BUG_FOUND o TOOL FAILURE pendientes.</li>
-          <li>Ofrece <b>resume / restart / abort</b>: en restart, primero archiva la sesión abortada. Sin nadie al teclado, un worker retoma su propio alcance y nunca reinicia; una rutina retoma por su cuenta; restart y abort piden la palabra del brief.</li>
+          <li>Retoma <b>sin preguntar</b> y lo dice en el reporte. Restart (primero archiva la sesión abortada) y abort solo cuando el launcher o el brief lo dicen; un worker retoma su propio alcance y nunca reinicia.</li>
           <li>En sprint-wide corre en <b>dos alturas</b>: una vez sobre <span class="mono">sprint-7</span> al entrar («cola de n, k cerrados, sigue X») y otra sobre <span class="mono">sprint-7/UPEX-123</span> al entrar a cada issue.</li>
         </ul>
       </div>
@@ -572,8 +572,8 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
 .session/sprint-testing/&lt;scope&gt;/
   test-session-memory.md   &larr; a mano</div>
     </div>
-    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">⏸ El gate del hand-off (S10).</b> <span class="dim">Escribe la Story Explanation en lenguaje llano y <b>SE DETIENE</b>: nada transiciona a In Test sin tu OK explícito. Carpeta PBI nueva por ticket, nunca reusada (S9); los <span class="mono">[SYNC]</span> jamás se escriben a mano (S14).</span></p></div>
-    <div class="notes">Session Start sincroniza el ticket, arma la carpeta PBI (context.md + evidence/), escribe el plan.md y el test-session-memory.md de sesión bajo .session/, explica la Story y espera confirmación humana antes de continuar. Si module-context.md no existe, la IA redacta el cuerpo y lo publica en la sección ## Module Context (QA) de la descripción del Epic (leyendo primero, sin pisar el texto del PO) y vuelve a sincronizar: el archivo local nunca se escribe a mano.</div>
+    <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">El hand-off (S10).</b> <span class="dim">Escribe la Story Explanation en lenguaje llano, <b>la reporta</b> y sigue: nada transiciona a In Test antes de escribirla. Carpeta PBI nueva por ticket, nunca reusada (S9); los <span class="mono">[SYNC]</span> jamás se escriben a mano (S14).</span></p></div>
+    <div class="notes">Session Start sincroniza el ticket, arma la carpeta PBI (context.md + evidence/), escribe el plan.md y el test-session-memory.md de sesión bajo .session/, explica la Story, la reporta y continúa sin esperar respuesta. Si module-context.md no existe, la IA redacta el cuerpo y lo publica en la sección ## Module Context (QA) de la descripción del Epic (leyendo primero, sin pisar el texto del PO) y vuelve a sincronizar: el archivo local nunca se escribe a mano.</div>
   </section>
 
   <!-- 7. STAGE 1 FLUJO -->
@@ -840,7 +840,7 @@ Reporting · líneas propias
       <ul class="big tight tight">
         <li>El alcance sale de una <b>JQL</b> con los work types coverable que declara el proyecto.</li>
         <li>Local: el par de sesión de siempre en <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: <span class="mono">plan.md</span> (scope, waves, asignación) y <span class="mono">progress.md</span> (append-only).</li>
-        <li>Loop con un ejecutor: primer issue <b>PENDING</b> de Wave 1 → los mismos 4 despachos → resumen → <b>tu OK</b> para el siguiente. STOP en TOOL FAILURE · ⏸ en BUG_FOUND bloqueante.</li>
+        <li>Loop con un ejecutor: primer issue <b>PENDING</b> de Wave 1 → los mismos 4 despachos → resumen → el siguiente, sin pausa. STOP en TOOL FAILURE · ⏸ en BUG_FOUND bloqueante.</li>
         <li><b>Cierre del sprint:</b> se crea el <span class="mono">STR: Sprint#{N}: Regression Testing</span> como recap, el STP se cierra y se revisan las filas abiertas del shift-right plan. Cada corrida de regresión del sprint deja su propio RTR, de <span class="mono">/regression-testing</span>.</li>
       </ul>
       <div class="stack">
@@ -869,7 +869,7 @@ Reporting · líneas propias
       <div class="card"><p class="lbl"><span class="mono">launch.txt</span>, siempre</p><p class="small mt-s">En <span class="mono">.session/sprint-testing/sprint-&lt;N&gt;/</span>: una línea autocontenida por issue, regenerado entero en cada ronda. Sin orquestador, abres N terminales y pegas una línea en cada una.</p></div>
     </div>
     <div class="card mt-m" style="border-color:var(--warn)"><p class="small"><b style="color:var(--warn)">Rondas ≠ waves.</b> <span class="dim">Una wave es un bucket de estado de Jira (qué issues son elegibles); una ronda es cuántos corren a la vez, hasta <span class="mono">orchestration.max_workers</span>, que es un tope y nunca el interruptor. Si no hay orquestador disponible, la skill no lo nombra: ni en el plan, ni en el preflight, ni en el ATR.</span></p></div>
-    <div class="notes">Fleet mode se enciende solo con dos condiciones: el modo es sprint-wide y el usuario respondió la pregunta de ejecutores con N. Con N=1 nada cambia, byte por byte. El gate de orquestación decide una sola cosa: quién abre las sesiones (el orquestador las lanza y supervisa, o el humano pega las líneas de launch.txt). Las decisiones humanas quedan con el conductor: pregunta el formato de TC una vez por batch y lo escribe en cada brief, y cada ronda cierra con un resumen y tu checkpoint. El worker no crea estado de sprint, no acuña tokens y no corre syncs masivos; lo que necesitaría preguntar sale como ask al conductor. Canon: sprint-testing/references/fleet-conductor.md.</div>
+    <div class="notes">Fleet mode se enciende solo con dos condiciones: el modo es sprint-wide y el usuario respondió la pregunta de ejecutores con N. Con N=1 nada cambia, byte por byte. El gate de orquestación decide una sola cosa: quién abre las sesiones (el orquestador las lanza y supervisa, o el humano pega las líneas de launch.txt). Las decisiones humanas quedan con el conductor: pregunta el formato de TC una vez por batch y lo escribe en cada brief, y cada ronda cierra con un resumen y sigue la siguiente. El worker no crea estado de sprint, no acuña tokens y no corre syncs masivos; lo que necesitaría preguntar sale como ask al conductor. Canon: sprint-testing/references/fleet-conductor.md.</div>
   </section>
 
   <!-- 17. INVOCACION -->
@@ -910,11 +910,11 @@ También la disparan frases como
     <h2 class="h2" data-anim="fade-up">El agente ejecuta. La evidencia prueba. <span class="grad">La persona decide.</span></h2>
     <table class="tt sm mt-m">
       <tr><th>Stage</th><th>El agente hace</th><th>La persona firma</th><th>Autonomía</th></tr>
-      <tr><td><b>Planning</b></td><td>crea el set ATS → ATP → ATR, deriva TCs u outlines según la modalidad, decide las superficies UI / API / DB por triage, veto y risk score</td><td>el checkpoint de explicación de la Story: la skill explica y espera</td><td><b>2</b></td></tr>
+      <tr><td><b>Planning</b></td><td>crea el set ATS → ATP → ATR, deriva TCs u outlines según la modalidad, decide las superficies UI / API / DB por triage, veto y risk score</td><td>nada en el Stage 1: la skill explica, reporta y sigue</td><td><b>2</b></td></tr>
       <tr><td><b>Execution</b></td><td>corre el smoke como Go/No-Go, ejecuta los outlines, explora más allá de ellos por la trifuerza, propone bugs con la severidad ya derivada</td><td>el triage de cada bug y el <b>alta</b> de cada bug; cualquier recalibración de severidad en seguridad o auth</td><td><b>3</b></td></tr>
       <tr><td><b>Reporting</b></td><td>llena el ATR, escribe el comentario de QA, crea y verifica los links de trazabilidad</td><td>la transición del workflow (<span class="mono">qa_sign_off</span> / <span class="mono">defect_reported</span>); con deferrals, antes el OK explícito del dueño sobre la lista</td><td><b>2</b></td></tr>
     </table>
-    <div class="callout mt-m"><h4>La escala, y su techo</h4><p>CSA 0-5: 0 lo hace la persona · 1 aprobación por acción · 2 aprobación por plan o por lote · 3 decide dentro de límites declarados y escala fuera de ellos · 4 supervisión por monitoreo · 5 sin intervención. <b>Ninguno de estos tres stages pasa de 3</b> (Regression es la excepción: puede llegar a 4 en un GO limpio), y eso es una decisión de arquitectura, no un accidente de lo que se alcanzó a construir. Ninguno de los tres lleva verificador separado: el PO/Dev y el propio checkpoint humano cumplen ese papel.</p></div>
+    <div class="callout mt-m"><h4>La escala, y su techo</h4><p>CSA 0-5: 0 lo hace la persona · 1 aprobación por acción · 2 aprobación por plan o por lote · 3 decide dentro de límites declarados y escala fuera de ellos · 4 supervisión por monitoreo · 5 sin intervención. <b>Ninguno de estos tres stages pasa de 3</b> (Regression es la excepción: puede llegar a 4 en un GO limpio), y eso es una decisión de arquitectura, no un accidente de lo que se alcanzó a construir. Ninguno de los tres lleva verificador separado: el PO/Dev cumple ese papel.</p></div>
     <div class="notes">Fuente: agentic-qa-core/references/stage-gates.md. El DoD dice qué tiene que ser verdad para avanzar; el contrato dice quién tuvo permiso de hacerlo mientras el stage corría. Los dos son gates: avanzar un stage cuyo contrato no se honró es saltarse un gate igual que tildar un DoD que nunca se verificó.</div>
   </section>
 

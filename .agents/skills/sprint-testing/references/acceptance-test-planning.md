@@ -589,7 +589,7 @@ Keep Phases 5-8 unchanged and skip Phase 3, since the bug ticket itself is the s
 
 ## Gotchas
 
-1. **Plan before code**: write no outlines before the user OKs the story explanation from Session Start. A supervised worker takes that OK from its conductor, and a routine takes it from the delegating brief, stopping before any outline when the brief does not cover it.
+1. **Plan before code**: write no outlines before the story explanation from Session Start is written and reported. No OK is awaited.
 2. **Specific data in scenarios**: "valid email" is not enough, write `"john+test@example.com"`.
 3. **Inferred behavior is flagged**: behavior you invented is marked **NEEDS PO/DEV CONFIRMATION** and called out in the final report.
 4. **Explode, then justify any collapse**: Phase 3 sets the rule. Forcing 10 empty outlines and stopping at 2 while boundaries and states go untested are both failures.

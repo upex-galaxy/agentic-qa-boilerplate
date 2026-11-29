@@ -243,7 +243,9 @@ Some steps below wait for a person. Who holds each gate depends on who runs the 
 |---|---|---|---|
 | Mode and executors questions | asked | not asked: `fleet worker` plus the brief fix one issue | the delegating brief names mode and scope; if it does not, stop before creating anything and report |
 | Test-case format (Stage 1, jira-xray) | asked once per batch | declared in the brief; a silent brief gets one `ask` to the conductor | the brief names it; if not, finish the reversible planning, stop before creating `Test` issues, report |
-| Story explanation OK, Preflight Gate checklist, resume / restart / abort | asked | the conductor holds the gate (`references/fleet-conductor.md` §10); a worker resumes its own scope and never restarts | resume needs no brief; restart and abort need the brief's word, otherwise report; a blocking RED probe stops the run and reports |
+| Story explanation | reported, then Stage 1 goes on (no OK to wait for) | goes into its report | goes into the report |
+| Preflight Gate checklist | asked | the conductor holds the gate (`references/fleet-conductor.md` §10) | a blocking RED probe stops the run and reports |
+| Resume, restart or abort | not asked: resumes and says so in the report | resumes its own scope and never restarts | resumes; restart and abort only when the launcher or the brief says so, otherwise report |
 | An unmapped status slug, or a find-or-create that returns someone else's artifact | one `AskUserQuestion` | one `ask` to the conductor | leave the artifact and the transition alone, record it in `progress.md`, report |
 | Dead environment or send-only inbox (§0.6) | stop, surface, offer the env override | `ask` the conductor | stop before any ATP or Jira write and report; use an override only if the brief names one |
 | Sprint number missing (§0.7) | ask the user | `ask` the conductor | the brief names N; if not, skip the STP write and report |
@@ -251,7 +253,9 @@ Some steps below wait for a person. Who holds each gate depends on who runs the 
 | Blocking BUG_FOUND, severity recalibration (Gotchas 10 and 14) | present it and wait | `ask` the conductor | stop before the transition, link or message, and report |
 | Precondition request (Stage 1) | posted; ask who owes it when unknown | posts it on its own Story; an unknown name is an `ask` | posts only when the brief covers Jira writes; otherwise notes `not requested` and reports |
 | Deferral OK (Stage 3, a Story, Tech Story or Tech Debt with any `DEFERRED (execution)` case) | the owner types the OK in this session or picks it in the structured-question tool, for the listed case ids, after the notice (recorded as `owner OK given in session`), or comments on the item or answers on the board; verify it before the transition | `ask` the conductor, which returns the pointer and never answers itself | only an OK it can open through a pointer the brief carries; otherwise waiting for owner OK: no ATR completion, pass comment or transition, the item stays in test, report |
-| Per-issue summary OK (sprint-wide), subagent failure | asked | the conductor holds the round | stop after the reversible output and report (`references/sprint-orchestration.md` gate table) |
+| Subagent failure | stop and surface it | the conductor holds the round | stop after the reversible output and report (`references/sprint-orchestration.md` gate table) |
+
+A project that wants the Story explanation OK, a resume question or a pause between the tickets of a batch declares it as a standing instruction in `.agents/instructions/agent-project.md` (the operator-reserved clause of `agentic-qa-core/references/decision-protocol.md` §5). There is no config key for it.
 
 ---
 
@@ -262,7 +266,7 @@ Where a Gotcha or a reference disagrees with §"TC creation timing" or §"Stage 
 ```
 Session Start (always first)
     -> PBI folder + context.md · session dir + test-session-memory.md
-    -> Story explanation, WAIT for user OK
+    -> Story explanation, reported; Stage 1 goes on
 
 Stage 1 — Planning
     -> For Story: triage risk + Test Analysis + ATP/ATR + TC OUTLINES (names + 1-line precond/expected)
@@ -433,7 +437,7 @@ Before Session Start dispatch, run the resume contract from `agentic-qa-core/ref
    - Read `plan.md` + tail of `progress.md`.
    - Optionally read `.session/sprint-testing/<scope>/test-session-memory.md` for the per-issue domain state (load-bearing across the 4 sub-agent dispatches; issue altitude only).
    - Surface to the user: last completed stage (Session Start / Stage 1 / Stage 2 / Stage 3) — or, at sprint altitude, the last closed issue and the next `PENDING` one — plus any unresolved BUG_FOUND or TOOL FAILURE from the last entry.
-   - Offer **resume / restart / abort**. On `restart`, archive to `.session/.archive/<YYYY-MM-DD>-sprint-testing-<scope>-aborted/` first.
+   - **Resume** without asking and say so in the report. Restart (archive to `.session/.archive/<YYYY-MM-DD>-sprint-testing-<scope>-aborted/` first) or abort only when the launcher says so.
 
 **Sprint-wide runs Phase 0 twice over, at two altitudes** (`agentic-qa-core/references/session-management.md` §9 "Nested scopes"):
 
@@ -446,7 +450,7 @@ Before Session Start dispatch, run the resume contract from `agentic-qa-core/ref
 
 ## Session Start — the universal entry
 
-Every invocation starts here, sprint-wide runs included. Session Start prepares everything the three stages read and then stops for the user's OK on the story explanation. It runs after Phase 0 (above), which decides fresh start or resume. The gates that wait for a person are placed in "When nobody is at the keyboard" (above).
+Every invocation starts here, sprint-wide runs included. Session Start prepares everything the three stages read, reports the story explanation and goes on to Stage 1. It runs after Phase 0 (above), which decides fresh start or resume. The gates that wait for a person are placed in "When nobody is at the keyboard" (above).
 
 0. Resolve the TMS modality (Xray on Jira, or Jira-native). By default ATP, ATR and ATS are real Jira items:
    - a `Test Plan` issue (`ATP: {STORY-KEY}: {story title}`) under the **QA Master Test Plan** epic;
@@ -498,8 +502,8 @@ Every invocation starts here, sprint-wide runs included. Session Start prepares 
    ```
    The Jira-mirrored files (`story.md`, `acceptance-criteria.md`, `acceptance-test-plan.md`, `acceptance-test-results.md`, `comments.md` and the rest) are materialized by `bun run jira:sync-issues get <KEY> --include-comments`, never written here. The PBI tree is gitignored (a Jira cache; see `.agents/instructions/agent-local-context-pbi.md`), so `context.md` and `evidence/` are local-only. `test-session-memory.md` lives in `.session/` because a re-sync rewrites the PBI cache and every resume and sub-agent reads this file.
 8. Write the session `plan.md` at `.session/sprint-testing/<scope>/plan.md` per `agentic-qa-core/references/session-management.md` §6: Goal (one sentence per ticket), Inputs (PBI paths, TMS modality, Team Discussion summary), Approach (mode and per-stage dispatch pattern), Phase breakdown (Session Start, Stage 1, Stage 2, Stage 3, each with its dispatch pointer and exit condition), Risks (from triage), Verification checklist, and Cross-references (`context.md`, `test-session-memory.md`, `acceptance-test-plan.md`, `acceptance-test-results.md`).
-9. Write a Story Explanation and stop for the user's confirmation. Nothing past this point runs before the OK.
-10. After the OK, append the first progress entry `## Session Start — <ts>` with `status: completed`, `next: Stage 1 — Planning` to `.session/sprint-testing/<scope>/progress.md`.
+9. Write a Story Explanation and report it (in chat, or in the worker's report) with what you decided in the plan. Stage 1 does not wait for a reply.
+10. Append the first progress entry `## Session Start — <ts>` with `status: completed`, `next: Stage 1 — Planning` to `.session/sprint-testing/<scope>/progress.md`.
 
 Details, templates and the error table are in `references/session-entry-points.md`.
 
@@ -540,7 +544,7 @@ Same 4 dispatches. The Stage 1 briefing also applies the veto and risk-score dec
 ### sprint-wide
 
 - Pre-step: if the sprint session pair does not exist, build `plan.md` (the local STP: JQL-resolved queue, waves, assignment) plus an empty `progress.md`, and find-or-create the STP issue from it (`sprint-orchestration.md` §Part 1).
-- Loop: read the `plan.md` queue for the first `PENDING` row and dispatch the same 4-stage sequence for that issue. Then append one entry to the sprint `progress.md`, add one comment to the STP, present a per-issue summary and wait for the user's OK.
+- Loop: read the `plan.md` queue for the first `PENDING` row and dispatch the same 4-stage sequence for that issue. Then append one entry to the sprint `progress.md`, add one comment to the STP, present a per-issue summary and go on to the next `PENDING` issue.
 - Resume: Phase 0 runs at both altitudes, once on `sprint-<N>/progress.md` at sprint entry ("how far did this sprint get?") and then per issue on `sprint-<N>/<ISSUE>/progress.md`, the canonical resume signal per `agentic-qa-core/references/session-management.md` §4. Domain state for an in-flight issue sits beside it in `sprint-<N>/<ISSUE>/test-session-memory.md`, which the 4 sub-agent dispatches read. `progress.md` says which stage is next and `test-session-memory.md` carries the payload; both survive a `jira:sync-issues` re-pull because neither lives in the PBI cache.
 - Checkpoints: after each stage subagent returns, append a phase entry to the issue's `progress.md` (`session-management.md` §7). After Stage 3, append ONE entry to the sprint's `progress.md`, mirror it as one STP comment, then archive the issue sub-scope: move `.session/sprint-testing/sprint-<N>/<ISSUE>/` to `.session/.archive/<YYYY-MM-DD>-sprint-testing-sprint-<N>-<ISSUE>/` and call `mem_session_summary`. The PBI artifacts stay. The sprint pair is archived only at sprint close (§STEP 7), never while an issue is mid-flight.
 - Nothing local is a deliverable: `.session/` is gitignored and exists only on this machine. The shareable record is the STP in Jira (description from `plan.md`, comments from `progress.md`) and the per-Story ATP, ATS and ATR items. Never tell the user a local file is the canonical output.
@@ -557,7 +561,7 @@ Same 4 dispatches. The Stage 1 briefing also applies the veto and risk-score dec
 4. The smoke test is the first action in Stage 2. If smoke fails (No-Go), stop and report instead of exploring deeper: it is an environment-level blocker. Findings from deep exploration follow the graduated rule in #10.
 5. Bug veto table. Skip retesting when the bug is pure text, CSS, docs, config or tech-debt cleanup with no functional change. Require retesting, whatever the score, when it touches money, data integrity, auth, external integrations, state machines or calculations. The veto beats the risk score.
 6. Story TCs are planned in Stage 1 and executed in Stage 2 ("planning first"). Three exceptions are intended: the bug repro `Test` created at fix-verification time (Gotcha 3); an exploratory probe that found a defect or is worth repeating, which becomes a `Test` in Stage 2 (§"TC creation timing"); and jira-native, which creates no `Test` work items in-sprint at all. Which stage creates them is decided by §"TC creation timing (modality-aware)" and `{{TC_CREATION_STAGE}}`.
-7. Explain the story, then wait for the OK. Do not go past Session Start without the user's confirmation; bug triage works the same way ("When nobody is at the keyboard" says who holds the gate in a worker or a routine).
+7. Explain the story and report it, then go on: Session Start does not wait for a reply. The triage and filing of the bug keep their stop ("When nobody is at the keyboard" says who holds the gate in a worker or a routine).
 8. Evidence directory. The shared `.playwright/cli.config.json` `outputDir` stays at the tool-owned directory it ships with and is never repointed (`agentic-qa-core/references/evidence-conventions.md` §1 Bucket A and §5). Every `[AUTOMATION_TOOL]` capture carries an explicit destination path resolving to `.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/evidence/`; that is required anyway, because `outputDir` does not apply to `.png`.
 9. Traceability check after Stage 1 (Modality jira-xray): run the three-edge check (`agentic-qa-core/references/traceability-linking.md` §Traceability verification: Link List on Story, ATP and ATR, or `bun xray trace {TICKET}`) against the Set-first model in Mode branches. The coverage backbone is the ATS: `ATS: {US_ID}: {story title}` linked to the Story through the `test` slug ("is tested by") and holding all the Story's TCs (one `TC` to `ATS` `test` link per TC plus the Xray-internal membership, `agentic-qa-core/references/traceability-linking.md` §9). Story-to-ATP and Story-to-ATR links are administrative and contribute zero coverage (live-verified), and their test lists derive from the ATS membership. TCs are not linked directly to the Story (last resort only, for instances with no Test Set work type). Bugs: the repro Test links Bug to Test at fix-verification time, so gaps for missing TCs before then are expected. Full doctrine: `agentic-qa-core/references/traceability-linking.md` and `test-documentation/references/tms-architecture.md`.
 10. Graduated stop and pause.
@@ -647,7 +651,7 @@ Each one points at a rule stated elsewhere and keeps its code because other file
 - S7. Do not skip the smoke pass before triforce (UI / API / DB) exploration: a broken environment produces false-positive bugs.
 - S8. Do not mix UI, API and DB findings in one bug ticket; file per layer or per root-cause cluster.
 - S9. Do not reuse a PBI folder across tickets: contamination breaks evidence and traceability.
-- S10. Do not move a ticket from Ready For QA to In Test before the user has confirmed the story explanation (`.agents/instructions/agent-ticket-work.md`).
+- S10. Do not move a ticket from Ready For QA to In Test before the story explanation is written and reported (`.agents/instructions/agent-ticket-work.md`).
 - S11. Do not skip the promote between stages: each one writes a `progress.md` entry and feeds the next subagent's Context docs.
 - S12. Do not file a bug without a reproducible path and evidence (screenshot, trace, log, HAR or DB row reference). "It failed for me once" is not a bug ticket.
 - S13. Do not hardcode `customfield_NNNNN` IDs in ATP, ATR, QA comments or any reference here; resolve through `{{jira.<slug>}}` against `.agents/jira-required.yaml`.
@@ -663,11 +667,11 @@ Each one points at a rule stated elsewhere and keeps its code because other file
 
 ## Pre-flight checklist
 
-- [ ] Phase 0 ran (read `.session/sprint-testing/<scope>/progress.md`); the user chose resume / restart / abort if prior state existed
+- [ ] Phase 0 ran (read `.session/sprint-testing/<scope>/progress.md`); prior state was resumed without asking and the report says so
 - [ ] Mode asked and answered (`sprint-wide` / `single-issue`), never inferred from the invocation wording
 - [ ] Sprint-wide: executors asked and answered (1 or N). N>1: `references/fleet-conductor.md` read and its checklist run. N=1: nothing about fleet mode applies and nothing about it was said to the user
 - [ ] Sprint-wide: `.session/sprint-testing/sprint-<N>/plan.md` written with the JQL-resolved queue; skipped work types noted, not treated as blockers
-- [ ] Session Start complete, user confirmed the story explanation
+- [ ] Session Start complete, story explanation reported
 - [ ] `.session/sprint-testing/<scope>/plan.md` written (per `session-management.md` §6 schema)
 - [ ] Project-wide context files present (if missing, hand off to `project-discovery`); PBI folder, `context.md`, session dir and `test-session-memory.md` created
 - [ ] `.env` credentials loaded (no hardcoded passwords)
@@ -684,5 +688,5 @@ Each one points at a rule stated elsewhere and keeps its code because other file
 - [ ] Light stage verifier run at the close of each stage per `agentic-qa-core/references/artifact-lifecycle.md` §5, every line YES or a stated N/A
 - [ ] Progress checkpoint appended after each Stage subagent returned; after Stage 3, archived to `.session/.archive/<YYYY-MM-DD>-sprint-testing-<scope>/` and `mem_session_summary` called
 - [ ] Hand-off identified for Stages 4 / 5 / 6 if applicable
-- [ ] Sprint-wide: sprint `progress.md` entry appended and mirrored as ONE STP comment after Stage 3 only, user OK'd the next issue
+- [ ] Sprint-wide: sprint `progress.md` entry appended and mirrored as ONE STP comment after Stage 3 only
 - [ ] Session footer and consolidated screenshot list printed in chat per session-footer-contract (never in a Jira comment)

@@ -107,7 +107,7 @@ Every retrofitted skill runs Phase 0 first, before any subagent dispatch and bef
    1. Read `.session/<skill-slug>/<scope>/plan.md` in full.
    2. Read the tail of `.session/<skill-slug>/<scope>/progress.md` (the last 3 phase entries or so).
    3. Show the user a compact summary: the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase, and any blocking notes from the last entry.
-   4. Offer three options and wait for the user's answer:
+   4. Offer three options and wait for the user's answer (`sprint-testing` departs: it resumes without asking, says so in its report, and restarts or aborts only when the launcher says so):
       - **resume**: skip Phase 1, jump to the next planned phase, reuse the existing plan
       - **restart**: archive the current `.session/<skill-slug>/<scope>/` to `.session/.archive/<YYYY-MM-DD>-<skill-slug>-<scope>-aborted/` (note the `-aborted` suffix), then go to Phase 1 fresh
       - **abort**: leave the directory untouched and stop the skill

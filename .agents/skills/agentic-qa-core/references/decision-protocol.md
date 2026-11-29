@@ -155,7 +155,7 @@ comments in source 4 and treats them as record, within three limits:
 
 ## 4. Not settled, technical, inside the plan: decide it
 
-The plan is the boundary. At an autonomy-2 stage a person approves the plan or the batch; every call
+The plan is the boundary. At an autonomy-2 stage a person approves the plan or the batch, except the Stage 1 plan of `sprint-testing`, which is reported with what the agent decided and not approved; every call
 inside it is the agent's. A call that changes the plan itself (adds or drops an AC, a Story, a surface
 the plan excluded, an environment, a role) is a plan change and goes back to the person the stage names.
 At an autonomy-3 stage the stated limits are the plan.

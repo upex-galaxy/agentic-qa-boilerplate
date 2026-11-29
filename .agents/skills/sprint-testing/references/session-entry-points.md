@@ -11,7 +11,7 @@ Load this reference whenever you enter sprint-testing in any mode. Session Start
 ```
 Session Start (universal)
     -> loads context, creates PBI, writes Story Explanation
-    -> WAIT for user confirmation
+    -> report it, then Stage 1 goes on
 
 Branch by ticket type:
 
@@ -147,14 +147,14 @@ Team discussed in the comments:
 - Dev confirmed: API returns 204 (No Content) when no data exists
 - PM clarified: admin view is out of scope for this story
 
-Shall we proceed?
+I will proceed with this plan unless you stop me.
 ```
 
 If the team discussion changes or extends the ACs, highlight that explicitly so the user sees context beyond the original ticket.
 
-**MANDATORY:** wait for user confirmation before continuing.
+No reply is awaited: report the explanation with what you decided in the plan and continue to Stage 1.
 
-> Sub-agent exception (both modes): a sub-agent does not ask the user. It writes the Story Explanation into `test-session-memory.md` and finishes; the orchestrator shows it to the user.
+> Sub-agent exception (both modes): a sub-agent does not ask the user. It writes the Story Explanation into `test-session-memory.md` and finishes; the orchestrator reports it to the user and dispatches Stage 1.
 
 ### Step 3 — Load project context
 
@@ -325,7 +325,7 @@ Context loaded / Code explored / Environment
 
 ### Behaviour reminders
 
-1. Explain the story before proceeding, and wait for the user's confirmation (a sub-agent, in either mode, writes the explanation to `test-session-memory.md` instead).
+1. Explain the story before proceeding and report it without waiting for a reply (a sub-agent, in either mode, writes the explanation to `test-session-memory.md` instead).
 2. All documentation and TMS content in English.
 3. Load module context, or create and publish it when missing (Step 4).
 4. Persist everything into the PBI folder.

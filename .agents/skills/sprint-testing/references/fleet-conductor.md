@@ -82,7 +82,7 @@ A worker:
 
 - runs single-issue mode on the key in its prompt and does not ask the mode question, because the prompt already answered it;
 - runs to completion without returning to its prompt: the run ends when the done-report is sent (§10), and a worker parked at its prompt after Stage 1 looks like a crashed one to the liveness sweep;
-- runs without checkpoints: no "explain the story and wait for OK", no per-stage "brief the user and wait", because nobody watches its terminal. The story explanation and every stage summary go into its report, and a decision goes out as an `ask` (§10), not as an `AskUserQuestion` nobody will see;
+- runs without checkpoints: no per-stage "brief the user and wait", because nobody watches its terminal. The story explanation and every stage summary go into its report, and a decision goes out as an `ask` (§10), not as an `AskUserQuestion` nobody will see;
 - never skips the Readiness Preflight Gate, nor the MCP probes inside it. This is the most expensive shortcut a worker can take: a worker whose DB tool never answered produces a confident ATR with a missing trifuerza leg, and nothing downstream catches it. Measured on the source fleet (ADR-0006): several workers ran an entire issue with no DB connectivity;
 - creates no sprint-altitude state: no `sprint-<N>/plan.md`, no `sprint-<N>/progress.md`, no STP find-or-create, no STP comment. Its scope is `sprint-<N>/<KEY>/` and only that;
 - writes no `## Module Context (QA)` section of its Epic, neither a first draft nor an update. It stages what it learned about the module under a `## Module Learnings (candidate)` heading in its own `test-session-memory.md`, and the conductor publishes it (§10 "Module learnings");
@@ -185,7 +185,7 @@ The single-quoted prompt is the payload, and `UPEX-123` is the one label everywh
 1. Take the current wave's `PENDING` rows in queue order (`sprint-orchestration.md` Part 1, `## Phase breakdown`).
 2. Fill a round up to `orchestration.max_workers` (an explicit user number wins). Two issues that would write the same fixture entity do not go in the same round (§8).
 3. Assign each row an `Owner` = the worker label, and set its `Pattern` cell to `Fleet`.
-4. Launch the round, wait, process every report, close every worker, then form the next round. Do not trickle a replacement worker into a half-finished round: a round is the unit that gets a summary and a user checkpoint.
+4. Launch the round, wait, process every report, close every worker, then form the next round. Do not trickle a replacement worker into a half-finished round: a round is the unit that gets a summary, reported with no pause before the next round.
 5. The wave advances when its rounds are exhausted. Wave ordering is unchanged.
 
 The cap counts every live worker, including the ad-hoc retest of §9. If the user wants 6, use 6.
@@ -283,7 +283,7 @@ In this order, stopping as soon as an answer is found:
 
 ### The dashboard
 
-One table per round, presented to the user at every checkpoint and whenever asked. When the run uses the Sprint Board (`bun run board:up`), the board is the owner's live dashboard and this table stays the chat summary: `sprint-board.md`.
+One table per round, reported at every round close and whenever asked. When the run uses the Sprint Board (`bun run board:up`), the board is the owner's live dashboard and this table stays the chat summary: `sprint-board.md`.
 
 | Worker | Issue | Stage | Last line | State | Blocked |
 |---|---|---|---|---|---|
@@ -374,7 +374,7 @@ Against localhost, each worker reasons about its own issue's branch, and a worki
 - [ ] Round within the cap, no two `write` claims on one entity, `Owner` and `Pattern: Fleet` set
 - [ ] Tokens minted by the conductor (environment positional, one profile per worker), browser state files provisioned, each brief naming the absolute paths; no worker logs in
 - [ ] Per-worker named browser session and explicit capture paths; shared `.playwright/cli.config.json` untouched, `outputDir` neutral
-- [ ] Dashboard shown at the checkpoint: native liveness, then `BLOCKED_` grep, staleness over 20 min flagged
+- [ ] Dashboard shown at the round close: native liveness, then `BLOCKED_` grep, staleness over 20 min flagged
 - [ ] Each worker released and closed as it finishes
 - [ ] Per closed issue, written by the conductor after Stage 3 is verified: `progress.md` entry, STP comment, queue row, archive, tracker status read back, module learnings merged once per module
 - [ ] `claims.md` shows a release for every granted write claim
@@ -384,12 +384,12 @@ Against localhost, each worker reasons about its own issue's branch, and a worki
 
 ## 14. Who holds each wait
 
-The conductor waits for a person at these points: the executors answer (§2), the test-case format (§4), the round checkpoint (§6), the third failed login (§7) and a deferral OK (§10). Whether a question reaches a person at all is decided by `agentic-qa-core/references/decision-protocol.md`.
+The conductor waits for a person at these points: the executors answer (§2), the test-case format (§4), the third failed login (§7) and a deferral OK (§10). Whether a question reaches a person at all is decided by `agentic-qa-core/references/decision-protocol.md`.
 
 | Wait | Person present | Supervised worker | Routine with nobody |
 |---|---|---|---|
 | N > 1 executors, test-case format | ask the user | the launching conductor decided it and put it in the brief | the delegating brief is the approval; without one, do the reversible prep (briefs, `launch.txt`), launch nothing and report |
-| round checkpoint | show the dashboard and wait | the launcher reads the dashboard and decides | write the dashboard to the sprint record, form the next round only if the brief covers it, otherwise stop and report |
+| round close | show the dashboard and form the next round | same | write the dashboard to the sprint record and form the next round |
 | deferral OK | ask the owner | the launcher asks the owner and returns the pointer | only an OK opened through a pointer the brief carries; otherwise the item stays in test and report |
 | third failed login | stop and ask | `escalation` to the conductor | stop the affected leg, mark `BLOCKED_AUTH_STALE`, report; no Jira write or message |
 
