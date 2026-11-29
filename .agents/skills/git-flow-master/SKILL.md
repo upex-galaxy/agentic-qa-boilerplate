@@ -247,6 +247,7 @@ Vocabulary: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`,
 
 Commit rules, on every commit:
 
+- Before the first commit of a change, run `bun run edd plan`: it prints the depth the change takes, the agentic checks it needs with the command each one runs, and the next command (`.agents/skills/edd/SKILL.md`).
 - One commit, one responsibility: bundled changes cannot be reverted or blamed surgically.
 - Explicit paths only (see Compact Rules), so `.env` files, credentials and unrelated work cannot ride along. A secret committed once stays in history for good.
 - PBI ladder guard (repos running the `.context/PBI/` cache, `.agents/instructions/agent-local-context-pbi.md`). After staging, run `git diff --cached --name-only | grep '^\.context/'`. Anything staged there must be one of the three `[COMMIT]`-tier paths (`.context/PBI/README.md`, `.context/PBI/templates/**`, `.context/PBI/epics/*/test-specs/**`). Every other match is `[SYNC]` cache that leaked past the ignore ladder: a directory like `stories/` reads as untracked in `git status`, and an explicit-path `git add` descends straight past the exclusion. Unstage it (`git restore --staged <path>`) before the commit proceeds. A commit that touches no `.context/` path skips the check.

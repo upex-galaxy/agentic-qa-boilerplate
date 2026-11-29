@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-11-29T02:35:12.522Z`
+> Generated: `2026-11-29T03:19:57.106Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -195,6 +195,7 @@ Skills indexed: 30
 **Purpose**: Evidence-Driven Delivery doctrine: the agent commits, pushes and merges on its own once the project's required evidence passes.
 
 **Compact Rules**:
+- Start every change with `bun run edd plan`, before its first commit. It prints the depth, each agentic check the change needs with the command its tester runs and the folder its report goes in, and the next command to run. Run it again after the commit to get the real artifact folder.
 - Deliver on evidence: under `git_strategy.policy.direct_push_to_protected: evidence`, push without asking when the pre-push gate passes; under `merge_mode` `auto` or `human-approves`, merge on green: host auto-merge where the host requires the checks, the agent's own merge where it does not (the shipped default). The gate's verdict is the decision. A failed gate means no push and no question: fix forward and retry.
 - Only the gate writes the record (`bun run edd gate` before a push, `bun run edd verify --ci` in CI), and only `bun run edd attest` creates the evidence commit. Never write either by hand, never edit one after the fact.
 - Depth may be raised (`--depth`), never lowered, and no required check is skipped. A check that cannot run (environment down, tool missing) is reported and the delivery waits; lowering depth means editing the contract, which is a change like any other.

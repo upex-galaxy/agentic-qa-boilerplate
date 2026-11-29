@@ -30,6 +30,7 @@ This file is the doctrine and fits any repository, application code or test code
 
 ## Compact Rules
 
+- Start every change with `bun run edd plan`, before its first commit. It prints the depth, each agentic check the change needs with the command its tester runs and the folder its report goes in, and the next command to run. Run it again after the commit to get the real artifact folder.
 - Deliver on evidence: under `git_strategy.policy.direct_push_to_protected: evidence`, push without asking when the pre-push gate passes; under `merge_mode` `auto` or `human-approves`, merge on green: host auto-merge where the host requires the checks, the agent's own merge where it does not (the shipped default). The gate's verdict is the decision. A failed gate means no push and no question: fix forward and retry.
 - Only the gate writes the record (`bun run edd gate` before a push, `bun run edd verify --ci` in CI), and only `bun run edd attest` creates the evidence commit. Never write either by hand, never edit one after the fact.
 - Depth may be raised (`--depth`), never lowered, and no required check is skipped. A check that cannot run (environment down, tool missing) is reported and the delivery waits; lowering depth means editing the contract, which is a change like any other.
@@ -48,7 +49,7 @@ The branching strategy in `git_strategy` picks one of three flows. `references/f
 
 | Strategy shape | Flow | What a person does |
 |---|---|---|
-| one long-lived branch, direct push | code commits, agentic run when depth asks for one, attest, push; the pre-push gate decides; CI re-checks after the push | reads the record when they want to |
+| one long-lived branch, direct push | `bun run edd plan`, code commits, agentic run when depth asks for one, attest, push; the pre-push gate decides; CI re-checks after the push | reads the record when they want to |
 | feature branch, PR into a protected branch | push the branch, open the PR, `verify --merge`, watch; GitHub merges when the required checks pass, or the agent merges once they are green where nothing requires them | approves, only under `human-approves` |
 | chained or integration-trunk PRs | each hop has its own evidence; the final PR attests the trunk tip | the same as the PR flow |
 

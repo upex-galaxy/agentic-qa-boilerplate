@@ -26,7 +26,7 @@ The method is a merge commit unless `git_strategy.decisions.feature_merge` decla
 For a strategy with one long-lived branch and policy `evidence`.
 
 ```
-code commits -> depth >= light? --yes--> agentic run (tester) -> bun run edd attest -> git push
+bun run edd plan -> code commits -> depth >= light? --yes--> agentic run (tester) -> bun run edd attest -> git push
                      | no                                                           |
                      +------------------------------------------------------------->+
                                                                                     v
@@ -38,10 +38,11 @@ code commits -> depth >= light? --yes--> agentic run (tester) -> bun run edd att
 
 | Step | Actor | Gate | On failure |
 |---|---|---|---|
+| plan | author | `bun run edd plan` prints the depth, the checks with their commands and the next step | |
 | commit | author | the repo's commit hooks | a new commit after the fix, never an amend |
-| agentic run | tester: a subagent or another session, never the author at depth `standard` or deeper | none | nothing to attest |
+| agentic run | tester: a subagent or another session, never the author at depth `standard` or deeper; it runs the `cmd` the contract declares for each check, as `edd plan` prints it | none | nothing to attest |
 | attest | the script | binding and artifact checks | exits non-zero, creates nothing |
-| push | author | the pre-push gate re-runs the `pre-push` static checks (it trusts no cached result) and verifies the evidence commit when depth asks for one | push refused |
+| push | author | the pre-push gate re-runs the `pre-push` static checks side by side (it trusts no cached result) and verifies the evidence commit when depth asks for one; a hook check with the same command on the same commit does not run a second time | push refused |
 | after the push | CI | the push workflow | fix forward; pushed history is never rewritten |
 
 The host must allow the direct push: no PR rule on that branch, or a declared bypass.
