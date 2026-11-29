@@ -1,4 +1,4 @@
-import type { ActionsWorkflowPermissions, GitStrategy, Rule, YamlEdit } from '../git-policy.ts';
+import type { ActionsWorkflowPermissions, GitStrategy, RefPlan, Rule, YamlEdit } from '../git-policy.ts';
 
 import process from 'node:process';
 
@@ -22,16 +22,19 @@ import {
   mergesOnChecks,
   missingCheckRuns,
   missingRequiredChecks,
+  planRefInclude,
   prChecksUnread,
   prHeadCheckRuns,
   protectedBranches,
   pullRequestTargetVerdict,
   readActionsPolicies,
+  refLoosening,
   repoSettingsPatch,
   requiredCheckContexts,
   resolveIntegrationId,
   RULESET_NAME,
   rulesetBody,
+  rulesetIncludeOf,
   spliceKeys,
   statusChecksManaged,
 } from '../git-policy.ts';
@@ -317,6 +320,7 @@ export interface HostState {
   orgActionsReadable: boolean | null
   rulesetId: number | null
   rulesetRules: Rule[]
+  rulesetInclude: string[] | null
   branchRules: Record<string, Rule[]>
   orgRulesets?: number
 }
@@ -393,6 +397,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
 
 export interface SetupPlan {
   branches: string[]
+  refs: RefPlan
   contexts: string[]
   rules: Rule[]
   body: Record<string, unknown>
@@ -407,15 +412,21 @@ export function derivePlan(gs: GitStrategy, slug: string | null, contexts: strin
   const rules = buildRules(gs, codeowners, host?.rulesetRules ?? [], contexts, integrationId);
   const repoPatch = repoSettingsPatch(gs, rules) as Record<string, boolean>;
   const loosenings: string[] = [];
+  const existing = host?.rulesetId !== null && host?.rulesetId !== undefined;
+  const hostInclude = existing ? host.rulesetInclude : [];
+  const refs = planRefInclude(branches, hostInclude ?? [], false);
   if (host) {
     for (const b of branches) { loosenings.push(...detectLoosening(host.branchRules[b] ?? [], rules, slug ?? '', b)); }
+    if (hostInclude === null) { loosenings.push(`ruleset ${RULESET_NAME}: its branch list (conditions.ref_name.include) could not be read, so writing it could drop a ref the host protects`); }
+    loosenings.push(...refLoosening(refs));
     loosenings.push(...mergeMethodWidening(repoPatch, host.repo));
   }
   return {
     branches,
+    refs,
     contexts,
     rules,
-    body: rulesetBody(gs, branches, rules, host?.rulesetId !== null && host?.rulesetId !== undefined),
+    body: rulesetBody(gs, refs.include, rules, existing),
     repoPatch,
     actionsPatch: actionsSettingsPatch(gs),
     loosenings,
@@ -429,6 +440,8 @@ export function renderPlan(gs: GitStrategy, plan: SetupPlan, host: HostState | n
     'Plan',
     `  strategy ${gs.strategy}; push ${gs.policy.direct_push_to_protected}; merge ${gs.policy.merge_mode}`,
     `  protected branches: ${plan.branches.join(', ')}`,
+    `  ruleset branch list: ${plan.refs.include.join(', ')}`,
+    ...(plan.refs.carried.length > 0 ? [`  kept from the host ruleset (git_strategy.protected does not list them): ${plan.refs.carried.join(', ')}`] : []),
     `  ruleset ${RULESET_NAME}: ${host?.rulesetId ? `UPDATE (id ${host.rulesetId})` : 'CREATE'}`,
     ...describeRules(plan.rules).map(l => `    ${l}`),
   ];
@@ -539,6 +552,7 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
     orgActionsReadable: org ? deps.gh(`orgs/${org}/actions/permissions/workflow`) !== null : null,
     rulesetId,
     rulesetRules: Array.isArray(detail?.rules) ? detail.rules as Rule[] : [],
+    rulesetInclude: rulesetIncludeOf(detail),
     branchRules,
     orgRulesets,
   };

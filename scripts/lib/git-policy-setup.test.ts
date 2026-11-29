@@ -15,6 +15,7 @@ import {
   parseSetupFlags,
   readHostState,
   renderHandoff,
+  renderPlan,
   runSetup,
   setupDefaults,
   setupEdits,
@@ -77,12 +78,14 @@ const HOST_PR_RULES: Rule[] = [
   { type: 'required_signatures' },
 ];
 
+const MAIN_ONLY = { ref_name: { include: ['refs/heads/main'], exclude: [] } };
+
 function hostBodies(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     [`repos/${SLUG}`]: { permissions: { admin: true, push: true }, owner: { login: 'acme', type: 'Organization' }, visibility: 'public', allow_auto_merge: false, allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false },
     'user': { login: 'ana' },
     [`repos/${SLUG}/rulesets`]: [{ id: 7, name: 'ProtectPublic' }],
-    [`repos/${SLUG}/rulesets/7`]: { rules: HOST_PR_RULES },
+    [`repos/${SLUG}/rulesets/7`]: { rules: HOST_PR_RULES, conditions: MAIN_ONLY },
     [`repos/${SLUG}/rules/branches/main`]: HOST_PR_RULES,
     [`repos/${SLUG}/commits/main/check-runs?per_page=100`]: ACTIONS_RUNS,
     [`repos/${SLUG}/actions/permissions/workflow`]: { default_workflow_permissions: 'write', can_approve_pull_request_reviews: true },
@@ -292,6 +295,7 @@ function hostState(over: Partial<HostState> = {}): HostState {
     orgActionsReadable: true,
     rulesetId: 7,
     rulesetRules: HOST_PR_RULES,
+    rulesetInclude: ['refs/heads/main'],
     branchRules: { main: HOST_PR_RULES },
     ...over,
   };
@@ -380,6 +384,38 @@ describe('assessPreflight: what can stop an apply before any write', () => {
 
   test('an unreachable host is not a pass', () => {
     expect(assessPreflight(AUTO_FORBIDDEN(), ['edd/evidence'], hostState({ repo: null })).reachable).toBe(false);
+  });
+});
+
+describe('the ruleset branch list in the setup plan', () => {
+  const gs = AUTO_FORBIDDEN();
+  const HOST = ['~DEFAULT_BRANCH', 'refs/heads/staging', 'refs/heads/main', 'refs/heads/dev'];
+
+  test('readHostState reads the host branch list', () => {
+    const host = readHostState(gs, SLUG, harness({ bodies: hostBodies({ [`repos/${SLUG}/rulesets/7`]: { rules: HOST_PR_RULES, conditions: { ref_name: { include: HOST, exclude: [] } } } }) }).deps);
+    expect(host.rulesetInclude).toEqual(HOST);
+  });
+
+  test('extra host refs are sent back, printed, and are not a loosening', () => {
+    const host = hostState({ rulesetInclude: HOST });
+    const plan = derivePlan(gs, SLUG, ['edd/evidence'], false, host, 15368, []);
+    expect(plan.body).toMatchObject({ conditions: { ref_name: { include: HOST } } });
+    expect(plan.loosenings.join(' ')).not.toContain('stops covering');
+    const text = renderPlan(gs, plan, host).join('\n');
+    expect(text).toContain(`ruleset branch list: ${HOST.join(', ')}`);
+    expect(text).toContain('kept from the host ruleset (git_strategy.protected does not list them): ~DEFAULT_BRANCH, refs/heads/staging, refs/heads/dev');
+  });
+
+  test('a ruleset whose branch list cannot be read stops the plan as a loosening', () => {
+    const host = hostState({ rulesetInclude: null });
+    const plan = derivePlan(gs, SLUG, ['edd/evidence'], false, host, 15368, []);
+    expect(plan.loosenings.join(' ')).toContain('could not be read');
+  });
+
+  test('no ruleset yet: the declared refs only', () => {
+    const plan = derivePlan(gs, SLUG, ['edd/evidence'], false, hostState({ rulesetId: null, rulesetInclude: null }), 15368, []);
+    expect(plan.body).toMatchObject({ conditions: { ref_name: { include: ['refs/heads/main'] } } });
+    expect(plan.loosenings.join(' ')).not.toContain('could not be read');
   });
 });
 
@@ -485,7 +521,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
 
   test('a loosening stops: setup never loosens', async () => {
     const strict: Rule[] = [...HOST_PR_RULES, { type: 'pull_request', parameters: { required_approving_review_count: 2, allowed_merge_methods: ['merge'] } }];
-    const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: strict, [`repos/${SLUG}/rulesets/7`]: { rules: strict } });
+    const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: strict, [`repos/${SLUG}/rulesets/7`]: { rules: strict, conditions: MAIN_ONLY } });
     const h = harness({ interactive: true, answers: ['solo-main', 'forbidden', 'auto', true], bodies });
     await runSetup(h.deps, NO_FLAGS);
     expect(h.printed.join('\n')).toContain('lowers required approvals 2 -> 0');
@@ -554,7 +590,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
 
   test('declining CODEOWNERS when the host requires code-owner review stops instead of loosening', async () => {
     const owned: Rule[] = [...HOST_PR_RULES, { type: 'pull_request', parameters: { required_approving_review_count: 1, require_code_owner_review: true, allowed_merge_methods: ['merge'] } }];
-    const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: owned, [`repos/${SLUG}/rulesets/7`]: { rules: owned } });
+    const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: owned, [`repos/${SLUG}/rulesets/7`]: { rules: owned, conditions: MAIN_ONLY } });
     const h = harness({ interactive: true, answers: ['github-flow', 'forbidden', 'human-approves', 'ana', true, false], bodies });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     expect(h.printed.join('\n')).toContain('without the file this would loosen protection');

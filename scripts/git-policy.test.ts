@@ -66,15 +66,19 @@ import {
   migrationFor,
   missingCheckRuns,
   missingRequiredChecks,
+  planRefInclude,
   prHeadCheckRuns,
   protectedBranches,
   pullRequestModeParams,
   pullRequestTargetFinding,
   pullRequestTargetVerdict,
+  refCoverageFinding,
+  refLoosening,
   repoSettingsPatch,
   requiredCheckContexts,
   resolveIntegrationId,
   rulesetBody,
+  rulesetIncludeOf,
   slugFromRemote,
   softenUndeclared,
   spliceKeys,
@@ -1005,6 +1009,63 @@ describe('rulesetBody: one payload for apply and the hand-off', () => {
     expect(rulesetBody(strategy({ admin_bypass: true }), ['main'], [], true)).not.toHaveProperty('bypass_actors');
     expect(rulesetBody(strategy({ admin_bypass: true }), ['main'], [], false).bypass_actors).toEqual([{ actor_type: 'OrganizationAdmin', bypass_mode: 'always' }]);
     expect(rulesetBody(strategy({ admin_bypass: false }), ['main', 'staging'], [], false)).toMatchObject({ bypass_actors: [], conditions: { ref_name: { include: ['refs/heads/main', 'refs/heads/staging'] } } });
+  });
+});
+
+describe('the ruleset branch list: apply never narrows what the host protects without saying so', () => {
+  const HOST = ['~DEFAULT_BRANCH', 'refs/heads/staging', 'refs/heads/main', 'refs/heads/dev'];
+
+  test('the host covers refs protected does not list: carried forward and named, no loosening', () => {
+    const r = planRefInclude(['main'], HOST, false);
+    expect(r.include).toEqual(HOST);
+    expect(r.carried).toEqual(['~DEFAULT_BRANCH', 'refs/heads/staging', 'refs/heads/dev']);
+    expect(r.dropped).toEqual([]);
+    expect(refLoosening(r)).toEqual([]);
+    expect(refCoverageFinding(r)).toMatchObject({ severity: 'info', field: 'ruleset.ref_include' });
+    expect(refCoverageFinding(r)?.enforced).toContain('refs/heads/staging');
+  });
+
+  test('the host equals what is declared: nothing carried, added or dropped', () => {
+    const r = planRefInclude(['main'], ['refs/heads/main'], false);
+    expect(r).toEqual({ include: ['refs/heads/main'], carried: [], added: [], dropped: [] });
+    expect(refLoosening(r)).toEqual([]);
+    expect(refCoverageFinding(r)).toBeNull();
+  });
+
+  test('a declared ref the host lacks is added, and adding is not a loosening', () => {
+    const r = planRefInclude(['main', 'staging'], ['refs/heads/main'], false);
+    expect(r.include).toEqual(['refs/heads/main', 'refs/heads/staging']);
+    expect(r.added).toEqual(['refs/heads/staging']);
+    expect(refLoosening(r)).toEqual([]);
+  });
+
+  test('narrowing drops the extra refs and each one is a loosening', () => {
+    const r = planRefInclude(['main'], HOST, true);
+    expect(r.include).toEqual(['refs/heads/main']);
+    expect(r.dropped).toEqual(['~DEFAULT_BRANCH', 'refs/heads/staging', 'refs/heads/dev']);
+    const out = refLoosening(r);
+    expect(out).toHaveLength(3);
+    expect(out.join(' ')).toContain('stops covering refs/heads/staging');
+  });
+
+  test('a new ruleset sends exactly the declared refs', () => {
+    expect(planRefInclude(['main'], [], false)).toEqual({ include: ['refs/heads/main'], carried: [], added: ['refs/heads/main'], dropped: [] });
+  });
+
+  test('a declared value already written as a ref is not prefixed twice', () => {
+    expect(planRefInclude(['refs/heads/main'], ['refs/heads/main'], true).include).toEqual(['refs/heads/main']);
+    expect(planRefInclude(['main', 'refs/heads/main'], [], false).include).toEqual(['refs/heads/main']);
+    expect(rulesetBody(strategy(), ['refs/heads/main', '~DEFAULT_BRANCH'], [], true)).toMatchObject({ conditions: { ref_name: { include: ['refs/heads/main', '~DEFAULT_BRANCH'] } } });
+  });
+
+  test('the host branch list is read only from a well-formed response', () => {
+    expect(rulesetIncludeOf({ conditions: { ref_name: { include: HOST, exclude: [] } } })).toEqual(HOST);
+    expect(rulesetIncludeOf({ conditions: { ref_name: { include: [] } } })).toEqual([]);
+    expect(rulesetIncludeOf(null)).toBeNull();
+    expect(rulesetIncludeOf({ rules: [] })).toBeNull();
+    expect(rulesetIncludeOf({ conditions: null })).toBeNull();
+    expect(rulesetIncludeOf({ conditions: { ref_name: { include: 'refs/heads/main' } } })).toBeNull();
+    expect(rulesetIncludeOf({ conditions: { ref_name: { include: ['refs/heads/main', 7] } } })).toBeNull();
   });
 });
 

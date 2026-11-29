@@ -35,6 +35,8 @@
  *            and the `evidence:` contract, and write them to the host.
  *            Dry-run by DEFAULT; `--yes` performs the write.
  *            Refuses to LOOSEN protection unless `--allow-loosening`.
+ *            Keeps every ref the host ruleset already covers; `--narrow-refs`
+ *            drops the ones git_strategy.protected does not list (a loosening).
  *   plan     Print the ruleset and repo settings git_strategy implies, and exit.
  *            No host calls.
  *   migrate  Move git_strategy.policy to `evidence` where the migration table
@@ -898,12 +900,52 @@ export function buildRules(
   return rules;
 }
 
+export interface RefPlan {
+  include: string[]
+  carried: string[]
+  added: string[]
+  dropped: string[]
+}
+
+export function toRef(branch: string): string {
+  return branch.startsWith('refs/') || branch.startsWith('~') ? branch : `refs/heads/${branch}`;
+}
+
+export function rulesetIncludeOf(detail: unknown): string[] | null {
+  const include = (detail as { conditions?: { ref_name?: { include?: unknown } } | null } | null)?.conditions?.ref_name?.include;
+  return Array.isArray(include) && include.every(r => typeof r === 'string') ? include : null;
+}
+
+export function planRefInclude(branches: string[], hostInclude: string[], narrow: boolean): RefPlan {
+  const declared = [...new Set(branches.map(toRef))];
+  const carried = hostInclude.filter(r => !declared.includes(r));
+  const added = declared.filter(r => !hostInclude.includes(r));
+  return narrow
+    ? { include: declared, carried: [], added, dropped: carried }
+    : { include: [...hostInclude, ...added], carried, added, dropped: [] };
+}
+
+export function refLoosening(refs: RefPlan): string[] {
+  return refs.dropped.map(r => `ruleset ${RULESET_NAME}: stops covering ${r} (the host ruleset includes it; git_strategy.protected does not list it)`);
+}
+
+export function refCoverageFinding(refs: RefPlan): Finding | null {
+  if (refs.carried.length === 0) { return null; }
+  return {
+    severity: 'info',
+    field: 'ruleset.ref_include',
+    declared: refs.include.filter(r => !refs.carried.includes(r)).join(', '),
+    enforced: `the host ruleset also covers refs git_strategy.protected does not list: ${refs.carried.join(', ')}`,
+    note: 'apply keeps them. To drop them: list the ones to keep in git_strategy.protected, or run apply --narrow-refs --allow-loosening.',
+  };
+}
+
 export function rulesetBody(gs: GitStrategy, branches: string[], rules: Rule[], existing: boolean): Record<string, unknown> {
   return {
     name: RULESET_NAME,
     target: 'branch',
     enforcement: 'active',
-    conditions: { ref_name: { include: branches.map(b => `refs/heads/${b}`), exclude: [] } },
+    conditions: { ref_name: { include: [...new Set(branches.map(toRef))], exclude: [] } },
     rules,
     // bypass_actors is intentionally omitted on PATCH so the host keeps whatever
     // is configured. On CREATE, seed org-admin bypass only when policy asks for it.
@@ -1202,6 +1244,9 @@ function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   if (target) {
     const detail = gh(`repos/${slug}/rulesets/${target.id}`) as RulesetDetail | null;
     const bypass = assessBypass(detail);
+    const hostInclude = target.name === RULESET_NAME ? rulesetIncludeOf(detail) : null;
+    const coverage = hostInclude ? refCoverageFinding(planRefInclude(branches, hostInclude, false)) : null;
+    if (coverage) { findings.push(coverage); }
     const declaredBypass = gs.policy?.admin_bypass === true;
     console.log(pc.bold(`Ruleset ${target.name} (id ${target.id})`));
     if (bypass.known) {
@@ -1376,7 +1421,7 @@ export function detectLoosening(current: Rule[], next: Rule[], slug: string, bra
   return out;
 }
 
-function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: boolean): number {
+function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: boolean, narrowRefs: boolean): number {
   // Unlike verify, an unreachable host here is FATAL: apply derives its payload
   // from the host's current rules, and an empty reading would masquerade as
   // "no ruleset exists" and produce a CREATE payload that drops every host rule.
@@ -1423,6 +1468,12 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
   const currentRuleset = existing
     ? (gh(`repos/${slug}/rulesets/${existing.id}`) as { rules?: Rule[] } | null)
     : null;
+  const hostInclude = existing ? rulesetIncludeOf(currentRuleset) : [];
+  if (hostInclude === null) {
+    log.err(`Cannot read the branch list (conditions.ref_name.include) of ruleset ${RULESET_NAME} (id ${existing?.id}). Refusing to write a list that could drop a ref the host protects.`);
+    return 1;
+  }
+  const refs = planRefInclude(branches, hostInclude, narrowRefs);
   const nextRules = buildRules(eff, codeowners, currentRuleset?.rules ?? [], contexts, integrationId);
   const repoPatch = repoSettingsPatch(eff, nextRules);
 
@@ -1432,6 +1483,9 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
   console.log(`Strategy:    ${gs.strategy}`);
   console.log(`Ruleset:     ${existing ? `${RULESET_NAME} (id ${existing.id}) — UPDATE` : `${RULESET_NAME} — CREATE`}`);
   console.log(`Branches:    ${branches.join(', ')}`);
+  console.log(`Ruleset refs: ${refs.include.join(', ')}`);
+  if (refs.carried.length > 0) { console.log(`  kept from the host ruleset (git_strategy.protected does not list them): ${refs.carried.join(', ')}`); }
+  if (refs.dropped.length > 0) { console.log(`  dropped (--narrow-refs): ${refs.dropped.join(', ')}`); }
   console.log(`CODEOWNERS:  ${codeowners ? 'present -> require_code_owner_review: true' : 'absent -> require_code_owner_review: false'}`);
   console.log('');
   console.log(pc.bold('Rules to write:'));
@@ -1452,9 +1506,14 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
   // Loosening check against every branch currently covered.
   const loosenings: string[] = [];
   for (const b of branches) {
-    const current = (gh(`repos/${slug}/rules/branches/${b}`) as Rule[] | null) ?? [];
-    loosenings.push(...detectLoosening(current, nextRules, slug, b));
+    const current = gh(`repos/${slug}/rules/branches/${b}`);
+    if (!Array.isArray(current)) {
+      log.err(`Cannot read the rules that apply to ${b} (repos/${slug}/rules/branches/${b}). Refusing to write without the reading the loosening check compares against.`);
+      return 1;
+    }
+    loosenings.push(...detectLoosening(current as Rule[], nextRules, slug, b));
   }
+  loosenings.push(...refLoosening(refs));
   loosenings.push(...mergeMethodWidening(repoPatch, repo));
 
   if (loosenings.length > 0) {
@@ -1468,7 +1527,7 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
     console.log('');
   }
 
-  const body = rulesetBody(gs, branches, nextRules, existing !== null);
+  const body = rulesetBody(gs, refs.include, nextRules, existing !== null);
 
   if (!write) {
     console.log(pc.bold('Payload (dry run — nothing sent):'));
@@ -1693,7 +1752,7 @@ function setupDeps(slug: string | null): SetupDeps {
       mkdirSync(join(REPO_ROOT, '.github'), { recursive: true });
       writeFileSync(join(REPO_ROOT, '.github', 'CODEOWNERS'), text);
     },
-    applyHost: write => (slug === null ? 1 : apply(readStrategy(), slug, write, false)),
+    applyHost: write => (slug === null ? 1 : apply(readStrategy(), slug, write, false, false)),
   };
 }
 
@@ -1797,6 +1856,9 @@ FLAGS
   --head <sha>        (verify --merge) the PR head to read the checks on (default HEAD)
   --yes               (apply, migrate) actually write; without it, a dry run
   --allow-loosening   (apply) permit a change that removes a guard or lowers the review bar
+  --narrow-refs       (apply) drop the refs the host ruleset covers and git_strategy.protected
+                      does not list (a loosening: needs --allow-loosening too). Without it
+                      apply keeps them.
   --strategy <slug>   (setup) answer the strategy question
   --push <value>      (setup) answer the push question: forbidden | confirm | allowed | evidence
   --merge <mode>      (setup) answer the merge question: auto | human-approves | manual
@@ -1865,7 +1927,7 @@ function main(): void {
       break;
     }
     case 'apply':
-      process.exit(apply(gs, readSlug(), argv.includes('--yes'), argv.includes('--allow-loosening')));
+      process.exit(apply(gs, readSlug(), argv.includes('--yes'), argv.includes('--allow-loosening'), argv.includes('--narrow-refs')));
       break;
     case 'plan': {
       // `plan` makes no host calls, so it cannot know which unmanaged rules
@@ -1877,6 +1939,11 @@ function main(): void {
         branches: protectedBranches(gs),
         codeowners: hasCodeowners(),
         policy: { direct_push_to_protected: directPushPolicy(gs), merge_mode: mergeMode(eff) },
+        ruleset_refs: {
+          send: planRefInclude(protectedBranches(gs), [], false).include,
+          also_kept: 'every ref the host ruleset already covers (apply keeps them; plan reads no host)',
+          dropped: 'none (apply drops a host ref only with --narrow-refs --allow-loosening)',
+        },
         rules,
         repo_settings: repoSettingsPatch(eff, rules),
         actions_settings: actionsSettingsPatch(eff) ?? {},

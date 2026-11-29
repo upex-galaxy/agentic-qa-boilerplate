@@ -13,7 +13,7 @@
 | `bun run git:policy verify` | yes | no | no | 1 on unaccepted drift; 0 in parity, when every drift is ACCEPTED (§2b), when the host is unreachable or there is no GitHub origin (warned, not verified), or while `meta.strategy_source` is `inherited` (drift printed as warnings) |
 | `bun run git:policy verify --merge <base>` | yes | no | no | 0 when `<base>` requires `edd/evidence` with an `integration_id` (§2c), or when every contract check is green on the head; 1 otherwise, always under `manual`, and under `human-approves` without an approval of the last push or of the head. `merge_mode` comes from `origin/<base>`. Fail-closed: an unreachable host is not a pass |
 | `bun run git:policy verify --stamp` | yes | no | `meta.policy_verified` + `policy_source` (`verified`, or `accepted` when accepted divergences exist) when clean | same |
-| `bun run git:policy apply` | yes | no (dry run) | no | 0, or 1 on a refusal: an unreachable host (an empty reading would derive a payload that drops every host rule), no GitHub Actions check run to read the `integration_id` from, a required context with no check run (§2c), or a loosening without `--allow-loosening` (§4) |
+| `bun run git:policy apply` | yes | no (dry run) | no | 0, or 1 on a refusal: an unreachable host (an empty reading would derive a payload that drops every host rule), a ruleset whose branch list or a protected branch's rules cannot be read, no GitHub Actions check run to read the `integration_id` from, a required context with no check run (§2c), or a loosening without `--allow-loosening` (§4) |
 | `bun run git:policy apply --yes` | yes | yes | no | 0, or 1 on the same refusals or a failed write |
 | `bun run git:policy migrate` | no | no | no (dry run) | 1 on the `setup` verdict or when the splice fails; 0 otherwise, `blocked` included (§2d) |
 | `bun run git:policy migrate --yes` | no | no | `git_strategy.policy` only (§2d) | 1 on `setup`, `blocked`, a failed splice or a failed read-back; 0 otherwise |
@@ -148,7 +148,8 @@ Classic branch protection: `verify` reads it, because a `404` on `branches/{b}/p
 - turns off `require_last_push_approval`;
 - turns off `require_code_owner_review`;
 - permits a merge method the ruleset forbids;
-- turns on a repo merge setting (`allow_merge_commit`, `allow_squash_merge`, `allow_rebase_merge`) that is off on the repo now.
+- turns on a repo merge setting (`allow_merge_commit`, `allow_squash_merge`, `allow_rebase_merge`) that is off on the repo now;
+- stops covering a ref the host ruleset includes (`conditions.ref_name.include`) and `git_strategy.protected` does not list. By default `apply` keeps those refs and sends the union of the host list and the declared branches; only `--narrow-refs` drops them, and that drop is this loosening. `verify` names the extra refs as a NOTE.
 
 A tool that can silently open `main` is a worse problem than the drift it fixes. Some of these changes are legitimate (turning off an unsatisfiable code-owner requirement, for instance), so the flag exists, and each one has to be asked for.
 
