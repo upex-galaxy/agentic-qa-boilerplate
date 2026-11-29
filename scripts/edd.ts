@@ -115,28 +115,22 @@ function tryLoad(read: Reader, source: string): LoadedContract | string {
   }
 }
 
-function runStatic(checks: StaticCheck[]): StaticResult[] {
-  const out: StaticResult[] = [];
-  let failed: string | null = null;
-  for (const c of checks) {
-    if (failed !== null) {
-      out.push({ id: c.id, cmd: c.cmd, exit: null, ms: 0, output_sha256: null, ran_at: null, skipped: `${failed} failed first` });
-      continue;
-    }
-    say(`edd: running ${c.id}: ${c.cmd}`);
+async function runStatic(checks: StaticCheck[]): Promise<StaticResult[]> {
+  for (const c of checks) { say(`edd: running ${c.id}: ${c.cmd}`); }
+  return Promise.all(checks.map(async (c): Promise<StaticResult> => {
     const ranAt = new Date().toISOString();
     const t0 = performance.now();
-    const p = Bun.spawnSync(['sh', '-c', c.cmd], { cwd: CWD, stdout: 'pipe', stderr: 'pipe', env: cleanEnv() });
+    const p = Bun.spawn(['sh', '-c', c.cmd], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: cleanEnv() });
+    const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
     const ms = Math.round(performance.now() - t0);
-    const output = `${p.stdout.toString()}${p.stderr.toString()}`;
-    const exit = p.exitCode ?? 1;
-    out.push({ id: c.id, cmd: c.cmd, exit, ms, output_sha256: sha256(output), ran_at: ranAt });
+    const output = `${out}${err}`;
+    const exit = code ?? 1;
     if (exit !== 0) {
-      failed = c.id;
+      say(`edd: ${c.id} exited ${exit}, its last lines:`);
       console.log(output.split('\n').slice(-40).join('\n'));
     }
-  }
-  return out;
+    return { id: c.id, cmd: c.cmd, exit, ms, output_sha256: sha256(output), ran_at: ranAt };
+  }));
 }
 
 function touches(files: string[], loaded: LoadedContract, base: string, head: string): EvidenceRecord['touches_gate'] {
@@ -225,6 +219,7 @@ async function gate(): Promise<number> {
   }
   else { refs = parseRefs(await Bun.stdin.text()); }
   let failed = false;
+  const ran = new Map<string, StaticResult[]>();
   for (const r of refs) {
     if (!r.remoteRef.startsWith('refs/heads/')) { continue; }
     if (isZeroOid(r.localSha)) {
@@ -258,9 +253,20 @@ async function gate(): Promise<number> {
     if (head !== r.localSha) { problems.push(`HEAD is ${head?.slice(0, 12) ?? 'unborn'}, the push sends ${r.localSha.slice(0, 12)}: check out the commit you push so the checks run on it`); }
     const dirty = git(CWD, ['status', '--porcelain', '--untracked-files=no']).out.trim();
     if (dirty) { problems.push('tracked files have uncommitted changes: the checks would not run on the pushed commit'); }
-    const statics = problems.length === 0
-      ? runStatic(loaded.contract.static.filter(s => s.where.includes('pre-push')))
-      : loaded.contract.static.filter(s => s.where.includes('pre-push')).map(s => ({ id: s.id, cmd: s.cmd, exit: null, ms: 0, output_sha256: null, ran_at: null, skipped: 'the pushed commit is not the checked-out tree' }));
+    const prePush = loaded.contract.static.filter(s => s.where.includes('pre-push'));
+    const key = `${r.localSha} ${loaded.digest}`;
+    let statics: StaticResult[];
+    if (problems.length > 0) {
+      statics = prePush.map(s => ({ id: s.id, cmd: s.cmd, exit: null, ms: 0, output_sha256: null, ran_at: null, skipped: 'the pushed commit is not the checked-out tree' }));
+    }
+    else {
+      const prior = ran.get(key);
+      statics = prior ?? await runStatic(prePush);
+      if (!prior) {
+        ran.set(key, statics);
+        if (process.env.EDD_PASSED) { appendFileSync(process.env.EDD_PASSED, statics.filter(s => s.exit === 0).map(s => `${r.localSha} ${s.cmd}\n`).join('')); }
+      }
+    }
     const files = changedFiles(CWD, base, r.localSha);
     const agentic = isProtected
       ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, base), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, base, originSlug()) })
