@@ -1,5 +1,5 @@
 import type { Repo } from './fixture.ts';
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
 
@@ -1107,4 +1107,18 @@ describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate pass
     expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
   });
 
+  test('run when a list from an earlier push cannot be removed', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'allowed'), '.gitignore': 'ran.txt\n' });
+    const marker = join(r.dir, r.git('rev-parse', '--git-path', 'edd-passed'));
+    writeFileSync(marker, `${r.git('rev-parse', 'HEAD')} sh -c echo ran > ran.txt\n`);
+    const script = join(r.dir, '..', 'stuck.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n_fg_once sh -c 'echo ran > ran.txt'\n`);
+    const gitDir = join(marker, '..');
+    chmodSync(gitDir, 0o555);
+    try { Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/tags/v1 a refs/tags/v1 b\n'), stdout: 'pipe', stderr: 'pipe' }); }
+    finally { chmodSync(gitDir, 0o755); }
+    expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
+  });
 });

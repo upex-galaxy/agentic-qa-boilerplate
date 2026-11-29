@@ -484,6 +484,7 @@ _fg_evidence_on() {
 framework_gate_evidence() {
   _fg_edd_passed=$(git rev-parse --git-path edd-passed 2>/dev/null) || _fg_edd_passed=
   if [ -n "$_fg_edd_passed" ]; then rm -f "$_fg_edd_passed"; fi
+  if [ -n "$_fg_edd_passed" ] && [ -e "$_fg_edd_passed" ]; then _fg_edd_passed=; fi
   _fg_evidence_on || return 0
   if [ ! -f scripts/edd.ts ]; then
     for _fg_ref in $(_fg_remote_refs); do
