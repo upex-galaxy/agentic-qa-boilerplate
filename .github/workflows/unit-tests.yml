@@ -176,6 +176,30 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
+      - name: Boilerplate checkout?
+        id: upstream
+        if: matrix.id == 'unit'
+        run: |
+          enforced=$(bun -e "import { contractsEnforced } from './scripts/lib/doc-contracts.ts'; console.log(contractsEnforced(process.cwd()))")
+          echo "enforced=$enforced" >> "$GITHUB_OUTPUT"
+        # Same test as the UnitTests job and UpstreamGate (contractsEnforced).
+        # The unit check runs the boilerplate's own tests, which skip a browser
+        # test and a Python test when their tool is missing: install them only in
+        # the boilerplate's checkout, so a project made from the template pays
+        # for neither.
+
+      - name: Install Chromium
+        if: matrix.id == 'unit' && steps.upstream.outputs.enforced == 'true'
+        run: bun run pw:install
+        # scripts/ui-page.test.ts drives the installer page in a real browser
+        # and skips when Chromium is missing.
+
+      - name: Install Pillow
+        if: matrix.id == 'unit' && steps.upstream.outputs.enforced == 'true'
+        run: python3 -m pip install --user pillow
+        # The evidence-artifact build.py tests skip when Python 3.9+ or Pillow
+        # is missing.
+
       - name: Workstation Alias
         if: matrix.id == 'repo-gates'
         run: |
