@@ -106,4 +106,5 @@ jobs:
       - name: Validate Playwright Config
         run: |
           echo "Validating Playwright configuration..."
-          bunx --bun playwright test --config=playwright.config.ts --list > /dev/null 2>&1 && echo "Configuration valid" || echo "Configuration warning detected"
+          bunx --bun playwright test --config=playwright.config.ts --list > /dev/null
+          echo "Configuration valid"
