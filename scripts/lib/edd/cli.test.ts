@@ -1058,6 +1058,27 @@ describe('edd plan', () => {
     expect(run(r.dir, ['plan']).out).toContain('run edd plan again after the commit');
   });
 
+  test('policy allowed: no tester and no attest for the direct push, and says so', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN, 'allowed') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth standard');
+    expect(res.out).toContain('next: git push. Policy allowed: no evidence gate runs on a direct push, so it needs no tester and no attest; a pull request into main still needs');
+    expect(res.out).not.toContain('The pre-push gate runs');
+  });
+
+  test('policy forbidden: routes through a pull request', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN, 'forbidden') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('docs: x', { 'docs/a.md': 'a\n' });
+    expect(run(r.dir, ['plan']).out).toContain('next: push a branch and open a pull request into main, never a direct push. Policy forbidden');
+  });
+
   test('a test-run check with no declared command says so', () => {
     const r = makeRepo();
     repos.push(r);

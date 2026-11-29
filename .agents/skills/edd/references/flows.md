@@ -38,7 +38,7 @@ bun run edd plan -> code commits -> depth >= light? --yes--> agentic run (tester
 
 | Step | Actor | Gate | On failure |
 |---|---|---|---|
-| plan | author | `bun run edd plan` prints the depth, the checks with their commands and the next step | |
+| plan | author | `bun run edd plan` prints the depth, the checks with their commands and the next step under the resolved push policy | |
 | commit | author | the repo's commit hooks | a new commit after the fix, never an amend |
 | agentic run | tester: a subagent or another session, never the author at depth `standard` or deeper; it runs the `cmd` the contract declares for each check, as `edd plan` prints it | none | nothing to attest |
 | attest | the script | binding and artifact checks | exits non-zero, creates nothing |

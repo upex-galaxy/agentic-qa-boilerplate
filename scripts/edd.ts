@@ -379,7 +379,18 @@ function plan(): number {
     }
   }
   const first = pending.length > 0 ? 'commit, then ' : '';
-  if (required.length === 0) {
+  const policy = wt.facts.policy === 'evidence' || loaded.facts.policy === 'evidence' ? 'evidence' : loaded.facts.policy;
+  if (policy !== 'evidence') {
+    const into = loaded.facts.production;
+    const pr = required.length === 0
+      ? 'no tester and no attest'
+      : `a pull request into ${into} still needs ${depth === 'light' ? 'each check above run' : 'a tester other than this session to run each check above'} and bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}, verified by the edd/evidence check`;
+    const direct = policy === 'forbidden'
+      ? `push a branch and open a pull request into ${into}, never a direct push`
+      : `git push${policy === 'confirm' ? ' once the person confirms it' : ''}`;
+    say(`  next: ${first}${direct}. Policy ${policy}: no evidence gate runs on a direct push, so it needs no tester and no attest; ${pr}.`);
+  }
+  else if (required.length === 0) {
     say(`  next: ${first}git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
   }
   else {
