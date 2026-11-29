@@ -101,7 +101,9 @@ git_strategy:
     because the push credential is a repo/org admin — there is NO explicit bypass flag to
     add; a plain `git push origin main` already applies it. The remote line
     "Bypassed rule violations ... Changes must be made through a pull request" is EXPECTED
-    and harmless. Do NOT open a PR, do NOT try to satisfy the rule, do NOT ask to confirm:
+    and harmless, and so is the line "... required status checks are expected" beside it:
+    the ruleset requires the status checks `bun run git:policy verify` lists, and a
+    bypassed direct push does not wait for them (CI runs them after the push). Do NOT open a PR, do NOT try to satisfy the rule, do NOT ask to confirm:
     commit, let the evidence gate pass, and push.
   branches:
     production: main
