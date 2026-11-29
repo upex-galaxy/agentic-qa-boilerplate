@@ -370,12 +370,13 @@ function plan(): number {
       say(`    report and verdict.json in: ${out}`);
     }
   }
+  const first = pending.length > 0 ? 'commit, then ' : '';
   if (required.length === 0) {
-    say(`  next: commit, then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
+    say(`  next: ${first}git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
   }
   else {
     const who = depth === 'light' ? 'run each check above' : 'a tester other than this session (a subagent under its own label) runs each check above';
-    say(`  next: commit; ${who} and leaves its report and verdict.json in the check's folder; then bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}; then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}.`);
+    say(`  next: ${pending.length > 0 ? 'commit; ' : ''}${who} and leaves its report and verdict.json in the check's folder; then bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}; then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}.`);
   }
   if (pending.some(f => f === '.agents/project.yaml' || /(?:^|\/)package\.(?:json|yaml)$/.test(f))) {
     say('  note: a gate key or a package.json script counts only once committed: run edd plan again after the commit.');

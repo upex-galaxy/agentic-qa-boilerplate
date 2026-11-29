@@ -999,7 +999,9 @@ describe('edd plan', () => {
     const res = run(r.dir, ['plan']);
     expect(res.code).toBe(0);
     expect(res.out).toContain('edd plan: depth none');
-    expect(res.out).toContain('next: commit, then git push');
+    expect(res.out).toContain('next: git push.');
+    r.write('docs/b.md', 'b\n');
+    expect(run(r.dir, ['plan']).out).toContain('next: commit, then git push.');
     expect(res.out).toContain('lint');
     expect(res.out).not.toContain('never');
     expect(res.out).toContain('no tester and no attest');
