@@ -119,12 +119,18 @@ function tryLoad(read: Reader, source: string): LoadedContract | string {
   }
 }
 
+function checkEnv(): Record<string, string | undefined> {
+  const env = cleanEnv();
+  delete env.EDD_PASSED;
+  return env;
+}
+
 async function runStatic(checks: StaticCheck[]): Promise<StaticResult[]> {
   for (const c of checks) { say(`edd: running ${c.id}: ${c.cmd}`); }
   return Promise.all(checks.map(async (c): Promise<StaticResult> => {
     const ranAt = new Date().toISOString();
     const t0 = performance.now();
-    const p = Bun.spawn(['sh', '-c', c.cmd], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: cleanEnv() });
+    const p = Bun.spawn(['sh', '-c', c.cmd], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: checkEnv() });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
     const ms = Math.round(performance.now() - t0);
     const output = `${out}${err}`;
@@ -224,6 +230,7 @@ async function gate(): Promise<number> {
   else { refs = parseRefs(await Bun.stdin.text()); }
   let failed = false;
   const ran = new Map<string, StaticResult[]>();
+  const passed: string[] = [];
   for (const r of refs) {
     if (!r.remoteRef.startsWith('refs/heads/')) { continue; }
     if (isZeroOid(r.localSha)) {
@@ -268,7 +275,7 @@ async function gate(): Promise<number> {
       statics = prior ?? await runStatic(prePush);
       if (!prior) {
         ran.set(key, statics);
-        if (process.env.EDD_PASSED) { appendFileSync(process.env.EDD_PASSED, statics.filter(s => s.exit === 0).map(s => `${r.localSha} ${s.cmd}\n`).join('')); }
+        passed.push(...statics.filter(s => s.exit === 0).map(s => `${r.localSha} ${s.cmd}\n`));
       }
     }
     const files = changedFiles(CWD, base, r.localSha);
@@ -291,6 +298,7 @@ async function gate(): Promise<number> {
     if (rec.result === 'fail' && !loaded.declared) { say('  .agents/project.yaml declares no evidence: block, so the gate ran the shipped default (format:check, lint:check, types:check, test:unit or unit where package.json has them). Declare evidence.static (and depth, agentic) to choose the checks.'); }
     if (rec.result === 'fail') { failed = true; }
   }
+  if (process.env.EDD_PASSED) { writeFileSync(process.env.EDD_PASSED, passed.join('')); }
   return failed ? 1 : 0;
 }
 

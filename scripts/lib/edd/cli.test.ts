@@ -11,6 +11,8 @@ import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
 const GATES = resolve(import.meta.dir, '..', '..', '..', '.husky', 'framework-gates.sh');
 
+delete process.env.EDD_PASSED;
+
 const ME = fakeKey('me');
 const repos: Repo[] = [];
 afterEach(() => {
@@ -963,6 +965,29 @@ describe('edd gate: the static checks', () => {
     expect(readFileSync(passed, 'utf8')).toBe(`${head} true\n`);
   });
 
+  test('the checks do not see EDD_PASSED', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks('test -z "$EDD_PASSED"', 'true')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const p = Bun.spawnSync(['bun', EDD, 'gate'], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDD_PASSED: join(r.dir, '..', 'passed.txt') } });
+    expect(p.exitCode).toBe(0);
+  });
+
+  test('a line a check writes into the list itself does not survive the gate', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const forge = 'echo "$(git rev-parse HEAD) exit 4" >> .git/edd-passed';
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(twoChecks(forge, 'exit 4')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const passed = join(r.dir, '.git', 'edd-passed');
+    const p = Bun.spawnSync(['bun', EDD, 'gate'], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe', env: { ...process.env, EDD_PASSED: passed } });
+    expect(p.exitCode).toBe(1);
+    expect(readFileSync(passed, 'utf8')).toBe(`${head} ${forge}\n`);
+  });
+
   test('without EDD_PASSED it writes no list', () => {
     const { r, base } = fixture('evidence');
     const head = r.commit('feat: x', { 'ok.txt': '1\n' });
@@ -1081,4 +1106,5 @@ describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate pass
     Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
     expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
   });
+
 });
