@@ -108,7 +108,7 @@ checked against the tracker's sprint); `--cap <n>` the worker cap for this sessi
 0.1 **Resume check** (`agentic-qa-core/references/session-management.md` §4). The scope is `sprint-<N>`.
 Look for `<<PRIMARY_ROOT>>/.session/sprint-conductor/sprint-<N>/kickoff.md` (from a worktree, say so in
 one line and look in the primary). When it exists, read it and the tail of `passes.md`, surface the Run,
-the sentinel, the live workers and the last pass, and offer **resume / restart / abort**. `--resume`, or
+the sentinel, the live workers and the last pass, and resume, saying in the report that earlier state was found; restart or abort only when the person or the launcher says so. `--resume`, or
 live workers in the Run, means the resume path of `references/boot-and-resume.md` §4 replaces boot
 Steps 2-6.
 
@@ -188,7 +188,7 @@ it, `agentic-qa-core/references/decision-protocol.md` decides what reaches a per
 
 | Waiting point | A supervised worker | A routine |
 |---|---|---|
-| resume, restart or abort offer (0.1) | the launching conductor answers | resume when live workers exist, since resuming loses nothing; otherwise start fresh and say so |
+| resume, restart or abort (0.1) | resumes; restart or abort when the launching conductor says so | resumes; with no earlier state, starts fresh and says so |
 | the sprint or the cap (rule 3) | the launcher's brief names them | the brief names them; without one, take the CURRENT board and `orchestration.max_workers`, and report the assumption; if the board and the tracker disagree or no board exists, launch nothing and report |
 | a failed sibling fetch, a failed credential, a fixture gap | the launcher is told in the report | hold the affected tickets as `held`, record the blocker on the board (`needs-you ... --by conductor`), launch nothing that depends on it |
 | a message to a developer | the launcher relays | draft it on the board, never send |

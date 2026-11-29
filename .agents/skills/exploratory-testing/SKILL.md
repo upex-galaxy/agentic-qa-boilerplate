@@ -147,7 +147,7 @@ Full doctrine: `agentic-qa-core/references/preflight-gate.md`. Two laws apply: a
 
 ## Phase 0 (session resume check and session init)
 
-0.0 **Resume check** (`agentic-qa-core/references/session-management.md` §4). Compute `<scope>` = `<YYYY-MM-DD>-<scope-slug>`. Check `<<PRIMARY_ROOT>>/.session/exploratory-testing/<scope>/progress.md` (from a worktree, say so in one line and look in the primary). If it exists, read `plan.md`, `charter.md` and the tail of `progress.md`, surface the last completed step and the next one, and offer **resume / restart / abort**. On `restart`, archive the directory to `.session/.archive/<YYYY-MM-DD>-exploratory-testing-<scope>-aborted/` first.
+0.0 **Resume check** (`agentic-qa-core/references/session-management.md` §4). Compute `<scope>` = `<YYYY-MM-DD>-<scope-slug>`. Check `<<PRIMARY_ROOT>>/.session/exploratory-testing/<scope>/progress.md` (from a worktree, say so in one line and look in the primary). If it exists, read `plan.md`, `charter.md` and the tail of `progress.md`, surface the last completed step and the next one, and resume, saying in the report that earlier state was found. On `restart` (only when the person says so), archive the directory to `.session/.archive/<YYYY-MM-DD>-exploratory-testing-<scope>-aborted/` first.
 
 0.1 **Mode**. The first `$ARGUMENTS` token `flow`, `module` or `sweep` IS the mode and the rest is forwarded; a request that clearly names one flow, one module or a whole-product sweep is the answer too (args-as-answers); a ticket key routes to `sprint-testing`; otherwise ask the mode question (`references/scope-and-recon-planning.md` §1).
 
@@ -184,11 +184,11 @@ The instrument follows the weight of the decisions, not their count (`AGENTS.md`
 
 ### With nobody at the keyboard
 
-The waits in this skill are the resume / restart / abort offer, the mode question, the preflight checklist, the charter confirmation, the subagent-failure choice, and the Handoff decisions. `agentic-qa-core/references/decision-protocol.md` says which of them reach a person at all. For the rest:
+The waits in this skill are the mode question, the preflight checklist, the charter confirmation, the subagent-failure choice, and the Handoff decisions. `agentic-qa-core/references/decision-protocol.md` says which of them reach a person at all. For the rest:
 
 | Wait | Supervised worker | Routine with nobody |
 |---|---|---|
-| Resume, restart or abort | the conductor answers | resume the existing session |
+| Resume, restart or abort | resumes; restart or abort when the conductor says so | resume the existing session; restart or abort only when the brief says so |
 | Mode and charter confirmation | the conductor confirms | proceed only when the delegating brief names the scope and says go; otherwise write the charter, stop and report |
 | Preflight RED | the conductor decides | stop and report the RED |
 | Subagent failure | the conductor chooses | skip the surface and record "not covered this round" |

@@ -139,9 +139,9 @@ Before picking the planning scope, run the session resume contract from `agentic
 4. If it DOES exist:
    - Read `plan.md` (thin index) + the tail of `progress.md`.
    - Read the cited canonical `spec.md` / `automation-plan.md` / `atc/*.md` under `.context/PBI/epics/EPIC-<KEY>-<slug>/test-specs/<scope>/` for the domain content.
-   - Surface to the user: last completed phase (Plan / Code / Review) + next phase + open Review findings if any.
-   - Offer **resume / restart / abort**. On `restart`, archive to `.session/.archive/<YYYY-MM-DD>-test-automation-<scope>-aborted/` before proceeding.
-   - On `resume`, run the TC source gate (below) FIRST, before the phase it resumes: a plan written before the gate existed may list unsigned TCs.
+   - Report the last completed phase (Plan / Code / Review), the next phase and open Review findings if any.
+   - Resume at the next planned phase and say in the report that earlier state was found. On `restart` (only when the person says so), archive to `.session/.archive/<YYYY-MM-DD>-test-automation-<scope>-aborted/` before proceeding.
+   - On resume, run the TC source gate (below) FIRST, before the phase it resumes: a plan written before the gate existed may list unsigned TCs.
 
 Phase 0 is inline (no subagent).
 
@@ -335,7 +335,7 @@ This skill stops at a clean local review. It does not create branches, push or o
 | Wait | A person is present | Supervised worker | Routine with nobody |
 |---|---|---|---|
 | Readiness gaps and REDs | one `AskUserQuestion` checklist | `ask` the conductor | the brief answers the args; a blocking RED stops the run and is reported |
-| Resume, restart or abort (Phase 0) | offer the three | the conductor picks | resume when `progress.md` exists; restart or abort only when the brief says so |
+| Resume, restart or abort (Phase 0) | resumes and says so; restart or abort when the person says so | resumes; restart or abort when the conductor says so | resumes when `progress.md` exists; restart or abort only when the brief says so |
 | Scope or mode is ambiguous | ask | `ask` the conductor | the brief names it; otherwise stop at the scope picker and report |
 | Plan approval | present the plan and wait | the conductor approves | a brief that approves the plan counts; otherwise write the plan (local, reversible), stop and report |
 | Verifier or reviewer failure | return the report verbatim | return it to the conductor | same, no auto-fix |

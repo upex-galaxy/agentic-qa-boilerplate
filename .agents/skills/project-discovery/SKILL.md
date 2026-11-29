@@ -75,8 +75,8 @@ Before scope selection or any target-repo discovery, run the resume contract fro
 3. If it DOES exist:
    - Read `plan.md` (chosen scope, target repo path, phase plan).
    - Read tail of `progress.md` (last completed phase + next planned phase).
-   - Surface to the user: scope chosen, target repo, last completed phase, next phase, any open Discovery Gaps from the last entry.
-   - Offer **resume / restart / abort**. On `restart`, archive to `.session/.archive/<YYYY-MM-DD>-project-discovery-aborted/` before proceeding.
+   - Report scope chosen, target repo, last completed phase, next phase, any open Discovery Gaps from the last entry.
+   - Resume at the next planned phase and say in the report that earlier state was found. On `restart` (only when the person says so), archive to `.session/.archive/<YYYY-MM-DD>-project-discovery-aborted/` before proceeding.
 
 Resume is high-value here: Fresh onboarding (hours) crossing a session boundary without resume re-runs Phase 1 from scratch, re-prompting target paths the user already confirmed.
 
@@ -84,7 +84,7 @@ Resume is high-value here: Fresh onboarding (hours) crossing a session boundary 
 
 ## Waiting for a person
 
-This skill stops for a person at several points: the Phase 0 resume offer, the scope confirmation, an ambiguous target repo, each "Phase N complete", a map UPDATE diff, an ADR confirmation, and a missing credential. `agentic-qa-core/references/decision-protocol.md` decides whether a given question reaches a human at all; these are the paths when it does.
+This skill stops for a person at several points: the scope confirmation, an ambiguous target repo, each "Phase N complete", a map UPDATE diff, an ADR confirmation, and a missing credential. `agentic-qa-core/references/decision-protocol.md` decides whether a given question reaches a human at all; these are the paths when it does.
 
 | Who is running | What happens at each stop |
 |---|---|

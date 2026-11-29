@@ -11,7 +11,7 @@ This document is the single source of truth for the session contract every retro
 
 1. Plan first. Before any phase runs, the skill writes its execution plan to disk.
 2. Document per milestone. Each finished phase or sub-phase appends a progress entry to one file.
-3. Resume cleanly. Every invocation starts with Phase 0, which reads the progress file and offers resume, restart or abort when earlier state exists.
+3. Resume cleanly. Every invocation starts with Phase 0, which reads the progress file and resumes at the next planned stage when earlier state exists.
 4. Archive on completion. When the skill finishes successfully, the orchestrator moves the working directory to a dated archive so the next run starts fresh.
 
 The contract wraps the orchestration doctrine and does not replace it. Subagent dispatch stays mandatory per `./orchestration-doctrine.md`; this layer makes the dispatches survive an interruption.
@@ -107,8 +107,8 @@ Every retrofitted skill runs Phase 0 first, before any subagent dispatch and bef
    1. Read `.session/<skill-slug>/<scope>/plan.md` in full.
    2. Read the tail of `.session/<skill-slug>/<scope>/progress.md` (the last 3 phase entries or so).
    3. Show the user a compact summary: the plan's Goal (one sentence), the last completed phase with its timestamp, the next planned phase, and any blocking notes from the last entry.
-   4. Offer three options and wait for the user's answer (`sprint-testing` departs: it resumes without asking, says so in its report, and restarts or aborts only when the launcher says so):
-      - **resume**: skip Phase 1, jump to the next planned phase, reuse the existing plan
+   4. **Resume without asking** (resuming is the reversible choice) and say in the report that earlier state was found. Restart and abort happen only when the person who launched the skill says so (a worker's launcher or the delegating brief stands in for the person). A project that wants the question asked declares it as a standing instruction in `.agents/instructions/agent-project.md` (the operator-reserved clause of `agentic-qa-core/references/decision-protocol.md` §5). There is no config key for it. The three outcomes:
+      - **resume** (the default): skip Phase 1, jump to the next planned phase, reuse the existing plan
       - **restart**: archive the current `.session/<skill-slug>/<scope>/` to `.session/.archive/<YYYY-MM-DD>-<skill-slug>-<scope>-aborted/` (note the `-aborted` suffix), then go to Phase 1 fresh
       - **abort**: leave the directory untouched and stop the skill
 
@@ -116,10 +116,10 @@ Phase 0 runs inline, with no subagent: it is one short orchestrator decision, an
 
 ### Without a person present
 
-Who answers the resume / restart / abort question depends on who is running the skill (the general rule is `agentic-qa-core/references/decision-protocol.md`):
+Who says restart or abort depends on who is running the skill (the general rule is `agentic-qa-core/references/decision-protocol.md`). A skill with no such word resumes:
 
 - A supervised worker asks its conductor or launcher through the channel it already reports on. A brief that names the choice is the answer.
-- A routine with nobody to ask takes the delegating brief's answer when the brief covers it. With no brief, it resumes, because resuming is the reversible choice. It does not restart or abort on its own, and it says in its report that it found earlier state.
+- A routine with nobody to ask takes the delegating brief's word when the brief covers it. With no brief, it resumes. It does not restart or abort on its own, and it says in its report that it found earlier state.
 
 ### Skills that opt out
 

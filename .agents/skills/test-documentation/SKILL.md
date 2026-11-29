@@ -102,7 +102,7 @@ Every dispatch follows the 7-component briefing in `.agents/skills/agentic-qa-co
 
 | Phase                                                  | Pattern    | Subagent role                                                                                                                                              |
 |--------------------------------------------------------|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Phase -1: Session resume check                         | inline     | orchestrator only; reads `.session/test-documentation/<scope>/progress.md` if present, offers resume / restart / abort per `agentic-qa-core/references/session-management.md` §4    |
+| Phase -1: Session resume check                         | inline     | orchestrator only; reads `.session/test-documentation/<scope>/progress.md` if present, resumes per `agentic-qa-core/references/session-management.md` §4    |
 | Phase 0: Resolve TMS modality                          | inline     | orchestrator only; the 3-step probe in §Phase 0                                                                                                             |
 | Phase 1: Analyze scope                                 | Single     | inline; planning lives in the orchestrator (delegating it is an anti-pattern)                                                                               |
 | Phase 2: ROI / Candidate-Manual-Deferred verdict       | Single     | inline; decisions live in the orchestrator                                                                                                                  |
@@ -123,7 +123,7 @@ A supervised worker sends each question below to its conductor or launcher, whic
 | Gate | With nobody present |
 |---|---|
 | Readiness preflight checklist | Self-fix only what the brief allows; a blocking RED stops the run and goes in the report. |
-| Phase -1 resume, restart or abort | Resume. Restart archives the old session and abort drops it, so each needs the brief's word. |
+| Phase -1 resume, restart or abort | Resume, and say earlier state was found. Restart archives the old session and abort drops it, so each needs the brief's word. |
 | Ambiguous mode, missing ticket key | Stop and report; no TMS call without the key. |
 | Phase 0 modality unsettled by config and evidence | Fail closed: no TMS write, report. |
 | `repair-traceability` plan approval, project-wide sweep | Write the plan and stop; applying needs the approval. |
@@ -156,8 +156,8 @@ Runs before Phase 0 (the TMS modality gate). Compute the prospective `<scope>` f
 3. If it exists:
    - Read `plan.md` (chosen scope, TMS modality, TC list, ROI verdicts).
    - Read the tail of `progress.md` (last completed phase and next planned phase).
-   - Tell the user the scope, TMS modality, last completed phase, next phase, and any TC creation chunks that did not finish (the most common interruption point: the Phase 3 parallel bulk create, capped at 10 subagents).
-   - Offer **resume / restart / abort**. On `restart`, archive to `.session/.archive/<YYYY-MM-DD>-test-documentation-<scope>-aborted/` first.
+   - Report the scope, TMS modality, last completed phase, next phase, and any TC creation chunks that did not finish (the most common interruption point: the Phase 3 parallel bulk create, capped at 10 subagents).
+   - Resume at the next planned phase and say in the report that earlier state was found. On `restart` (only when the person says so), archive to `.session/.archive/<YYYY-MM-DD>-test-documentation-<scope>-aborted/` first.
 
 The critical resume case is a Phase 3 parallel bulk create interrupted mid-batch. `progress.md` records one entry per returned Parallel subagent, so resume reads the chunks marked `completed` and dispatches only the missing ones (see Phase 3).
 

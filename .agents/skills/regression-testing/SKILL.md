@@ -123,8 +123,8 @@ Before suite selection or any `gh workflow run`, run the resume contract from `a
 4. If it DOES exist:
    - Read `plan.md` (captured `suite`, `env`, `workflow_file`, `RTR_KEY` if Phase 1 already created the run record, `RUN_ID` if Phase 1 already triggered).
    - Read tail of `progress.md`.
-   - If `RUN_ID` is present AND `progress.md` last entry is `Phase 1 — Trigger — status: completed` but Monitor entry is missing/failed: surface the option to **re-attach** to the existing `RUN_ID` via `gh run view <RUN_ID> --json status,conclusion` instead of re-triggering. This is the high-value resume case.
-   - Otherwise surface the standard offer **resume / restart / abort**. On `restart`, archive to `.session/.archive/<YYYY-MM-DD>-regression-testing-<scope>-aborted/` first.
+   - If `RUN_ID` is present AND `progress.md` last entry is `Phase 1 — Trigger — status: completed` but Monitor entry is missing/failed: re-attach to the existing `RUN_ID` via `gh run view <RUN_ID> --json status,conclusion` instead of re-triggering. This is the high-value resume case.
+   - Otherwise resume at the next planned phase and say in the report that earlier state was found. On `restart` (only when the person says so), archive to `.session/.archive/<YYYY-MM-DD>-regression-testing-<scope>-aborted/` first.
 
 ---
 
@@ -135,7 +135,7 @@ This skill waits for a person at seven points. What `agentic-qa-core/references/
 | Gate | Person present | Supervised worker | Routine, no person |
 |---|---|---|---|
 | Preflight checklist | one `AskUserQuestion` checklist | the worker reports gaps and REDs to the conductor, which holds the gate | the delegating brief supplies suite, env and grep or test_file; a gap it does not cover, or any RED, stops the run before CI and the report names it |
-| Phase 0 resume, restart or abort | the offer as written | the conductor picks | re-attach to a live `RUN_ID`, else resume from `progress.md`; restart (it re-triggers CI) only when the brief says so |
+| Phase 0 resume, restart or abort | resumes and says so; restart or abort when the person says so | resumes; restart or abort when the conductor says so | re-attach to a live `RUN_ID`, else resume from `progress.md`; restart (it re-triggers CI) only when the brief says so |
 | Allure same-major bump | offer it | the conductor decides | report the available update and bump nothing |
 | Allure new major | ask, presenting the breaking changes | the conductor decides | report the breaking changes and bump nothing |
 | `allurerc.mjs` or `TestFixture.ts` migration | show the diff and wait for approval | send the diff to the conductor | put the proposed diff in the report and change neither file |

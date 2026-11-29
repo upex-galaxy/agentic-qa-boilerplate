@@ -151,7 +151,7 @@ Env reachability, test-user creds, DBHub, OpenAPI / API token, Playwright and `r
 
 ## Phase 0 (session resume check and init)
 
-0.0 Resume check (`agentic-qa-core/references/session-management.md` §4). Compute `<batch-id>` = `<YYYY-MM-DD>-<descriptor>` and look for `.session/shift-left-testing/<batch-id>/progress.md`. If it exists, read `plan.md` and the tail of `progress.md`, surface the last completed phase, the next one and any blocking notes, and offer resume, restart or abort. Restart first archives the directory to `.session/.archive/<YYYY-MM-DD>-shift-left-testing-<batch-id>-aborted/`. Abort stops.
+0.0 Resume check (`agentic-qa-core/references/session-management.md` §4). Compute `<batch-id>` = `<YYYY-MM-DD>-<descriptor>` and look for `.session/shift-left-testing/<batch-id>/progress.md`. If it exists, read `plan.md` and the tail of `progress.md`, surface the last completed phase, the next one and any blocking notes, and resume, saying in the report that earlier state was found. Restart (only when the person says so) first archives the directory to `.session/.archive/<YYYY-MM-DD>-shift-left-testing-<batch-id>-aborted/`. Abort (same condition) stops.
 
 0.1 Resolve the TMS modality with the probe `sprint-testing` uses at session start (`test-documentation/SKILL.md` §Phase 0) and persist it under `## Inputs` in `.session/shift-left-testing/<batch-id>/plan.md`, the canonical record (`session-management.md` §6).
 

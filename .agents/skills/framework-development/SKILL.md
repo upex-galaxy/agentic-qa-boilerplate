@@ -105,7 +105,7 @@ The doctrine is `AGENTS.md` §3 (Orchestration Mode) plus the session contract i
 
 | Phase | Pattern | Subagent role |
 |---|---|---|
-| Phase 0: path self-check and session resume check | inline | The orchestrator alone. Lists target paths against `references/kata-invariants.md` §10 and aborts on FORBIDDEN. Also checks `.session/framework-development/<change-name>/` for a prior plan and progress and offers resume per `agentic-qa-core/references/session-management.md` §4. |
+| Phase 0: path self-check and session resume check | inline | The orchestrator alone. Lists target paths against `references/kata-invariants.md` §10 and aborts on FORBIDDEN. Also checks `.session/framework-development/<change-name>/` for a prior plan and progress and resumes per `agentic-qa-core/references/session-management.md` §4. |
 | Phase 1: Plan (`plan.md`) | Single | One Plan subagent writes `.session/framework-development/<change-name>/plan.md` per the `agentic-qa-core/references/session-management.md` §6 schema, folding explore, propose, spec, design and tasks into one artifact. |
 | Phase 2: Code (per task batch) | Sequential | One Code subagent per task batch from the plan. The orchestrator appends to `progress.md` per `agentic-qa-core/references/session-management.md` §7. On a verification failure: stop, no auto-fix. |
 | Phase 3: Verify, `bun run test` | Parallel (sub-stage) | One Verifier subagent runs the test suite. |
@@ -159,7 +159,7 @@ Skipping Phase 0 is the most common way a framework change leaks into ticket-own
 3. Look each path up. In §10 ALLOWED: proceed. In §10 FORBIDDEN: abort and redirect to the skill named in the row.
 4. A path in neither table is asked about explicitly. Nothing is assumed.
 5. A change that spans ALLOWED and FORBIDDEN paths (for example "refactor `tests/components/ui/UiBase.ts` and update the e2e tests that consume it") is split. This skill handles the base-class change; `/test-automation` handles the spec migration in a follow-up.
-6. **Session resume check.** Look for `.session/framework-development/<change-name>/progress.md`. When it exists, read `plan.md` and the tail of `progress.md`, surface the last completed phase, the next planned phase and any blocking notes, and offer resume, restart or abort. On restart, archive the current directory to `.session/.archive/<YYYY-MM-DD>-framework-development-<change-name>-aborted/` before going on.
+6. **Session resume check.** Look for `.session/framework-development/<change-name>/progress.md`. When it exists, read `plan.md` and the tail of `progress.md`, surface the last completed phase, the next planned phase and any blocking notes, and resume at the next planned phase, saying so in the report. Restart or abort only when the person says so; on restart, archive the current directory to `.session/.archive/<YYYY-MM-DD>-framework-development-<change-name>-aborted/` before going on.
 
 Phase 0 is one short inline decision and writes no file. When the change is approved, the decision is captured later in Phase 1's `plan.md` §Investigation.
 
