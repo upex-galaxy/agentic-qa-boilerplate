@@ -36,7 +36,7 @@ if (!ISOLATED) {
     const r = Bun.spawnSync(['bun', 'test', import.meta.path], { env: { ...process.env }, timeout: 60_000 });
     if (r.exitCode !== 0) { throw new Error(`${r.stdout.toString()}${r.stderr.toString()}`); }
     expect(r.exitCode).toBe(0);
-  });
+  }, 60_000);
 }
 
 /** Awaits a promise expected to reject and hands `toThrow` a function rethrowing its reason. */
