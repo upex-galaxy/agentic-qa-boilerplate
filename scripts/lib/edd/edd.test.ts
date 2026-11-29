@@ -796,3 +796,29 @@ describe('a gate path never resolves to no agentic check', () => {
     }
   });
 });
+
+describe('an agentic check may declare the command its tester runs', () => {
+  const load = (cmd: string): ReturnType<typeof loadContract> => {
+    const r = repo();
+    r.commit('chore: init', { '.agents/project.yaml': projectYaml(`evidence:
+  agentic:
+    - { id: suite, kind: test-run, tool: bun, envs: [local], min_depth: standard${cmd} }
+  depth:
+    default: standard
+`) });
+    return loadContract(treeReader(r.dir), 'wt');
+  };
+
+  test('a declared cmd is kept', () => {
+    expect(load(', cmd: \'bun test ./a\'').contract.agentic[0].cmd).toBe('bun test ./a');
+  });
+
+  test('no cmd leaves the check, and so its digest, as before', () => {
+    expect('cmd' in load('').contract.agentic[0]).toBe(false);
+  });
+
+  test('an empty or non-string cmd is a contract error', () => {
+    expect(() => load(', cmd: \'\'')).toThrow(ContractError);
+    expect(() => load(', cmd: 3')).toThrow(ContractError);
+  });
+});

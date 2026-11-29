@@ -342,11 +342,13 @@ evidence:
     - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
     - { id: unit, cmd: bun test, where: [pre-push, ci] }
     - { id: repo-gates, cmd: bun run repo:check, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
   # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
+  # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
+  # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
   agentic:
     - id: board-screens
       kind: screenshots
@@ -359,6 +361,7 @@ evidence:
       tool: bun
       envs: [local]
       min_depth: standard
+      cmd: bun test ./scripts/lib/edd ./scripts/edd.test.ts ./scripts/git-policy.test.ts ./scripts/lib/git-policy-setup.test.ts ./cli/lib/agents-schema.test.ts ./cli/framework-gates-scope.test.ts ./scripts/kata-eslint-rules.test.ts ./scripts/oxlint-config.test.ts --reporter=junit --reporter-outfile={out}/junit.xml
       paths:
         [
           '.github/workflows/**',
@@ -387,6 +390,7 @@ evidence:
       tool: playwright
       envs: [local, staging]
       min_depth: standard
+      cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
       paths: ['tests/**', 'api/**', 'playwright.config.ts']
     - id: evidence-page-screens
       kind: screenshots

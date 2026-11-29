@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { gatePathsTouched } from './lib/edd/depth.ts';
+import { gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
@@ -24,6 +24,10 @@ const USAGE = `Usage: bun run edd <command>
            (or EDD_TESTER) is the tester's own label, the verdict_by of every
            check whose verdict.json names none; it must differ from the
            Session trailer of the code commits at depth standard and deeper.
+  plan [--base <ref>]
+           Before the first commit of a change: print its depth, the agentic checks it
+           needs with the command each one runs, and the next command. Counts
+           uncommitted and untracked files too.
   gate     Pre-push evidence gate (reads git's pre-push refs on stdin; with none,
            checks HEAD against the production branch). Writes the record.
   verify [--base <ref>] [<head>]
@@ -333,6 +337,53 @@ async function attest(): Promise<number> {
   return 0;
 }
 
+function shellQuote(s: string): string {
+  return `'${s.replaceAll('\'', '\'\\\'\'')}'`;
+}
+
+const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
+
+function plan(): number {
+  const wt = load(treeReader(CWD), 'working tree');
+  const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
+  const base = resolveCommit(CWD, baseRef);
+  if (!base) { return die(`base ${baseRef} is not a commit: fetch it or pass --base`); }
+  const head = resolveCommit(CWD, 'HEAD');
+  if (!head) { return die('no HEAD'); }
+  const loaded = load(refReader(CWD, base), baseRef);
+  const lines = (args: string[]): string[] => git(CWD, args).out.split('\n').map(s => s.trim()).filter(Boolean);
+  const pending = [...new Set([...lines(['diff', '--name-only', '--no-renames', 'HEAD']), ...lines(['ls-files', '--others', '--exclude-standard'])])];
+  const files = [...new Set([...changedFiles(CWD, base, head), ...pending])];
+  const { depth, reasons, required } = changeDepthWithKeys(CWD, base, files, head, loaded);
+  const statics = loaded.contract.static.filter(s => s.where.includes('pre-push')).map(s => s.id);
+  say(`edd plan: depth ${depth} for ${files.length} changed file(s) against ${baseRef}${pending.length > 0 ? `, ${pending.length} not committed yet` : ''}`);
+  for (const r of reasons) { say(`  why: ${r}`); }
+  const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
+  for (const c of required) {
+    const changed = files.filter(f => TEST_FILE.test(f) && (!c.paths || c.paths.some(p => globMatch(p, f))));
+    for (const env of c.envs) {
+      const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
+      const cmd = c.cmd
+        ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{changed}', changed.length > 0 ? changed.map(shellQuote).join(' ') : '<the specs that exercise the change>')
+        : 'no command declared in the contract: name the one you run in verdict.json';
+      say(`  check ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${env}): ${cmd}`);
+      say(`    report and verdict.json in: ${out}`);
+    }
+  }
+  if (required.length === 0) {
+    say(`  next: commit, then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
+  }
+  else {
+    const who = depth === 'light' ? 'run each check above' : 'a tester other than this session (a subagent under its own label) runs each check above';
+    say(`  next: commit; ${who} and leaves its report and verdict.json in the check's folder; then bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}; then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}.`);
+  }
+  if (pending.some(f => f === '.agents/project.yaml' || /(?:^|\/)package\.(?:json|yaml)$/.test(f))) {
+    say('  note: a gate key or a package.json script counts only once committed: run edd plan again after the commit.');
+  }
+  for (const w of loaded.warnings) { say(`  warning: ${w}`); }
+  return 0;
+}
+
 function verifyLocal(): number {
   const wt = load(treeReader(CWD), 'working tree');
   const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
@@ -537,6 +588,7 @@ async function main(): Promise<number> {
   switch (cmd) {
     case 'attest': return attest();
     case 'gate': return gate();
+    case 'plan': return plan();
     case 'verify': return has('--ci') ? verifyCi() : verifyLocal();
     case 'render': return render();
     case 'prune': return prune();

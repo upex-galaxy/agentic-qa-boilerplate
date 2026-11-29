@@ -971,6 +971,76 @@ describe('edd gate: the static checks', () => {
   });
 });
 
+describe('edd plan', () => {
+  const PLAN = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+    - { id: never, cmd: 'exit 3', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['scripts/**'], cmd: 'bun test ./scripts --reporter=junit --reporter-outfile={out}/junit.xml' }
+    - { id: specs, kind: test-run, tool: playwright, envs: [local, staging], min_depth: standard, paths: ['tests/**'], cmd: 'TEST_ENV={env} bun run test {changed}' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['scripts/**', 'tests/**'], depth: standard }
+`;
+
+  function planRepo(): { r: Repo, base: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, base };
+  }
+
+  test('depth none: names the static checks and says no tester and no attest', () => {
+    const { r } = planRepo();
+    r.commit('docs: x', { 'docs/a.md': 'a\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('edd plan: depth none');
+    expect(res.out).toContain('next: commit, then git push');
+    expect(res.out).toContain('lint');
+    expect(res.out).not.toContain('never');
+    expect(res.out).toContain('no tester and no attest');
+  });
+
+  test('before the first commit it counts the uncommitted and untracked files', () => {
+    const { r } = planRepo();
+    r.write('scripts/x.ts', '1\n');
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth standard');
+    expect(res.out).toContain('1 not committed yet');
+    expect(res.out).toContain('check gate-tests (test-run, bun, local): bun test ./scripts --reporter=junit --reporter-outfile=');
+    expect(res.out).toContain('<code-commit-sha>/gate-tests/local/junit.xml');
+    expect(res.out).toContain('bun run edd attest --tester <label>');
+  });
+
+  test('after the commit it names the artifact folder of that commit, and fills {env} and {changed}', () => {
+    const { r } = planRepo();
+    const head = r.commit('test: x', { 'tests/a.spec.ts': '1\n', 'tests/helper.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain(`/.session/evidence/artifacts/${head}/specs/staging`);
+    expect(res.out).toContain('check specs (test-run, playwright, staging): TEST_ENV=staging bun run test \'tests/a.spec.ts\'');
+    expect(res.out).not.toContain('\'tests/helper.ts\'');
+  });
+
+  test('an uncommitted project.yaml asks for a second plan after the commit', () => {
+    const { r } = planRepo();
+    r.write('.agents/project.yaml', projectYaml(PLAN.replace('default: none', 'default: none # edited')));
+    expect(run(r.dir, ['plan']).out).toContain('run edd plan again after the commit');
+  });
+
+  test('a test-run check with no declared command says so', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN.replace(/, cmd: '[^']*' \}/g, ' }')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    expect(run(r.dir, ['plan']).out).toContain('check gate-tests (test-run, bun, local): no command declared in the contract');
+  });
+});
+
 describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate passed runs once', () => {
   function dedupe(edd: string, policy = 'evidence'): { out: string, ran: boolean } {
     const r = makeRepo();
