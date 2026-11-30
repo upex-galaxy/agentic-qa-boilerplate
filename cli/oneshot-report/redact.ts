@@ -73,10 +73,13 @@ const SECRET_WORD_LIST = String.raw`password|passwd|secret|api[_-]?key|api[_-]?t
 const COMPOUND_NAMES = String.raw`passcode|passphrase|recovery[_-]?code|mfa[_-]?code|csrf|contrase(?:n|ñ)a|(?:user|admin|old|new|db|login|root)[_-]?(?:pass|pwd)`;
 // "pass", "auth" and the short names count only as a whole word or a suffix: "passed", "passRate" and "author" name no secret.
 const SHORT_NAMES = 'pass|auth|otp|pin|jwt|sid|pw|clave';
-const KEY_FORMS = String.raw`[\w-]{0,40}(?:${SECRET_WORD_LIST}|session[_-]?key|${COMPOUND_NAMES})[\w-]{0,40}|(?:[\w-]{0,40}[_-])?pwd|(?:\w[\w-]{0,40}[_-])?(?:${SHORT_NAMES})`;
+// Each name form is tried in a lookahead up to the end of its word, then the word is consumed: the matches are the same, and lint's overlap check between the forms stops running into its DFA limit.
+const KEY_END_OF_WORD = String.raw`(?![\w\-ñ])`;
+const KEY_FORMS = String.raw`(?=[\w-]{0,40}(?:${SECRET_WORD_LIST}|session[_-]?key|${COMPOUND_NAMES})[\w-]{0,40}${KEY_END_OF_WORD}|(?:[\w-]{0,40}[_-])?pwd${KEY_END_OF_WORD}|(?:\w[\w-]{0,40}[_-])?(?:${SHORT_NAMES})${KEY_END_OF_WORD})[\w\-ñ]+`;
 const ASSIGNMENT_KEY = `(?:${KEY_FORMS})`;
 const LIST_KEY = `(?:${KEY_FORMS}|(?:proxy-)?authorization)`;
-const PAIR_NAME = String.raw`(?:(?:proxy-)?authorization|(?:set-)?cookie|[\w.-]{0,40}(?:${SECRET_WORD_LIST}|session)[\w.-]{0,40}|(?:\w[\w.-]{0,40}[_.-])?(?:auth|pass|pwd)(?:[_.-][\w.-]{0,40})?)`;
+const PAIR_END_OF_WORD = String.raw`(?![\w.-])`;
+const PAIR_NAME = String.raw`(?=(?:proxy-)?authorization${PAIR_END_OF_WORD}|(?:set-)?cookie${PAIR_END_OF_WORD}|[\w.-]{0,40}(?:${SECRET_WORD_LIST}|session)[\w.-]{0,40}${PAIR_END_OF_WORD}|(?:\w[\w.-]{0,40}[_.-])?(?:auth|pass|pwd)(?:[_.-][\w.-]{0,40})?${PAIR_END_OF_WORD})[\w.-]+`;
 const KEY_END = String.raw`\\{0,8}["']?`;
 const SCHEME = String.raw`(?:(?:Bearer|Basic|Token|Digest|ApiKey)[ \t]{1,20})?`;
 const FLAG_NAME = String.raw`--?(?:\w[\w-]{0,40}[_-])?(?:password|passwd|passcode|pass|pwd|auth|secret|token|api[_-]?key|access[_-]?key|session[_-]?key|credentials?)`;

@@ -372,6 +372,25 @@ describe('leak gate', () => {
     for (const text of clean) { expect([text, [...patternLeaks(text)]]).toEqual([text, []]); }
   });
 
+  test('a secret name is caught at either end of the text, across lines, side by side and up to its longest form', () => {
+    const redactor = createRedactor([]);
+    const pad = 'a'.repeat(39);
+    const cases: [string, string][] = [
+      ['api_key=abc123def456', `api_key=${MARKER}`],
+      ['ok\ntoken: "t0k3n-value"', `ok\ntoken: "${MARKER}"`],
+      ['user_pwd=first-one-1\nsession_id: "second-2"\nclave=tercera-3', `user_pwd=${MARKER}\nsession_id: "${MARKER}"\nclave=${MARKER}`],
+      ['pwd=aaa111 otp=bbb222', `pwd=${MARKER} otp=${MARKER}`],
+      ['{"password":"p1-secret","token":"t2-secret"}', `{"password":"${MARKER}","token":"${MARKER}"}`],
+      [`${pad}_password_${pad}= "long-key-value"`, `${pad}_password_${pad}= "${MARKER}"`],
+      ['contraseña: "mi-clave-1"\nCONTRASEÑA=otra-clave-2', `contraseña: "${MARKER}"\nCONTRASEÑA=${MARKER}`],
+      [`{"name":"${pad}.session_cookie","value":"c00kie-val"}`, `{"name":"${pad}.session_cookie","value":"${MARKER}"}`],
+      ['{"value":"c00kie-val2", "name": "x_auth"}', `{"value":"${MARKER}", "name": "x_auth"}`],
+      [`password=${'z'.repeat(5000)}`, `password=${MARKER}`],
+      ['passed=yes author: "Jane Doe"', 'passed=yes author: "Jane Doe"'],
+    ];
+    for (const [input, output] of cases) { expect(redactor.text(input)).toBe(output); }
+  });
+
   test('data that ends like a key does not trip the gate on the renderer markup', () => {
     const dir = tempDir();
     const names = ['rejects an expired token:', 'reads the cookie:', 'sends authorization:', 'checks password=', 'Password: reset works', 'Basic authentication is required'];
