@@ -403,6 +403,18 @@ describe('edd verify --promote (command)', () => {
     expect(res.out).toContain('inside the promoted range');
   });
 
+  test('a default branch the contract does not protect supplies no contract: refused', () => {
+    const w = world();
+    threePrs(w);
+    w.r.git('branch', 'other', w.main);
+    publish(w.r);
+    w.r.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/other');
+    const res = run(w.r.dir, ['verify', '--promote', 'staging', 'main']);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('origin/other');
+    expect(res.out).toContain('not a protected branch');
+  });
+
   test('an invalid map fails closed with a contract error', () => {
     const w = world(S1.replace('feeds: main', 'feeds: nowhere'));
     origin(w);

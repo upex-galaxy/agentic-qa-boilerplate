@@ -487,14 +487,22 @@ function verifyLocal(): number {
   return v.ok ? 0 : 1;
 }
 
-function verifyPromote(): number {
-  const [source, target, given] = positional();
-  if (!source || !target) { return die('verify --promote needs <source> <target> [<candidate>]'); }
+function promoteContract(target: string): { targetTip: string, def: { name: string, tip: string, label: string }, loaded: LoadedContract } {
   const targetTip = resolveCommit(CWD, `refs/remotes/origin/${target}`);
   if (!targetTip) { return die(`origin/${target} is not a commit: fetch it`); }
   const def = defaultBranch(load(refReader(CWD, targetTip), `origin/${target}`).facts.production);
   if (!def.tip) { return die(`the default branch origin/${def.name} is not a commit: fetch it`); }
   const loaded = load(refReader(CWD, def.tip), `origin/${def.name}`);
+  if (!loaded.facts.protected.includes(def.name)) {
+    return die(`the contract of a promotion comes from the default branch origin/${def.name}, which is not a protected branch of that contract (git_strategy.protected: ${loaded.facts.protected.join(', ')}): whoever can push it could weaken the checks the promotion is judged by; refused. Protect it, or point origin/HEAD at a protected branch`);
+  }
+  return { targetTip, def: { ...def, tip: def.tip }, loaded };
+}
+
+function verifyPromote(): number {
+  const [source, target, given] = positional();
+  if (!source || !target) { return die('verify --promote needs <source> <target> [<candidate>]'); }
+  const { targetTip, def, loaded } = promoteContract(target);
   const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
   if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
   const v = verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) });
