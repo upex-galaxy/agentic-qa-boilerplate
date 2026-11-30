@@ -77,11 +77,23 @@ export function labeledPrsFrom(json: string, labels: string[], limit: number): L
   const out: LabeledPr[] = [];
   for (const r of rows as { number?: unknown, labels?: unknown, mergeCommit?: { oid?: unknown } | null, headRefOid?: unknown }[]) {
     if (typeof r?.number !== 'number' || !Array.isArray(r.labels)) { return null; }
-    const names = (r.labels as { name?: unknown }[]).map(l => l?.name).filter((n): n is string => typeof n === 'string');
+    const names = (r.labels as { name?: unknown }[]).map(l => l?.name);
+    if (names.some(n => typeof n !== 'string')) { return null; }
+    const lower = (names as string[]).map(n => n.toLowerCase());
     const commits = [r.mergeCommit?.oid, r.headRefOid].filter((s): s is string => typeof s === 'string');
-    for (const label of labels.filter(l => names.includes(l))) { out.push({ number: r.number, label, commits }); }
+    for (const label of labels.filter(l => lower.includes(l.toLowerCase()))) { out.push({ number: r.number, label, commits }); }
   }
   return out;
+}
+
+export function prCommitsFrom(json: string, limit: number): string[] | null {
+  let doc: unknown;
+  try { doc = JSON.parse(json); }
+  catch { return null; }
+  const commits = (doc as { commits?: unknown } | null)?.commits;
+  if (!Array.isArray(commits) || commits.length >= limit) { return null; }
+  const oids = (commits as { oid?: unknown }[]).map(c => c?.oid);
+  return oids.every((o): o is string => typeof o === 'string') ? oids : null;
 }
 
 export function candidateDeploymentProblems(candidate: string, deployed: string | null): string[] {

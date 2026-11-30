@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { ContractError, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
-import { candidateDeploymentProblems, labeledPrsFrom, promotionTier } from './tier.ts';
+import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './tier.ts';
 import { changeDepthWithKeys } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -227,6 +227,9 @@ describe('the risk tier of a promotion range', () => {
     const prs = (shas: string[]): (() => LabeledPr[]) => () => shas.map((s, i) => ({ number: i + 1, label: 'edd:regression', commits: [s] }));
     expect(tier(w, { labeledPrs: prs([inRange]) }).tier).toBe('critical');
     expect(tier(w, { labeledPrs: prs([w.main]) }).tier).toBe('bounded');
+    const mid = change(w, { 'app/b.ts': '1\n' });
+    change(w, { 'app/c.ts': '1\n' });
+    expect(tier(w, { candidate: mid, labeledPrs: () => [{ number: 9, label: 'edd:regression', commits: [mid, w.r.git('rev-parse', 'staging')] }] }).tier).toBe('critical');
     expect(tier(w, { labeledPrs: () => null }).tier).toBe('critical');
     expect(tier(w).tier).toBe('critical');
     expect(tier(w).reasons.join('\n')).toContain('could not be read');
@@ -245,6 +248,22 @@ describe('reading the labels from the pull request list (not the search index)',
     const json = JSON.stringify([row(1, ['edd:regression', 'x'], 'm1', 'h1'), row(2, ['x'], 'm2', 'h2'), row(3, ['edd:regression'], null, 'h3')]);
     expect(labeledPrsFrom(json, ['edd:regression'], 10)).toEqual([{ number: 1, label: 'edd:regression', commits: ['m1', 'h1'] }, { number: 3, label: 'edd:regression', commits: ['h3'] }]);
   });
+  test('label names match without regard to case, as on GitHub', () => {
+    const json = JSON.stringify([row(5, ['EDD:Regression'], 'm5', 'h5')]);
+    expect(labeledPrsFrom(json, ['edd:regression'], 10)).toEqual([{ number: 5, label: 'edd:regression', commits: ['m5', 'h5'] }]);
+  });
+
+  test('a label that is not a {name} object cannot be read', () => {
+    expect(labeledPrsFrom(JSON.stringify([{ number: 1, labels: ['edd:regression'], mergeCommit: null, headRefOid: 'h' }]), ['edd:regression'], 10)).toBeNull();
+  });
+
+  test('the commits of one pull request: every oid, or unreadable at the limit or on bad output', () => {
+    expect(prCommitsFrom(JSON.stringify({ commits: [{ oid: 'a' }, { oid: 'b' }] }), 10)).toEqual(['a', 'b']);
+    expect(prCommitsFrom(JSON.stringify({ commits: [{ oid: 'a' }, { oid: 'b' }] }), 2)).toBeNull();
+    expect(prCommitsFrom(JSON.stringify({ commits: [{ sha: 'a' }] }), 10)).toBeNull();
+    expect(prCommitsFrom('nope', 10)).toBeNull();
+  });
+
   test('a list that reaches the limit, or output that is not a list of pull requests, cannot be read', () => {
     expect(labeledPrsFrom(JSON.stringify([row(1, [], 'm', 'h'), row(2, [], 'm', 'h')]), ['edd:regression'], 2)).toBeNull();
     expect(labeledPrsFrom('not json', ['edd:regression'], 10)).toBeNull();

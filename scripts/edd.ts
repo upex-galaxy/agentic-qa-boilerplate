@@ -16,7 +16,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
-import { candidateDeploymentProblems, labeledPrsFrom, promotionTier } from './lib/edd/tier.ts';
+import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
 import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
 
 const USAGE = `Usage: bun run edd <command>
@@ -508,12 +508,26 @@ function promoteContract(target: string): { targetTip: string, def: { name: stri
 }
 
 const LABEL_LIMIT = 1000;
+const LABELED_PR_LIMIT = 50;
+const PR_COMMIT_LIMIT = 250;
 
 function labeledPrs(labels: string[]): LabeledPr[] | null {
   const slug = originSlug();
   if (!slug) { return null; }
-  const p = Bun.spawnSync(['gh', 'pr', 'list', '--repo', slug, '--state', 'all', '--limit', String(LABEL_LIMIT), '--json', 'number,labels,mergeCommit,headRefOid'], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
-  return p.exitCode === 0 ? labeledPrsFrom(p.stdout.toString(), labels, LABEL_LIMIT) : null;
+  const gh = (args: string[]): string | null => {
+    const p = Bun.spawnSync(['gh', ...args], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
+    return p.exitCode === 0 ? p.stdout.toString() : null;
+  };
+  const list = gh(['pr', 'list', '--repo', slug, '--state', 'all', '--limit', String(LABEL_LIMIT), '--json', 'number,labels,mergeCommit,headRefOid']);
+  const prs = list === null ? null : labeledPrsFrom(list, labels, LABEL_LIMIT);
+  if (prs === null || new Set(prs.map(p => p.number)).size > LABELED_PR_LIMIT) { return null; }
+  const commitsOf = new Map<number, string[] | null>();
+  for (const n of new Set(prs.map(p => p.number))) {
+    const view = gh(['pr', 'view', String(n), '--repo', slug, '--json', 'commits']);
+    commitsOf.set(n, view === null ? null : prCommitsFrom(view, PR_COMMIT_LIMIT));
+  }
+  if ([...commitsOf.values()].includes(null)) { return null; }
+  return prs.map(p => ({ ...p, commits: [...new Set([...p.commits, ...(commitsOf.get(p.number) ?? [])])] }));
 }
 
 function planPromote(): number {
