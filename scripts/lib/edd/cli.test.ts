@@ -1259,6 +1259,25 @@ describe('an integration branch that receives pull requests', () => {
     expect(run(r.dir, ['plan', '--base', 'origin/ahead']).out).toContain('warning: origin/ahead already contains HEAD');
   });
 
+  test('the base of the open pull request is read from gh, asked with the branch as head; a failing gh falls through', () => {
+    const { r } = s1Repo();
+    r.git('remote', 'add', 'origin', 'https://github.com/o/r.git');
+    r.git('update-ref', 'refs/remotes/origin/release', r.git('rev-parse', 'HEAD'));
+    r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    const bin = join(r.dir, '..', 'bin');
+    mkdirSync(bin);
+    const args = join(r.dir, '..', 'gh-args.txt');
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh\nprintf '%s\\n' "$@" > '${args}'\n[ -n "$GH_FAIL" ] && exit 1\necho release\n`);
+    chmodSync(join(bin, 'gh'), 0o755);
+    const plan = (extra: Record<string, string>): string => {
+      const p = Bun.spawnSync(['bun', EDD, 'plan'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ...extra } });
+      return `${p.stdout.toString()}${p.stderr.toString()}`;
+    };
+    expect(plan({})).toContain('  base: origin/release, the base of the open pull request from feat/x;');
+    expect(readFileSync(args, 'utf8').split('\n')).toEqual(expect.arrayContaining(['pr', 'list', '--repo', 'o/r', '--head', 'feat/x', '--state', 'open']));
+    expect(plan({ GH_FAIL: '1' })).toContain('  base: origin/staging, the integration branch in git_strategy;');
+  });
+
   test('a push to production, not the default branch, reads the contract where the CI push verifier reads it', () => {
     const { r, main, staging } = s1Repo('evidence');
     r.git('checkout', '-q', 'main');
