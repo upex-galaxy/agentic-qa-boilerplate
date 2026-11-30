@@ -481,16 +481,40 @@ export function missingCheckRuns(contexts: string[], checkRunsBody: unknown): st
   return [...new Set(contexts)].filter(c => !list.some(r => reported(r, c)));
 }
 
-export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: string, production: string): unknown | null {
-  const pulls = read(`repos/${slug}/pulls?state=all&base=${production}&sort=created&direction=desc&per_page=10`);
-  if (!Array.isArray(pulls)) { return null; }
-  for (const pr of pulls as { head?: { sha?: unknown } }[]) {
-    const sha = pr?.head?.sha;
-    if (typeof sha !== 'string') { continue; }
-    const runs = read(`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(EDD_CHECK)}&per_page=100`);
-    if (missingCheckRuns([EDD_CHECK], runs).length === 0) { return runs; }
+function eitherOf(branches: string | string[]): string {
+  const list = typeof branches === 'string' ? [branches] : branches;
+  return list.length <= 1 ? (list[0] ?? 'main') : `${list.slice(0, -1).join(', ')} or ${list.at(-1)}`;
+}
+
+export function prHeadCheckRuns(read: (path: string) => unknown | null, slug: string, bases: string | string[]): unknown | null {
+  let unread = false;
+  for (const base of typeof bases === 'string' ? [bases] : bases) {
+    const pulls = read(`repos/${slug}/pulls?state=all&base=${base}&sort=created&direction=desc&per_page=10`);
+    if (!Array.isArray(pulls)) {
+      unread = true;
+      continue;
+    }
+    for (const pr of pulls as { head?: { sha?: unknown } }[]) {
+      const sha = pr?.head?.sha;
+      if (typeof sha !== 'string') { continue; }
+      const runs = read(`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(EDD_CHECK)}&per_page=100`);
+      if (missingCheckRuns([EDD_CHECK], runs).length === 0) { return runs; }
+    }
   }
-  return { check_runs: [] };
+  return unread ? null : { check_runs: [] };
+}
+
+export function tipCheckRuns(read: (path: string) => unknown | null, slug: string, branches: string[]): { check_runs: unknown[] } | null {
+  const all: unknown[] = [];
+  let readable = false;
+  for (const b of branches) {
+    const runs = (read(`repos/${slug}/commits/${b}/check-runs?per_page=100`) as { check_runs?: unknown } | null)?.check_runs;
+    if (Array.isArray(runs)) {
+      readable = true;
+      all.push(...runs);
+    }
+  }
+  return readable ? { check_runs: all } : null;
 }
 
 export function missingRequiredChecks(contexts: string[], tipCheckRuns: unknown, prCheckRuns: unknown): { tip: string[], pr: string[], prUnread: boolean } {
@@ -501,8 +525,8 @@ export function missingRequiredChecks(contexts: string[], tipCheckRuns: unknown,
   return { tip, pr, prUnread: pr.length > 0 && prCheckRuns === null };
 }
 
-export function prChecksUnread(production: string): string {
-  return `the pull requests into ${production} could not be read (network, token scope or rate limit), so whether ${EDD_CHECK} has reported on one is unknown; re-run when gh api can read them`;
+export function prChecksUnread(branches: string | string[]): string {
+  return `the pull requests into ${eitherOf(branches)} could not be read (network, token scope or rate limit), so whether ${EDD_CHECK} has reported on one is unknown; re-run when gh api can read them`;
 }
 
 export function evidenceWorkflowWarning(root: string): string | null {
@@ -510,8 +534,32 @@ export function evidenceWorkflowWarning(root: string): string | null {
   return `.github/workflows/evidence.yml is missing: nothing posts the ${EDD_CHECK} check, so a required ${EDD_CHECK} would hold every pull request. bun sync delivers it once when it is missing.`;
 }
 
-export function firstPullRequestNeeded(production: string): string {
-  return `${EDD_CHECK} has not reported on any of the latest pull requests into ${production}. It runs only on pull requests (pull_request_target), never on ${production} itself, so the first one has to be a pull request into ${production} opened after .github/workflows/evidence.yml is on ${production} (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
+export function firstPullRequestNeeded(branches: string | string[]): string {
+  const list = typeof branches === 'string' ? [branches] : branches;
+  const into = eitherOf(list);
+  if (list.length <= 1) {
+    return `${EDD_CHECK} has not reported on any of the latest pull requests into ${into}. It runs only on pull requests (pull_request_target), never on ${into} itself, so the first one has to be a pull request into ${into} opened after .github/workflows/evidence.yml is on ${into} (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
+  }
+  return `${EDD_CHECK} has not reported on any of the latest pull requests into the protected branches ${list.join(', ')}. It runs only on pull requests (pull_request_target), never on a branch tip, so the first one has to be a pull request into one of them opened after .github/workflows/evidence.yml is on that branch (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`;
+}
+
+export function evidenceGuard(gs: GitStrategy, contexts: string[], read: (path: string) => unknown | null, slug: string): { integrationId: number | null, error: string | null } {
+  const branches = protectedBranches(gs);
+  const on = eitherOf(branches);
+  const tips = tipCheckRuns(read, slug, branches);
+  const integrationId = resolveIntegrationId(tips);
+  if (integrationId === null) {
+    return { integrationId, error: `No GitHub Actions check run exists yet on ${on} to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on ${on} once, then re-run apply.` };
+  }
+  const needPr = contexts.includes(EDD_CHECK) && missingCheckRuns([EDD_CHECK], tips).length > 0;
+  const missing = missingRequiredChecks(contexts, tips, needPr ? prHeadCheckRuns(read, slug, branches) : null);
+  if (missing.tip.length > 0) {
+    return { integrationId, error: `No check run on ${on} has the name of these required contexts: ${missing.tip.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${on} (or fix the ids in evidence.static), then re-run apply.` };
+  }
+  if (missing.pr.length > 0) {
+    return { integrationId, error: missing.prUnread ? prChecksUnread(branches) : firstPullRequestNeeded(branches) };
+  }
+  return { integrationId, error: null };
 }
 
 export function mergeGuard(rules: unknown): { ok: boolean, reason: string } {
@@ -1439,23 +1487,12 @@ function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosening: bo
   const contexts = requiredCheckContexts(readEvidence());
   let integrationId: number | null = null;
   if (statusChecksManaged(eff)) {
-    const ref = gs.branches?.production ?? 'main';
-    const checkRuns = gh(`repos/${slug}/commits/${ref}/check-runs?per_page=100`);
-    integrationId = resolveIntegrationId(checkRuns);
-    if (integrationId === null) {
-      log.err(`No GitHub Actions check run exists yet on ${ref} to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on ${ref} once, then re-run apply.`);
+    const guard = evidenceGuard(gs, contexts, p => gh(p), slug);
+    if (guard.error !== null) {
+      log.err(guard.error);
       return 1;
     }
-    const needPr = contexts.includes(EDD_CHECK) && missingCheckRuns([EDD_CHECK], checkRuns).length > 0;
-    const missing = missingRequiredChecks(contexts, checkRuns, needPr ? prHeadCheckRuns(p => gh(p), slug, ref) : null);
-    if (missing.tip.length > 0) {
-      log.err(`No check run on ${ref} has the name of these required contexts: ${missing.tip.join(', ')}. A required check that never reports blocks every merge. Run the CI jobs with those names on ${ref} (or fix the ids in evidence.static), then re-run apply.`);
-      return 1;
-    }
-    if (missing.pr.length > 0) {
-      log.err(missing.prUnread ? prChecksUnread(ref) : firstPullRequestNeeded(ref));
-      return 1;
-    }
+    integrationId = guard.integrationId;
   }
 
   const branches = protectedBranches(gs);

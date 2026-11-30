@@ -353,6 +353,24 @@ describe('assessPreflight: what can stop an apply before any write', () => {
     expect(host([]).pullRequestTarget?.allowed).toBe(false);
   });
 
+  test('an integration branch: the Actions run and the edd/evidence of a pull request into staging clear setup', () => {
+    const s1 = { ...AUTO_FORBIDDEN(), strategy: 'main-integration', branches: { production: 'main', integration: 'staging', ephemeral_pattern: null }, protected: ['main', 'staging'] } as GitStrategy;
+    const bodies: Record<string, unknown> = {
+      'repos/o/r': { visibility: 'private', permissions: { admin: true }, owner: { login: 'o', type: 'Organization' } },
+      'repos/o/r/commits/main/check-runs?per_page=100': { check_runs: [] },
+      'repos/o/r/commits/staging/check-runs?per_page=100': { check_runs: [{ name: 'lint', app: { id: 15368, slug: 'github-actions' } }] },
+      'repos/o/r/pulls?state=all&base=main&sort=created&direction=desc&per_page=10': [],
+      'repos/o/r/pulls?state=all&base=staging&sort=created&direction=desc&per_page=10': [{ head: { sha: 's1' } }],
+      'repos/o/r/commits/s1/check-runs?check_name=edd%2Fevidence&per_page=100': { check_runs: [{ name: 'edd/evidence', app: { id: 15368, slug: 'github-actions' }, conclusion: 'success' }] },
+    };
+    const host = readHostState(s1, 'o/r', { gh: (path: string) => (path in bodies ? bodies[path] : null), scopes: () => ['repo'] });
+    const pre = assessPreflight(s1, ['edd/evidence', 'lint'], host);
+    expect(pre.integrationId).toBe(15368);
+    expect(pre.blockers).toEqual([]);
+    const none = assessPreflight(s1, ['edd/evidence', 'lint'], { ...host, prCheckRuns: { check_runs: [] } });
+    expect(none.blockers.join(' ')).toContain('into the protected branches main, staging');
+  });
+
   test('no Actions run at all blocks: no integration_id to pin the check to', () => {
     const pre = assessPreflight(AUTO_FORBIDDEN(), ['edd/evidence'], hostState({ checkRuns: { check_runs: [] } }));
     expect(pre.integrationId).toBeNull();

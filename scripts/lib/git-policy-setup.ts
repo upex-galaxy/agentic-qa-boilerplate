@@ -37,6 +37,7 @@ import {
   rulesetIncludeOf,
   spliceKeys,
   statusChecksManaged,
+  tipCheckRuns,
 } from '../git-policy.ts';
 
 export type Lang = 'es' | 'en';
@@ -344,7 +345,6 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
   }
   const admin = host.repo.permissions?.admin === true;
   const permission = admin ? 'admin' : host.repo.permissions?.push === true ? 'write' : host.repo.permissions ? 'read' : 'unknown';
-  const prod = gs.branches?.production ?? 'main';
 
   if (host.scopes === null) {
     notes.push('token scopes are not readable (a fine-grained or app token): it needs "Administration: write" on this repository to change rulesets and settings');
@@ -355,16 +355,17 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
 
   let integrationId: number | null = null;
   if (statusChecksManaged(gs)) {
+    const tips = protectedBranches(gs).join(' or ');
     integrationId = resolveIntegrationId(host.checkRuns);
     if (integrationId === null) {
-      blockers.push(`no GitHub Actions check run exists on ${prod} yet, so the GitHub Actions app id (integration_id) cannot be read; run any GitHub Actions workflow on ${prod} once`);
+      blockers.push(`no GitHub Actions check run exists on ${tips} yet, so the GitHub Actions app id (integration_id) cannot be read; run any GitHub Actions workflow on ${tips} once`);
     }
     const missing = missingRequiredChecks(contexts, host.checkRuns, host.prCheckRuns ?? null);
     if (missing.tip.length > 0) {
-      blockers.push(`these required checks have never reported on ${prod}: ${missing.tip.join(', ')}; a required check that never reports blocks every merge, so run those CI jobs on ${prod} first`);
+      blockers.push(`these required checks have never reported on ${tips}: ${missing.tip.join(', ')}; a required check that never reports blocks every merge, so run those CI jobs on ${tips} first`);
     }
     if (missing.pr.length > 0) {
-      blockers.push(missing.prUnread ? prChecksUnread(prod) : firstPullRequestNeeded(prod));
+      blockers.push(missing.prUnread ? prChecksUnread(protectedBranches(gs)) : firstPullRequestNeeded(protectedBranches(gs)));
     }
     if (host.pullRequestTarget?.allowed === false) {
       blockers.push(`${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; a repository admin allows it in Settings > Actions > Policies (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`);
@@ -537,16 +538,15 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
     const rules = deps.gh(`repos/${slug}/rules/branches/${b}`);
     branchRules[b] = Array.isArray(rules) ? rules as Rule[] : [];
   }
-  const prod = gs.branches?.production ?? 'main';
   const org = repo?.owner?.type === 'Organization' ? repo.owner.login : null;
-  const checkRuns = statusChecksManaged(gs) ? deps.gh(`repos/${slug}/commits/${prod}/check-runs?per_page=100`) : null;
+  const checkRuns = statusChecksManaged(gs) ? tipCheckRuns(deps.gh, slug, protectedBranches(gs)) : null;
   const eddOnTip = missingCheckRuns([EDD_CHECK], checkRuns).length === 0;
   return {
     repo,
     login: typeof login === 'string' ? login : null,
     scopes: deps.scopes(),
     checkRuns,
-    prCheckRuns: statusChecksManaged(gs) && !eddOnTip ? prHeadCheckRuns(deps.gh, slug, prod) : null,
+    prCheckRuns: statusChecksManaged(gs) && !eddOnTip ? prHeadCheckRuns(deps.gh, slug, protectedBranches(gs)) : null,
     pullRequestTarget: repo === null ? null : pullRequestTargetVerdict(repo.visibility, readActionsPolicies(deps.gh, slug)),
     actions: deps.gh(`repos/${slug}/actions/permissions/workflow`) as ActionsWorkflowPermissions | null,
     orgActionsReadable: org ? deps.gh(`orgs/${org}/actions/permissions/workflow`) !== null : null,

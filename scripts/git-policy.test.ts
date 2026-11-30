@@ -52,6 +52,7 @@ import {
   EDD_CHECK,
   eddGateReady,
   effectiveForApply,
+  evidenceGuard,
   evidenceWorkflowWarning,
   expectedApprovals,
   headChecksVerdict,
@@ -85,6 +86,7 @@ import {
   spliceMigration,
   statusChecksManaged,
   strategyForVerify,
+  tipCheckRuns,
   verifyExitCode,
 } from './git-policy.ts';
 
@@ -1102,6 +1104,59 @@ describe('the edd/evidence guard reads pull request heads, never the production 
   test('prHeadCheckRuns returns an empty reading with no PR, and null when the list cannot be read', () => {
     expect(prHeadCheckRuns(() => [], 'o/r', 'main')).toEqual({ check_runs: [] });
     expect(prHeadCheckRuns(() => null, 'o/r', 'main')).toBeNull();
+  });
+});
+
+describe('the apply guard on a repository whose pull requests land on an integration branch', () => {
+  const ACTIONS = { app: { id: 15368, slug: 'github-actions' } };
+  const onPr = { check_runs: [{ name: EDD_CHECK, ...ACTIONS, conclusion: 'success' }] };
+  const s1: GitStrategy = { ...strategy({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' }), strategy: 'main-integration', branches: { production: 'main', integration: 'staging', ephemeral_pattern: null }, protected: ['main', 'staging'] };
+  const solo: GitStrategy = strategy({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' });
+
+  function host(bodies: Record<string, unknown>): (path: string) => unknown {
+    return path => (path in bodies ? bodies[path] : null);
+  }
+
+  const S1_HOST = {
+    'repos/o/r/commits/main/check-runs?per_page=100': { check_runs: [] },
+    'repos/o/r/commits/staging/check-runs?per_page=100': { check_runs: [{ name: 'lint', ...ACTIONS }] },
+    'repos/o/r/pulls?state=all&base=main&sort=created&direction=desc&per_page=10': [],
+    'repos/o/r/pulls?state=all&base=staging&sort=created&direction=desc&per_page=10': [{ head: { sha: 's1' } }],
+    [`repos/o/r/commits/s1/check-runs?check_name=${encodeURIComponent(EDD_CHECK)}&per_page=100`]: onPr,
+  };
+
+  test('a successful edd/evidence on a pull request into staging and an Actions run on staging clear the guard', () => {
+    expect(evidenceGuard(s1, [EDD_CHECK, 'lint'], host(S1_HOST), 'o/r')).toEqual({ integrationId: 15368, error: null });
+  });
+
+  test('with no pull request into either branch the refusal names both branches it looked at', () => {
+    const none = { ...S1_HOST, 'repos/o/r/pulls?state=all&base=staging&sort=created&direction=desc&per_page=10': [] };
+    const g = evidenceGuard(s1, [EDD_CHECK, 'lint'], host(none), 'o/r');
+    expect(g.error).toContain('pull requests into the protected branches main, staging');
+    const noRuns = { ...S1_HOST, 'repos/o/r/commits/staging/check-runs?per_page=100': { check_runs: [] } };
+    expect(evidenceGuard(s1, [EDD_CHECK, 'lint'], host(noRuns), 'o/r').error).toContain('No GitHub Actions check run exists yet on main or staging');
+  });
+
+  test('a check that reports only on the head of a pull request into an unprotected branch does not count', () => {
+    const elsewhere = { ...S1_HOST, 'repos/o/r/pulls?state=all&base=staging&sort=created&direction=desc&per_page=10': [], 'repos/o/r/pulls?state=all&base=scratch&sort=created&direction=desc&per_page=10': [{ head: { sha: 's1' } }] };
+    expect(evidenceGuard(s1, [EDD_CHECK, 'lint'], host(elsewhere), 'o/r').error).toContain('has not reported');
+  });
+
+  test('one branch: the guard reads main only and says what it said before', () => {
+    const calls: string[] = [];
+    const read = (path: string): unknown => {
+      calls.push(path);
+      return path === 'repos/o/r/commits/main/check-runs?per_page=100' ? { check_runs: [{ name: 'lint', ...ACTIONS }] } : path.startsWith('repos/o/r/pulls') ? [] : null;
+    };
+    const g = evidenceGuard(solo, [EDD_CHECK, 'lint'], read, 'o/r');
+    expect(g.error).toBe(`${EDD_CHECK} has not reported on any of the latest pull requests into main. It runs only on pull requests (pull_request_target), never on main itself, so the first one has to be a pull request into main opened after .github/workflows/evidence.yml is on main (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`);
+    expect(calls.every(c => !c.includes('staging'))).toBe(true);
+    expect(evidenceGuard(solo, [EDD_CHECK, 'lint'], () => null, 'o/r').error).toBe('No GitHub Actions check run exists yet on main to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on main once, then re-run apply.');
+  });
+
+  test('tipCheckRuns merges the runs of every branch and is null only when none can be read', () => {
+    expect(tipCheckRuns(host(S1_HOST), 'o/r', ['main', 'staging'])).toEqual({ check_runs: [{ name: 'lint', ...ACTIONS }] });
+    expect(tipCheckRuns(() => null, 'o/r', ['main', 'staging'])).toBeNull();
   });
 });
 
