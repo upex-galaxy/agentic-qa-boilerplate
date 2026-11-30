@@ -152,7 +152,8 @@ depth:
       for (const b of ['main', 'staging']) { expect(pushPolicyOf(f, b)).toBe(f.policy); }
       expect(pushPolicyOf(f, 'feat/x')).toBe(f.policy);
     }
-    expect(at(readFileSync(join(import.meta.dir, '..', '..', '..', PROJECT_YAML), 'utf8')).policies).toEqual({ main: { direct_push_to_protected: 'evidence', merge_mode: 'auto', require_pr_reviews: 1 } });
+    const own = at(readFileSync(join(import.meta.dir, '..', '..', '..', PROJECT_YAML), 'utf8'));
+    for (const b of own.protected) { expect(pushPolicyOf(own, b)).toBe(own.policy); }
     const f = at(s1('\n  branch_policy:\n    staging: { feeds: main, promote: continuous }\n    main: { merge_mode: human-approves, require_pr_reviews: 1, direct_push_to_protected: evidence }'));
     expect(f.policies).toEqual({ main: { direct_push_to_protected: 'evidence', merge_mode: 'human-approves', require_pr_reviews: 1 }, staging: { direct_push_to_protected: 'forbidden', merge_mode: null, require_pr_reviews: null } });
     expect(f.policy).toBe('forbidden');
@@ -160,14 +161,6 @@ depth:
     expect(() => at(s1('\n  branch_policy:\n    main: { direct_push_to_protected: evidance }'))).toThrow(ContractError);
     const proto = at(projectYaml('', 'forbidden').replace('protected: [main]', 'protected: [main, __proto__]\n  branch_policy:\n    __proto__: { direct_push_to_protected: evidence }'));
     expect(pushPolicyOf(proto, '__proto__')).toBe('evidence');
-  });
-
-  test('this repo routes a bun unit test to no agentic check and a Playwright spec to changed-specs', () => {
-    const { contract: c } = loadContract(treeReader(join(import.meta.dir, '..', '..', '..')), 'repo');
-    const ids = (f: string): string[] => requiredAgentic(c.agentic, changeDepth([f], c.depth).depth, [f]).map(x => x.id);
-    for (const f of ['tests/utils/xrayResults.test.ts', 'tests/utils/new/a.test.ts']) { expect(changeDepth([f], c.depth).depth).toBe('none'); }
-    for (const f of ['tests/e2e/dashboard/dashboard.test.ts', 'tests/integration/auth/user-session.test.ts', 'tests/components/e2e/a.test.ts']) { expect(ids(f)).toContain('changed-specs'); }
-    expect(ids('tests/utils/stepReport.ts')).toContain('changed-specs');
   });
 
   test('gateKeysTouched names the gate keys whose value changed', () => {

@@ -59,5 +59,9 @@ describe('this repo\'s contract and the shipped schema cover what only this repo
       expect(d, file).not.toBe('none');
       expect(requiredAgentic(agentic, d, [file]).length, file).toBeGreaterThan(0);
     }
+    for (const file of ['tests/utils/xrayResults.test.ts', 'tests/utils/new/a.test.ts']) { expect(changeDepth([file], depth).depth, file).toBe('none'); }
+    for (const file of ['tests/e2e/dashboard/dashboard.test.ts', 'tests/integration/auth/user-session.test.ts', 'tests/components/e2e/a.test.ts', 'tests/utils/stepReport.ts']) {
+      expect(requiredAgentic(agentic, changeDepth([file], depth).depth, [file]).map(c => c.id), file).toContain('changed-specs');
+    }
   });
 });
