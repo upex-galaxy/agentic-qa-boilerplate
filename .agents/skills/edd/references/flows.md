@@ -104,7 +104,7 @@ git fetch -> contract from the default branch (refused when the contract does no
 | blocked | a refused range, a failed check, a check not green within `--timeout` (30 minutes), a moved head or target, or `verify --merge` exit 1 blocks this candidate. It never asks a person for an approval: fix forward on `<source>`, which makes the next candidate, or run the command again |
 | newer candidate | the same PR: its body is re-rendered for the new C and the wait starts over on C |
 | release notice | first line `Automatic EDD notice: release`; with no notify channel it is a comment on the promotion PR; posted once per merge commit (a marker in the comment) |
-| resume | state in `.session/edd/promote/<source>--<target>.json`; a run after a host error finds the open PR (no second one), and after a merge that landed it reads the merge back and posts the missing notice once |
+| resume | state in `.session/edd/promote/<source>--<target>.json`; a run after a host error finds the open PR (no second one), and after a merge that landed it reads the merge back and posts the missing notice once. A blocked candidate that reached `<target>` some other way is reported (exit 1, no notice) until a newer candidate replaces it |
 | pause | read before opening and before merging; the `edd:incident` issue read is package 10 |
 
 ## When a PR changes under you

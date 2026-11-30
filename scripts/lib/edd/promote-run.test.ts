@@ -11,7 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { makeRepo } from './fixture.ts';
 import { gitOk } from './git.ts';
-import { EXIT, HostError, promotionChecks, runPromotion } from './promote-run.ts';
+import { EXIT, HostError, promotionChecks, readChecks, runPromotion } from './promote-run.ts';
 
 interface World {
   heads: Map<string, string>
@@ -641,5 +641,42 @@ describe('edd promote (command)', () => {
   test('missing arguments are a usage error', () => {
     const c = cli(S1);
     expect(c.run(['promote', 'staging']).code).toBe(1);
+  });
+});
+
+describe('fixes after the first tester run', () => {
+  test('a run with no start time or a tie with a failure never outvotes to green', () => {
+    expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T09:00:00Z'), { name: 'lint', status: 'queued', conclusion: null, app: 'github-actions', startedAt: null }]).green).toEqual([]);
+    expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T10:00:00Z'), green('lint', 'failure', '2026-11-30T10:00:00Z')]).failed).toHaveLength(1);
+    expect(readChecks(['lint'], [green('lint', 'failure', '2026-11-30T09:00:00Z'), green('lint', 'success', '2026-11-30T10:00:00Z')]).green).toEqual(['lint']);
+  });
+
+  test('a blocked candidate merged outside edd promote is reported on the next run, not passed off as nothing to promote', () => {
+    const w = world();
+    w.runs.set('C1', [green('edd/evidence'), green('lint', 'failure')]);
+    const st = memState();
+    expect(run(w, { state: st }).code).toBe(EXIT.refused);
+    const pr = w.prs[0];
+    commit(w, 'MX', ['T0', 'C1']);
+    w.heads.set('main', 'MX');
+    pr.state = 'MERGED';
+    pr.mergeCommit = 'MX';
+    const r = run(w, { state: st });
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.out.join('\n')).toContain('outside edd promote');
+    expect(writes(w)).toEqual([]);
+    expect(w.comments.get(pr.number) ?? []).toHaveLength(0);
+  });
+
+  test('resume posts no notice for a merged PR that is not this hop\'s promotion PR', () => {
+    const w = world();
+    commit(w, 'MX', ['T0', 'C1'], 'tree-C1');
+    w.heads.set('main', 'MX');
+    w.prs.push({ number: 55, url: 'u55', state: 'MERGED', headRef: 'feature', baseRef: 'main', headSha: 'C1', mergeCommit: 'MX', title: 'feat', body: 'a person merged this' });
+    const st = memState();
+    st.store.write({ schema: 'edd-promote/1', source: 'staging', target: 'main', candidate: 'C1', targetTip: 'T0', pr: 55, url: 'u55', phase: 'merging', mergeCommit: null, tier: null, reason: null, updatedAt: '' });
+    const r = run(w, { state: st });
+    expect(r.code).toBe(EXIT.refused);
+    expect(w.comments.get(55) ?? []).toHaveLength(0);
   });
 });

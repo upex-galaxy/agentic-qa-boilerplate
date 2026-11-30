@@ -172,14 +172,18 @@ export function readChecks(required: string[], runs: CheckRunRead[]): Verdict {
   const mine = runs.filter(r => r.app === 'github-actions');
   const at = (r: CheckRunRead): number => {
     const t = Date.parse(r.startedAt ?? '');
-    return Number.isNaN(t) ? 0 : t;
+    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
   };
   for (const name of required) {
-    const latest = mine.filter(r => r.name === name).sort((a, b) => at(b) - at(a))[0];
-    if (!latest) { v.pending.push(`${name} (never reported)`); }
-    else if (latest.status !== 'completed') { v.pending.push(`${name} (${latest.status})`); }
-    else if (latest.conclusion === 'success') { v.green.push(name); }
-    else { v.failed.push(`${name} (${latest.conclusion ?? 'no conclusion'})`); }
+    const all = mine.filter(r => r.name === name);
+    const newest = Math.max(...all.map(at));
+    const latest = all.filter(r => at(r) === newest);
+    const open = latest.find(r => r.status !== 'completed');
+    const bad = latest.find(r => r.status === 'completed' && r.conclusion !== 'success');
+    if (latest.length === 0) { v.pending.push(`${name} (never reported)`); }
+    else if (bad) { v.failed.push(`${name} (${bad.conclusion ?? 'no conclusion'})`); }
+    else if (open) { v.pending.push(`${name} (${open.status})`); }
+    else { v.green.push(name); }
   }
   return v;
 }
@@ -218,10 +222,14 @@ export function runPromotion(run: PromoteRun): number {
     const prior = run.state.read();
     if (prior && prior.pr !== null && (prior.phase === 'merging' || prior.phase === 'merged')) {
       const seen = host.viewPr(prior.pr);
-      if (seen.state === 'MERGED' && seen.headSha === prior.candidate) {
+      if (seen.state === 'MERGED' && seen.headSha === prior.candidate && seen.headRef === source && seen.baseRef === target && seen.body.includes(promotionMarker(source, target))) {
         say(`edd promote: resuming ${hop}: pull request #${prior.pr} merged candidate ${short(prior.candidate)}`);
         return finish(run, prior, seen, save);
       }
+    }
+    if (verdict.empty && prior && prior.phase !== 'done' && prior.candidate !== targetTip && git.isAncestor(prior.candidate, targetTip)) {
+      say(`edd promote: ${hop}: nothing to promote, but the candidate ${short(prior.candidate)} reached ${target} outside edd promote while it was ${prior.phase}${prior.reason ? ` (${prior.reason})` : ''}${prior.pr !== null ? `, pull request #${prior.pr}` : ''}: not verified by this command, no release notice; read what landed`);
+      return EXIT.refused;
     }
     if (verdict.empty) {
       say(`edd promote: ${hop}: nothing to promote, the candidate ${short(candidate)} is already on ${target}`);
