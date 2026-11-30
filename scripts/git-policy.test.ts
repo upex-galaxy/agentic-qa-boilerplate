@@ -1404,7 +1404,7 @@ describe('policy groups: one ruleset per distinct effective policy', () => {
   function captured(fn: () => number): { code: number, out: string } {
     const lines: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
-    try { return { code: fn(), out: lines.join('\n') }; }
+    try { return { code: fn(), out: Bun.stripANSI(lines.join('\n')) }; }
     finally { spy.mockRestore(); }
   }
   const ruleset = (id: number, name: string, include: string[], rules: Rule[]): Record<string, unknown> => ({ [`repos/o/r/rulesets/${id}`]: { id, name, conditions: { ref_name: { include, exclude: [] } }, rules, bypass_actors: [{ actor_type: 'OrganizationAdmin', bypass_mode: 'always' }] } });
