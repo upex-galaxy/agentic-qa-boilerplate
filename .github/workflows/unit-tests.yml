@@ -279,7 +279,7 @@ jobs:
             job=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "unit") | "\(.id) \(.status) \(.started_at) \(.completed_at)"' || true)
             state=$(echo "$job" | cut -d' ' -f2)
             if [ "$state" = completed ]; then
-              gh api "repos/$REPO/actions/jobs/$(echo "$job" | cut -d' ' -f1)/logs" > "$serial" || state=unreadable
+              gh api --allow-escape-sequences "repos/$REPO/actions/jobs/$(echo "$job" | cut -d' ' -f1)/logs" > "$serial" || state=unreadable
               break
             fi
             sleep 15
