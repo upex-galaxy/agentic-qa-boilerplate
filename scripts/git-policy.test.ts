@@ -25,10 +25,9 @@
  */
 
 import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, Rule } from './git-policy.ts';
-
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
+import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
 import { parse as parseYaml } from 'yaml';
@@ -64,6 +63,7 @@ import {
   mergeMethodWidening,
   mergeMode,
   mergeModeDeclared,
+  mergeModeFor,
   migrationFor,
   missingCheckRuns,
   missingRequiredChecks,
@@ -89,6 +89,8 @@ import {
   tipCheckRuns,
   verifyExitCode,
 } from './git-policy.ts';
+
+import { BranchPolicyError } from './lib/edd/branch-policy.ts';
 
 const ACCEPTED_DIRECT_PUSH: AcceptedDivergence = {
   field: 'main.direct_push_to_protected',
@@ -1215,6 +1217,30 @@ describe('the Actions event policy that lets evidence.yml run on pull_request_ta
     expect(pullRequestTargetVerdict('public', [other, { ...allow, enforcement: 'disabled' }]).allowed).toBe(false);
     expect(pullRequestTargetVerdict('private', []).allowed).toBe(true);
     expect(pullRequestTargetVerdict('public', null).allowed).toBeNull();
+  });
+});
+
+describe('mergeModeFor: verify --merge reads the merge_mode of its base branch', () => {
+  const s1 = (map: unknown, policy: Record<string, unknown> = { direct_push_to_protected: 'forbidden', merge_mode: 'auto' }): GitStrategy => ({ strategy: 'main-integration', branches: { production: 'main', integration: 'staging' }, protected: ['main', 'staging'], policy, ...(map === undefined ? {} : { branch_policy: map }) }) as unknown as GitStrategy;
+
+  test('with no map every branch reads mergeMode, a malformed value included', () => {
+    for (const policy of [{ merge_mode: 'auto' }, { merge_mode: 'human-approves' }, { merge_mode: 'manual' }, {}, { merge_mode: null }, { merge_mode: 5 }, { merge_mode: 'Auto' }]) {
+      const gs = s1(undefined, policy);
+      for (const b of ['main', 'staging', 'feat/x']) { expect(mergeModeFor(gs, b)).toEqual(mergeMode(gs)); }
+    }
+  });
+
+  test('S1: staging merges on auto, main waits for a person', () => {
+    const gs = s1({ staging: { feeds: 'main', promote: 'continuous' }, main: { merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null } });
+    expect(mergeModeFor(gs, 'staging')).toBe('auto');
+    expect(mergeModeFor(gs, 'main')).toBe('human-approves');
+    expect(mergeModeFor(gs, 'feat/x')).toBe('auto');
+    expect(mergeModeFor(gs, 'constructor')).toBe('auto');
+  });
+
+  test('an invalid map throws instead of falling back to the default', () => {
+    expect(() => mergeModeFor(s1({ main: { merge_mode: 'automatic' } }), 'main')).toThrow(BranchPolicyError);
+    expect(() => mergeModeFor(s1({ qa: { merge_mode: 'auto' } }), 'staging')).toThrow(BranchPolicyError);
   });
 });
 

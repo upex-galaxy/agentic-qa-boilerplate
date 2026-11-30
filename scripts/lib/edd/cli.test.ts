@@ -1319,3 +1319,112 @@ describe('one branch with direct push behaves as before', () => {
     expect(ci.code).toBe(0);
   });
 });
+
+describe('per-branch policy: git_strategy.branch_policy', () => {
+  function mapYaml(policy: string, map: string, cmd = 'test -f ok.txt'): string {
+    return projectYaml(contract(cmd), policy)
+      .replace('strategy: solo-main', 'strategy: main-integration')
+      .replace('production: main', 'production: main\n    integration: staging')
+      .replace('protected: [main]', `protected: [main, staging]${map ? `\n  branch_policy:\n${map}` : ''}`)
+      .replace(`direct_push_to_protected: ${policy}`, `direct_push_to_protected: ${policy}\n    merge_mode: auto`);
+  }
+
+  function mapRepo(policy: string, map: string): { r: Repo, base: string, head: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': mapYaml(policy, map) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.git('update-ref', 'refs/remotes/origin/staging', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    return { r, base, head };
+  }
+
+  const push = (r: Repo, branch: string, head: string, base: string): { code: number, out: string } => run(r.dir, ['gate'], `refs/heads/${branch} ${head} refs/heads/${branch} ${base}\n`);
+
+  test('with no map every protected branch keeps the single policy, as before', () => {
+    for (const [policy, gated] of [['evidence', true], ['forbidden', false], ['allowed', false]] as const) {
+      const { r, base, head } = mapRepo(policy, '');
+      for (const branch of ['main', 'staging']) {
+        expect(push(r, branch, head, base).code).toBe(gated ? 1 : 0);
+        const ci = ciPush(r, base, head, `refs/heads/${branch}`);
+        expect(ci.out.includes('a direct push carries no evidence to verify')).toBe(!gated);
+      }
+      expect(records(r.dir).length > 0).toBe(gated);
+    }
+  }, 30_000);
+
+  test('S1 shape: staging and main share forbidden, so neither direct push is gated, and plan routes a ticket to a pull request', () => {
+    const { r, base, head } = mapRepo('forbidden', '    staging: { feeds: main, promote: continuous, promote_method: merge-commit }\n    main: { merge_mode: human-approves, require_pr_reviews: 1, feeds: null }\n');
+    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    expect(push(r, 'main', head, base)).toEqual({ code: 0, out: '' });
+    for (const branch of ['main', 'staging']) { expect(ciPush(r, base, head, `refs/heads/${branch}`).out).toContain('direct_push_to_protected is forbidden at the base'); }
+    r.git('checkout', '-q', '-b', 'feat/x');
+    expect(run(r.dir, ['plan', '--base', 'origin/staging']).out).toContain('open a pull request into staging');
+  });
+
+  test('main evidence and staging forbidden: each pushed branch gets its own behaviour, in the gate and in CI', () => {
+    const { r, base, head } = mapRepo('evidence', '    staging: { direct_push_to_protected: forbidden }\n');
+    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    expect(records(r.dir)).toEqual([]);
+    expect(push(r, 'main', head, base).code).toBe(1);
+    expect(records(r.dir)).toEqual([`${head}.json`]);
+    expect(ciPush(r, base, head, 'refs/heads/staging').out).toContain('direct_push_to_protected is forbidden at the base');
+    expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
+  });
+
+  test('a default of forbidden with main on evidence gates main only, and plan says so per target', () => {
+    const { r, base, head } = mapRepo('forbidden', '    main: { direct_push_to_protected: evidence }\n');
+    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    expect(push(r, 'main', head, base).code).toBe(1);
+    expect(ciPush(r, base, head, 'refs/heads/staging').out).toContain('a direct push carries no evidence to verify');
+    expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
+    expect(run(r.dir, ['plan', '--base', 'origin/staging']).out).toContain('Policy forbidden');
+    expect(run(r.dir, ['plan', '--base', 'origin/main']).out).toContain('git push. The pre-push gate runs lint');
+  });
+
+  test('the working tree map cannot switch off a branch the base map gates', () => {
+    const { r, base, head } = mapRepo('forbidden', '    main: { direct_push_to_protected: evidence }\n');
+    r.write('.agents/project.yaml', mapYaml('forbidden', '    main: { direct_push_to_protected: allowed }\n'));
+    expect(push(r, 'main', head, base).code).toBe(1);
+  });
+
+  test('an invalid map fails closed: the gate refuses, the CI verifier fails, never the looser value', () => {
+    const { r, base, head } = mapRepo('allowed', '    main: { direct_push_to_protected: evidance }\n');
+    const gate = push(r, 'main', head, base);
+    expect(gate.code).toBe(1);
+    expect(gate.out).toContain('git_strategy.branch_policy.main.direct_push_to_protected must be one of');
+    const ci = ciPush(r, base, head, 'refs/heads/main');
+    expect(ci.code).toBe(1);
+    expect(ci.out).toContain('git_strategy.branch_policy.main.direct_push_to_protected must be one of');
+    const { r: r2, base: b2, head: h2 } = mapRepo('allowed', '    qa: { direct_push_to_protected: allowed }\n');
+    expect(push(r2, 'main', h2, b2).code).toBe(1);
+  });
+
+  test('a protected branch the map does not name and an unprotected branch take git_strategy.policy', () => {
+    const { r, base, head } = mapRepo('forbidden', '    main: { direct_push_to_protected: evidence }\n');
+    expect(push(r, 'feat/x', head, base)).toEqual({ code: 0, out: '' });
+    const other = mapRepo('evidence', '    main: { direct_push_to_protected: forbidden }\n');
+    expect(push(other.r, 'staging', other.head, other.base).code).toBe(1);
+    expect(push(other.r, 'feat/x', other.head, other.base).out).toContain('edd gate: FAIL');
+  });
+
+  test('the hook runs the gate when a map exists, whatever git_strategy.policy says; a null map leaves it inert', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.write('scripts/edd.ts', 'await Bun.write(\'called.txt\', await Bun.stdin.text());\n');
+    const script = join(r.dir, '..', 'map-hook.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n`);
+    const called = (yaml: string): boolean => {
+      r.write('.agents/project.yaml', yaml);
+      Bun.spawnSync(['rm', '-f', join(r.dir, 'called.txt')]);
+      Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
+      return existsSync(join(r.dir, 'called.txt'));
+    };
+    expect(called(mapYaml('forbidden', '    main: { direct_push_to_protected: evidence }\n'))).toBe(true);
+    expect(called(mapYaml('allowed', '    main: { direct_push_to_protected: evidance }\n'))).toBe(true);
+    expect(called(mapYaml('forbidden', ''))).toBe(false);
+    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  branch_policy: null'))).toBe(false);
+    expect(called(mapYaml('forbidden', '').replace('git_strategy:\n', 'git_strategy:\n  description: >\n    branch_policy: here\n'))).toBe(false);
+  });
+});
+

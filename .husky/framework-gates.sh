@@ -453,6 +453,24 @@ _fg_policy_value() {
   esac
 }
 
+# Succeeds when git_strategy declares a branch_policy map: a branch in it may be
+# `evidence` while git_strategy.policy is not, so the gate runs and decides per branch.
+_fg_has_branch_policy() {
+  awk '
+    { sub(/\r$/, "") }
+    /^[[:space:]]*(#.*)?$/ { next }
+    { match($0, /^[[:space:]]*/); ind = RLENGTH; line = substr($0, ind + 1) }
+    ind == 0 { ings = (line ~ /^git_strategy:[[:space:]]*(#.*)?$/); gi = -1; next }
+    !ings { next }
+    gi < 0 { gi = ind }
+    ind == gi && index(line, "branch_policy:") == 1 {
+      rest = substr(line, 15); sub(/[[:space:]]#.*$/, "", rest); gsub(/[[:space:]]/, "", rest)
+      if (rest != "null" && rest != "~" && rest != "{}") { found = 1; exit }
+    }
+    END { exit found ? 0 : 1 }
+  '
+}
+
 _fg_remote_refs() {
   _fg_prod=$(_fg_strategy_value branches production < .agents/project.yaml 2>/dev/null)
   [ "$_fg_prod" = null ] && _fg_prod=''
@@ -468,10 +486,10 @@ _fg_remote_refs() {
 # `evidence` is a push the gate itself checks. A remote ref without the file
 # does not count.
 _fg_evidence_on() {
-  if [ ! -f .agents/project.yaml ] || [ "$(_fg_policy_value < .agents/project.yaml 2>/dev/null)" = evidence ]; then return 0; fi
+  if [ ! -f .agents/project.yaml ] || [ "$(_fg_policy_value < .agents/project.yaml 2>/dev/null)" = evidence ] || _fg_has_branch_policy < .agents/project.yaml 2>/dev/null; then return 0; fi
   for _fg_ref in $(_fg_remote_refs); do
     _fg_yaml=$(git show "$_fg_ref:.agents/project.yaml" 2>/dev/null) || continue
-    if [ "$(printf '%s\n' "$_fg_yaml" | _fg_policy_value 2>/dev/null)" = evidence ]; then return 0; fi
+    if [ "$(printf '%s\n' "$_fg_yaml" | _fg_policy_value 2>/dev/null)" = evidence ] || printf '%s\n' "$_fg_yaml" | _fg_has_branch_policy 2>/dev/null; then return 0; fi
   done
   return 1
 }

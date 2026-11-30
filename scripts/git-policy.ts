@@ -78,7 +78,7 @@ import pc from 'picocolors';
 
 import { parse as parseYaml } from 'yaml';
 import { pickLang } from '../cli/lib/ui/strings.ts';
-import { DIRECT_PUSH_VALUES, MERGE_MODES, protectedOf } from './lib/edd/branch-policy.ts';
+import { BranchPolicyError, DIRECT_PUSH_VALUES, MERGE_MODES, protectedOf, validateBranchPolicy } from './lib/edd/branch-policy.ts';
 import { parseSetupFlags, promptAsk, runSetup } from './lib/git-policy-setup.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
@@ -360,6 +360,15 @@ export function directPushOpen(policy: string): boolean {
 
 export function mergeMode(gs: GitStrategy): string {
   return gs.policy?.merge_mode ?? 'auto';
+}
+
+export function mergeModeFor(gs: GitStrategy, branch: string): string {
+  const errors = validateBranchPolicy(gs);
+  if (errors.length > 0) { throw new BranchPolicyError(errors.join('\n')); }
+  const map = (gs as { branch_policy?: unknown }).branch_policy;
+  const entry = map !== null && typeof map === 'object' && Object.hasOwn(map, branch) ? (map as Record<string, unknown>)[branch] : null;
+  const mode = entry !== null && typeof entry === 'object' ? (entry as { merge_mode?: unknown }).merge_mode : undefined;
+  return typeof mode === 'string' ? mode : mergeMode(gs);
 }
 
 function isMergeModeField(field: string): boolean {
@@ -1694,16 +1703,23 @@ function verifyMerge(base: string, head: string | null): number {
     log.err(`${base}: .agents/project.yaml cannot be read from origin/${base}, so its merge_mode is unknown. Fetch origin/${base} and run this again; do not merge.`);
     return 1;
   }
+  let mode: string;
+  try { mode = mergeModeFor(gs, base); }
+  catch (e) {
+    if (!(e instanceof BranchPolicyError)) { throw e; }
+    log.err(`${base}: git_strategy.branch_policy at origin/${base} is not valid, so the merge_mode of ${base} is unknown; fix it and run this again, do not merge. ${e.message.replaceAll('\n', '; ')}`);
+    return 1;
+  }
   const sha = head ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: REPO_ROOT, stdout: 'pipe' }).stdout.toString().trim();
   const rules = gh(`repos/${slug}/rules/branches/${base}`);
   const guard = mergeGuard(rules);
   const contract = guard.ok ? null : evidenceAt(`origin/${base}`);
   const runs = guard.ok || contract === null ? null : gh(`repos/${slug}/commits/${sha}/check-runs?per_page=100`);
   const verdict = runs === null ? null : headChecksVerdict(requiredCheckContexts(contract), runs);
-  const prs = mergeMode(gs) === 'human-approves' ? gh(`repos/${slug}/commits/${sha}/pulls`) as { number?: unknown, base?: { ref?: unknown } }[] | null : null;
+  const prs = mode === 'human-approves' ? gh(`repos/${slug}/commits/${sha}/pulls`) as { number?: unknown, base?: { ref?: unknown } }[] | null : null;
   const pr = Array.isArray(prs) ? prs.find(p => typeof p?.number === 'number' && p.base?.ref === base) : undefined;
   const approved = pr ? approvedFromReviews(gh(`repos/${slug}/pulls/${pr.number as number}/reviews?per_page=100`), sha) : false;
-  const d = mergeDecision({ base, sha, guard, mode: mergeMode(gs), verdict, approved, hostApproves: hostRequiresApproval(rules) });
+  const d = mergeDecision({ base, sha, guard, mode, verdict, approved, hostApproves: hostRequiresApproval(rules) });
   if (d.code === 0) { log.ok(d.message); }
   else { log.err(d.message); }
   return d.code;

@@ -1,4 +1,5 @@
 import type { AttestedCheck } from './attest.ts';
+import type { ProjectFacts } from './contract.ts';
 import type { Repo } from './fixture.ts';
 
 import type { EvidenceRecord } from './record.ts';
@@ -9,7 +10,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
 import { reachedConfigs } from './configs.ts';
-import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
+import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, pushPolicyOf, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
@@ -140,6 +141,25 @@ depth:
     expect(facts(projectYaml('', 'null'))).toBe('evidence');
     expect(facts(projectYaml('', 'typo'))).toBe('evidence');
     for (const p of ['forbidden', 'confirm', 'allowed']) { expect(facts(projectYaml('', p))).toBe(p); }
+  });
+
+  test('facts give every protected branch its policy: the map entry over git_strategy.policy, the single policy when there is no map', () => {
+    const at = (yaml: string): ProjectFacts => loadContract(() => yaml, 'x').facts;
+    const s1 = (map: string, policy = 'forbidden'): string => projectYaml('', policy).replace('protected: [main]', `protected: [main, staging]${map}`);
+    for (const p of ['evidence', 'forbidden', 'confirm', 'allowed', 'typo']) {
+      const f = at(s1('', p));
+      expect(Object.keys(f.policies)).toEqual(['main', 'staging']);
+      for (const b of ['main', 'staging']) { expect(pushPolicyOf(f, b)).toBe(f.policy); }
+      expect(pushPolicyOf(f, 'feat/x')).toBe(f.policy);
+    }
+    expect(at(readFileSync(join(import.meta.dir, '..', '..', '..', PROJECT_YAML), 'utf8')).policies).toEqual({ main: { direct_push_to_protected: 'evidence', merge_mode: 'auto', require_pr_reviews: 1 } });
+    const f = at(s1('\n  branch_policy:\n    staging: { feeds: main, promote: continuous }\n    main: { merge_mode: human-approves, require_pr_reviews: 1, direct_push_to_protected: evidence }'));
+    expect(f.policies).toEqual({ main: { direct_push_to_protected: 'evidence', merge_mode: 'human-approves', require_pr_reviews: 1 }, staging: { direct_push_to_protected: 'forbidden', merge_mode: null, require_pr_reviews: null } });
+    expect(f.policy).toBe('forbidden');
+    expect(pushPolicyOf(f, 'constructor')).toBe('forbidden');
+    expect(() => at(s1('\n  branch_policy:\n    main: { direct_push_to_protected: evidance }'))).toThrow(ContractError);
+    const proto = at(projectYaml('', 'forbidden').replace('protected: [main]', 'protected: [main, __proto__]\n  branch_policy:\n    __proto__: { direct_push_to_protected: evidence }'));
+    expect(pushPolicyOf(proto, '__proto__')).toBe('evidence');
   });
 
   test('gateKeysTouched names the gate keys whose value changed', () => {

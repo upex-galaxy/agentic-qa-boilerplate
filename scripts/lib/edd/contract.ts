@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { parse as parseYaml } from 'yaml';
 
-import { validateBranchPolicy } from './branch-policy.ts';
+import { resolveBranchPolicy, validateBranchPolicy } from './branch-policy.ts';
 import { showFile } from './git.ts';
 
 export const DEPTHS = ['none', 'light', 'standard', 'deep'] as const;
@@ -23,8 +23,10 @@ export interface Contract {
   review: { bot: string | null, max_rounds: number }
   record: { artifact_retention_days: number }
 }
+export interface BranchFacts { direct_push_to_protected: string, merge_mode: string | null, require_pr_reviews: number | null }
 export interface ProjectFacts {
   policy: string
+  policies: Record<string, BranchFacts>
   production: string
   integration: string | null
   protected: string[]
@@ -151,13 +153,23 @@ function facts(doc: Record<string, unknown> | null): ProjectFacts {
   const production = typeof branches.production === 'string' && branches.production ? branches.production : 'main';
   const integration = typeof branches.integration === 'string' && branches.integration ? branches.integration : null;
   const listed = Array.isArray(gs.protected) ? gs.protected.filter((b): b is string => typeof b === 'string' && b.length > 0) : [];
+  const mapped = isObject(gs.branch_policy) ? Object.keys(gs.branch_policy) : [];
+  const protectedList = [...new Set([production, ...listed, ...mapped])];
+  const policies: Record<string, BranchFacts> = Object.fromEntries(protectedList.map((b) => {
+    const e = resolveBranchPolicy(gs, b);
+    return [b, { direct_push_to_protected: OFF_POLICIES.includes(e.direct_push_to_protected) ? e.direct_push_to_protected : 'evidence', merge_mode: e.merge_mode, require_pr_reviews: e.require_pr_reviews }];
+  }));
   const environments: Record<string, { web_url: string | null }> = {};
   if (isObject(doc?.environments)) {
     for (const [name, env] of Object.entries(doc.environments)) {
       environments[name] = { web_url: isObject(env) && typeof env.web_url === 'string' ? env.web_url : null };
     }
   }
-  return { policy, production, integration, protected: [...new Set([production, ...listed])], environments };
+  return { policy, policies, production, integration, protected: protectedList, environments };
+}
+
+export function pushPolicyOf(facts: ProjectFacts, branch: string | null): string {
+  return branch !== null && Object.hasOwn(facts.policies, branch) ? facts.policies[branch].direct_push_to_protected : facts.policy;
 }
 
 export function canonical(v: unknown): string {
