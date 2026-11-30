@@ -94,6 +94,7 @@ import {
   slugFromRemote,
   softenUndeclared,
   spliceKeys,
+  spliceListItems,
   spliceMigration,
   statusChecksManaged,
   strategyForVerify,
@@ -1618,5 +1619,53 @@ describe('policy groups: one ruleset per distinct effective policy', () => {
     ];
     softenUndeclared(gs, findings);
     expect(findings.map(f => f.severity)).toEqual(['drift', 'info']);
+  });
+});
+
+describe('spliceKeys with create, and spliceListItems: the preset writes new blocks in place', () => {
+  const YAML = [
+    'git_strategy:',
+    '  strategy: solo-main # DEFAULT, not a decision',
+    '  policy:',
+    '    merge_mode: auto # auto | human-approves | manual',
+    '  meta:',
+    '    strategy_source: inherited',
+    '',
+    '# a comment that belongs to the next block',
+    'evidence:',
+    '  static:',
+    '    - id: lint',
+    '      cmd: bun run lint',
+    '  human:',
+    '    paths: []',
+    '',
+  ].join('\n');
+
+  test('create builds a missing parent block at the end of its block, comments kept', () => {
+    const out = spliceKeys(YAML, [
+      { path: ['git_strategy', 'branch_policy', 'staging'], value: '{ feeds: main }', create: true },
+      { path: ['git_strategy', 'branch_policy', 'main'], value: '{ feeds: null }', create: true },
+    ]);
+    expect(out).toContain('    strategy_source: inherited\n  branch_policy:\n    staging: { feeds: main }\n    main: { feeds: null }\n\n# a comment that belongs to the next block');
+    expect(out).toContain('    merge_mode: auto # auto | human-approves | manual');
+  });
+
+  test('without create a missing parent block is still refused', () => {
+    expect(() => spliceKeys(YAML, [{ path: ['git_strategy', 'branch_policy', 'main'], value: '{}' }])).toThrow('no block-style git_strategy.branch_policy');
+  });
+
+  test('appends items to a block sequence, matching its indent', () => {
+    const out = spliceListItems(YAML, ['evidence', 'static'], ['{ id: unit, cmd: bun test }']);
+    expect(out).toContain('      cmd: bun run lint\n    - { id: unit, cmd: bun test }\n  human:');
+  });
+
+  test('creates a missing sequence key with its items', () => {
+    const out = spliceListItems(YAML, ['evidence', 'agentic'], ['{ id: a, kind: smoke, envs: [production] }']);
+    expect(out.endsWith('    paths: []\n  agentic:\n    - { id: a, kind: smoke, envs: [production] }\n')).toBe(true);
+  });
+
+  test('refuses a sequence written inline, and a parse that changes anything else', () => {
+    expect(() => spliceListItems(YAML.replace('    paths: []', '    paths: []\n  agentic: []'), ['evidence', 'agentic'], ['{ id: a }'])).toThrow('not a block sequence');
+    expect(() => spliceListItems(YAML, ['evidence', 'static'], ['{ id: [unclosed'])).toThrow();
   });
 });

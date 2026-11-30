@@ -147,7 +147,7 @@ export interface RepoSettingsPatch {
 
 export interface MigrationTarget { direct_push_to_protected: string, merge_mode: string }
 
-export interface YamlEdit { path: string[], value: string }
+export interface YamlEdit { path: string[], value: string, create?: boolean }
 
 export interface ActionsWorkflowPermissions {
   default_workflow_permissions?: string
@@ -917,8 +917,19 @@ export function spliceKeys(text: string, edits: YamlEdit[]): string {
     let at = lines.findIndex(l => new RegExp(`^${top}:\\s*(?:#.*)?\\r?$`).test(l));
     if (at === -1) { throw new Error(`no block-style top-level ${top}: key`); }
     let inserted = false;
+    let fresh = -1;
+    let step = 2;
     for (let i = 0; i < rest.length; i++) {
       const key = rest[i] ?? '';
+      const last = i === rest.length - 1;
+      const line = (indent: number, eol: string): string => `${' '.repeat(indent)}${key}:${last ? ` ${e.value}` : ''}${eol}`;
+      if (fresh !== -1) {
+        lines.splice(at + 1, 0, line(fresh, (lines[at] ?? '').endsWith('\r') ? '\r' : ''));
+        at += 1;
+        fresh = last ? -1 : fresh + step;
+        inserted = inserted || last;
+        continue;
+      }
       const block = childBlock(lines, at);
       if (!block) { throw new Error(`no block under ${e.path.slice(0, i + 1).join('.')}`); }
       const found = findKeyLine(lines, block, key);
@@ -926,12 +937,17 @@ export function spliceKeys(text: string, edits: YamlEdit[]): string {
         at = found;
         continue;
       }
-      if (i < rest.length - 1) { throw new Error(`no block-style ${e.path.slice(0, i + 2).join('.')}: key`); }
+      if (!last && e.create !== true) { throw new Error(`no block-style ${e.path.slice(0, i + 2).join('.')}: key`); }
       let end = block.end;
       while (end > block.start && !isYamlContent(lines[end - 1] ?? '')) { end--; }
       const eol = (lines[end - 1] ?? '').endsWith('\r') ? '\r' : '';
-      lines.splice(end, 0, `${' '.repeat(block.indent)}${key}: ${e.value}${eol}`);
-      inserted = true;
+      lines.splice(end, 0, line(block.indent, eol));
+      if (last) { inserted = true; }
+      else {
+        step = Math.max(1, block.indent - indentOf(lines[at] ?? ''));
+        fresh = block.indent + step;
+        at = end;
+      }
     }
     if (!inserted) {
       if (childBlock(lines, at) !== null) { throw new Error(`${e.path.join('.')} is a block, not a scalar line`); }
@@ -940,6 +956,7 @@ export function spliceKeys(text: string, edits: YamlEdit[]): string {
   }
   const out = lines.join('\n');
 
+  const pristine = parseYaml(text) as unknown;
   const before = parseYaml(text) as unknown;
   const after = parseYaml(out) as unknown;
   for (const e of edits) {
@@ -947,10 +964,61 @@ export function spliceKeys(text: string, edits: YamlEdit[]): string {
     if (!Bun.deepEquals(readPath(after, e.path), want)) {
       throw new Error(`the spliced file does not parse back to ${e.path.join('.')}: ${e.value}`);
     }
-    deletePath(before, e.path);
-    deletePath(after, e.path);
+  }
+  for (const e of edits) {
+    const cut = e.path.findIndex((_, i) => readPath(pristine, e.path.slice(0, i + 1)) === undefined);
+    const path = cut === -1 ? e.path : e.path.slice(0, cut + 1);
+    deletePath(before, path);
+    deletePath(after, path);
   }
   if (!Bun.deepEquals(before, after)) { throw new Error('the splice changed more than the keys it was given'); }
+  return out;
+}
+
+export function spliceListItems(text: string, path: string[], items: string[]): string {
+  const [top, ...rest] = path;
+  if (!top || rest.length === 0) { throw new Error(`not a nested key: ${path.join('.')}`); }
+  const lines = text.split('\n');
+  let at = lines.findIndex(l => new RegExp(`^${top}:\\s*(?:#.*)?\\r?$`).test(l));
+  if (at === -1) { throw new Error(`no block-style top-level ${top}: key`); }
+  let created = false;
+  for (let i = 0; i < rest.length && !created; i++) {
+    const key = rest[i] ?? '';
+    const block = childBlock(lines, at);
+    if (!block) { throw new Error(`no block under ${path.slice(0, i + 1).join('.')}`); }
+    const found = findKeyLine(lines, block, key);
+    if (found !== -1) {
+      at = found;
+      continue;
+    }
+    if (i < rest.length - 1) { throw new Error(`no block-style ${path.slice(0, i + 2).join('.')}: key`); }
+    let end = block.end;
+    while (end > block.start && !isYamlContent(lines[end - 1] ?? '')) { end--; }
+    const eol = (lines[end - 1] ?? '').endsWith('\r') ? '\r' : '';
+    const step = Math.max(1, block.indent - indentOf(lines[at] ?? ''));
+    lines.splice(end, 0, `${' '.repeat(block.indent)}${key}:${eol}`, ...items.map(it => `${' '.repeat(block.indent + step)}- ${it}${eol}`));
+    created = true;
+  }
+  if (!created) {
+    const body = (lines[at] ?? '').replace(/\r$/, '');
+    const inline = body.slice(body.indexOf(':') + 1).replace(/\s#.*$/, '').trim();
+    const block = childBlock(lines, at);
+    const first = block ? lines.slice(block.start, block.end).find(isYamlContent) : undefined;
+    if (inline !== '' || !block || !first?.trimStart().startsWith('- ')) { throw new Error(`${path.join('.')} is not a block sequence: add the items by hand`); }
+    let end = block.end;
+    while (end > block.start && !isYamlContent(lines[end - 1] ?? '')) { end--; }
+    const eol = (lines[end - 1] ?? '').endsWith('\r') ? '\r' : '';
+    lines.splice(end, 0, ...items.map(it => `${' '.repeat(block.indent)}- ${it}${eol}`));
+  }
+  const out = lines.join('\n');
+  const before = parseYaml(text) as unknown;
+  const after = parseYaml(out) as unknown;
+  const had = readPath(before, path);
+  const want = [...(Array.isArray(had) ? had : []), ...items.map(it => (parseYaml(`- ${it}`) as unknown[])[0])];
+  if (!Bun.deepEquals(readPath(after, path), want)) { throw new Error(`the spliced file does not parse back to ${path.join('.')} plus the new items`); }
+  deletePath(before, path);
+  deletePath(after, path);
+  if (!Bun.deepEquals(before, after)) { throw new Error('the splice changed more than the list it was given'); }
   return out;
 }
 
@@ -2191,7 +2259,11 @@ FLAGS
   --feature-merge <m> (setup) merge method: merge-commit (default while undecided) | squash | rebase-merge
   --plan-only         (setup) plan and preflight only: no GitHub write can happen
   --write-policy      (setup) write the answers to .agents/project.yaml without asking
-  --questions-json    (setup) print the three questions with their defaults as JSON, and exit
+  --preset <name>     (setup) fill push, merge and the delivery keys from a preset: continuous (the only one
+                      selectable today); with more than one protected branch it also writes the
+                      branch_policy chain and a starter evidence.promote block
+  --questions-json    (setup) print the questions with their defaults as JSON, and exit (a project whose
+                      strategy is not chosen yet gets the delivery preset question first)
   --help              this text
 
 NOTES

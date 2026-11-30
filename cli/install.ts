@@ -2287,19 +2287,22 @@ async function setupGithubRemote(state: InstallState, forceKeys: Set<string>): P
 }
 
 // LINT.IfChange(git-policy-setup)
-interface GitPolicyAnswers { strategy: string, push: string, merge: string }
+type GitPolicyAnswers = { strategy: string, push: string, merge: string } | { preset: string, strategy: string };
 
 interface GitPolicyQuestion {
   id: string
   title: string
   default: string
   choices: { value: string, label: string, day: string, rec?: boolean }[]
+  note?: string
 }
 
 export function parseGitPolicyQuestions(stdout: string): GitPolicyQuestion[] | null {
   try {
     const qs = JSON.parse(stdout) as unknown;
-    if (!Array.isArray(qs) || qs.length !== 3) { return null; }
+    if (!Array.isArray(qs)) { return null; }
+    const presetFirst = qs.length === 4 && (qs[0] as Partial<GitPolicyQuestion> | null)?.id === 'preset';
+    if (!presetFirst && (qs.length !== 3 || qs.some((q: Partial<GitPolicyQuestion> | null) => q?.id === 'preset'))) { return null; }
     const ok = qs.every((q: Partial<GitPolicyQuestion>) => typeof q?.id === 'string' && typeof q.title === 'string' && typeof q.default === 'string' && Array.isArray(q.choices) && q.choices.length > 0);
     return ok ? qs as GitPolicyQuestion[] : null;
   }
@@ -2308,7 +2311,9 @@ export function parseGitPolicyQuestions(stdout: string): GitPolicyQuestion[] | n
 
 export function gitPolicySetupArgs(answers: GitPolicyAnswers | null): string[] {
   const base = ['scripts/git-policy.ts', 'setup', '--plan-only'];
-  return answers === null ? base : [...base, '--strategy', answers.strategy, '--push', answers.push, '--merge', answers.merge, '--write-policy'];
+  if (answers === null) { return base; }
+  if ('preset' in answers) { return [...base, '--preset', answers.preset, '--strategy', answers.strategy, '--write-policy']; }
+  return [...base, '--strategy', answers.strategy, '--push', answers.push, '--merge', answers.merge, '--write-policy'];
 }
 
 async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promise<void> {
@@ -2326,18 +2331,21 @@ async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promi
       UI!.step({ phase: 'github', why: 'gh', title }).end('skipped', tr('no se pudieron leer las preguntas. Después: <code>bun run git:policy setup</code>', 'could not read the questions. Later: <code>bun run git:policy setup</code>'));
       return;
     }
-    const picked: string[] = [];
+    const picked: Record<string, string> = {};
     for (const q of questions) {
-      picked.push(await ask<string>({
+      if ((q.id === 'push' || q.id === 'merge') && picked.preset !== undefined && picked.preset !== 'custom') { continue; }
+      picked[q.id] = await ask<string>({
         id: `git-${q.id}`,
         kind: 'select',
         kicker: 'Git',
         title: q.title,
-        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })) },
+        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}) },
         default: q.default,
-      }));
+      });
     }
-    answers = { strategy: picked[0]!, push: picked[1]!, merge: picked[2]! };
+    answers = picked.preset !== undefined && picked.preset !== 'custom'
+      ? { preset: picked.preset, strategy: picked.strategy! }
+      : { strategy: picked.strategy!, push: picked.push!, merge: picked.merge! };
   }
   const step = UI!.step({ phase: 'github', why: 'gh', title, detail: tr('plan y comprobación de permisos: el instalador nunca escribe en GitHub', 'plan and permission check: the installer never writes to GitHub') });
   const res = await runStreamed('bun', gitPolicySetupArgs(answers), { step, timeoutMs: 120_000 });

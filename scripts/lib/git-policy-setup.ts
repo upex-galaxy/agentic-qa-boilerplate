@@ -8,14 +8,19 @@ import { parse as parseYaml } from 'yaml';
 import {
   actionsSettingsPatch,
   allowedMergeMethods,
+  branchPolicyDeclared,
+  branchStrategy,
   buildRules,
   describeRules,
   detectLoosening,
   DIRECT_PUSH_VALUES,
   directPushOpen,
+  directPushPolicy,
   EDD_CHECK,
   effectiveForApply,
+  expectedApprovals,
   firstPullRequestNeeded,
+  isManagedRuleset,
   lineDiff,
   MERGE_MODES,
   mergeMethodWidening,
@@ -23,6 +28,7 @@ import {
   missingCheckRuns,
   missingRequiredChecks,
   planRefInclude,
+  policyGroups,
   prChecksUnread,
   prHeadCheckRuns,
   protectedBranches,
@@ -36,9 +42,12 @@ import {
   rulesetBody,
   rulesetIncludeOf,
   spliceKeys,
+  spliceListItems,
   statusChecksManaged,
   tipCheckRuns,
 } from '../git-policy.ts';
+import { validateBranchPolicy } from './edd/branch-policy.ts';
+import { loadContract, PROJECT_YAML } from './edd/contract.ts';
 import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
@@ -116,7 +125,30 @@ const MERGE_COPY: Record<string, Copy> = {
   },
 };
 
+export const PRESETS = ['continuous'];
+export const COMING_PRESETS = ['semi-continuous', 'team-review'];
+const PRESET_CHOICES = [...PRESETS, 'custom'];
+
+const PRESET_COPY: Record<string, Copy> = {
+  continuous: {
+    en: ['Continuous (continuous)', 'Changes reach production on evidence alone: the agent pushes or merges once the checks pass, promotes each merge on to production, and sends a notice. Nobody approves in between.'],
+    es: ['Continuo (continuous)', 'Los cambios llegan a producción solo con evidencia: el agente sube o fusiona cuando pasan los checks, promueve cada fusión hasta producción y envía un aviso. Nadie aprueba en el medio.'],
+  },
+  custom: {
+    en: ['Custom: answer each question (custom)', 'The three questions below: you choose who confirms a push and how a pull request is merged. No preset is recorded.'],
+    es: ['Personalizado: respondo cada pregunta (custom)', 'Las tres preguntas de abajo: eliges quién confirma un push y cómo se fusiona un pull request. No se registra ningún preset.'],
+  },
+};
+
+const COMING_NOTE: Record<Lang, string> = {
+  en: 'Coming later, not selectable yet: Semi-Continuous (a person approves each release to production) and Team Review (a person approves every pull request).',
+  es: 'Llegan más adelante, todavía no se pueden elegir: Semi-Continuo (una persona aprueba cada release a producción) y Team Review (una persona aprueba cada pull request).',
+};
+
+const CONTINUOUS_DELIVERY = { preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] };
+
 const TITLES: Record<string, Record<Lang, string>> = {
+  preset: { en: 'How do changes reach production? (delivery preset; {count})', es: 'Cómo llegan los cambios a producción? (preset de entrega; {count})' },
   strategy: { en: 'Which branching strategy does this repository use?', es: 'Qué estrategia de ramas usa este repositorio?' },
   push: { en: 'Who confirms a push to a protected branch?', es: 'Quién confirma un push a una rama protegida?' },
   merge: { en: 'How is a pull request merged?', es: 'Cómo se fusiona un pull request?' },
@@ -128,9 +160,9 @@ const TITLES: Record<string, Record<Lang, string>> = {
 
 export interface Choice { value: string, label: string, day: string, rec?: boolean }
 
-export interface SetupQuestion { id: 'strategy' | 'push' | 'merge', title: string, choices: Choice[], default: string }
+export interface SetupQuestion { id: 'preset' | 'strategy' | 'push' | 'merge', title: string, choices: Choice[], default: string, collaborators?: number | null, note?: string }
 
-export interface SetupAnswers { strategy: string, push: string, merge: string, featureMerge?: string }
+export interface SetupAnswers { strategy: string, push: string, merge: string, featureMerge?: string, preset?: string }
 
 export const FEATURE_MERGES = ['merge-commit', 'squash', 'rebase-merge'];
 
@@ -145,6 +177,7 @@ export interface SetupFlags {
   merge?: string
   codeowner?: string
   featureMerge?: string
+  preset?: string
   planOnly: boolean
   writePolicy: boolean
   questionsJson?: boolean
@@ -164,6 +197,7 @@ export interface SetupDeps {
   codeowners: () => string | null
   writeCodeowners: (text: string) => void
   applyHost: (write: boolean) => number
+  readFile?: (path: string) => string | null
 }
 
 function choices(copy: Record<string, Copy>, values: string[], lang: Lang, rec: string): Choice[] {
@@ -197,9 +231,122 @@ export function setupQuestions(gs: GitStrategy, lang: Lang, gateReady: boolean):
   ];
 }
 
+function collaboratorText(lang: Lang, slug: string | null, n: number | null): string {
+  if (n === null || slug === null) { return lang === 'es' ? 'colaboradores en GitHub: no legibles' : 'GitHub collaborators: not readable'; }
+  const count = n >= 100 ? (lang === 'es' ? '100 o más' : '100 or more') : String(n);
+  return lang === 'es' ? `colaboradores en GitHub de ${slug}: ${count}` : `GitHub collaborators on ${slug}: ${count}`;
+}
+
+export function collaboratorCount(deps: Pick<SetupDeps, 'gh' | 'slug'>): number | null {
+  if (deps.slug === null) { return null; }
+  const list = deps.gh(`repos/${deps.slug}/collaborators?per_page=100`);
+  return Array.isArray(list) ? list.length : null;
+}
+
+export function presetOffered(gs: GitStrategy): boolean {
+  const delivery = (gs as { delivery?: unknown }).delivery;
+  return gs.meta?.strategy_source !== 'chosen' && (delivery === null || delivery === undefined);
+}
+
+export function presetQuestion(lang: Lang, slug: string | null, collaborators: number | null): SetupQuestion {
+  const count = collaboratorText(lang, slug, collaborators);
+  return {
+    id: 'preset',
+    title: TITLES.preset[lang].replace('{count}', count),
+    choices: choices(PRESET_COPY, PRESET_CHOICES, lang, 'continuous'),
+    default: 'continuous',
+    collaborators: slug === null ? null : collaborators,
+    note: `${COMING_NOTE[lang]} ${count.charAt(0).toUpperCase()}${count.slice(1)}.`,
+  };
+}
+
+export function presetChain(gs: GitStrategy): string[] {
+  const all = protectedBranches(gs);
+  const prod = typeof gs.branches?.production === 'string' && gs.branches.production.length > 0 ? gs.branches.production : 'main';
+  const integ = gs.branches?.integration;
+  const start = typeof integ === 'string' && integ !== prod && all.includes(integ) ? [integ] : [];
+  return [...start, ...all.filter(b => b !== prod && !start.includes(b)), prod];
+}
+
+function presetShape(gs: GitStrategy, strategy: string): string[] {
+  return presetChain(withAnswers(gs, { strategy, push: 'forbidden', merge: 'auto' }));
+}
+
+export function presetPolicy(gs: GitStrategy, strategy: string): { push: string, merge: string } {
+  return presetShape(gs, strategy).length > 1 ? { push: 'forbidden', merge: 'auto' } : { push: 'evidence', merge: 'auto' };
+}
+
+function continuousMap(gs: GitStrategy): Record<string, Record<string, unknown>> | null {
+  const chain = presetChain(gs);
+  if (chain.length < 2) { return null; }
+  const ffOnly = gs.decisions?.promote_method === 'ff-only';
+  const prod = chain[chain.length - 1];
+  return Object.fromEntries(chain.map((b, i) => {
+    const base = { direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 };
+    const feeds = chain[i + 1] ?? null;
+    if (feeds === null) { return [b, { ...base, feeds: null }]; }
+    return [b, { ...base, feeds, promote: 'continuous', ...(ffOnly && feeds === prod ? { promote_method: 'merge-commit' } : {}) }];
+  }));
+}
+
+function flowValue(v: unknown): string {
+  if (Array.isArray(v)) { return `[${v.map(flowValue).join(', ')}]`; }
+  if (v !== null && typeof v === 'object') { return `{ ${Object.entries(v).map(([k, x]) => `${k}: ${flowValue(x)}`).join(', ')} }`; }
+  return v === null ? 'null' : String(v);
+}
+
+export interface PresetStarter { edits: YamlEdit[], items: string[], note: string | null }
+
+export function starterPromote(doc: unknown): PresetStarter {
+  const ev = (doc as { evidence?: unknown } | null)?.evidence;
+  if (ev === null || typeof ev !== 'object' || Array.isArray(ev)) {
+    return { edits: [], items: [], note: 'No evidence: block in .agents/project.yaml, so no starter evidence.promote block was written: edd promote then waits only for the required checks.' };
+  }
+  const block = ev as { promote?: unknown, agentic?: unknown, static?: unknown };
+  if (block.promote !== undefined && block.promote !== null) { return { edits: [], items: [], note: null }; }
+  const have = new Set((Array.isArray(block.agentic) ? block.agentic : []).map(a => (a as { id?: unknown } | null)?.id));
+  const unit = (Array.isArray(block.static) ? block.static : []).find(c => (c as { id?: unknown } | null)?.id === 'unit') as { cmd?: unknown } | undefined;
+  const cmd = typeof unit?.cmd === 'string' && unit.cmd.trim().length > 0 ? `, cmd: ${JSON.stringify(unit.cmd)}` : '';
+  const items = [
+    ['promote-regression', `{ id: promote-regression, kind: test-run, tool: bun, envs: [staging], min_depth: deep, stage: [promote]${cmd} }`],
+    ['promote-smoke', '{ id: promote-smoke, kind: smoke, envs: [production], min_depth: light, stage: [post-deploy] }'],
+  ].filter(([id]) => !have.has(id)).map(([, item]) => item ?? '');
+  return {
+    edits: [{ path: ['evidence', 'promote'], value: '{ regression_at: deep, unmatched: regression, labels: [\'edd:regression\'], regression: [promote-regression], smoke: [promote-smoke] }' }],
+    items,
+    note: null,
+  };
+}
+
+const PUSH_RANK: Record<string, number> = { allowed: 0, evidence: 1, confirm: 2, forbidden: 3 };
+
+export function presetLoosening(before: GitStrategy, after: GitStrategy): string[] {
+  const why = '(the preset lowers what .agents/project.yaml declared)';
+  const rank = (p: string): number => (Object.hasOwn(PUSH_RANK, p) ? PUSH_RANK[p] : 3);
+  const approvals = (g: GitStrategy): number => (directPushOpen(directPushPolicy(g)) ? 0 : expectedApprovals(g));
+  const had = protectedBranches(before);
+  const out: string[] = [];
+  for (const b of protectedBranches(after).filter(x => had.includes(x))) {
+    const was = effectiveForApply(branchStrategy(before, b));
+    const now = effectiveForApply(branchStrategy(after, b));
+    if (rank(directPushPolicy(now)) < rank(directPushPolicy(was))) { out.push(`${b}: direct push ${directPushPolicy(was)} -> ${directPushPolicy(now)} ${why}`); }
+    else if (approvals(now) < approvals(was)) { out.push(`${b}: approvals ${approvals(was)} -> ${approvals(now)} ${why}`); }
+    if (statusChecksManaged(was) && !statusChecksManaged(now)) { out.push(`${b}: required checks managed -> not managed ${why}`); }
+  }
+  return out;
+}
+
+function contractProblem(text: string, deps: SetupDeps): string | null {
+  try {
+    loadContract(p => (p === PROJECT_YAML ? text : deps.readFile?.(p) ?? null), PROJECT_YAML);
+    return null;
+  }
+  catch (e) { return (e as Error).message; }
+}
+
 export function parseSetupFlags(argv: string[]): SetupFlags | { error: string } {
   const flags: SetupFlags = { planOnly: false, writePolicy: false };
-  const valued = { '--strategy': 'strategy', '--push': 'push', '--merge': 'merge', '--codeowner': 'codeowner', '--feature-merge': 'featureMerge' } as const;
+  const valued = { '--strategy': 'strategy', '--push': 'push', '--merge': 'merge', '--codeowner': 'codeowner', '--feature-merge': 'featureMerge', '--preset': 'preset' } as const;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? '';
     if (arg === '--plan-only') { flags.planOnly = true; }
@@ -227,6 +374,11 @@ export function parseSetupFlags(argv: string[]): SetupFlags | { error: string } 
   }
   if (flags.codeowner !== undefined && normalizeOwner(flags.codeowner) === null) {
     return { error: '--codeowner must be a GitHub login, @org/team or an email' };
+  }
+  if (flags.preset !== undefined) {
+    if (COMING_PRESETS.includes(flags.preset)) { return { error: `--preset ${flags.preset} is coming in a later version and is not selectable yet; available: ${PRESETS.join(', ')}` }; }
+    if (!PRESETS.includes(flags.preset)) { return { error: `--preset must be one of ${PRESETS.join(', ')}` }; }
+    if (flags.push !== undefined || flags.merge !== undefined) { return { error: '--preset sets the push and merge answers itself: drop --push and --merge, or leave --preset out' }; }
   }
   return flags;
 }
@@ -260,7 +412,15 @@ export function withAnswers(gs: GitStrategy, a: SetupAnswers): GitStrategy {
     },
     meta: { ...gs.meta, strategy_source: 'chosen' },
   };
-  return { ...next, protected: protectedBranches(next) };
+  const shaped = { ...next, protected: protectedBranches(next) };
+  if (a.preset !== 'continuous') { return shaped; }
+  const map = continuousMap(shaped);
+  return {
+    ...shaped,
+    policy: { ...shaped.policy, require_pr_reviews: 0 },
+    delivery: { ...CONTINUOUS_DELIVERY },
+    ...(map ? { branch_policy: map } : {}),
+  } as GitStrategy;
 }
 
 function sameList(a: unknown, b: string[]): boolean {
@@ -281,6 +441,15 @@ export function setupEdits(gs: GitStrategy, a: SetupAnswers): YamlEdit[] {
   if (gs.policy?.merge_mode !== a.merge) { at(['policy', 'merge_mode'], a.merge); }
   if ((gs.policy?.require_pr_reviews ?? null) !== next.policy.require_pr_reviews) { at(['policy', 'require_pr_reviews'], String(next.policy.require_pr_reviews)); }
   if (gs.meta?.strategy_source !== 'chosen') { at(['meta', 'strategy_source'], 'chosen'); }
+  if (a.preset) {
+    const wanted = next as GitStrategy & { delivery?: unknown, branch_policy?: Record<string, unknown> };
+    const had = gs as GitStrategy & { delivery?: unknown, branch_policy?: unknown };
+    if (!Bun.deepEquals(had.delivery, wanted.delivery)) { edits.push({ path: ['git_strategy', 'delivery'], value: flowValue(wanted.delivery), create: true }); }
+    const map = had.branch_policy !== null && typeof had.branch_policy === 'object' ? had.branch_policy as Record<string, unknown> : {};
+    for (const [b, entry] of Object.entries(wanted.branch_policy ?? {})) {
+      if (!Bun.deepEquals(map[b], entry)) { edits.push({ path: ['git_strategy', 'branch_policy', b], value: flowValue(entry), create: true }); }
+    }
+  }
   return edits;
 }
 
@@ -318,6 +487,7 @@ export interface HostState {
   actions: ActionsWorkflowPermissions | null
   orgActionsReadable: boolean | null
   rulesetId: number | null
+  rulesetIds?: Record<string, number>
   rulesetRules: Rule[]
   rulesetInclude: string[] | null
   branchRules: Record<string, Rule[]>
@@ -394,7 +564,10 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
   return { reachable: true, admin, permission, blockers, token, notes, integrationId };
 }
 
+export interface SetupGroup { name: string, branches: string[], rules: Rule[], id: number | null }
+
 export interface SetupPlan {
+  groups?: SetupGroup[]
   branches: string[]
   refs: RefPlan
   contexts: string[]
@@ -408,24 +581,36 @@ export interface SetupPlan {
 
 export function derivePlan(gs: GitStrategy, slug: string | null, contexts: string[], codeowners: boolean, host: HostState | null, integrationId: number | null, codeownerLines: string[]): SetupPlan {
   const branches = protectedBranches(gs);
-  const rules = buildRules(gs, codeowners, host?.rulesetRules ?? [], contexts, integrationId);
-  const repoPatch = repoSettingsPatch(gs, rules) as Record<string, boolean>;
-  const loosenings: string[] = [];
   const existing = host?.rulesetId !== null && host?.rulesetId !== undefined;
+  const grouped = branchPolicyDeclared(gs)
+    ? policyGroups(gs).map((g) => {
+        const own = g.name === RULESET_NAME;
+        const eff = effectiveForApply(g.gs);
+        const rules = buildRules(eff, codeowners, own ? host?.rulesetRules ?? [] : [], contexts, integrationId);
+        return { name: g.name, branches: g.branches, rules, eff, id: own ? host?.rulesetId ?? null : host?.rulesetIds?.[g.name] ?? null };
+      })
+    : null;
+  const main = grouped?.find(g => g.name === RULESET_NAME) ?? null;
+  const rules = main ? main.rules : buildRules(gs, codeowners, host?.rulesetRules ?? [], contexts, integrationId);
+  const repoPatch = (grouped ? Object.assign({}, ...grouped.map(g => repoSettingsPatch(g.eff, g.rules))) : repoSettingsPatch(gs, rules)) as Record<string, boolean>;
+  const loosenings: string[] = [];
+  const moved = main ? branches.filter(b => !main.branches.includes(b)).map(b => `refs/heads/${b}`) : [];
   const hostInclude = existing ? host.rulesetInclude : [];
-  const refs = planRefInclude(branches, hostInclude ?? [], false);
+  const refs = planRefInclude(main ? main.branches : branches, (hostInclude ?? []).filter(r => !moved.includes(r)), false);
+  const rulesOf = (b: string): Rule[] => grouped?.find(g => g.branches.includes(b))?.rules ?? rules;
   if (host) {
-    for (const b of branches) { loosenings.push(...detectLoosening(host.branchRules[b] ?? [], rules, slug ?? '', b)); }
+    for (const b of branches) { loosenings.push(...detectLoosening(host.branchRules[b] ?? [], rulesOf(b), slug ?? '', b)); }
     if (hostInclude === null) { loosenings.push(`ruleset ${RULESET_NAME}: its branch list (conditions.ref_name.include) could not be read, so writing it could drop a ref the host protects`); }
     loosenings.push(...refLoosening(refs));
     loosenings.push(...mergeMethodWidening(repoPatch, host.repo));
   }
   return {
+    ...(grouped ? { groups: grouped.map(g => ({ name: g.name, branches: g.branches, rules: g.rules, id: g.id })) } : {}),
     branches,
     refs,
     contexts,
     rules,
-    body: rulesetBody(gs, refs.include, rules, existing),
+    body: rulesetBody(main ? main.eff : gs, refs.include, rules, existing),
     repoPatch,
     actionsPatch: actionsSettingsPatch(gs),
     loosenings,
@@ -439,11 +624,22 @@ export function renderPlan(gs: GitStrategy, plan: SetupPlan, host: HostState | n
     'Plan',
     `  strategy ${gs.strategy}; push ${gs.policy.direct_push_to_protected}; merge ${gs.policy.merge_mode}`,
     `  protected branches: ${plan.branches.join(', ')}`,
-    `  ruleset branch list: ${plan.refs.include.join(', ')}`,
-    ...(plan.refs.carried.length > 0 ? [`  kept from the host ruleset (git_strategy.protected does not list them): ${plan.refs.carried.join(', ')}`] : []),
-    `  ruleset ${RULESET_NAME}: ${host?.rulesetId ? `UPDATE (id ${host.rulesetId})` : 'CREATE'}`,
-    ...describeRules(plan.rules).map(l => `    ${l}`),
   ];
+  if (plan.groups) {
+    out.push(`  one ruleset per policy group (git_strategy.branch_policy); ${RULESET_NAME} branch list: ${plan.refs.include.join(', ')}`);
+    if (plan.refs.carried.length > 0) { out.push(`  kept from the host ruleset (git_strategy.protected does not list them): ${plan.refs.carried.join(', ')}`); }
+    for (const g of plan.groups) {
+      out.push(`  ruleset ${g.name}: ${g.id ? `UPDATE (id ${g.id})` : 'CREATE'}; branches ${g.branches.join(', ')}`, ...describeRules(g.rules).map(l => `    ${l}`));
+    }
+  }
+  else {
+    out.push(
+      `  ruleset branch list: ${plan.refs.include.join(', ')}`,
+      ...(plan.refs.carried.length > 0 ? [`  kept from the host ruleset (git_strategy.protected does not list them): ${plan.refs.carried.join(', ')}`] : []),
+      `  ruleset ${RULESET_NAME}: ${host?.rulesetId ? `UPDATE (id ${host.rulesetId})` : 'CREATE'}`,
+      ...describeRules(plan.rules).map(l => `    ${l}`),
+    );
+  }
   const checks = plan.rules.find(r => r.type === 'required_status_checks');
   out.push(checks && statusChecksManaged(gs)
     ? `  required checks: ${plan.contexts.join(', ')} (from .agents/project.yaml: ${EDD_CHECK} plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app`
@@ -498,7 +694,14 @@ export function renderHandoff(slug: string, gs: GitStrategy, plan: SetupPlan, pr
     'B) The same as gh api commands (the writes are chained with &&, so the first failure stops the rest)',
     `gh repo view ${slug} --json viewerPermission,viewerCanAdminister`,
   );
-  if (writable) {
+  if (plan.groups && plan.groups.length > 1) {
+    out.push(
+      `# ${plan.groups.length} rulesets, one per policy group (${plan.groups.map(g => g.name).join('; ')}): written by the tool, which moves each branch to its group's ruleset`,
+      'bun run git:policy apply',
+      ...(writable ? ['bun run git:policy apply --yes'] : []),
+    );
+  }
+  else if (writable) {
     const method = host.rulesetId ? `-X PUT repos/${slug}/rulesets/${host.rulesetId}` : `-X POST repos/${slug}/rulesets`;
     const after: string[] = [];
     if (plan.repoPatch.allow_auto_merge === true) {
@@ -530,6 +733,9 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
   const existing = Array.isArray(rulesets) ? (rulesets as { id?: unknown, name?: unknown }[]).find(r => r?.name === RULESET_NAME) : undefined;
   const rulesetId = typeof existing?.id === 'number' ? existing.id : null;
   const orgRulesets = Array.isArray(rulesets) ? (rulesets as { source_type?: unknown }[]).filter(r => r?.source_type === 'Organization').length : 0;
+  const rulesetIds = Object.fromEntries((Array.isArray(rulesets) ? rulesets as { id?: unknown, name?: unknown }[] : [])
+    .filter(r => isManagedRuleset(r?.name) && typeof r?.id === 'number')
+    .map(r => [r.name as string, r.id as number]));
   const detail = rulesetId === null ? null : deps.gh(`repos/${slug}/rulesets/${rulesetId}`) as { rules?: unknown } | null;
   const branchRules: Record<string, Rule[]> = {};
   for (const b of protectedBranches(gs)) {
@@ -549,6 +755,7 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
     actions: deps.gh(`repos/${slug}/actions/permissions/workflow`) as ActionsWorkflowPermissions | null,
     orgActionsReadable: org ? deps.gh(`orgs/${org}/actions/permissions/workflow`) !== null : null,
     rulesetId,
+    rulesetIds,
     rulesetRules: Array.isArray(detail?.rules) ? detail.rules as Rule[] : [],
     rulesetInclude: rulesetIncludeOf(detail),
     branchRules,
@@ -599,25 +806,50 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
     return 1;
   }
   if (flags.questionsJson) {
-    p(JSON.stringify(setupQuestions(gs, deps.lang, deps.gateReady)));
+    const qs = setupQuestions(gs, deps.lang, deps.gateReady);
+    p(JSON.stringify(presetOffered(gs) ? [presetQuestion(deps.lang, deps.slug, collaboratorCount(deps)), ...qs] : qs));
     return 0;
   }
   if (flags.push === 'evidence' && !deps.gateReady) {
     p('--push evidence needs the evidence gate (scripts/edd.ts and the edd package.json script), which this repository does not have.');
     return 1;
   }
-  if (flags.writePolicy && !deps.interactive && (!flags.strategy || !flags.push || !flags.merge)) {
+  if (flags.writePolicy && !deps.interactive && flags.preset !== undefined && !flags.strategy) {
+    p('--write-policy with --preset without a terminal needs --strategy. Defaults nobody chose are never written.');
+    return 1;
+  }
+  if (flags.writePolicy && !deps.interactive && flags.preset === undefined && (!flags.strategy || !flags.push || !flags.merge)) {
     p('--write-policy without a terminal needs all three answers: --strategy, --push and --merge. Defaults nobody chose are never written.');
     return 1;
   }
 
   const questions = setupQuestions(gs, deps.lang, deps.gateReady);
+  let preset = flags.preset;
+  if (preset === undefined && flags.push === undefined && flags.merge === undefined && deps.interactive && presetOffered(gs)) {
+    const q = presetQuestion(deps.lang, deps.slug, collaboratorCount(deps));
+    if (q.note) { p(q.note); }
+    const picked = String(await deps.ask({ kind: 'select', id: q.id, title: q.title, choices: q.choices, default: q.default }));
+    preset = PRESETS.includes(picked) ? picked : undefined;
+  }
+  const strategy = await answer(deps, questions[0], flags.strategy);
+  const shaped = preset ? presetPolicy(gs, strategy) : null;
   const answers: SetupAnswers = {
-    strategy: await answer(deps, questions[0], flags.strategy),
-    push: await answer(deps, questions[1], flags.push),
-    merge: await answer(deps, questions[2], flags.merge),
+    strategy,
+    push: shaped ? shaped.push : await answer(deps, questions[1], flags.push),
+    merge: shaped ? shaped.merge : await answer(deps, questions[2], flags.merge),
     ...(flags.featureMerge ? { featureMerge: flags.featureMerge } : {}),
+    ...(preset ? { preset } : {}),
   };
+  if (preset && presetShape(gs, strategy).length === 1) {
+    if (!deps.gateReady) {
+      p('Continuous on one branch pushes on evidence, which needs the evidence gate (scripts/edd.ts and the edd package.json script); this repository does not have it.');
+      return 1;
+    }
+    if (branchPolicyDeclared(gs)) {
+      p('Continuous writes no branch_policy on a one-branch repository, and .agents/project.yaml declares one: remove git_strategy.branch_policy, then re-run.');
+      return 1;
+    }
+  }
   while (conflict(answers) !== null) {
     p(conflict(answers) ?? '');
     if (!deps.interactive || flags.merge || flags.push) { return 1; }
@@ -638,18 +870,36 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   }
 
   p('');
-  p(`Answers: strategy ${answers.strategy}, push ${answers.push}, merge ${answers.merge}`);
-  const edits = setupEdits(gs, answers);
+  p(`Answers: strategy ${answers.strategy}, push ${answers.push}, merge ${answers.merge}${answers.preset ? `, preset ${answers.preset}` : ''}`);
+  const starter = answers.preset && presetChain(next).length > 1 ? starterPromote(doc) : null;
+  if (starter?.note) { p(starter.note); }
+  const edits = [...setupEdits(gs, answers), ...(starter?.edits ?? [])];
   let nextText = text;
   let current = true;
-  if (edits.length === 0) {
+  if (edits.length === 0 && (starter?.items.length ?? 0) === 0) {
     p('.agents/project.yaml already holds these answers.');
   }
   else {
-    try { nextText = spliceKeys(text, edits); }
+    try {
+      nextText = spliceKeys(text, edits);
+      if (starter && starter.items.length > 0) { nextText = spliceListItems(nextText, ['evidence', 'agentic'], starter.items); }
+    }
     catch (e) {
       p(`Cannot write the answers into .agents/project.yaml in place: ${(e as Error).message}`);
       return 1;
+    }
+    if (answers.preset) {
+      const errors = validateBranchPolicy((parseYaml(nextText) as { git_strategy?: unknown } | null)?.git_strategy);
+      if (errors.length > 0) {
+        p('The preset would leave git_strategy.branch_policy invalid, so nothing was written:');
+        for (const e of errors) { p(`  - ${e}`); }
+        return 1;
+      }
+      const broken = contractProblem(nextText, deps);
+      if (broken !== null && broken !== contractProblem(text, deps)) {
+        p(`The preset would leave the evidence contract invalid, so nothing was written: ${broken}`);
+        return 1;
+      }
     }
     p('Change to .agents/project.yaml:');
     for (const l of lineDiff(text, nextText)) { p(`  ${l}`); }
@@ -660,7 +910,8 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
       let after: GitStrategy | undefined;
       try { after = (parseYaml(reread ?? '') as { git_strategy?: GitStrategy } | null)?.git_strategy; }
       catch { after = undefined; }
-      if (after?.strategy !== answers.strategy || after?.policy?.direct_push_to_protected !== answers.push || after?.policy?.merge_mode !== answers.merge || (gs.decisions && after?.decisions?.feature_merge !== next.decisions.feature_merge)) {
+      const presetLost = answers.preset !== undefined && !Bun.deepEquals((after as { delivery?: unknown } | undefined)?.delivery, (next as { delivery?: unknown }).delivery);
+      if (presetLost || after?.strategy !== answers.strategy || after?.policy?.direct_push_to_protected !== answers.push || after?.policy?.merge_mode !== answers.merge || (gs.decisions && after?.decisions?.feature_merge !== next.decisions.feature_merge)) {
         p('Wrote .agents/project.yaml but it does not read back with the answers.');
         return 1;
       }
@@ -684,8 +935,11 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
     : [];
   const contexts = requiredCheckContexts(doc?.evidence as never);
   const codeownersAfter = existingCodeowners !== null || codeownerLines.length > 0;
+  const declaredLoosening = current && answers.preset ? presetLoosening(gs, next) : [];
   if (deps.slug === null) {
-    for (const l of renderPlan(planned, derivePlan(planned, null, contexts, codeownersAfter, null, null, codeownerLines), null)) { p(l); }
+    const local = derivePlan(planned, null, contexts, codeownersAfter, null, null, codeownerLines);
+    local.loosenings.push(...declaredLoosening);
+    for (const l of renderPlan(planned, local, null)) { p(l); }
     p('');
     p('No GitHub origin: there is no repository to configure yet. Nothing was written to GitHub.');
     return stop(0);
@@ -694,6 +948,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   const host = readHostState(planned, deps.slug, deps);
   const pre = assessPreflight(planned, contexts, host);
   const plan = derivePlan(planned, deps.slug, contexts, codeownersAfter, host, pre.integrationId, codeownerLines);
+  plan.loosenings.push(...declaredLoosening);
   for (const l of renderPlan(planned, plan, host)) { p(l); }
   p('');
   p('Preflight (read-only)');

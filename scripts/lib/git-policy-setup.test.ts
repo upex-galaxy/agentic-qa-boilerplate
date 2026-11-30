@@ -1,10 +1,12 @@
 import type { GitStrategy, Rule } from '../git-policy.ts';
-import type { AskQuestion, HostState, SetupDeps, SetupFlags } from './git-policy-setup.ts';
+import type { AskQuestion, HostState, SetupDeps, SetupFlags, SetupQuestion } from './git-policy-setup.ts';
 
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { parseGitPolicyQuestions } from '../../cli/install.ts';
+import { validateBranchPolicy } from './edd/branch-policy.ts';
+import { loadContract } from './edd/contract.ts';
 
 import {
   assessPreflight,
@@ -482,9 +484,9 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
   });
 
   test('Enter on every question, then no to the host write: dry run only', async () => {
-    const h = harness({ interactive: true, answers: [ENTER, ENTER, ENTER, true, ENTER] });
+    const h = harness({ interactive: true, answers: ['custom', ENTER, ENTER, ENTER, true, ENTER] });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
-    expect(h.asked.map(q => q.id)).toEqual(['strategy', 'push', 'merge', 'write', 'apply']);
+    expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge', 'write', 'apply']);
     expect(h.asked.at(-1)).toMatchObject({ kind: 'confirm', default: false });
     const after = gsOf(h.written[0]);
     expect(after.policy).toMatchObject({ direct_push_to_protected: 'evidence', merge_mode: 'auto' });
@@ -494,13 +496,13 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
   });
 
   test('an explicit yes applies after the dry run', async () => {
-    const h = harness({ interactive: true, answers: ['solo-main', 'forbidden', 'auto', true, true] });
+    const h = harness({ interactive: true, answers: ['custom', 'solo-main', 'forbidden', 'auto', true, true] });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     expect(h.applied).toEqual([false, true]);
   });
 
   test('--plan-only never reaches the host write, even for an admin at a terminal', async () => {
-    const h = harness({ interactive: true, answers: [ENTER, ENTER, ENTER, true] });
+    const h = harness({ interactive: true, answers: ['custom', ENTER, ENTER, ENTER, true] });
     expect(await runSetup(h.deps, { ...NO_FLAGS, planOnly: true })).toBe(0);
     expect(h.applied).toEqual([]);
     expect(h.printed.join('\n')).toContain('Plan only: nothing was written to GitHub');
@@ -516,7 +518,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
 
   test('a non-admin gets the hand-off and no write', async () => {
     const bodies = hostBodies({ [`repos/${SLUG}`]: { permissions: { admin: false, push: true }, owner: { login: 'acme', type: 'Organization' } } });
-    const h = harness({ interactive: true, answers: ['solo-main', 'forbidden', 'auto', true], bodies });
+    const h = harness({ interactive: true, answers: ['custom', 'solo-main', 'forbidden', 'auto', true], bodies });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     const out = h.printed.join('\n');
     expect(out).toContain('A) Prompt for the admin\'s AI agent');
@@ -526,7 +528,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
 
   test('a blocker stops before any host write', async () => {
     const bodies = hostBodies({ [`repos/${SLUG}/commits/main/check-runs?per_page=100`]: { check_runs: [] } });
-    const h = harness({ interactive: true, answers: ['solo-main', 'forbidden', 'auto', true], bodies });
+    const h = harness({ interactive: true, answers: ['custom', 'solo-main', 'forbidden', 'auto', true], bodies });
     await runSetup(h.deps, NO_FLAGS);
     expect(h.applied).toEqual([]);
     expect(h.printed.join('\n')).toContain('Stopped before any GitHub write');
@@ -535,29 +537,29 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
   test('a loosening stops: setup never loosens', async () => {
     const strict: Rule[] = [...HOST_PR_RULES, { type: 'pull_request', parameters: { required_approving_review_count: 2, allowed_merge_methods: ['merge'] } }];
     const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: strict, [`repos/${SLUG}/rulesets/7`]: { rules: strict, conditions: MAIN_ONLY } });
-    const h = harness({ interactive: true, answers: ['solo-main', 'forbidden', 'auto', true], bodies });
+    const h = harness({ interactive: true, answers: ['custom', 'solo-main', 'forbidden', 'auto', true], bodies });
     await runSetup(h.deps, NO_FLAGS);
     expect(h.printed.join('\n')).toContain('lowers required approvals 2 -> 0');
     expect(h.applied).toEqual([]);
   });
 
   test('human-approves asks the CODEOWNERS owner and writes the file on yes', async () => {
-    const h = harness({ interactive: true, answers: ['github-flow', 'forbidden', 'human-approves', 'acme/qa-leads', true, true, false] });
+    const h = harness({ interactive: true, answers: ['custom', 'github-flow', 'forbidden', 'human-approves', 'acme/qa-leads', true, true, false] });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
-    expect(h.asked.map(q => q.id)).toEqual(['strategy', 'push', 'merge', 'codeowner', 'write', 'codeowners', 'apply']);
+    expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge', 'codeowner', 'write', 'codeowners', 'apply']);
     expect(h.codeowners[0]).toBe('/.github/workflows/** @acme/qa-leads\n/scripts/edd.ts @acme/qa-leads\n/CODEOWNERS @acme/qa-leads\n');
     expect(h.applied).toEqual([false]);
   });
 
   test('declining the yaml write stops with nothing written', async () => {
-    const h = harness({ interactive: true, answers: [ENTER, ENTER, ENTER, false] });
+    const h = harness({ interactive: true, answers: ['custom', ENTER, ENTER, ENTER, false] });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     expect(h.written).toEqual([]);
     expect(h.applied).toEqual([]);
   });
 
   test('no GitHub origin: plan from the yaml alone', async () => {
-    const h = harness({ slug: null, interactive: true, answers: [ENTER, ENTER, ENTER, true] });
+    const h = harness({ slug: null, interactive: true, answers: ['custom', ENTER, ENTER, ENTER, true] });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     expect(h.printed.join('\n')).toContain('No GitHub origin');
     expect(h.applied).toEqual([]);
@@ -566,7 +568,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
   test('--questions-json prints what the installer asks, in a shape it reads', async () => {
     const h = harness();
     expect(await runSetup(h.deps, { ...NO_FLAGS, questionsJson: true })).toBe(0);
-    expect(parseGitPolicyQuestions(h.printed.join(''))?.map(q => q.id)).toEqual(['strategy', 'push', 'merge']);
+    expect(parseGitPolicyQuestions(h.printed.join(''))?.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge']);
     expect(h.written).toEqual([]);
   });
 
@@ -583,9 +585,9 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
     const h = harness();
     expect(await runSetup(h.deps, { ...NO_FLAGS, push: 'evidence', merge: 'human-approves', strategy: 'solo-main', writePolicy: true })).toBe(1);
     expect(h.written).toEqual([]);
-    const i = harness({ interactive: true, answers: ['solo-main', 'evidence', 'human-approves', 'auto', false] });
+    const i = harness({ interactive: true, answers: ['custom', 'solo-main', 'evidence', 'human-approves', 'auto', false] });
     expect(await runSetup(i.deps, NO_FLAGS)).toBe(0);
-    expect(i.asked.map(q => q.id)).toEqual(['strategy', 'push', 'merge', 'merge', 'write']);
+    expect(i.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge', 'merge', 'write']);
     expect(i.printed.join('\n')).toContain('human-approves needs push forbidden or confirm');
   });
 
@@ -604,7 +606,7 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
   test('declining CODEOWNERS when the host requires code-owner review stops instead of loosening', async () => {
     const owned: Rule[] = [...HOST_PR_RULES, { type: 'pull_request', parameters: { required_approving_review_count: 1, require_code_owner_review: true, allowed_merge_methods: ['merge'] } }];
     const bodies = hostBodies({ [`repos/${SLUG}/rules/branches/main`]: owned, [`repos/${SLUG}/rulesets/7`]: { rules: owned, conditions: MAIN_ONLY } });
-    const h = harness({ interactive: true, answers: ['github-flow', 'forbidden', 'human-approves', 'ana', true, false], bodies });
+    const h = harness({ interactive: true, answers: ['custom', 'github-flow', 'forbidden', 'human-approves', 'ana', true, false], bodies });
     expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
     expect(h.printed.join('\n')).toContain('without the file this would loosen protection');
     expect(h.applied).toEqual([]);
@@ -614,5 +616,207 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
     const h = harness({ gateReady: false });
     expect(await runSetup(h.deps, { ...NO_FLAGS, push: 'evidence' })).toBe(1);
     expect(h.written).toEqual([]);
+  });
+});
+
+describe('delivery preset (package 5a): Continuous only, always preselected', () => {
+  const PRESET_YAML = (o: Parameters<typeof projectYaml>[0] = {}): string => projectYaml(o).replace('  human:\n', '  depth:\n    default: none\n  human:\n');
+  const S1_YAML = PRESET_YAML().replace('  protected: [main]', '  protected: [main, staging]');
+  const CHAIN_YAML = PRESET_YAML({ strategy: 'main-integration' }).replace('    integration: null', '    integration: dev').replace('  protected: [main]', '  protected: [main, staging, dev]');
+  const PRESET_FLAGS: SetupFlags = { ...NO_FLAGS, preset: 'continuous', planOnly: true, writePolicy: true };
+  const reader = (text: string) => (p: string): string | null => (p === '.agents/project.yaml' ? text : null);
+  const collaborators = (n: number): Record<string, unknown> => hostBodies({ [`repos/${SLUG}/collaborators?per_page=100`]: Array.from({ length: n }, (_, i) => ({ login: `u${i}` })) });
+
+  test('--questions-json on a fresh project: the preset question comes first, Continuous preselected, the collaborator count shown', async () => {
+    const h = harness({ bodies: collaborators(3) });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, questionsJson: true })).toBe(0);
+    const qs = JSON.parse(h.printed.join('')) as SetupQuestion[];
+    expect(qs.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge']);
+    expect(qs[0]).toEqual({
+      id: 'preset',
+      title: 'How do changes reach production? (delivery preset; GitHub collaborators on acme/widgets: 3)',
+      choices: [
+        { value: 'continuous', label: 'Continuous (continuous)', day: 'Changes reach production on evidence alone: the agent pushes or merges once the checks pass, promotes each merge on to production, and sends a notice. Nobody approves in between.', rec: true },
+        { value: 'custom', label: 'Custom: answer each question (custom)', day: 'The three questions below: you choose who confirms a push and how a pull request is merged. No preset is recorded.' },
+      ],
+      default: 'continuous',
+      collaborators: 3,
+      note: 'Coming later, not selectable yet: Semi-Continuous (a person approves each release to production) and Team Review (a person approves every pull request). GitHub collaborators on acme/widgets: 3.',
+    });
+    expect(parseGitPolicyQuestions(h.printed.join(''))?.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge']);
+    expect(h.written).toEqual([]);
+  });
+
+  test('the collaborator count: unknown without an origin or an unreadable list, capped at the first page', async () => {
+    const none = harness({ slug: null });
+    await runSetup(none.deps, { ...NO_FLAGS, questionsJson: true });
+    const q0 = (JSON.parse(none.printed.join('')) as SetupQuestion[])[0];
+    expect(q0.collaborators).toBeNull();
+    expect(q0.title).toBe('How do changes reach production? (delivery preset; GitHub collaborators: not readable)');
+    const hidden = harness();
+    await runSetup(hidden.deps, { ...NO_FLAGS, questionsJson: true });
+    expect((JSON.parse(hidden.printed.join('')) as SetupQuestion[])[0].collaborators).toBeNull();
+    const many = harness({ bodies: collaborators(100) });
+    await runSetup(many.deps, { ...NO_FLAGS, questionsJson: true });
+    expect((JSON.parse(many.printed.join('')) as SetupQuestion[])[0].title).toContain('GitHub collaborators on acme/widgets: 100 or more');
+  });
+
+  test('Spanish copy of the preset question', async () => {
+    const h = harness({ bodies: collaborators(1) });
+    h.deps.lang = 'es';
+    await runSetup(h.deps, { ...NO_FLAGS, questionsJson: true });
+    const q0 = (JSON.parse(h.printed.join('')) as SetupQuestion[])[0];
+    expect(q0.title).toBe('Cómo llegan los cambios a producción? (preset de entrega; colaboradores en GitHub de acme/widgets: 1)');
+  });
+
+  test('a project that already chose its strategy is not offered the preset: the questions stay the three of today', async () => {
+    const chosen = projectYaml({ push: 'evidence', merge: 'auto', source: 'chosen' });
+    const h = harness({ text: chosen });
+    await runSetup(h.deps, { ...NO_FLAGS, questionsJson: true });
+    expect(h.printed.join('')).toBe(JSON.stringify(setupQuestions(gsOf(chosen), 'en', true)));
+  });
+
+  test('S3, one branch: delivery filled, policy evidence and auto with no approvals, no map, no promote block', async () => {
+    const h = harness({ text: PRESET_YAML({ push: 'confirm' }), slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(0);
+    const text = h.written[0];
+    const doc = parseYaml(text) as { git_strategy: GitStrategy & { delivery?: unknown, branch_policy?: unknown }, evidence: Record<string, unknown> };
+    expect(doc.git_strategy.delivery).toEqual({ preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] });
+    expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'evidence', merge_mode: 'auto', require_pr_reviews: 0 });
+    expect(doc.git_strategy.branch_policy).toBeUndefined();
+    expect(doc.evidence.promote).toBeUndefined();
+    expect(text).toContain('    direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence');
+    expect(text).toContain('    strategy_source: chosen # inherited | chosen');
+    expect(validateBranchPolicy(doc.git_strategy)).toEqual([]);
+    expect(() => loadContract(reader(text), 'test')).not.toThrow();
+    expect(h.printed.join('\n')).toContain('Answers: strategy solo-main, push evidence, merge auto, preset continuous');
+  });
+
+  test('S1, integration plus production: the map chains staging into main, the starter promote block validates', async () => {
+    const h = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    const text = h.written[0];
+    expect(text).toContain('  delivery: { preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }');
+    expect(text).toContain('  branch_policy:\n    staging: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: main, promote: continuous }\n    main: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }');
+    const doc = parseYaml(text) as { git_strategy: GitStrategy, evidence: Record<string, unknown> };
+    expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 });
+    expect(doc.evidence.promote).toEqual({ regression_at: 'deep', unmatched: 'regression', labels: ['edd:regression'], regression: ['promote-regression'], smoke: ['promote-smoke'] });
+    expect(doc.evidence.agentic).toEqual([
+      { id: 'promote-regression', kind: 'test-run', tool: 'bun', envs: ['staging'], min_depth: 'deep', stage: ['promote'], cmd: 'bun test' },
+      { id: 'promote-smoke', kind: 'smoke', envs: ['production'], min_depth: 'light', stage: ['post-deploy'] },
+    ]);
+    expect(validateBranchPolicy(doc.git_strategy)).toEqual([]);
+    const loaded = loadContract(reader(text), 'test');
+    expect(loaded.contract.promote?.regression).toEqual(['promote-regression']);
+    const out = h.printed.join('\n');
+    expect(out).toContain('ruleset ProtectPublic: CREATE; branches main, staging');
+    expect(text).toContain('# forbidden | confirm | allowed | evidence');
+  });
+
+  test('a chain of three: dev feeds staging, staging feeds main', async () => {
+    const h = harness({ text: CHAIN_YAML, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { git_strategy: { branch_policy: Record<string, { feeds: string | null, promote?: string }> } };
+    const map = doc.git_strategy.branch_policy;
+    expect(Object.keys(map)).toEqual(['dev', 'staging', 'main']);
+    expect([map.dev.feeds, map.staging.feeds, map.main.feeds]).toEqual(['staging', 'main', null]);
+    expect([map.dev.promote, map.staging.promote, map.main.promote]).toEqual(['continuous', 'continuous', undefined]);
+    expect(validateBranchPolicy(doc.git_strategy)).toEqual([]);
+    expect(() => loadContract(reader(h.written[0]), 'test')).not.toThrow();
+  });
+
+  test('a project that never passes --preset gets byte-identical output to before', async () => {
+    const chosen = projectYaml({ push: 'evidence', merge: 'auto', source: 'chosen' });
+    const a = harness({ text: chosen, slug: null });
+    expect(await runSetup(a.deps, { planOnly: true, writePolicy: false })).toBe(0);
+    expect(a.printed.join('\n')).toBe('\nAnswers: strategy solo-main, push evidence, merge auto\n.agents/project.yaml already holds these answers.\n\nPlan\n  strategy solo-main; push evidence; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: CREATE\n    deletion\n    non_fast_forward\n    creation\n    required_status_checks  contexts=[edd/evidence, lint] strict=false\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: unknown)\n\nNo GitHub origin: there is no repository to configure yet. Nothing was written to GitHub.');
+    const b = harness({ text: chosen });
+    expect(await runSetup(b.deps, { strategy: 'github-flow', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true })).toBe(0);
+    expect(b.printed.join('\n')).toBe('\nAnswers: strategy github-flow, push forbidden, merge auto\nChange to .agents/project.yaml:\n  -   strategy: solo-main # DEFAULT, not a decision\n  +   strategy: github-flow # DEFAULT, not a decision\n  -     direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence\n  +     direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\nWrote .agents/project.yaml (read back).\n\nPlan\n  strategy github-flow; push forbidden; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: UPDATE (id 7)\n    deletion\n    non_fast_forward\n    creation\n    pull_request  reviews=0 codeowner=false methods=[merge]\n    required_status_checks  contexts=[edd/evidence@15368, lint@15368] strict=false\n    required_signatures\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: true)\n\nPreflight (read-only)\n  repository: acme/widgets; account: ana; access: admin\n  note: pull_request_target for .github/workflows/evidence.yml: the repository Actions policies could not be read, so whether .github/workflows/evidence.yml may run on pull_request_target is unknown\n  note: "Allow GitHub Actions to create and approve pull requests" is ON today; the plan turns it off\n  note: the organization\'s Actions setting is not readable (needs admin:org); if the organization locks it, turning the switch off fails with 409 and an organization owner must change it\n\nPlan only: nothing was written to GitHub. To apply it, run bun run git:policy setup in a terminal.\n\n.agents/project.yaml now declares push forbidden and merge_mode auto, and GitHub does not enforce that yet.\nUntil the plan is applied, bun run git:policy verify reports every difference, and with strategy_source chosen a difference makes it exit 1 (and blocks any hook that runs it).\nApply the plan (bun run git:policy setup at a terminal, as an admin), or list the difference in git_strategy.policy.accepted_divergences with a reason.');
+    expect(b.written).toEqual(['project:\n  project_name: Widgets\n\ngit_strategy:\n  strategy: github-flow # DEFAULT, not a decision\n  branches:\n    production: main # release / default branch\n    integration: null\n    ephemeral_pattern: null\n  protected: [main]\n  decisions:\n    promote_method: n/a\n    feature_merge: merge-commit\n    hotfix_policy: n/a\n  policy:\n    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\n    merge_mode: auto\n    admin_bypass: true\n    require_pr_reviews: 0\n  meta:\n    setup_version: 1\n    strategy_source: chosen # inherited | chosen\n\nevidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: unit, cmd: bun test, where: [pre-push] }\n  human:\n    paths: [\'.github/workflows/**\', \'scripts/edd.ts\', \'CODEOWNERS\']\n']);
+    const d = harness({ text: chosen, interactive: true, answers: [ENTER, ENTER, ENTER, true, ENTER] });
+    expect(await runSetup(d.deps, NO_FLAGS)).toBe(0);
+    expect(d.asked.map(q => q.id)).toEqual(['strategy', 'push', 'merge', 'apply']);
+    expect(d.printed.join('\n')).toBe('\nAnswers: strategy solo-main, push evidence, merge auto\n.agents/project.yaml already holds these answers.\n\nPlan\n  strategy solo-main; push evidence; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: UPDATE (id 7)\n    deletion\n    non_fast_forward\n    creation\n    required_status_checks  contexts=[edd/evidence@15368, lint@15368] strict=false\n    required_signatures\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: true)\n\nPreflight (read-only)\n  repository: acme/widgets; account: ana; access: admin\n  note: pull_request_target for .github/workflows/evidence.yml: the repository Actions policies could not be read, so whether .github/workflows/evidence.yml may run on pull_request_target is unknown\n  note: "Allow GitHub Actions to create and approve pull requests" is ON today; the plan turns it off\n  note: the organization\'s Actions setting is not readable (needs admin:org); if the organization locks it, turning the switch off fails with 409 and an organization owner must change it');
+  });
+
+  test('an unknown preset is an error; the coming presets are named but not selectable', () => {
+    expect(parseSetupFlags(['--preset', 'yolo'])).toEqual({ error: '--preset must be one of continuous' });
+    expect(parseSetupFlags(['--preset', 'semi-continuous'])).toEqual({ error: '--preset semi-continuous is coming in a later version and is not selectable yet; available: continuous' });
+    expect(parseSetupFlags(['--preset', 'team-review'])).toHaveProperty('error');
+    expect(parseSetupFlags(['--preset', 'continuous', '--push', 'forbidden'])).toEqual({ error: '--preset sets the push and merge answers itself: drop --push and --merge, or leave --preset out' });
+    expect(parseSetupFlags(['--preset', 'continuous'])).toMatchObject({ preset: 'continuous' });
+  });
+
+  test('Continuous on one branch needs the evidence gate', async () => {
+    const h = harness({ text: PRESET_YAML(), gateReady: false, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(1);
+    expect(h.written).toEqual([]);
+  });
+
+  test('without a terminal, --preset with --write-policy needs only --strategy', async () => {
+    const h = harness({ text: PRESET_YAML(), slug: null });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, preset: 'continuous', writePolicy: true })).toBe(1);
+    expect(h.printed.join('\n')).toContain('--write-policy with --preset without a terminal needs --strategy');
+  });
+
+  test('a preset that loosens what the yaml declared shows in the loosening list and stops before any host write', async () => {
+    const strict = projectYaml({ push: 'forbidden', merge: 'human-approves', source: 'chosen', strategy: 'main-integration' })
+      .replace('  protected: [main]', '  protected: [main, staging]')
+      .replace('    integration: null', '    integration: staging')
+      .replace('    require_pr_reviews: 0', '    require_pr_reviews: 1')
+      .replace('  human:\n', '  depth:\n    default: none\n  human:\n');
+    const h = harness({ text: strict, interactive: true, answers: ['main-integration', true] });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, preset: 'continuous' })).toBe(0);
+    const out = h.printed.join('\n');
+    expect(out).toContain('main: approvals 1 -> 0 (the preset lowers what .agents/project.yaml declared)');
+    expect(out).toContain('staging: approvals 1 -> 0 (the preset lowers what .agents/project.yaml declared)');
+    expect(out).toContain('this would LOOSEN protection');
+    expect(h.applied).toEqual([]);
+    const local = harness({ text: strict, slug: null });
+    await runSetup(local.deps, { ...PRESET_FLAGS, strategy: 'main-integration' });
+    expect(local.printed.join('\n')).toContain('this would LOOSEN protection');
+  });
+
+  test('a map the preset cannot rewrite in place, or would leave invalid, is refused with nothing written', async () => {
+    const stale = S1_YAML.replace('  meta:\n', '  branch_policy:\n    qa:\n      feeds: main\n  meta:\n');
+    const h = harness({ text: stale, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(1);
+    expect(h.written).toEqual([]);
+    const one = harness({ text: PRESET_YAML().replace('  meta:\n', '  branch_policy:\n    main: { feeds: null }\n  meta:\n'), slug: null });
+    expect(await runSetup(one.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(1);
+    expect(one.printed.join('\n')).toContain('writes no branch_policy on a one-branch repository');
+  });
+
+  test('interactive, fresh project: Enter on the preset and the strategy, no push or merge question', async () => {
+    const h = harness({ text: PRESET_YAML(), interactive: true, slug: null, answers: [ENTER, ENTER, true] });
+    expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
+    expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'write']);
+    expect(h.asked[0]).toMatchObject({ kind: 'select', default: 'continuous' });
+    expect((parseYaml(h.written[0]) as { git_strategy: { delivery: { preset: string } } }).git_strategy.delivery.preset).toBe('continuous');
+    expect(h.printed.join('\n')).toContain('Coming later, not selectable yet: Semi-Continuous');
+  });
+
+  test('interactive, fresh project: custom keeps the three questions of today and records no preset', async () => {
+    const h = harness({ text: PRESET_YAML(), interactive: true, slug: null, answers: ['custom', ENTER, ENTER, ENTER, true] });
+    expect(await runSetup(h.deps, NO_FLAGS)).toBe(0);
+    expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge', 'write']);
+    expect(h.written[0]).not.toContain('delivery');
+  });
+});
+
+describe('group-aware setup plan (open item of package 4)', () => {
+  test('a map with two policies shows one ruleset per group, and the hand-off sends the admin to git:policy apply', () => {
+    const gs = { ...withAnswers(gsOf(projectYaml()), { strategy: 'main-integration', push: 'forbidden', merge: 'auto' }), branch_policy: { staging: { feeds: 'main', promote: 'continuous' }, main: { merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null } } } as GitStrategy;
+    const host = hostState({ repo: { permissions: { admin: false, push: true } } });
+    const pre = assessPreflight(gs, ['edd/evidence'], host);
+    const plan = derivePlan(gs, SLUG, ['edd/evidence'], false, host, pre.integrationId, []);
+    expect(plan.groups?.map(g => [g.name, g.branches])).toEqual([['ProtectPublic', ['main']], ['EDD staging', ['staging']]]);
+    const text = renderPlan(gs, plan, host).join('\n');
+    expect(text).toContain('ruleset ProtectPublic: UPDATE (id 7); branches main');
+    expect(text).toContain('ruleset EDD staging: CREATE; branches staging');
+    const handoff = renderHandoff(SLUG, gs, plan, pre, host).join('\n');
+    expect(handoff).toContain('bun run git:policy apply');
+    expect(handoff).not.toContain('-X PUT');
   });
 });

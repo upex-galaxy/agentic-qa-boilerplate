@@ -369,6 +369,16 @@ bun setup</code></pre>
           deja un mensaje listo para quien lo administre, con los comandos <code>gh api</code>.
         </p>
         <p>
+          Si nadie eligió todavía la estrategia del proyecto, antes aparece la pregunta del preset
+          de entrega. Continuo (<code>continuous</code>) viene preseleccionado, y la pregunta
+          muestra cuántos colaboradores tiene el repositorio en GitHub. Continuo responde solo las
+          preguntas de push y merge: con una rama protegida escribe push <code>evidence</code> y
+          merge <code>auto</code>; con una rama de integración encadena cada rama con la siguiente
+          hasta producción en <code>git_strategy.branch_policy</code> y agrega un bloque inicial
+          <code>evidence.promote</code>. <code>custom</code> deja las tres preguntas de siempre.
+          Semi-Continuo y Team Review aparecen como próximos y todavía no se pueden elegir.
+        </p>
+        <p>
           Antes de esas preguntas, el instalador escribe tu clave pública de firma en
           <code>.agents/edd/allowed_signers</code> (<code>bun run edd signers</code>): la clave con
           la que firma git, con su huella SHA256 y el archivo del que la leyó, para que compruebes
