@@ -24,7 +24,7 @@
  * in both readings. That identity is the entire point: same ruleset, two shapes.
  */
 
-import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, PolicyHost, Rule } from './git-policy.ts';
+import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, HostRuleset, PolicyHost, Rule } from './git-policy.ts';
 import { readFileSync } from 'node:fs';
 
 import { join } from 'node:path';
@@ -58,6 +58,7 @@ import {
   expectedApprovals,
   headChecksVerdict,
   hostRequiresApproval,
+  hostRulesetOf,
   MANAGED_RULE_TYPES,
   mapLoosening,
   mapLooseningFinding,
@@ -88,6 +89,7 @@ import {
   RULESET_NAME,
   rulesetBody,
   rulesetCovers,
+  rulesetCoversBranch,
   rulesetIncludeOf,
   slugFromRemote,
   softenUndeclared,
@@ -1531,6 +1533,33 @@ describe('policy groups: one ruleset per distinct effective policy', () => {
     const r = captured(() => apply(gs, 'o/r', false, false, false, host));
     expect(r.code).toBe(1);
     expect(r.out).toContain('ruleset ProtectPublic on refs/heads/dev: lowers required approvals 1 -> 0');
+  });
+
+  test('a stale ruleset that is disabled or excludes the branch protects nothing, so the move is still a loosening', () => {
+    for (const stale of [
+      { id: 3, name: 'EDD old', enforcement: 'disabled', conditions: { ref_name: { include: ['refs/heads/staging'], exclude: [] } }, rules: STRICT },
+      { id: 3, name: 'EDD old', enforcement: 'active', conditions: { ref_name: { include: ['~ALL'], exclude: ['refs/heads/staging'] } }, rules: STRICT },
+    ]) {
+      const { host, sent } = fakeHost({
+        'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 3, name: 'EDD old' }],
+        ...ruleset(1, RULESET_NAME, ['refs/heads/main', 'refs/heads/staging'], STRICT),
+        'repos/o/r/rulesets/3': stale,
+        'repos/o/r/rules/branches/main': STRICT,
+        'repos/o/r/rules/branches/staging': STRICT,
+      });
+      const r = captured(() => apply(S1, 'o/r', true, false, false, host));
+      expect(r.code).toBe(1);
+      expect(r.out).toContain('staging: lowers required approvals 1 -> 0');
+      expect(sent).toEqual([]);
+    }
+    expect(rulesetCoversBranch(hostRulesetOf('x', { enforcement: 'evaluate', conditions: { ref_name: { include: ['~ALL'] } } }) as HostRuleset, 'main', null)).toBe(false);
+  });
+
+  test('two groups that would share one ruleset name are refused', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' }, { 'a,b': { merge_mode: 'human-approves' } }, ['main', 'a', 'b', 'a,b']);
+    const clash = { ...gs, strategy: 'solo-main', branch_policy: { 'a,b': { merge_mode: 'human-approves' }, 'main': { merge_mode: 'manual' } } } as unknown as GitStrategy;
+    expect(policyGroups(gs).map(g => g.name)).toEqual([RULESET_NAME, 'EDD a,b']);
+    expect(() => policyGroups(clash)).toThrow(BranchPolicyError);
   });
 
   test('no map: apply writes one ProtectPublic, as before', () => {

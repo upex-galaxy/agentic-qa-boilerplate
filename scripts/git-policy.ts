@@ -409,6 +409,9 @@ export function policyGroups(gs: GitStrategy): PolicyGroup[] {
     branches: list,
     gs: branchStrategy(gs, list[0] ?? production),
   }));
+  const names = groups.map(g => g.name);
+  const clash = names.find((n, i) => names.indexOf(n) !== i);
+  if (clash !== undefined) { throw new BranchPolicyError(`git_strategy.branch_policy: two policy groups would share the ruleset name ${JSON.stringify(clash)}; rename a branch so the names differ`); }
   return groups.sort((a, b) => Number(b.name === RULESET_NAME) - Number(a.name === RULESET_NAME));
 }
 
@@ -1121,14 +1124,26 @@ export function strictestRules(lists: Rule[][]): Rule[] {
   return out;
 }
 
-export interface HostRuleset { name: string, include: string[] }
+export interface HostRuleset { name: string, include: string[], exclude?: string[], active?: boolean }
+
+export function rulesetCoversBranch(r: HostRuleset, branch: string, defaultBranch: string | null): boolean {
+  return r.active !== false && rulesetCovers(r.include, branch, defaultBranch) && !rulesetCovers(r.exclude ?? [], branch, defaultBranch);
+}
+
+export function hostRulesetOf(name: string, detail: unknown): HostRuleset | null {
+  const include = rulesetIncludeOf(detail);
+  if (include === null) { return null; }
+  const d = detail as { enforcement?: unknown, conditions?: { ref_name?: { exclude?: unknown } } };
+  const exclude = d.conditions?.ref_name?.exclude;
+  return { name, include, exclude: Array.isArray(exclude) ? exclude.filter((r): r is string => typeof r === 'string') : [], active: d.enforcement === undefined || d.enforcement === 'active' };
+}
 
 export function rulesetCoverageNotes(groups: PolicyGroup[], rulesets: HostRuleset[], defaultBranch: string | null): Finding[] {
   const out: Finding[] = [];
   const groupOf = (b: string): PolicyGroup | undefined => groups.find(g => g.branches.includes(b));
   for (const g of groups) {
     for (const b of g.branches) {
-      const covering = rulesets.filter(r => rulesetCovers(r.include, b, defaultBranch)).map(r => r.name);
+      const covering = rulesets.filter(r => rulesetCoversBranch(r, b, defaultBranch)).map(r => r.name);
       if (covering.length > 1) {
         out.push({
           severity: 'info',
@@ -1142,7 +1157,7 @@ export function rulesetCoverageNotes(groups: PolicyGroup[], rulesets: HostRulese
   }
   const home = defaultBranch === null ? undefined : groupOf(defaultBranch);
   for (const r of rulesets) {
-    if (home !== undefined && r.include.includes('~DEFAULT_BRANCH') && home.name !== r.name) {
+    if (home !== undefined && r.active !== false && r.include.includes('~DEFAULT_BRANCH') && home.name !== r.name) {
       out.push({
         severity: 'info',
         field: `ruleset.${r.name}.default_branch`,
@@ -1525,8 +1540,8 @@ export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: Poli
 
   // --- the Actions approval switch, reported from the EDD rollout on (corrections 17) ---
   const managed = rs.filter(r => isManagedRuleset(r?.name)).flatMap((r) => {
-    const include = rulesetIncludeOf(detailOf(r.id));
-    return include === null ? [] : [{ name: r.name, include }];
+    const read = hostRulesetOf(r.name, detailOf(r.id));
+    return read === null ? [] : [read];
   });
   const defaultBranch = (repo as { default_branch?: unknown }).default_branch;
   findings.push(...rulesetCoverageNotes(groups, managed, typeof defaultBranch === 'string' ? defaultBranch : null));
@@ -1739,7 +1754,8 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
 
   const stale = rs.filter(r => isManagedRuleset(r?.name) && !groups.some(g => g.name === r.name)).map((r) => {
     const detail = host.read(`repos/${slug}/rulesets/${r.id}`) as { rules?: Rule[] } | null;
-    return { ruleset: r, include: rulesetIncludeOf(detail) ?? [], rules: detail?.rules ?? [] };
+    const read = hostRulesetOf(r.name, detail);
+    return { ruleset: r, include: read?.include ?? [], covers: read ?? { name: r.name, include: [], active: false }, rules: detail?.rules ?? [] };
   });
 
   console.log(pc.bold('\nGit Policy Apply'));
@@ -1777,8 +1793,8 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
 
   // Loosening check against every branch currently covered: the rules after apply are the strictest of every managed ruleset that still covers the branch.
   const after = [
-    ...writes.map(w => ({ include: w.refs.include, rules: w.rules })),
-    ...stale.map(s => ({ include: s.include, rules: s.rules })),
+    ...writes.map(w => ({ covers: { name: w.group.name, include: w.refs.include }, rules: w.rules })),
+    ...stale.map(s => ({ covers: s.covers, rules: s.rules })),
   ];
   const loosenings: string[] = [];
   const looseBranches = new Set<string>();
@@ -1788,7 +1804,7 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
       log.err(`Cannot read the rules that apply to ${b} (repos/${slug}/rules/branches/${b}). Refusing to write without the reading the loosening check compares against.`);
       return 1;
     }
-    const found = detectLoosening(current as Rule[], strictestRules(after.filter(a => rulesetCovers(a.include, b, defaultBranch)).map(a => a.rules)), slug, b);
+    const found = detectLoosening(current as Rule[], strictestRules(after.filter(a => rulesetCoversBranch(a.covers, b, defaultBranch)).map(a => a.rules)), slug, b);
     if (found.length > 0) { looseBranches.add(b); }
     loosenings.push(...found);
   }
