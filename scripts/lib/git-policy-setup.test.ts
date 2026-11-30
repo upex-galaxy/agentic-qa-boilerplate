@@ -181,8 +181,8 @@ describe('setupQuestions', () => {
 
 describe('parseSetupFlags', () => {
   test('reads every flag', () => {
-    expect(parseSetupFlags(['--strategy', 'sdet', '--push', 'confirm', '--merge', 'manual', '--plan-only', '--write-policy', '--codeowner', 'ana'])).toEqual({
-      strategy: 'sdet',
+    expect(parseSetupFlags(['--strategy', 'gitflow', '--push', 'confirm', '--merge', 'manual', '--plan-only', '--write-policy', '--codeowner', 'ana'])).toEqual({
+      strategy: 'gitflow',
       push: 'confirm',
       merge: 'manual',
       codeowner: 'ana',
@@ -220,11 +220,6 @@ describe('withAnswers / setupEdits: the keys setup writes', () => {
   test('human-approves raises require_pr_reviews to at least 1', () => {
     const next = withAnswers(gsOf(projectYaml()), { strategy: 'github-flow', push: 'forbidden', merge: 'human-approves' });
     expect(next.policy.require_pr_reviews).toBe(1);
-  });
-
-  test('sdet records its ephemeral trunk', () => {
-    const edits = setupEdits(gsOf(projectYaml()), { strategy: 'sdet', push: 'confirm', merge: 'auto' });
-    expect(edits.find(e => e.path.at(-1) === 'ephemeral_pattern')?.value).toBe('"test/<module>-suite"');
   });
 
   test('answers equal to the file produce no edit at all', () => {

@@ -39,13 +39,14 @@ import {
   statusChecksManaged,
   tipCheckRuns,
 } from '../git-policy.ts';
+import { LOCAL_STRATEGIES } from './git-policy-local.ts';
 
 export type Lang = 'es' | 'en';
 
-export const STRATEGIES = ['solo-main', 'github-flow', 'trunk-based', 'main-integration', 'enterprise', 'gitflow', 'gitlab-flow', 'sdet'];
+export const STRATEGIES = ['solo-main', 'github-flow', 'trunk-based', 'main-integration', 'enterprise', 'gitflow', 'gitlab-flow', ...LOCAL_STRATEGIES.map(s => s.slug)];
 
 const INTEGRATION_DEFAULT: Record<string, string> = { 'main-integration': 'staging', 'enterprise': 'staging', 'gitflow': 'develop' };
-const SDET_TRUNK = 'test/<module>-suite';
+const LOCAL_EPHEMERAL = new Map(LOCAL_STRATEGIES.map(s => [s.slug, s.ephemeral_pattern]));
 
 type Copy = Record<Lang, [label: string, day: string]>;
 
@@ -78,10 +79,7 @@ const STRATEGY_COPY: Record<string, Copy> = {
     en: ['GitLab flow', 'main, then pre-production, then production: each environment is a branch.'],
     es: ['GitLab flow', 'main, luego pre-production, luego production: cada entorno es una rama.'],
   },
-  'sdet': {
-    en: ['SDET suite trunk', 'Test work goes to a per-suite trunk (test/<module>-suite) and reaches main in one final pull request.'],
-    es: ['Trunk de suite SDET', 'El trabajo de tests va a un trunk por suite (test/<module>-suite) y llega a main en un único pull request final.'],
-  },
+  ...Object.fromEntries(LOCAL_STRATEGIES.map(s => [s.slug, s.copy])),
 };
 
 const PUSH_COPY: Record<string, Copy> = {
@@ -242,7 +240,7 @@ export function normalizeOwner(raw: string): string | null {
 
 export function withAnswers(gs: GitStrategy, a: SetupAnswers): GitStrategy {
   const integration = gs.branches?.integration ?? INTEGRATION_DEFAULT[a.strategy] ?? null;
-  const ephemeral = gs.branches?.ephemeral_pattern ?? (a.strategy === 'sdet' ? SDET_TRUNK : null);
+  const ephemeral = gs.branches?.ephemeral_pattern ?? LOCAL_EPHEMERAL.get(a.strategy) ?? null;
   const reviews = gs.policy?.require_pr_reviews ?? null;
   const declaredProd = gs.branches?.production ?? null;
   const prodChosen = gs.meta?.strategy_source === 'chosen' && gs.strategy === 'gitlab-flow';
@@ -575,7 +573,7 @@ export function unappliedNote(a: SetupAnswers): string[] {
   return [
     '',
     `.agents/project.yaml now declares push ${a.push} and merge_mode ${a.merge}, and GitHub does not enforce that yet.`,
-    'Until the plan is applied, bun run git:policy verify (and the pre-push hook that runs it) reports every difference, and with strategy_source chosen a difference blocks the push.',
+    'Until the plan is applied, bun run git:policy verify reports every difference, and with strategy_source chosen a difference makes it exit 1 (and blocks any hook that runs it).',
     'Apply the plan (bun run git:policy setup at a terminal, as an admin), or list the difference in git_strategy.policy.accepted_divergences with a reason.',
   ];
 }

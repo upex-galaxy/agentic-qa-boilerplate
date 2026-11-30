@@ -239,14 +239,14 @@ function readStrategy(): GitStrategy {
       '  Branch policy is a per-project decision; this script never invents one, so the block is not auto-created.',
       '  Fix: ask your AI agent to "set up our git strategy" — git-flow-master\'s Strategy Setup questionnaire',
       '  writes the `git_strategy:` block (strategy, branches, protection policy) into .agents/project.yaml.',
-      '  Until then, this check keeps failing — including the pre-push hook that runs it on every push.',
+      '  Until then, this check keeps failing, and so does every hook that runs it.',
     ].join('\n'));
   }
   if (!gs.strategy || gs.strategy === 'null') {
     fail([
       '`git_strategy.strategy` is unset in .agents/project.yaml — the block exists but no strategy was ever chosen.',
       '  Fix: ask your AI agent to "set up our git strategy" (git-flow-master Strategy Setup) to fill it in.',
-      '  Until then, this check keeps failing — including the pre-push hook that runs it on every push.',
+      '  Until then, this check keeps failing, and so does every hook that runs it.',
     ].join('\n'));
   }
   return gs;
@@ -1027,7 +1027,7 @@ export function describeRules(rules: Rule[]): string[] {
  * omitted and `current_user_can_bypass: "never"`. Coercing that to `[]` turns
  * "you may not look" into "there is nothing there", and on any machine holding
  * two GitHub accounts it reports a bypass list nobody touched as overnight host
- * drift — exit 1, blocking `repo:check` and the pre-push hook.
+ * drift — exit 1, blocking every caller that gates on it.
  *
  * A PRIVILEGED caller on a ruleset with no bypass actors gets `[]`: a present,
  * empty array. So the discriminator is the SHAPE of the field, never its length.
@@ -1106,7 +1106,7 @@ function readHost(slug: string, branch: string): HostReading {
 
 function verify(gs: GitStrategy, slug: string, stamp: boolean): number {
   // Preflight: no host reading means no finding, not a drift. Exit 0 with a loud
-  // warning so hooks (pre-push) and `repo:check` never block on a machine that is
+  // warning so a caller (a hook, a repo check) never blocks on a machine that is
   // offline, unauthenticated, or missing `gh` — absence of data is not parity.
   const repo = gh(`repos/${slug}`) as RepoSettingsPatch | null;
   if (repo === null) {
@@ -1943,7 +1943,7 @@ function main(): void {
     if (workflowWarning) { log.warn(workflowWarning); }
     const read = strategyForVerify(existsSync(PROJECT_YAML) ? parseYaml(readFileSync(PROJECT_YAML, 'utf8')) : null);
     if (read.missingBlock) {
-      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (Critical Rule #5), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
+      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
     }
     gs = read.gs ?? readStrategy();
   }
@@ -1999,7 +1999,7 @@ export function planReport(gs: GitStrategy, evidence: EvidenceContract | null, c
 }
 
 // Guarded so the pure helpers above can be imported by a test without running
-// the CLI. Same convention as scripts/tests-map.ts and scripts/sync-jira-issues.ts.
+// the CLI. Same convention as scripts/sync-jira-issues.ts.
 if (import.meta.main) {
   main();
 }
