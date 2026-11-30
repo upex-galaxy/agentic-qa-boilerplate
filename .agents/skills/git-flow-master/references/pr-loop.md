@@ -1,6 +1,6 @@
 # PR loop: from open to merged
 
-This file runs a PR from the moment `gh pr create` returns until the PR merges or closes. The doctrine (what each policy value means, which waits exist, what still asks a person) lives in `.agents/skills/edd/`: `SKILL.md`, `references/flows.md` (Flow 2 and Flow 3), `references/waiting.md` and `references/human-gates.md`. This file is the operations side and cites them instead of restating them. Before the first `gh` call of the session, run the account guard in `session-safety.md`.
+This file runs a PR from the moment `gh pr create` returns until the PR merges or closes. The doctrine (what each policy value means, which waits exist, what still asks a person) lives in `.agents/skills/edd/`: `SKILL.md`, `references/flows.md` (Flow 2, Flow 3 and Flow 4, the promotion PR that `bun run edd promote` opens and merges), `references/waiting.md` and `references/human-gates.md`. This file is the operations side and cites them instead of restating them. Before the first `gh` call of the session, run the account guard in `session-safety.md`.
 
 The loop has no approval step. Every step below is the agent's call, made and reported. The only stops are the items on the closed list in `.agents/skills/edd/references/human-gates.md`, and each one is named where it can occur.
 

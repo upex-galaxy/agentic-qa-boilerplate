@@ -83,6 +83,30 @@ branch -> commits -> agentic run -> attest -> push branch -> gh pr create
 | final PR | the protected branch | static CI on the trunk tip plus a fresh attest at the tip, at the highest depth of the children; the children's evidence commits stay in the range | the protected branch's `merge_mode`, with a merge commit |
 | stacked PRs straight to the protected branch | the protected branch, each | each its own attest | in order; open the next one only after the previous one merged |
 
+## Flow 4: promotion (merge_mode auto)
+
+For a protected branch whose `git_strategy.branch_policy.<b>.feeds` names another protected branch. One hop per run: `bun run edd promote <source> <target>`, from the close-out of a merge into `<source>`.
+
+```
+git fetch -> contract from the default branch (refused when the contract does not protect it)
+  -> no branch_policy map: exit 2 | promote_method ff-only, or merge_mode of <target> human-approves or manual: exit 3 (package 8b), nothing done
+  -> candidate C := origin/<source> | already on <target>: nothing to promote, exit 0
+  -> edd verify --promote on C --refused--> blocked, no PR, exit 1
+  -> risk tier (evidence.promote) -> pause read -> open or update the one PR <source> -> <target> (body: C, tier, required checks, evidence per hop)
+  -> wait for the required checks on C (bounded) --failed, timed out, head moved--> blocked, exit 1
+  -> pause read -> origin/<target> unchanged -> git:policy verify --merge <target> --head C --exit 1--> blocked
+  -> gh pr merge --merge --match-head-commit C -> read back (merge commit on <target>, second parent C, tree of C) -> release notice -> exit 0
+```
+
+| Step | Rule |
+|---|---|
+| required checks | `edd/evidence`, every static check whose `where` includes `ci`, and the tier's pertinent and regression checks, each by its id as a GitHub Actions check run on C; the latest run of each name counts. A run on another commit never counts |
+| blocked | a refused range, a failed check, a check not green within `--timeout` (30 minutes), a moved head or target, or `verify --merge` exit 1 blocks this candidate. It never asks a person for an approval: fix forward on `<source>`, which makes the next candidate, or run the command again |
+| newer candidate | the same PR: its body is re-rendered for the new C and the wait starts over on C |
+| release notice | first line `Automatic EDD notice: release`; with no notify channel it is a comment on the promotion PR; posted once per merge commit (a marker in the comment) |
+| resume | state in `.session/edd/promote/<source>--<target>.json`; a run after a host error finds the open PR (no second one), and after a merge that landed it reads the merge back and posts the missing notice once |
+| pause | read before opening and before merging; the `edd:incident` issue read is package 10 |
+
 ## When a PR changes under you
 
 | Event | Act |

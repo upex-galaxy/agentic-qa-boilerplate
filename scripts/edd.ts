@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
-import type { LabeledPr } from './lib/edd/tier.ts';
+import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,10 +9,12 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
+import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
+import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
@@ -39,6 +41,16 @@ const USAGE = `Usage: bun run edd <command>
            and the smoke after the deploy. --deployment checks that a deployment runs
            the candidate. Exit 0 computed or nothing to promote, 1 refused, 2 no
            branch_policy map or no evidence.promote block. Runs nothing, writes nothing.
+  promote <source> <target> [--timeout <minutes>] [--interval <seconds>]
+           One hop of the feeds chain on the auto path: verify --promote and the risk
+           tier on the candidate (origin/<source>), open or update the one promotion PR
+           <source> -> <target>, wait for the required checks on the candidate (default
+           30 minutes, every 30 seconds), merge with a merge commit pinned to the
+           candidate when git:policy verify --merge agrees, read the merge back, post
+           the release notice as a PR comment. State: .session/edd/promote/. Exit 0
+           merged and noticed or nothing to promote, 1 blocked or refused (run again
+           to resume), 2 no branch_policy map, 3 target human-approves or manual, or
+           promote_method ff-only (package 8b).
   verify [--base <ref>] [<head>]
            Check the agentic evidence of a range and print the verdict.
   verify --promote <source> <target> [<candidate>]
@@ -78,7 +90,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -591,6 +603,52 @@ function verifyPromote(): number {
   return v.ok ? 0 : 1;
 }
 
+function promote(): number {
+  const [source, target] = positional();
+  if (!source || !target) { return die('promote needs <source> <target>'); }
+  const minutes = Number(flag('--timeout') ?? '30');
+  const seconds = Number(flag('--interval') ?? '30');
+  if (!(minutes > 0) || !(seconds > 0)) { return die('--timeout (minutes) and --interval (seconds) must be positive numbers'); }
+  const fetched = git(CWD, ['fetch', '--quiet', 'origin']);
+  if (fetched.code !== 0) { return die(`git fetch origin failed, so the candidate and the target are unknown: ${fetched.err.trim().split('\n')[0] ?? ''}`); }
+  const { targetTip, def, loaded } = promoteContract(target);
+  const candidate = resolveCommit(CWD, `refs/remotes/origin/${source}`);
+  if (!candidate) { return die(`origin/${source} is not a commit`); }
+  const gs = loaded.doc?.git_strategy;
+  let mergeMode: string | null;
+  let method: string;
+  try {
+    mergeMode = resolveBranchPolicy(gs, target).merge_mode;
+    method = resolveBranchPolicy(gs, source).promote_method;
+  }
+  catch (e) {
+    if (e instanceof BranchPolicyError) { return die(`contract at ${def.label}: ${e.message}`); }
+    throw e;
+  }
+  const host = ghHost(originSlug(), CWD, labeledPrs);
+  const tier = (): TierResult | null => (loaded.contract.promote ? promotionTier({ cwd: CWD, targetTip, candidate, loaded, labeledPrs: host.labeledPrs }) : null);
+  say(`edd promote: ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}; contract from ${def.label}`);
+  return runPromotion({
+    source,
+    target,
+    candidate,
+    targetTip,
+    mergeMode,
+    method,
+    requiredChecks: promotionChecks(loaded.contract.static, null),
+    verify: () => verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) }),
+    tier,
+    host,
+    git: gitDeps(CWD),
+    pause: incidentPause,
+    state: fileState(join(PRIMARY, '.session', 'edd', 'promote', `${encodeURIComponent(source)}--${encodeURIComponent(target)}.json`)),
+    clock: { now: () => Date.now(), sleep: ms => Bun.sleepSync(ms) },
+    timeoutMs: minutes * 60_000,
+    intervalMs: seconds * 1000,
+    say,
+  });
+}
+
 const CONVENTIONAL = /^(?:feat|fix|docs|test|refactor|chore|perf|ci|build|style|revert)(?:\([^)]+\))?!?: \S/;
 
 function ghJson(args: string[]): unknown {
@@ -785,6 +843,7 @@ async function main(): Promise<number> {
     case 'gate': return gate();
     case 'plan': return has('--promote') ? planPromote() : plan();
     case 'verify': return has('--ci') ? verifyCi() : has('--promote') ? verifyPromote() : verifyLocal();
+    case 'promote': return promote();
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
