@@ -126,6 +126,17 @@ function entryErrors(b: string, e: Obj, protectedSet: Set<string>, known: Set<st
   return out;
 }
 
+function fastForwardIntoProduction(gs: Obj, map: Obj, production: string): string[] {
+  const decided = field(gs, 'decisions').promote_method;
+  return Object.entries(map).flatMap(([b, e]) => {
+    if (!isObject(e) || e.feeds !== production) { return []; }
+    if (set(e, 'promote_method')) {
+      return e.promote_method === 'ff-only' ? [`git_strategy.branch_policy.${b}.promote_method is ff-only, but ${b} feeds the production branch ${production}: the hop into production goes by pull request with a merge commit (merge-commit); fast-forward is allowed only on hops that do not reach production`] : [];
+    }
+    return decided === 'ff-only' ? [`git_strategy.decisions.promote_method is ff-only and ${b} inherits it, but ${b} feeds the production branch ${production}: set git_strategy.branch_policy.${b}.promote_method to merge-commit; fast-forward is allowed only on hops that do not reach production`] : [];
+  });
+}
+
 function chainErrors(feeds: Map<string, string>, production: string): string[] {
   const out: string[] = [];
   if (feeds.has(production)) { out.push(`git_strategy.branch_policy.${production}.feeds: the production branch ${production} ends the chain and feeds nothing`); }
@@ -177,7 +188,7 @@ export function validateBranchPolicy(gs: unknown): string[] {
     out.push(...entryErrors(b, raw, protectedSet, known));
     if (typeof raw.feeds === 'string' && raw.feeds.length > 0 && raw.feeds !== b) { feeds.set(b, raw.feeds); }
   }
-  return [...out, ...chainErrors(feeds, productionOf(gs))];
+  return [...out, ...chainErrors(feeds, productionOf(gs)), ...fastForwardIntoProduction(gs, map, productionOf(gs))];
 }
 
 export function resolveBranchPolicy(gs: unknown, branch: string): EffectivePolicy {

@@ -59,8 +59,8 @@ describe('a project with no branch_policy map resolves every branch to git_strat
 
 describe('a branch entry overrides only the keys it names', () => {
   const gs = chain({
-    dev: { feeds: 'staging', promote: 'continuous' },
-    staging: { feeds: 'main', promote_method: 'ff-only' },
+    dev: { feeds: 'staging', promote: 'continuous', promote_method: 'ff-only' },
+    staging: { feeds: 'main' },
     main: { merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null },
   }, { decisions: { promote_method: 'merge-commit' } });
 
@@ -70,8 +70,11 @@ describe('a branch entry overrides only the keys it names', () => {
   });
 
   test('a feeding branch with no promote defaults to on-demand; promote_method falls back to decisions', () => {
-    expect(resolveBranchPolicy(gs, 'staging')).toMatchObject({ merge_mode: 'auto', feeds: 'main', promote: 'on-demand', promote_method: 'ff-only' });
-    expect(resolveBranchPolicy(gs, 'dev')).toMatchObject({ feeds: 'staging', promote: 'continuous', promote_method: 'merge-commit' });
+    expect(resolveBranchPolicy(gs, 'staging')).toMatchObject({ merge_mode: 'auto', feeds: 'main', promote: 'on-demand', promote_method: 'merge-commit' });
+    expect(resolveBranchPolicy(gs, 'dev')).toMatchObject({ feeds: 'staging', promote: 'continuous', promote_method: 'ff-only' });
+    const inherited = chain({ dev: { feeds: 'staging' }, staging: { feeds: 'main', promote_method: 'merge-commit' } }, { decisions: { promote_method: 'ff-only' } });
+    expect(validateBranchPolicy(inherited)).toEqual([]);
+    expect(resolveBranchPolicy(inherited, 'dev').promote_method).toBe('ff-only');
   });
 
   test('a branch the map does not list falls back to git_strategy.policy', () => {
@@ -110,6 +113,8 @@ describe('validation names the key', () => {
     ['a chain that stops short of production', chain({ dev: { feeds: 'staging' } }), 'the feeds chain from dev ends at staging, not at the production branch main'],
     ['promote without feeds', chain({ staging: { promote: 'continuous' } }), 'git_strategy.branch_policy.staging.promote is "continuous", but staging feeds no branch'],
     ['an unknown promote method', chain({ staging: { feeds: 'main', promote_method: 'squash' } }), 'git_strategy.branch_policy.staging.promote_method must be one of merge-commit, ff-only'],
+    ['ff-only on the hop into production', chain({ staging: { feeds: 'main', promote_method: 'ff-only' } }), 'git_strategy.branch_policy.staging.promote_method is ff-only, but staging feeds the production branch main'],
+    ['ff-only inherited from decisions on the hop into production', chain({ dev: { feeds: 'staging' }, staging: { feeds: 'main' } }, { decisions: { promote_method: 'ff-only' } }), 'git_strategy.decisions.promote_method is ff-only and staging inherits it, but staging feeds the production branch main'],
     ['an unknown delivery key', chain({}, { delivery: { presets: 'x' } }), 'git_strategy.delivery.presets is not a delivery key'],
     ['an unknown migrations value', chain({}, { delivery: { migrations: 'auto' } }), 'git_strategy.delivery.migrations must be one of evidence, review, confirm'],
     ['an unknown notice', chain({}, { delivery: { notify_on: ['release', 'deploy'] } }), 'git_strategy.delivery.notify_on[1] must be one of release, incident'],
@@ -121,6 +126,12 @@ describe('validation names the key', () => {
       expect(() => resolveBranchPolicy(gs, 'main')).toThrow(BranchPolicyError);
     });
   }
+
+  test('ff-only on a hop that does not reach production is valid; with no map, decisions.promote_method ff-only reaches no hop', () => {
+    expect(validateBranchPolicy(chain({ dev: { feeds: 'staging', promote_method: 'ff-only' }, staging: { feeds: 'main' } }))).toEqual([]);
+    const { branch_policy: _, ...noMap } = chain({}, { decisions: { promote_method: 'ff-only' } });
+    expect(validateBranchPolicy(noMap)).toEqual([]);
+  });
 
   test('delivery.preset is a free label', () => {
     expect(validateBranchPolicy(chain({}, { delivery: { preset: 'anything-the-project-calls-it', migrations: 'review', incidents: 'team', notify_on: ['release', 'incident'] } }))).toEqual([]);
