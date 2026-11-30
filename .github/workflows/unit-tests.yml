@@ -214,3 +214,96 @@ jobs:
 
       - name: Consumer Leg
         run: bun packages/consumer-fixture/run-leg.ts --leg ${{ matrix.leg }} --out "$RUNNER_TEMP/consumer-fixture"
+
+  UnitParallelShadow:
+    # Pilot of `bun test --parallel` beside the serial unit check, to compare
+    # counts and wall time before anyone moves the contract. It is not in
+    # evidence.static and no ruleset requires it; a failing run only warns.
+    name: unit-parallel (shadow)
+    needs: UpstreamGate
+    if: needs.UpstreamGate.outputs.enforced == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Install Chromium
+        run: bun run pw:install
+        # The same tools as the unit check, so both runs can skip the same tests.
+
+      - name: Install Pillow
+        run: python3 -m pip install --user pillow
+
+      - name: Parallel Unit Tests
+        id: parallel
+        continue-on-error: true
+        run: |
+          start=$(date +%s)
+          set +e
+          bun test --parallel 2>&1 | tee "$RUNNER_TEMP/parallel.log"
+          code=${PIPESTATUS[0]}
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+          exit "$code"
+
+      - name: Compare With The Serial Unit Check
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          CODE: ${{ steps.parallel.outputs.code }}
+          SECONDS_TAKEN: ${{ steps.parallel.outputs.seconds }}
+        run: |
+          count() { grep -Eo "(^|[[:space:]])[0-9]+ $2\$" "$1" | grep -Eo '[0-9]+' | tail -n 1 || true; }
+          wall() { grep -Eo 'Ran [0-9]+ tests across [0-9]+ files?\. \[[0-9.]+m?s\]' "$1" | grep -Eo '\[[0-9.]+m?s\]' | tail -n 1 || true; }
+          log="$RUNNER_TEMP/parallel.log"
+          serial="$RUNNER_TEMP/serial.log"
+          state=missing
+          for _ in $(seq 1 60); do
+            job=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name == "unit") | "\(.id) \(.status) \(.started_at) \(.completed_at)"' || true)
+            state=$(echo "$job" | cut -d' ' -f2)
+            if [ "$state" = completed ]; then
+              gh api "repos/$REPO/actions/jobs/$(echo "$job" | cut -d' ' -f1)/logs" > "$serial" || state=unreadable
+              break
+            fi
+            sleep 15
+          done
+          serial_seconds=''
+          if [ "$state" = completed ]; then
+            serial_seconds=$(( $(date -d "$(echo "$job" | cut -d' ' -f4)" +%s) - $(date -d "$(echo "$job" | cut -d' ' -f3)" +%s) ))
+          else
+            : > "$serial"
+          fi
+          {
+            echo "## unit-parallel (shadow)"
+            echo
+            echo "Parallel exit code: ${CODE:-none}. Not a required check: this pilot never blocks a push."
+            echo
+            echo "| Run | pass | fail | skip | bun time | job seconds |"
+            echo "|---|---|---|---|---|---|"
+            echo "| bun test --parallel (this job, test step) | $(count "$log" pass) | $(count "$log" fail) | $(count "$log" skip) | $(wall "$log") | ${SECONDS_TAKEN:-} |"
+            if [ "$state" = completed ]; then
+              echo "| bun test (required unit check, whole job) | $(count "$serial" pass) | $(count "$serial" fail) | $(count "$serial" skip) | $(wall "$serial") | $serial_seconds |"
+            else
+              echo "| bun test (required unit check) | the job log was not readable ($state) | | | | |"
+            fi
+            echo
+            echo "Counts differ by design where a file reruns itself in a child process under the serial run (cli/sprint-board/sync.test.ts: one wrapper test there, its own tests here)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${CODE:-1}" != 0 ]; then echo "::warning title=unit-parallel (shadow)::bun test --parallel exited ${CODE:-without a code}; see the job summary"; fi
