@@ -3,7 +3,7 @@
   "files": {
     ".agents/skills/edd/SKILL.md": "5f3c717667e56469126c52923a7e9cce8f2f4154ec27489791b363810a9b370a",
     ".agents/skills/edd/evals/evals.json": "7c283d6f4e1c8a102f874b78ba161b3601c968f15b809989103b3e4c907eb63c",
-    ".agents/skills/edd/references/contract.md": "e1ca04aebafab9b0617f07d9eacbd55dd36932177cd072ad6999fec21e96aa59",
+    ".agents/skills/edd/references/contract.md": "d6195042c18c995973eb306348385fd6b40bccf1db0f1a666c44dab4736f3253",
     ".agents/skills/edd/references/flows.md": "edffc094bdb7e66cfbfa130515517f06151338f9cab9aed9fba69f759829fa17",
     ".agents/skills/edd/references/gotchas.md": "70179045c080f5e5c196460cc8ebf8ea342164428be099e631da00ecd6c66e6d",
     ".agents/skills/edd/references/human-gates.md": "33a0206ad4b47a3099a28cff4d4402e03f94ce081f9da061adf59875c73517c2",
@@ -63,7 +63,7 @@
     "cli/lib/user-skills-update.ts": "b0b2606f8dd88abd4f79f0e13ebdf57992c1485fabbfacf79acc33748f06f993",
     "cli/preflight.test.ts": "cc8465e1c2e312b08ce6d00deeb8dd7bd3ff8b5b8030c110594ea6b6c1739092",
     "cli/preflight.ts": "c12cb3e46864aa100e8dc3be13221d34600a6b5ebfc87502918cdcb988a877be",
-    "scripts/edd.ts": "8ce226c426c4c9db27ff6fa6306d20cff533f08d99d53f24a0553ba60432508d",
+    "scripts/edd.ts": "170ade321e2b8b840b1a9d130166d79d22f40ee52fff960abcf6ee639e0d19ce",
     "scripts/git-policy-plan.test.ts": "2f807ccb0ca8f2c12f04590790eb6cf19a4d5a39554dc5faf06c49c4adceafd4",
     "scripts/git-policy.test.ts": "88235757305a6de1fcab9e0ff4484f45c7e453718104bbd2399a29bc617a4947",
     "scripts/git-policy.ts": "93a790965676a557dae38ca7e0f262aedbd2d2198039072c4cbe1f7d580d5fa2",

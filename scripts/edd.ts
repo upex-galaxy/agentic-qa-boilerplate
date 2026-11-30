@@ -12,6 +12,7 @@ import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, t
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
+import { verifyPromotion } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
@@ -32,6 +33,11 @@ const USAGE = `Usage: bun run edd <command>
            checks HEAD against the production branch). Writes the record.
   verify [--base <ref>] [<head>]
            Check the agentic evidence of a range and print the verdict.
+  verify --promote <source> <target> [<candidate>]
+           Verify a promotion: every hop (merge commit or direct push) the candidate
+           (default origin/<source>) holds over origin/<target> carries valid evidence.
+           The contract comes from the default branch. Exit 0 verified or nothing to
+           promote, 1 refused, 2 no branch_policy map (no promotion chain).
   verify --ci
            CI verifier: reads the GitHub event as data, writes the record, the job
            summary and the PR comment.
@@ -481,6 +487,25 @@ function verifyLocal(): number {
   return v.ok ? 0 : 1;
 }
 
+function verifyPromote(): number {
+  const [source, target, given] = positional();
+  if (!source || !target) { return die('verify --promote needs <source> <target> [<candidate>]'); }
+  const targetTip = resolveCommit(CWD, `refs/remotes/origin/${target}`);
+  if (!targetTip) { return die(`origin/${target} is not a commit: fetch it`); }
+  const def = defaultBranch(load(refReader(CWD, targetTip), `origin/${target}`).facts.production);
+  if (!def.tip) { return die(`the default branch origin/${def.name} is not a commit: fetch it`); }
+  const loaded = load(refReader(CWD, def.tip), `origin/${def.name}`);
+  const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
+  if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
+  const v = verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) });
+  say(`edd verify --promote: ${v.ok ? 'PASS' : 'FAIL'} ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}${v.method ? `, promote_method ${v.method}` : ''}; contract from ${def.label}`);
+  if (v.empty) { say('  nothing to promote: the candidate is already on the target'); }
+  for (const h of v.hops) { say(`  hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`); }
+  for (const p of v.problems) { say(`  - ${p}`); }
+  if (v.noMap) { return 2; }
+  return v.ok ? 0 : 1;
+}
+
 const CONVENTIONAL = /^(?:feat|fix|docs|test|refactor|chore|perf|ci|build|style|revert)(?:\([^)]+\))?!?: \S/;
 
 function ghJson(args: string[]): unknown {
@@ -674,7 +699,7 @@ async function main(): Promise<number> {
     case 'attest': return attest();
     case 'gate': return gate();
     case 'plan': return plan();
-    case 'verify': return has('--ci') ? verifyCi() : verifyLocal();
+    case 'verify': return has('--ci') ? verifyCi() : has('--promote') ? verifyPromote() : verifyLocal();
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
