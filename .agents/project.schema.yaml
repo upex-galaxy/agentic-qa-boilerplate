@@ -233,6 +233,25 @@ git_strategy:
     # to ACCEPTED (exit 0) and warns when an entry no longer matches anything (stale entry).
     # `apply` preserves the host's side for accepted fields instead of deriving its own rule.
     accepted_divergences: []
+  # OPTIONAL, absent by default. Absent means every protected branch uses policy: above, the
+  # behaviour of a project that never declared these keys. Both are gate keys, and
+  # `bun run edd check` refuses a malformed one with the key named. Declared, nothing enforces
+  # them yet: they are read only to be validated and resolved.
+  #
+  # delivery:
+  #   preset: null # a free label for the preset that filled the map (for example continuous); never read to decide anything
+  #   migrations: null # evidence | review | confirm
+  #   incidents: null # agentic | restore-only | team
+  #   notify_on: [] # release | incident
+  #
+  # branch_policy: # one entry per protected branch; a branch it does not list takes policy: above
+  #   <branch>: # must be in protected (or derived from the strategy)
+  #     direct_push_to_protected: null # forbidden | confirm | allowed | evidence; null or absent = policy.direct_push_to_protected
+  #     merge_mode: null # auto | human-approves | manual; null or absent = policy.merge_mode
+  #     require_pr_reviews: null # 0 or more; null or absent = policy.require_pr_reviews
+  #     feeds: null # the protected branch this one promotes into; the feeds links form one chain, with no cycle, ending at branches.production, which feeds nothing
+  #     promote: null # continuous | on-demand | none, only on a branch with feeds; absent = on-demand with feeds, none without
+  #     promote_method: null # merge-commit | ff-only; absent = decisions.promote_method when it is one of those, else merge-commit
   branch_prefixes:
     precedence: [feat, fix, refactor, test, docs, chore]
     naming_with_key: '{prefix}/{ISSUE-KEY}-{kebab-slug}'
@@ -458,7 +477,7 @@ evidence:
         git_strategy.branches,
         git_strategy.protected,
         git_strategy.policy,
-      ] # keys of .agents/project.yaml that are gate keys; these five are gate keys whatever this list says
+      ] # keys of .agents/project.yaml that are gate keys; these five, git_strategy.branch_policy, git_strategy.delivery and git_strategy.decisions.promote_method are gate keys whatever this list says
   review:
     bot: null # login of a review bot whose findings must be resolved before merge, or null
     max_rounds: 2 # cap on review-bot loop rounds
