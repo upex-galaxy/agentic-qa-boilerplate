@@ -78,6 +78,8 @@
     "scripts/lib/edd/fixture.ts": "50dec06314c97ef66ac5d2af0185806d4f89f1d8c73c42ce6b5a0a7fbe8396c2",
     "scripts/lib/edd/git.ts": "6ee8e9a6a5aa8ef643da1d1ad0bb657df85146e46b4ab5b597b30b92a9814f4a",
     "scripts/lib/edd/patch-id.ts": "d5a54d43bced965ed41329afd38e49f0547b08e743c704a67347f97d91d55236",
+    "scripts/lib/edd/promote.test.ts": "8f57ffe05d298f3b116382e3e59bf9ac27266f31026e772d168263141180e1c3",
+    "scripts/lib/edd/promote.ts": "14465bae8acedc157d7094ce95106622dfa74b1b98a0e8f10b09598d04e2dad7",
     "scripts/lib/edd/record.ts": "c3c5e8e8ffb7c17a5a745837573757d81f8d17f457343f65fcbf6f1a780701a7",
     "scripts/lib/edd/signers.test.ts": "3169c32824062c0ec635f77205e64854762494b0b828e50882a0144a8ae28064",
     "scripts/lib/edd/signers.ts": "879309b2653e5e6348b162bb7cf1c65878c7401fddd40331a5a75ef737b46ec3",
