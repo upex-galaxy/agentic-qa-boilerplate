@@ -69,6 +69,21 @@ export function promotionTier(input: TierInput): TierResult {
   };
 }
 
+export function labeledPrsFrom(json: string, labels: string[], limit: number): LabeledPr[] | null {
+  let rows: unknown;
+  try { rows = JSON.parse(json); }
+  catch { return null; }
+  if (!Array.isArray(rows) || rows.length >= limit) { return null; }
+  const out: LabeledPr[] = [];
+  for (const r of rows as { number?: unknown, labels?: unknown, mergeCommit?: { oid?: unknown } | null, headRefOid?: unknown }[]) {
+    if (typeof r?.number !== 'number' || !Array.isArray(r.labels)) { return null; }
+    const names = (r.labels as { name?: unknown }[]).map(l => l?.name).filter((n): n is string => typeof n === 'string');
+    const commits = [r.mergeCommit?.oid, r.headRefOid].filter((s): s is string => typeof s === 'string');
+    for (const label of labels.filter(l => names.includes(l))) { out.push({ number: r.number, label, commits }); }
+  }
+  return out;
+}
+
 export function candidateDeploymentProblems(candidate: string, deployed: string | null): string[] {
   if (deployed === null) { return [`the deployment's commit could not be read: a run against it does not count for the candidate ${short(candidate)}`]; }
   if (deployed !== candidate) { return [`the deployment runs ${short(deployed)}, not the candidate ${short(candidate)}: a run against it does not count; deploy the candidate and run again`]; }

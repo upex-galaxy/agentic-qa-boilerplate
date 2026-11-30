@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { ContractError, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
-import { candidateDeploymentProblems, promotionTier } from './tier.ts';
+import { candidateDeploymentProblems, labeledPrsFrom, promotionTier } from './tier.ts';
 import { changeDepthWithKeys } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -239,6 +239,21 @@ describe('the risk tier of a promotion range', () => {
   });
 });
 
+describe('reading the labels from the pull request list (not the search index)', () => {
+  const row = (number: number, labels: string[], merge: string | null, head: string): unknown => ({ number, labels: labels.map(name => ({ name })), mergeCommit: merge === null ? null : { oid: merge }, headRefOid: head });
+  test('keeps the pull requests that carry a declared label, with their merge and head commits', () => {
+    const json = JSON.stringify([row(1, ['edd:regression', 'x'], 'm1', 'h1'), row(2, ['x'], 'm2', 'h2'), row(3, ['edd:regression'], null, 'h3')]);
+    expect(labeledPrsFrom(json, ['edd:regression'], 10)).toEqual([{ number: 1, label: 'edd:regression', commits: ['m1', 'h1'] }, { number: 3, label: 'edd:regression', commits: ['h3'] }]);
+  });
+  test('a list that reaches the limit, or output that is not a list of pull requests, cannot be read', () => {
+    expect(labeledPrsFrom(JSON.stringify([row(1, [], 'm', 'h'), row(2, [], 'm', 'h')]), ['edd:regression'], 2)).toBeNull();
+    expect(labeledPrsFrom('not json', ['edd:regression'], 10)).toBeNull();
+    expect(labeledPrsFrom('{}', ['edd:regression'], 10)).toBeNull();
+    expect(labeledPrsFrom(JSON.stringify([{ labels: [] }]), ['edd:regression'], 10)).toBeNull();
+    expect(labeledPrsFrom(JSON.stringify([{ number: 1, labels: 'edd:regression' }]), ['edd:regression'], 10)).toBeNull();
+  });
+});
+
 describe('the exact candidate: a run counts only on a deployment of the candidate', () => {
   const c = 'a'.repeat(40);
   test('the deployment of the candidate passes', () => {
@@ -315,6 +330,16 @@ describe('edd plan --promote (command)', () => {
     change(w, { 'app/a.ts': '1\n' });
     const res = run(w.r.dir, ['plan', '--promote', 'main', 'staging']);
     expect(res.code).toBe(1);
+  });
+
+  test('a candidate that is not on the source branch is refused', () => {
+    const w = world();
+    change(w, { 'app/a.ts': '1\n' });
+    w.r.git('checkout', '-q', '-b', 'side', w.main);
+    const side = w.r.commit('feat: side\n\nSession: author', { 'db/migrations/9.sql': 'x\n' });
+    const res = run(w.r.dir, ['plan', '--promote', 'staging', 'main', side]);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('not on origin/staging');
   });
 
   test('--deployment: the candidate passes, another commit fails', () => {

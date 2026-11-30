@@ -16,7 +16,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
-import { candidateDeploymentProblems, promotionTier } from './lib/edd/tier.ts';
+import { candidateDeploymentProblems, labeledPrsFrom, promotionTier } from './lib/edd/tier.ts';
 import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
 
 const USAGE = `Usage: bun run edd <command>
@@ -512,20 +512,8 @@ const LABEL_LIMIT = 1000;
 function labeledPrs(labels: string[]): LabeledPr[] | null {
   const slug = originSlug();
   if (!slug) { return null; }
-  const out: LabeledPr[] = [];
-  for (const label of labels) {
-    const p = Bun.spawnSync(['gh', 'pr', 'list', '--repo', slug, '--state', 'all', '--label', label, '--limit', String(LABEL_LIMIT), '--json', 'number,mergeCommit,headRefOid'], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 30_000 });
-    if (p.exitCode !== 0) { return null; }
-    let rows: unknown;
-    try { rows = JSON.parse(p.stdout.toString()); }
-    catch { return null; }
-    if (!Array.isArray(rows) || rows.length >= LABEL_LIMIT) { return null; }
-    for (const r of rows as { number?: unknown, mergeCommit?: { oid?: unknown } | null, headRefOid?: unknown }[]) {
-      if (typeof r.number !== 'number') { return null; }
-      out.push({ number: r.number, label, commits: [r.mergeCommit?.oid, r.headRefOid].filter((s): s is string => typeof s === 'string') });
-    }
-  }
-  return out;
+  const p = Bun.spawnSync(['gh', 'pr', 'list', '--repo', slug, '--state', 'all', '--limit', String(LABEL_LIMIT), '--json', 'number,labels,mergeCommit,headRefOid'], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
+  return p.exitCode === 0 ? labeledPrsFrom(p.stdout.toString(), labels, LABEL_LIMIT) : null;
 }
 
 function planPromote(): number {
@@ -536,6 +524,8 @@ function planPromote(): number {
   const { targetTip, def, loaded } = promoteContract(target);
   const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
   if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
+  const sourceTip = resolveCommit(CWD, `refs/remotes/origin/${source}`);
+  if (!sourceTip || git(CWD, ['merge-base', '--is-ancestor', candidate, sourceTip]).code !== 0) { return die(`the candidate ${candidate.slice(0, 12)} is not on origin/${source}: a promotion candidate is a commit of the source branch`); }
   say(`edd plan --promote: ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}; contract from ${def.label}`);
   const early = checkPromotionRange({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip });
   if (early?.noMap) {
