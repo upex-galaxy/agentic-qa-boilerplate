@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
-import { gatePathsTouched, globMatch } from './lib/edd/depth.ts';
+import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
@@ -432,7 +432,7 @@ function plan(): number {
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
   for (const c of required) {
-    const changed = files.filter(f => TEST_FILE.test(f) && (!c.paths || c.paths.some(p => globMatch(p, f))));
+    const changed = files.filter(f => TEST_FILE.test(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
     for (const env of c.envs) {
       const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
       const cmd = c.cmd

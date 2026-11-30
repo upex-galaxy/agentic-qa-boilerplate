@@ -1428,3 +1428,29 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
   });
 });
 
+describe('edd plan fills {changed} with the changed tests the depth rules do not put at none', () => {
+  test('a bun unit test beside a Playwright spec is not handed to the Playwright check', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const yaml = projectYaml(`evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  agentic:
+    - { id: specs, kind: test-run, envs: [local], min_depth: standard, paths: ['tests/**'], cmd: 'pw {changed}' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['tests/**/e2e/**'], depth: standard }
+      - { paths: ['tests/**/*.test.ts'], depth: none }
+      - { paths: ['tests/**'], depth: standard }
+`);
+    const base = r.commit('chore: base', { '.agents/project.yaml': yaml });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('test: x', { 'tests/utils/a.test.ts': '1\n' });
+    expect(run(r.dir, ['plan']).out).toContain('depth none');
+    r.commit('test: y', { 'tests/e2e/b.test.ts': '1\n' });
+    const out = run(r.dir, ['plan']).out;
+    expect(out).toContain('pw \'tests/e2e/b.test.ts\'');
+    expect(out).not.toContain('tests/utils/a.test.ts\'');
+  });
+});

@@ -162,6 +162,14 @@ depth:
     expect(pushPolicyOf(proto, '__proto__')).toBe('evidence');
   });
 
+  test('this repo routes a bun unit test to no agentic check and a Playwright spec to changed-specs', () => {
+    const { contract: c } = loadContract(treeReader(join(import.meta.dir, '..', '..', '..')), 'repo');
+    const ids = (f: string): string[] => requiredAgentic(c.agentic, changeDepth([f], c.depth).depth, [f]).map(x => x.id);
+    for (const f of ['tests/utils/xrayResults.test.ts', 'tests/utils/new/a.test.ts']) { expect(changeDepth([f], c.depth).depth).toBe('none'); }
+    for (const f of ['tests/e2e/dashboard/dashboard.test.ts', 'tests/integration/auth/user-session.test.ts', 'tests/components/e2e/a.test.ts']) { expect(ids(f)).toContain('changed-specs'); }
+    expect(ids('tests/utils/stepReport.ts')).toContain('changed-specs');
+  });
+
   test('gateKeysTouched names the gate keys whose value changed', () => {
     const before = readProjectDoc(() => projectYaml(CONTRACT));
     const after = readProjectDoc(() => projectYaml(CONTRACT, 'allowed'));
