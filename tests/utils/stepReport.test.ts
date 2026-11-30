@@ -189,7 +189,10 @@ describe('what the decorators and knownDefect() write into the Allure results', 
       writeFileSync(join(dir, 'traced.spec.ts'), tracedSpec(`${tests}/components`));
     }
     writeFileSync(join(dir, 'playwright.config.ts'), 'export default { testDir: \'.\', testMatch: \'*.spec.ts\', workers: 1, use: { actionTimeout: 5000, trace: \'retain-on-failure\' }, expect: { timeout: 1000 }, reporter: [[\'allure-playwright\', { resultsDir: \'results\', detail: true }]] };\n');
-    const run = Bun.spawn(['bunx', '--bun', 'playwright', 'test', '-c', 'playwright.config.ts'], { cwd: dir, env: { ...process.env, CI: 'true' }, stdout: 'pipe', stderr: 'pipe' });
+    const env: Record<string, string | undefined> = { ...process.env, CI: 'true' };
+    // A `bun test --parallel` worker sets JEST_WORKER_ID, and Playwright refuses to run a child that inherits it.
+    delete env.JEST_WORKER_ID;
+    const run = Bun.spawn(['bunx', '--bun', 'playwright', 'test', '-c', 'playwright.config.ts'], { cwd: dir, env, stdout: 'pipe', stderr: 'pipe' });
     const output = await new Response(run.stdout).text() + await new Response(run.stderr).text();
     await run.exited;
     const out = join(dir, 'results');
