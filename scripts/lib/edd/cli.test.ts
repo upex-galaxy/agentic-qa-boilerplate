@@ -867,6 +867,19 @@ describe('framework_gate_evidence (.husky/framework-gates.sh)', () => {
     expect(p.stdout.toString()).toContain('present on refs/remotes/origin/trunk');
   });
 
+  test('deleting scripts/edd.ts is refused when a remote not named origin has it', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const sha = r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'evidence'), 'scripts/edd.ts': 'x\n' });
+    r.git('update-ref', 'refs/remotes/upstream/main', sha);
+    const script = join(r.dir, '..', 'upstream-rm.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence\n`);
+    r.git('rm', '-q', 'scripts/edd.ts');
+    const p = Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('x\n'), stdout: 'pipe', stderr: 'pipe' });
+    expect(p.exitCode).toBe(1);
+    expect(p.stdout.toString()).toContain('present on refs/remotes/upstream/main');
+  });
+
   test('deleting scripts/edd.ts is refused under a policy that is not evidence too, since only the gate can read the policy', () => {
     const r = makeRepo();
     repos.push(r);

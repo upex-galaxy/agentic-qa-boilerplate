@@ -70,7 +70,7 @@
     "scripts/lib/edd/attest.ts": "e71601a24f1aecaf2adccf50d45c50ffedbe710d150f988ae892b89d4c7c3621",
     "scripts/lib/edd/branch-policy.test.ts": "f8fd6a120b04ce59754c440fd422419f44ecf6e7b609a64d6989e6f93dd064e5",
     "scripts/lib/edd/branch-policy.ts": "e2c131e24c25ddfabade59d4bf63646baf76aac936772ee7dbf4aca601a7024b",
-    "scripts/lib/edd/cli.test.ts": "8682bb4d2e1f2f3be883f802ec89d7ef39b74053fa7d53da8ea8d9a4c102d102",
+    "scripts/lib/edd/cli.test.ts": "cf0c394df70ee2f41e9fbfea3cb339c8ba283809f8661d9900c42ebe53d6415b",
     "scripts/lib/edd/configs.ts": "6a6383276944ade2eda21f31d9387a546aa99d00fa6b869c88faba5d45670382",
     "scripts/lib/edd/contract.ts": "6cf94deb0f92b5c7c2080f4445f04f0386db09ee8ce0ccfc861bfd43f3f7cbb0",
     "scripts/lib/edd/depth.ts": "cab2d1db6c820e6ea702f24b1480f1bc79e204f77208d17a7aa792dbedcb8acc",

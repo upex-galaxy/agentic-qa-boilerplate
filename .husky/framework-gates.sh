@@ -428,7 +428,7 @@ framework_gate_evidence() {
   if [ -n "$_fg_edd_passed" ]; then rm -f "$_fg_edd_passed"; fi
   if [ -n "$_fg_edd_passed" ] && [ -e "$_fg_edd_passed" ]; then _fg_edd_passed=; fi
   if [ ! -f scripts/edd.ts ]; then
-    for _fg_ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin 2>/dev/null); do
+    for _fg_ref in $(git for-each-ref --format='%(refname)' refs/remotes 2>/dev/null); do
       if git cat-file -e "$_fg_ref:scripts/edd.ts" 2>/dev/null; then
         echo "❌ scripts/edd.ts is missing here but present on $_fg_ref: restore it. It alone reads the push policy, so the gate cannot be skipped by deleting it."
         return 1
