@@ -16,6 +16,11 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (CI runs each gate once)
+- **The required `unit` check installs Chromium and Pillow in the boilerplate's own checkout**, so it runs the browser and evidence-artifact tests it used to skip. A project made from the template still installs neither.
+- **Every workflow pins bun `1.4.4` and the setup action by SHA**, the form the evidence workflows already used, instead of `latest`. `build.yml` fails when the Playwright config does not validate.
+- **`repo:gates` is the new script behind the `repo-gates` check**: `repo:check` minus format, lint and types, which are their own checks. `repo:check` calls all four, so local use is the same. A project that already has the contract keeps its own `repo-gates` command until it edits `evidence.static`. The `UnitTests` job of `unit-tests.yml` is gone because the required checks cover it.
+
 ### Fixed (what still read as a clean pass after the deferral work)
 - **The evidence page stamps Not fully tested** over a `PASSED` pack with a current DEFERRED case and no owner OK behind it, a round 0 bug pack included. The pack still builds, keeps its verdict, and the warning names what clears the stamp.
 - **The OK pointer is checked the same way on the Sprint Board and in the evidence pack**: the ticket id in the URL path (never only in its query or fragment) and the exact dated in-session form. With no tracker link to compare against, the board accepts the URL and says the host was not verified. The board orders events by instant and reads the `Bug` work type in any letter case.
