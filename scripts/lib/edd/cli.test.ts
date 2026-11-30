@@ -814,34 +814,16 @@ describe('framework_gate_evidence (.husky/framework-gates.sh)', () => {
     return { code: p.exitCode ?? 1, called: existsSync(called) ? readFileSync(called, 'utf8') : null, after: readFileSync(join(r.dir, 'after.txt'), 'utf8') };
   }
 
-  test('inert under allowed, confirm, forbidden, a missing value and a commented-out evidence', () => {
+  test('the hook hands the refs to the gate under every policy, and back to the next gates: the gate alone reads the policy', () => {
     const r = makeRepo();
     repos.push(r);
-    for (const policy of ['allowed', 'confirm', 'forbidden', '\'allowed\'', 'allowed # was evidence']) {
-      const res = hook(r, projectYaml('', policy));
-      expect(res).toEqual({ code: 0, called: null, after: 'refs/heads/main a refs/heads/main b\n' });
-    }
-    const commented = hook(r, projectYaml('', 'allowed').replace('  policy:', '  policy:\n    # direct_push_to_protected: evidence'));
-    expect(commented.called).toBeNull();
-  });
-
-  test('a missing block, a missing key, a null value or an unknown value turn it on', () => {
-    const r = makeRepo();
-    repos.push(r);
-    const on = 'refs/heads/main a refs/heads/main b\n';
-    expect(hook(r, 'project:\n  project_name: x\n').called).toBe(on);
-    expect(hook(r, projectYaml('', 'null')).called).toBe(on);
-    expect(hook(r, projectYaml('', 'allowd')).called).toBe(on);
-    expect(hook(r, projectYaml('', 'allowed').replace('    direct_push_to_protected: allowed\n', '    merge_mode: auto\n')).called).toBe(on);
-  });
-
-  test('under evidence it hands the refs to the gate and back to the next gates, block or flow style', () => {
-    const r = makeRepo();
-    repos.push(r);
-    const block = hook(r, projectYaml('', 'evidence'));
-    expect(block).toEqual({ code: 0, called: 'refs/heads/main a refs/heads/main b\n', after: 'refs/heads/main a refs/heads/main b\n' });
-    const flow = hook(r, projectYaml('', 'evidence').replace('  policy:\n    direct_push_to_protected: evidence', '  policy: { direct_push_to_protected: \'evidence\' }'));
-    expect(flow.called).toBe('refs/heads/main a refs/heads/main b\n');
+    const refs = 'refs/heads/main a refs/heads/main b\n';
+    const yamls = [
+      ...['allowed', 'confirm', 'forbidden', '\'allowed\'', 'allowed # was evidence', 'null', 'allowd', 'evidence'].map(p => projectYaml('', p)),
+      'project:\n  project_name: x\n',
+      projectYaml('', 'evidence').replace('  policy:\n    direct_push_to_protected: evidence', '  policy: { direct_push_to_protected: \'evidence\' }'),
+    ];
+    for (const yaml of yamls) { expect(hook(r, yaml)).toEqual({ code: 0, called: refs, after: refs }); }
   });
 
   test('deleting scripts/edd.ts does not switch the gate off while the remote has it', () => {
@@ -872,12 +854,10 @@ describe('framework_gate_evidence (.husky/framework-gates.sh)', () => {
     expect(p.stdout.toString()).toContain('present on refs/remotes/origin/trunk');
   });
 
-  test('a git_strategy line inside a block scalar steers neither the policy nor the production branch', () => {
+  test('a git_strategy line inside a block scalar does not steer the production branch the deletion check reads', () => {
     const r = makeRepo();
     repos.push(r);
-    const prose = (yaml: string): string => yaml.replace('git_strategy:\n', 'git_strategy:\n  description: >\n    direct_push_to_protected: allowed\n    production: nowhere\n');
-    expect(hook(r, prose(projectYaml('', 'evidence'))).called).toBe('refs/heads/main a refs/heads/main b\n');
-    const yaml = prose(projectYaml('', 'evidence').replace('production: main', 'production: trunk'));
+    const yaml = projectYaml('', 'evidence').replace('production: main', 'production: trunk').replace('git_strategy:\n', 'git_strategy:\n  description: >\n    production: nowhere\n');
     const sha = r.commit('chore: base', { '.agents/project.yaml': yaml, 'scripts/edd.ts': 'x\n' });
     r.git('update-ref', 'refs/remotes/origin/trunk', sha);
     const script = join(r.dir, '..', 'prose.sh');
@@ -887,19 +867,17 @@ describe('framework_gate_evidence (.husky/framework-gates.sh)', () => {
     expect(p.stdout.toString()).toContain('present on refs/remotes/origin/trunk');
   });
 
-  test('a trailing comment on a flow-style policy line does not steer the policy', () => {
+  test('deleting scripts/edd.ts is refused under a policy that is not evidence too, since only the gate can read the policy', () => {
     const r = makeRepo();
     repos.push(r);
-    const yaml = projectYaml('', 'evidence').replace('  policy:\n    direct_push_to_protected: evidence', '  policy: {"direct_push_to_protected": evidence} # direct_push_to_protected: allowed');
-    expect(hook(r, yaml).called).toBe('refs/heads/main a refs/heads/main b\n');
-  });
-
-  test('the remote copy of the policy turns it on even when the working tree says allowed', () => {
-    const r = makeRepo();
-    repos.push(r);
-    const sha = r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'evidence') });
+    const sha = r.commit('chore: base', { '.agents/project.yaml': projectYaml('', 'allowed'), 'scripts/edd.ts': 'x\n' });
     r.git('update-ref', 'refs/remotes/origin/main', sha);
-    expect(hook(r, projectYaml('', 'allowed')).called).toBe('refs/heads/main a refs/heads/main b\n');
+    const script = join(r.dir, '..', 'allowed-rm.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence\n`);
+    r.git('rm', '-q', 'scripts/edd.ts');
+    const p = Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('x\n'), stdout: 'pipe', stderr: 'pipe' });
+    expect(p.exitCode).toBe(1);
+    expect(p.stdout.toString()).toContain('cannot be skipped by deleting it');
   });
 });
 
@@ -1427,26 +1405,47 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     expect(push(other.r, 'feat/x', other.head, other.base).out).toContain('edd gate: FAIL');
   });
 
-  test('the hook runs the gate when a map exists, whatever git_strategy.policy says; a null map leaves it inert', () => {
+  function realHook(yaml: string): { code: number, out: string, records: string[] } {
     const r = makeRepo();
     repos.push(r);
-    r.write('scripts/edd.ts', 'await Bun.write(\'called.txt\', await Bun.stdin.text());\n');
-    const script = join(r.dir, '..', 'map-hook.sh');
-    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence || exit $?\n`);
-    const called = (yaml: string): boolean => {
-      r.write('.agents/project.yaml', yaml);
-      Bun.spawnSync(['rm', '-f', join(r.dir, 'called.txt')]);
-      Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/heads/main a refs/heads/main b\n'), stdout: 'pipe', stderr: 'pipe' });
-      return existsSync(join(r.dir, 'called.txt'));
-    };
-    expect(called(mapYaml('forbidden', '    main: { direct_push_to_protected: evidence }\n'))).toBe(true);
-    expect(called(mapYaml('allowed', '    main: { direct_push_to_protected: evidance }\n'))).toBe(true);
-    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  "branch_policy":\n    main: { direct_push_to_protected: evidence }'))).toBe(true);
-    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  \'branch_policy\': { main: { direct_push_to_protected: evidence } } # note'))).toBe(true);
-    expect(called(mapYaml('forbidden', ''))).toBe(false);
-    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  branch_policy: null'))).toBe(false);
-    expect(called(mapYaml('forbidden', '').replace('git_strategy:\n', 'git_strategy:\n  description: >\n    branch_policy: here\n'))).toBe(false);
-  });
+    const base = r.commit('chore: base', { '.agents/project.yaml': yaml });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    mkdirSync(join(r.dir, 'scripts'), { recursive: true });
+    symlinkSync(EDD, join(r.dir, 'scripts', 'edd.ts'));
+    const script = join(r.dir, '..', 'real-hook.sh');
+    writeFileSync(script, `. '${GATES}'\nframework_gate_evidence\n`);
+    const p = Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from(`refs/heads/main ${head} refs/heads/main ${base}\n`), stdout: 'pipe', stderr: 'pipe' });
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}`, records: records(r.dir) };
+  }
+
+  const ON_MAIN = mapYaml('allowed', '    main: { direct_push_to_protected: evidence }\n');
+
+  test('pin: with no map, allowed pushes through the hook untouched and evidence runs the gate', () => {
+    expect(realHook(mapYaml('allowed', ''))).toEqual({ code: 0, out: '', records: [] });
+    const on = realHook(mapYaml('evidence', ''));
+    expect(on.code).toBe(1);
+    expect(on.out).toContain('edd gate: FAIL');
+    expect(on.records.length).toBe(1);
+  }, 30_000);
+
+  test.each([
+    ['A, a space before the colon', ON_MAIN.replace('  branch_policy:\n', '  branch_policy :\n')],
+    ['B, an escaped double-quoted key', ON_MAIN.replace('  branch_policy:\n', '  "branch\\x5fpolicy":\n')],
+    ['C, an explicit key', ON_MAIN.replace('  branch_policy:\n    main: { direct_push_to_protected: evidence }', '  ? branch_policy\n  : main:\n      direct_push_to_protected: evidence')],
+    ['D, a YAML 1.1 merge key', `%YAML 1.1\n---\nbp: &bp\n  branch_policy:\n    main: { direct_push_to_protected: evidence }\n${mapYaml('allowed', '').replace('git_strategy:\n', 'git_strategy:\n  <<: *bp\n')}`],
+  ])('variant %s: a map the contract reads as evidence for main runs the gate from the hook', (_name, yaml) => {
+    const res = realHook(yaml);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('edd gate: FAIL');
+    expect(res.records.length).toBe(1);
+  }, 30_000);
+
+  test('a map the contract cannot read stops the push in the hook under any policy', () => {
+    const res = realHook(mapYaml('allowed', '    main: { direct_push_to_protected: evidance }\n'));
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('git_strategy.branch_policy.main.direct_push_to_protected must be one of');
+  }, 30_000);
 });
 
 describe('edd plan fills {changed} with the changed tests the depth rules do not put at none', () => {

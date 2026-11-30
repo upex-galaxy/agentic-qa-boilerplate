@@ -43,6 +43,7 @@ _fg_scope_value() {
       inhooks = 0
       if ($0 ~ /^[[:space:]]*hooks:[[:space:]]*\{/) {
         v = $0
+        if (v ~ /["\047][^"\047]*scope:/) { exit }
         if (match(v, /scope:[[:space:]]*[^,}#[:space:]]+/)) { v = substr(v, RSTART, RLENGTH); sub(/scope:[[:space:]]*/, "", v); gsub(/["\047]/, "", v); print v; exit }
         next
       }
@@ -336,9 +337,10 @@ framework_gates_pre_commit() {
 #                                listed in git_strategy.policy.accepted_divergences report
 #                                as ACCEPTED, not drift. Only UNACCEPTED drift blocks a push.
 #   - edd gate                   the evidence gate (EDD), FIRST in the chain so a failing check
-#                                still leaves its record under .session/evidence/. Inert (no bun
-#                                process) unless git_strategy.policy.direct_push_to_protected is
-#                                `evidence`; called by path, guarded by `-f` (framework_gate_evidence).
+#                                still leaves its record under .session/evidence/. Always one bun
+#                                process: it reads the policy of each pushed branch and exits at
+#                                once unless one is `evidence`; called by path, guarded by `-f`
+#                                (framework_gate_evidence).
 #                                It runs the contract's pre-push checks side by side and lists each
 #                                one that passed on HEAD; format:check and lint:check below then skip
 #                                when the list holds the same command (_fg_once), so a check runs once.
@@ -414,100 +416,21 @@ framework_gate_doc_contracts() {
   return 0
 }
 
-# Prints `git_strategy.<sub>.<key>` of the project.yaml on stdin, block or flow
-# style. A key is read only at the indent of the block's own children, so a line
-# inside a block scalar (a `description: >` paragraph) can never be taken for it.
-_fg_strategy_value() {
-  awk -v want_sub="$1" -v want_key="$2" '
-    function token(s) { sub(/^[[:space:]]*/, "", s); match(s, /^[^,}#[:space:]]*/); s = substr(s, 1, RLENGTH); gsub(/["\047]/, "", s); return s }
-    { sub(/\r$/, "") }
-    /^[[:space:]]*(#.*)?$/ { next }
-    { match($0, /^[[:space:]]*/); ind = RLENGTH; line = substr($0, ind + 1) }
-    ind == 0 { ings = (line ~ /^git_strategy:[[:space:]]*(#.*)?$/); gi = -1; insub = 0; next }
-    !ings { next }
-    gi < 0 { gi = ind }
-    ind == gi {
-      insub = 0; si = -1
-      if (index(line, want_sub ":") != 1) { next }
-      rest = substr(line, length(want_sub) + 2)
-      sub(/[[:space:]]#.*$/, "", rest)
-      if (rest ~ /^[[:space:]]*(#.*)?$/) { insub = 1; next }
-      if (rest ~ /^[[:space:]]*\{/ && match(rest, "[{,[:space:]]" want_key ":")) { v = token(substr(rest, RSTART + RLENGTH)); found = 1; exit }
-      next
-    }
-    insub && si < 0 { si = ind }
-    insub && ind == si && index(line, want_key ":") == 1 { v = token(substr(line, length(want_key) + 2)); found = 1; exit }
-    END { if (found) print v }
-  '
-}
-
-# Prints the effective `direct_push_to_protected` of the project.yaml on stdin:
-# `forbidden`, `confirm` or `allowed` when `git_strategy.policy` says so, and
-# `evidence` for anything else, a missing key, a null value or a missing block
-# included (Critical Rule #5, scripts/git-policy.ts).
-_fg_policy_value() {
-  _fg_pv=$(_fg_strategy_value policy direct_push_to_protected)
-  case "$_fg_pv" in
-    forbidden|confirm|allowed) printf '%s\n' "$_fg_pv" ;;
-    *) printf 'evidence\n' ;;
-  esac
-}
-
-# Succeeds when git_strategy declares a branch_policy map: a branch in it may be
-# `evidence` while git_strategy.policy is not, so the gate runs and decides per branch.
-_fg_has_branch_policy() {
-  awk '
-    { sub(/\r$/, "") }
-    /^[[:space:]]*(#.*)?$/ { next }
-    { match($0, /^[[:space:]]*/); ind = RLENGTH; line = substr($0, ind + 1) }
-    ind == 0 { ings = (line ~ /^git_strategy:[[:space:]]*(#.*)?$/); gi = -1; next }
-    !ings { next }
-    gi < 0 { gi = ind }
-    ind == gi && match(line, /^["\047]?branch_policy["\047]?:/) {
-      rest = substr(line, RLENGTH + 1); sub(/[[:space:]]#.*$/, "", rest); gsub(/[[:space:]]/, "", rest)
-      if (rest != "null" && rest != "~" && rest != "{}") { found = 1; exit }
-    }
-    END { exit found ? 0 : 1 }
-  '
-}
-
-_fg_remote_refs() {
-  _fg_prod=$(_fg_strategy_value branches production < .agents/project.yaml 2>/dev/null)
-  [ "$_fg_prod" = null ] && _fg_prod=''
-  printf '%s\n' refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master
-  case "$_fg_prod" in
-    ''|main|master) ;;
-    *) printf 'refs/remotes/origin/%s\n' "$_fg_prod" ;;
-  esac
-}
-
-# The gate is on when the working tree OR the remote's copy reads as
-# `evidence`, so an uncommitted local edit cannot switch it off; leaving
-# `evidence` is a push the gate itself checks. A remote ref without the file
-# does not count.
-_fg_evidence_on() {
-  if [ ! -f .agents/project.yaml ] || [ "$(_fg_policy_value < .agents/project.yaml 2>/dev/null)" = evidence ] || _fg_has_branch_policy < .agents/project.yaml 2>/dev/null; then return 0; fi
-  for _fg_ref in $(_fg_remote_refs); do
-    _fg_yaml=$(git show "$_fg_ref:.agents/project.yaml" 2>/dev/null) || continue
-    if [ "$(printf '%s\n' "$_fg_yaml" | _fg_policy_value 2>/dev/null)" = evidence ] || printf '%s\n' "$_fg_yaml" | _fg_has_branch_policy 2>/dev/null; then return 0; fi
-  done
-  return 1
-}
-
-# The evidence gate (spec WP-D): `scripts/edd.ts gate` re-runs the contract's
-# pre-push checks, verifies the evidence commit a protected ref needs and
-# writes the record. Inert unless the policy is `evidence` (_fg_evidence_on), so every other
-# policy pushes exactly as before. The refs on stdin are read here and handed
-# back as stdin, so the gates after this one still see them.
+# The evidence gate (spec WP-D): `scripts/edd.ts gate` reads the policy of each
+# pushed branch from the contract, and where it is `evidence` re-runs the
+# contract's pre-push checks, verifies the evidence commit a protected ref needs
+# and writes the record; under any other policy it exits at once, so the push
+# goes on exactly as before. The hook never reads the policy itself: a second
+# reader of the yaml can disagree with the gate and skip it. The refs on stdin
+# are read here and handed back as stdin, so the gates after this one still see them.
 framework_gate_evidence() {
   _fg_edd_passed=$(git rev-parse --git-path edd-passed 2>/dev/null) || _fg_edd_passed=
   if [ -n "$_fg_edd_passed" ]; then rm -f "$_fg_edd_passed"; fi
   if [ -n "$_fg_edd_passed" ] && [ -e "$_fg_edd_passed" ]; then _fg_edd_passed=; fi
-  _fg_evidence_on || return 0
   if [ ! -f scripts/edd.ts ]; then
-    for _fg_ref in $(_fg_remote_refs); do
+    for _fg_ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin 2>/dev/null); do
       if git cat-file -e "$_fg_ref:scripts/edd.ts" 2>/dev/null; then
-        echo "❌ The evidence policy is on and scripts/edd.ts is missing here but present on $_fg_ref: restore it, the gate cannot be skipped by deleting it."
+        echo "❌ scripts/edd.ts is missing here but present on $_fg_ref: restore it. It alone reads the push policy, so the gate cannot be skipped by deleting it."
         return 1
       fi
     done

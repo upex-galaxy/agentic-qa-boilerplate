@@ -81,6 +81,12 @@ describe('checks.hooks.scope', () => {
     const warned = typo.run('framework_gates_pre_commit');
     expect(warned.calls).toEqual(FULL_COMMIT);
     expect(warned.out).toContain('is "all", not full or staged: every gate runs (full).');
+    const hidden = scoped('checks:\n  hooks: { note: "scope: staged", scope: full }\n');
+    hidden.write('docs/a.md', 'b\n');
+    expect(hidden.run('framework_gates_pre_commit')).toEqual(reference);
+    const quoted = scoped('checks:\n  hooks: { scope: \'staged\' }\n');
+    quoted.write('docs/a.md', 'b\n');
+    expect(quoted.run('framework_gates_pre_commit').calls).toEqual([]);
   });
 
   test('staged pre-commit: content skips the trio; a test component runs types, skills (cited paths) and the kata manifest', () => {
