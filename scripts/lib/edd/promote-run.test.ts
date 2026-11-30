@@ -649,6 +649,20 @@ describe('fixes after the first tester run', () => {
     expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T09:00:00Z'), { name: 'lint', status: 'queued', conclusion: null, app: 'github-actions', startedAt: null }]).green).toEqual([]);
     expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T10:00:00Z'), green('lint', 'failure', '2026-11-30T10:00:00Z')]).failed).toHaveLength(1);
     expect(readChecks(['lint'], [green('lint', 'failure', '2026-11-30T09:00:00Z'), green('lint', 'success', '2026-11-30T10:00:00Z')]).green).toEqual(['lint']);
+    expect(readChecks(['lint'], [green('lint', 'failure', '2026-11-30T10:00:00Z'), { name: 'lint', status: 'completed', conclusion: 'success', app: 'github-actions', startedAt: null }]).failed).toHaveLength(1);
+    expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T10:00:00Z'), { name: 'lint', status: 'completed', conclusion: 'failure', app: 'github-actions', startedAt: null }]).failed).toHaveLength(1);
+  });
+
+  test('a blocked candidate fast-forwarded into the target outside edd promote is reported', () => {
+    const w = world();
+    w.runs.set('C1', [green('edd/evidence'), green('lint', 'failure')]);
+    const st = memState();
+    expect(run(w, { state: st }).code).toBe(EXIT.refused);
+    w.heads.set('main', 'C1');
+    const r = run(w, { state: st });
+    expect(r.code).toBe(EXIT.refused);
+    expect(r.out.join('\n')).toContain('outside edd promote');
+    expect(writes(w)).toEqual([]);
   });
 
   test('a blocked candidate merged outside edd promote is reported on the next run, not passed off as nothing to promote', () => {

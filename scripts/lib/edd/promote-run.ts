@@ -170,14 +170,11 @@ interface Verdict { green: string[], pending: string[], failed: string[] }
 export function readChecks(required: string[], runs: CheckRunRead[]): Verdict {
   const v: Verdict = { green: [], pending: [], failed: [] };
   const mine = runs.filter(r => r.app === 'github-actions');
-  const at = (r: CheckRunRead): number => {
-    const t = Date.parse(r.startedAt ?? '');
-    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
-  };
+  const at = (r: CheckRunRead): number => Date.parse(r.startedAt ?? '');
   for (const name of required) {
     const all = mine.filter(r => r.name === name);
-    const newest = Math.max(...all.map(at));
-    const latest = all.filter(r => at(r) === newest);
+    const newest = Math.max(...all.map(at).filter(t => !Number.isNaN(t)));
+    const latest = all.filter(r => Number.isNaN(at(r)) || at(r) === newest);
     const open = latest.find(r => r.status !== 'completed');
     const bad = latest.find(r => r.status === 'completed' && r.conclusion !== 'success');
     if (latest.length === 0) { v.pending.push(`${name} (never reported)`); }
@@ -227,7 +224,7 @@ export function runPromotion(run: PromoteRun): number {
         return finish(run, prior, seen, save);
       }
     }
-    if (verdict.empty && prior && prior.phase !== 'done' && prior.candidate !== targetTip && git.isAncestor(prior.candidate, targetTip)) {
+    if (verdict.empty && prior && prior.phase !== 'done' && git.isAncestor(prior.candidate, targetTip)) {
       say(`edd promote: ${hop}: nothing to promote, but the candidate ${short(prior.candidate)} reached ${target} outside edd promote while it was ${prior.phase}${prior.reason ? ` (${prior.reason})` : ''}${prior.pr !== null ? `, pull request #${prior.pr}` : ''}: not verified by this command, no release notice; read what landed`);
       return EXIT.refused;
     }
