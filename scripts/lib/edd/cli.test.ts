@@ -1441,6 +1441,8 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     };
     expect(called(mapYaml('forbidden', '    main: { direct_push_to_protected: evidence }\n'))).toBe(true);
     expect(called(mapYaml('allowed', '    main: { direct_push_to_protected: evidance }\n'))).toBe(true);
+    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  "branch_policy":\n    main: { direct_push_to_protected: evidence }'))).toBe(true);
+    expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  \'branch_policy\': { main: { direct_push_to_protected: evidence } } # note'))).toBe(true);
     expect(called(mapYaml('forbidden', ''))).toBe(false);
     expect(called(mapYaml('forbidden', '').replace('protected: [main, staging]', 'protected: [main, staging]\n  branch_policy: null'))).toBe(false);
     expect(called(mapYaml('forbidden', '').replace('git_strategy:\n', 'git_strategy:\n  description: >\n    branch_policy: here\n'))).toBe(false);

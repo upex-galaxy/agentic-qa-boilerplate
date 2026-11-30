@@ -463,8 +463,8 @@ _fg_has_branch_policy() {
     ind == 0 { ings = (line ~ /^git_strategy:[[:space:]]*(#.*)?$/); gi = -1; next }
     !ings { next }
     gi < 0 { gi = ind }
-    ind == gi && index(line, "branch_policy:") == 1 {
-      rest = substr(line, 15); sub(/[[:space:]]#.*$/, "", rest); gsub(/[[:space:]]/, "", rest)
+    ind == gi && match(line, /^["\047]?branch_policy["\047]?:/) {
+      rest = substr(line, RLENGTH + 1); sub(/[[:space:]]#.*$/, "", rest); gsub(/[[:space:]]/, "", rest)
       if (rest != "null" && rest != "~" && rest != "{}") { found = 1; exit }
     }
     END { exit found ? 0 : 1 }

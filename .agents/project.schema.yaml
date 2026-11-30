@@ -450,7 +450,7 @@ evidence:
       - { paths: ['.agents/skills/**'], depth: none }
       - { paths: ['cli/sprint-board/app/**', 'cli/evidence-page/**'], depth: light }
       - { paths: ['tests/**/e2e/**', 'tests/**/integration/**'], depth: standard }
-      - { paths: ['tests/**/*.test.ts'], depth: none }
+      - { paths: ['tests/utils/**/*.test.ts'], depth: none }
       - { paths: ['tests/**', 'api/**'], depth: standard }
       - { paths: ['tests/components/**', 'tests/fixtures/**', 'playwright.config.ts'], depth: deep }
   # What always needs a person.
