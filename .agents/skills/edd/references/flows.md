@@ -17,7 +17,7 @@ Two policy keys decide who lets a change land: `git_strategy.policy.direct_push_
 | `human-approves` | the same call. Where the host requires the checks and an approval of the last push, GitHub merges after a person approves. Anywhere else `verify --merge` lets the agent merge only after it reads a person's approval of the head commit being merged; an approval of an older commit does not count |
 | `manual` | the agent stops after opening the PR and a person merges, whatever the host requires |
 
-`verify --merge` reads `merge_mode` and the contract from `origin/<base>`, never from the PR branch or the working tree, so a change cannot choose its own merge mode. When `origin/<base>` has no readable `.agents/project.yaml`, it exits 1.
+`verify --merge` reads the `merge_mode` of `<base>` and the contract from the default branch, where the evidence verifier reads the contract (`origin/HEAD`, else `origin/<production>`, else `origin/<base>`), never from the PR branch, the base's own copy or the working tree, so a change cannot choose its own merge mode. When that ref has no readable `.agents/project.yaml`, it exits 1.
 
 The method is a merge commit unless `git_strategy.decisions.feature_merge` declares another. A squash folds the evidence commit into a message body: the signature and the binding to the diff are lost.
 

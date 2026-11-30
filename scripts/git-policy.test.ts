@@ -58,6 +58,7 @@ import {
   hostRequiresApproval,
   MANAGED_RULE_TYPES,
   MERGE_MODES,
+  mergeContractRef,
   mergeDecision,
   mergeGuard,
   mergeMethodWidening,
@@ -1217,6 +1218,29 @@ describe('the Actions event policy that lets evidence.yml run on pull_request_ta
     expect(pullRequestTargetVerdict('public', [other, { ...allow, enforcement: 'disabled' }]).allowed).toBe(false);
     expect(pullRequestTargetVerdict('private', []).allowed).toBe(true);
     expect(pullRequestTargetVerdict('public', null).allowed).toBeNull();
+  });
+});
+
+describe('mergeContractRef: verify --merge reads the contract where the evidence verifier reads it', () => {
+  const yamls: Record<string, string> = {
+    'origin/main': 'git_strategy:\n  branches: { production: main, integration: staging }\n  protected: [main, staging]\n  policy: { direct_push_to_protected: forbidden, merge_mode: auto }\n  branch_policy:\n    staging: { merge_mode: human-approves }\n',
+    'origin/staging': 'git_strategy:\n  branches: { production: main, integration: staging }\n  protected: [main, staging]\n  policy: { direct_push_to_protected: forbidden, merge_mode: auto }\n',
+  };
+  const exists = (ref: string): boolean => ref in yamls;
+  const modeAt = (ref: string, base: string): string => mergeModeFor(baseStrategy(yamls[ref] ?? null) as GitStrategy, base);
+
+  test('a base whose own yaml declares a looser merge_mode than the default branch takes the default branch contract', () => {
+    const ref = mergeContractRef('staging', 'refs/remotes/origin/main', 'main', exists);
+    expect(ref).toBe('origin/main');
+    expect(modeAt(ref, 'staging')).toBe('human-approves');
+    expect(modeAt('origin/staging', 'staging')).toBe('auto');
+  });
+
+  test('without origin/HEAD it reads origin/<production>, and only when neither resolves the base itself', () => {
+    expect(mergeContractRef('staging', null, 'main', exists)).toBe('origin/main');
+    expect(mergeContractRef('staging', null, 'trunk', exists)).toBe('origin/staging');
+    expect(mergeContractRef('staging', null, null, exists)).toBe('origin/staging');
+    expect(mergeContractRef('staging', 'refs/remotes/origin/gone', 'main', exists)).toBe('origin/staging');
   });
 });
 

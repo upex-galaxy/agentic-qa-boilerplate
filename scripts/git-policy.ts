@@ -22,8 +22,10 @@
  *            enforces, `gh pr merge --auto` is safe), or else when every
  *            contract check is green on <sha> (default HEAD), so the agent
  *            merges without --auto; exit 1 otherwise, including an
- *            unreadable host or no GitHub origin. merge_mode comes from
- *            origin/<base>: `manual` always exits 1, and `human-approves`
+ *            unreadable host or no GitHub origin. The merge_mode of <base>
+ *            and its contract checks come from the default branch, where the
+ *            evidence verifier reads the contract (origin/HEAD, else
+ *            origin/<production>, else origin/<base>): `manual` always exits 1, and `human-approves`
  *            also needs a host rule that requires an approval of the last
  *            push, or a person's approval of <sha> itself.
  *            Exit 1 on UNACCEPTED drift; 0 in parity, when every drift is listed
@@ -360,6 +362,11 @@ export function directPushOpen(policy: string): boolean {
 
 export function mergeMode(gs: GitStrategy): string {
   return gs.policy?.merge_mode ?? 'auto';
+}
+
+export function mergeContractRef(base: string, originHead: string | null, production: string | null, exists: (ref: string) => boolean): string {
+  const name = originHead?.startsWith('refs/remotes/origin/') ? originHead.slice('refs/remotes/origin/'.length) : production;
+  return name && exists(`origin/${name}`) ? `origin/${name}` : `origin/${base}`;
 }
 
 export function mergeModeFor(gs: GitStrategy, branch: string): string {
@@ -1697,23 +1704,27 @@ function verifyMerge(base: string, head: string | null): number {
     log.err(url === null ? 'No \`origin\` remote: no host to prove the merge guard against.' : `origin is not a GitHub remote (${url}): no host to prove the merge guard against.`);
     return 1;
   }
-  const shown = Bun.spawnSync(['git', 'show', `origin/${base}:.agents/project.yaml`], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+  const originHead = Bun.spawnSync(['git', 'symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+  const local = existsSync(PROJECT_YAML) ? baseStrategy(readFileSync(PROJECT_YAML, 'utf8')) : null;
+  const production = typeof local?.branches?.production === 'string' ? local.branches.production : null;
+  const at = mergeContractRef(base, originHead.exitCode === 0 ? originHead.stdout.toString().trim() : null, production, ref => Bun.spawnSync(['git', 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' }).exitCode === 0);
+  const shown = Bun.spawnSync(['git', 'show', `${at}:.agents/project.yaml`], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
   const gs = baseStrategy(shown.exitCode === 0 ? shown.stdout.toString() : null);
   if (gs === null) {
-    log.err(`${base}: .agents/project.yaml cannot be read from origin/${base}, so its merge_mode is unknown. Fetch origin/${base} and run this again; do not merge.`);
+    log.err(`${base}: .agents/project.yaml cannot be read from ${at}, the contract the evidence verifier reads, so the merge_mode of ${base} is unknown. Fetch ${at} and run this again; do not merge.`);
     return 1;
   }
   let mode: string;
   try { mode = mergeModeFor(gs, base); }
   catch (e) {
     if (!(e instanceof BranchPolicyError)) { throw e; }
-    log.err(`${base}: git_strategy.branch_policy at origin/${base} is not valid, so the merge_mode of ${base} is unknown; fix it and run this again, do not merge. ${e.message.replaceAll('\n', '; ')}`);
+    log.err(`${base}: git_strategy.branch_policy at ${at} is not valid, so the merge_mode of ${base} is unknown; fix it and run this again, do not merge. ${e.message.replaceAll('\n', '; ')}`);
     return 1;
   }
   const sha = head ?? Bun.spawnSync(['git', 'rev-parse', 'HEAD'], { cwd: REPO_ROOT, stdout: 'pipe' }).stdout.toString().trim();
   const rules = gh(`repos/${slug}/rules/branches/${base}`);
   const guard = mergeGuard(rules);
-  const contract = guard.ok ? null : evidenceAt(`origin/${base}`);
+  const contract = guard.ok ? null : evidenceAt(at);
   const runs = guard.ok || contract === null ? null : gh(`repos/${slug}/commits/${sha}/check-runs?per_page=100`);
   const verdict = runs === null ? null : headChecksVerdict(requiredCheckContexts(contract), runs);
   const prs = mode === 'human-approves' ? gh(`repos/${slug}/commits/${sha}/pulls`) as { number?: unknown, base?: { ref?: unknown } }[] | null : null;
