@@ -10,9 +10,14 @@ import { showFile } from './git.ts';
 export const DEPTHS = ['none', 'light', 'standard', 'deep'] as const;
 export type Depth = typeof DEPTHS[number];
 export const WHERE = ['pre-push', 'ci'] as const;
+export const STAGES = ['change', 'promote', 'post-deploy'] as const;
+export type Stage = typeof STAGES[number];
+export const UNMATCHED = ['regression', 'default'] as const;
+const PROMOTE_KEYS = ['regression_at', 'unmatched', 'labels', 'regression', 'smoke'];
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
-export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string }
+export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[] }
+export interface PromoteBlock { regression_at: Depth, unmatched: typeof UNMATCHED[number], labels: string[], regression: string[], smoke: string[] }
 export interface DepthRule { paths: string[], depth: Depth }
 export interface Contract {
   include: string[]
@@ -22,6 +27,7 @@ export interface Contract {
   human: { paths: string[], keys: string[] }
   review: { bot: string | null, max_rounds: number }
   record: { artifact_retention_days: number }
+  promote?: PromoteBlock
 }
 export interface BranchFacts { direct_push_to_protected: string, merge_mode: string | null, require_pr_reviews: number | null }
 export interface ProjectFacts {
@@ -108,8 +114,41 @@ function agenticList(v: unknown, what: string): AgenticCheck[] {
     if (envs.length === 0) { throw new ContractError(`${what}[${i}].envs must name at least one environment`); }
     const paths = strings(e.paths, `${what}[${i}].paths`);
     if (e.cmd !== undefined && e.cmd !== null && (typeof e.cmd !== 'string' || !e.cmd.trim())) { throw new ContractError(`${what}[${i}].cmd must be a non-empty string`); }
-    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}) };
+    const stage = e.stage === undefined || e.stage === null ? null : strings(e.stage, `${what}[${i}].stage`);
+    if (stage !== null && (stage.length === 0 || stage.some(s => !(STAGES as readonly string[]).includes(s)))) { throw new ContractError(`${what}[${i}].stage must list one or more of ${STAGES.join(', ')}, got ${JSON.stringify(e.stage)}`); }
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}) };
   });
+}
+
+export function inStage(check: AgenticCheck, stages: readonly string[]): boolean {
+  return (check.stage ?? ['change']).some(s => stages.includes(s));
+}
+
+function promoteBlock(v: unknown, agentic: AgenticCheck[]): PromoteBlock | null {
+  if (v === undefined || v === null) { return null; }
+  if (!isObject(v)) { throw new ContractError('evidence.promote must be a map'); }
+  const unknown = Object.keys(v).filter(k => !PROMOTE_KEYS.includes(k));
+  if (unknown.length > 0) { throw new ContractError(`${unknown.map(k => `evidence.promote.${k}`).join(', ')}: not a promote key; allowed: ${PROMOTE_KEYS.join(', ')}`); }
+  const unmatched = v.unmatched ?? 'regression';
+  if (typeof unmatched !== 'string' || !(UNMATCHED as readonly string[]).includes(unmatched)) { throw new ContractError(`evidence.promote.unmatched must be one of ${UNMATCHED.join(', ')}, got ${JSON.stringify(unmatched)}`); }
+  const ids = (key: 'regression' | 'smoke', stage: Stage): string[] => {
+    const list = strings(v[key], `evidence.promote.${key}`);
+    if (list.length === 0) { throw new ContractError(`evidence.promote.${key} must name at least one agentic check`); }
+    for (const id of list) {
+      const c = agentic.find(a => a.id === id);
+      if (!c) { throw new ContractError(`evidence.promote.${key} names ${id}, which no agentic check has`); }
+      if (!c.stage?.includes(stage)) { throw new ContractError(`evidence.promote.${key} names ${id}, whose stage does not list ${stage}`); }
+      if (key === 'regression' && c.kind !== 'test-run') { throw new ContractError(`evidence.promote.regression names ${id}, whose kind is ${c.kind}, not test-run`); }
+    }
+    return list;
+  };
+  return {
+    regression_at: depthOf(v.regression_at ?? 'deep', 'evidence.promote.regression_at'),
+    unmatched: unmatched as PromoteBlock['unmatched'],
+    labels: strings(v.labels, 'evidence.promote.labels'),
+    regression: ids('regression', 'promote'),
+    smoke: ids('smoke', 'post-deploy'),
+  };
 }
 
 function ruleList(v: unknown, what: string): DepthRule[] {
@@ -241,6 +280,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
     review: { bot: typeof review.bot === 'string' ? review.bot : null, max_rounds: typeof review.max_rounds === 'number' ? review.max_rounds : 2 },
     record: { artifact_retention_days: days },
   };
+  const promote = declared ? promoteBlock(ev.promote, contract.agentic) : null;
+  if (promote !== null) { contract.promote = promote; }
   const policyErrors = validateBranchPolicy(doc?.git_strategy);
   if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
@@ -255,7 +296,7 @@ function covers(check: AgenticCheck, glob: string | null): boolean {
 
 export function uncoveredDepths(contract: Contract): string[] {
   const rank = (d: Depth): number => DEPTHS.indexOf(d);
-  const can = (d: Depth, glob: string | null): boolean => contract.agentic.some(c => rank(c.min_depth) <= rank(d) && covers(c, glob));
+  const can = (d: Depth, glob: string | null): boolean => contract.agentic.some(c => inStage(c, ['change']) && rank(c.min_depth) <= rank(d) && covers(c, glob));
   const out: string[] = [];
   if (rank(contract.depth.default) > 0 && !can(contract.depth.default, null)) {
     out.push(`evidence.depth.default is ${contract.depth.default}, and no agentic check without paths and with min_depth up to ${contract.depth.default} applies to every file: add one, or set the default to none`);

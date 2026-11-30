@@ -9,7 +9,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from './attest.ts';
 import { withReachedConfigs } from './configs.ts';
-import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
+import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, inStage, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
 import { changeDepth, depthRank, gatePathsTouched, globMatch, raiseForGateKeys, requiredAgentic } from './depth.ts';
 import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
@@ -214,15 +214,15 @@ function keyFile(key: string): string {
 
 export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[] }
 
-export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null): Requirement {
+export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
   const reach = withReachedConfigs(cwd, base, head, files);
   const keys = gateKeysChanged(cwd, base, head, loaded);
   const gatePaths = gatePathsTouched(reach.files, loaded.contract.human.paths);
   const d = raiseForGateKeys(changeDepth(reach.files, loaded.contract.depth, raise), keys);
   let depth = d.depth;
   const reasons = [...d.reasons, ...reach.reasons];
-  const { agentic } = loaded.contract;
-  let required = requiredAgentic(agentic, depth, reach.files);
+  const agentic = loaded.contract.agentic.filter(c => inStage(c, stages));
+  let required = requiredAgentic(agentic, depth, reach.files, stages);
   const gateFiles = [...new Set([...gatePaths, ...keys.map(keyFile)])];
   const uncovered = gateFiles.filter(f => !required.some(c => !c.paths || c.paths.some(p => globMatch(p, f))));
   if (uncovered.length > 0) {

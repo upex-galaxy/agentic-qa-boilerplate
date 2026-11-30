@@ -1,6 +1,6 @@
 import type { AgenticCheck, Contract, Depth } from './contract.ts';
 
-import { DEPTHS } from './contract.ts';
+import { DEPTHS, inStage } from './contract.ts';
 
 export function depthRank(d: Depth): number {
   return DEPTHS.indexOf(d);
@@ -40,9 +40,9 @@ export function raiseForGateKeys(d: { depth: Depth, reasons: string[] }, keys: s
   return { depth: 'standard', reasons: [...d.reasons, `gate keys changed (${keys.join(', ')}) -> standard`] };
 }
 
-export function requiredAgentic(agentic: AgenticCheck[], depth: Depth, files: string[] | null = null): AgenticCheck[] {
+export function requiredAgentic(agentic: AgenticCheck[], depth: Depth, files: string[] | null = null, stages: readonly string[] = ['change']): AgenticCheck[] {
   if (depth === 'none') { return []; }
-  return agentic.filter(c => depthRank(c.min_depth) <= depthRank(depth)
+  return agentic.filter(c => inStage(c, stages) && depthRank(c.min_depth) <= depthRank(depth)
     && (!c.paths || files === null || files.some(f => c.paths!.some(p => globMatch(p, f)))));
 }
 

@@ -50,7 +50,9 @@ function result(problems: string[], over: Partial<PromoteVerdict> = {}): Promote
   return { ok: problems.length === 0, noMap: false, empty: false, method: null, hops: [], problems, ...over };
 }
 
-export function verifyPromotion(input: PromoteInput): PromoteVerdict {
+export type RangeInput = Pick<PromoteInput, 'cwd' | 'source' | 'target' | 'candidate' | 'targetTip' | 'loaded' | 'contractAt' | 'limits'>;
+
+export function checkPromotionRange(input: RangeInput): PromoteVerdict | null {
   const { cwd, source, target, candidate, targetTip, loaded } = input;
   const gs = loaded.doc?.git_strategy;
   const map = gs !== null && typeof gs === 'object' && !Array.isArray(gs) ? (gs as Record<string, unknown>).branch_policy : undefined;
@@ -77,6 +79,18 @@ export function verifyPromotion(input: PromoteInput): PromoteVerdict {
   const maxCommits = input.limits?.commits ?? MAX_COMMITS;
   const count = rangeCount(cwd, targetTip, candidate);
   if (count > maxCommits) { return result([`the promoted range has ${count} commits, over the ${maxCommits}-commit cap: promote an earlier candidate of ${source} first`], { method }); }
+  return null;
+}
+
+export function verifyPromotion(input: PromoteInput): PromoteVerdict {
+  const early = checkPromotionRange(input);
+  if (early !== null) { return early; }
+  const { cwd, source, candidate, targetTip, loaded } = input;
+  const gs = (loaded.doc as Record<string, unknown>).git_strategy;
+  const branches = loaded.facts.protected;
+  const policy = new Map<string, EffectivePolicy>(branches.map(b => [b, resolveBranchPolicy(gs, b)]));
+  const feedersOf = (b: string): string[] => branches.filter(x => policy.get(x)?.feeds === b);
+  const method = (policy.get(source) as EffectivePolicy).promote_method;
   const maxHops = input.limits?.hops ?? MAX_HOPS;
   const hops: Hop[] = [];
   const problems: string[] = [];

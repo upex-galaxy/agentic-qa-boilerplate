@@ -368,6 +368,7 @@ evidence:
   # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
   # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
   # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
+  # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].
   agentic:
     - id: board-screens
       kind: screenshots
@@ -453,6 +454,13 @@ evidence:
       - { paths: ['tests/**/e2e/**', 'tests/**/integration/**'], depth: standard }
       - { paths: ['tests/utils/**/*.test.ts'], depth: none }
       - { paths: ['tests/**', 'api/**'], depth: standard }
+  # Optional promotion block (absent: no risk tier). `bun run edd plan --promote <source> <target>` reads it:
+  # promote:
+  #   regression_at: deep         # a range at this depth or higher is critical and runs the regression
+  #   unmatched: regression       # a file no depth rule matches: regression | default
+  #   labels: [edd:regression]    # a merged PR in the range with one of these labels is critical
+  #   regression: [e2e-regression] # ids of test-run checks with stage [promote], run on the exact candidate
+  #   smoke: [prod-smoke]         # ids of checks with stage [post-deploy], run on the deployment of the merge
   # What always needs a person.
   human:
     paths: # gate paths: the record and the PR block mark a change touching any of them (touches_gate); no verdict depends on it, and a depth rule gives them standard
