@@ -78,6 +78,7 @@ import pc from 'picocolors';
 
 import { parse as parseYaml } from 'yaml';
 import { pickLang } from '../cli/lib/ui/strings.ts';
+import { DIRECT_PUSH_VALUES, MERGE_MODES, protectedOf } from './lib/edd/branch-policy.ts';
 import { parseSetupFlags, promptAsk, runSetup } from './lib/git-policy-setup.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
@@ -320,26 +321,7 @@ function hasCodeowners(): boolean {
  * the strategy implies, and narrowing that silently would be a loosening.
  */
 export function protectedBranches(gs: GitStrategy): string[] {
-  const prod = gs.branches?.production ?? 'main';
-  const integ = gs.branches?.integration ?? null;
-  const byStrategy: Record<string, (string | null)[]> = {
-    'solo-main': [prod],
-    'github-flow': [prod],
-    'trunk-based': [prod],
-    'main-integration': [prod, integ],
-    'enterprise': [prod, integ],
-    'gitflow': [prod, integ ?? 'develop'],
-    'gitlab-flow': [prod, integ, 'main', 'pre-production', 'production'],
-    // `sdet` runs an EPHEMERAL per-suite trunk (`branches.ephemeral_pattern`) with
-    // `integration: null`. Protecting it would put ruleset friction on exactly the
-    // intermediate merges the strategy exists to keep frictionless, so only the
-    // production branch is covered. Listed explicitly rather than left to the
-    // default, because "the default happened to be right" is not a decision.
-    'sdet': [prod],
-  };
-  const base = byStrategy[gs.strategy] ?? [prod];
-  const declared = Array.isArray(gs.protected) ? gs.protected : [];
-  return [...new Set([...base, ...declared].filter((b): b is string => typeof b === 'string' && b.length > 0))];
+  return protectedOf(gs);
 }
 
 /** `feature_merge` decides which merge button the host offers. */
@@ -362,8 +344,7 @@ export function allowedMergeMethods(gs: GitStrategy): string[] | null {
 export const MANAGED_RULE_TYPES = new Set(['deletion', 'non_fast_forward', 'creation', 'pull_request', 'required_status_checks']);
 
 export const EDD_CHECK = 'edd/evidence';
-export const DIRECT_PUSH_VALUES = ['forbidden', 'confirm', 'allowed', 'evidence'];
-export const MERGE_MODES = ['auto', 'human-approves', 'manual'];
+export { DIRECT_PUSH_VALUES, MERGE_MODES };
 
 const MERGE_MODE_UNDECLARED_NOTE = 'merge_mode is not declared; defaulted to auto, so this is a warning until git_strategy.policy.merge_mode is set';
 const DIRECT_PUSH_UNDECLARED_NOTE = 'direct_push_to_protected is not declared; read as evidence, so this is a warning until it is set';

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { parse as parseYaml } from 'yaml';
 
+import { validateBranchPolicy } from './branch-policy.ts';
 import { showFile } from './git.ts';
 
 export const DEPTHS = ['none', 'light', 'standard', 'deep'] as const;
@@ -45,8 +46,8 @@ export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
 export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
-export const ALWAYS_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
-export const DEFAULT_GATE_KEYS = ALWAYS_GATE_KEYS;
+export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
+export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
 export const OFF_POLICIES = ['forbidden', 'confirm', 'allowed'];
 
 const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
@@ -228,6 +229,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
     review: { bot: typeof review.bot === 'string' ? review.bot : null, max_rounds: typeof review.max_rounds === 'number' ? review.max_rounds : 2 },
     record: { artifact_retention_days: days },
   };
+  const policyErrors = validateBranchPolicy(doc?.git_strategy);
+  if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
   if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
   return { contract, digest: contractDigest(contract), declared, source, warnings, facts: facts(doc), doc };
