@@ -25,6 +25,7 @@ export interface Contract {
 export interface ProjectFacts {
   policy: string
   production: string
+  integration: string | null
   protected: string[]
   environments: Record<string, { web_url: string | null }>
 }
@@ -147,6 +148,7 @@ function facts(doc: Record<string, unknown> | null): ProjectFacts {
   const policy = declared !== null && OFF_POLICIES.includes(declared) ? declared : 'evidence';
   const branches = isObject(gs.branches) ? gs.branches : {};
   const production = typeof branches.production === 'string' && branches.production ? branches.production : 'main';
+  const integration = typeof branches.integration === 'string' && branches.integration ? branches.integration : null;
   const listed = Array.isArray(gs.protected) ? gs.protected.filter((b): b is string => typeof b === 'string' && b.length > 0) : [];
   const environments: Record<string, { web_url: string | null }> = {};
   if (isObject(doc?.environments)) {
@@ -154,7 +156,7 @@ function facts(doc: Record<string, unknown> | null): ProjectFacts {
       environments[name] = { web_url: isObject(env) && typeof env.web_url === 'string' ? env.web_url : null };
     }
   }
-  return { policy, production, protected: [...new Set([production, ...listed])], environments };
+  return { policy, production, integration, protected: [...new Set([production, ...listed])], environments };
 }
 
 export function canonical(v: unknown): string {

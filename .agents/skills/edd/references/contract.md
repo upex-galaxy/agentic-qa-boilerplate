@@ -1,6 +1,6 @@
 # The evidence contract
 
-The contract says which checks a delivery needs, how deep the agentic part goes and where each check runs. It lives in the `evidence:` block of `.agents/project.yaml`, next to the push and merge policy in `git_strategy.policy`. Values live only in that file; the keys are documented in the project's schema file beside it. The gate reads the contract from the base branch (`origin/<base>`), so a change cannot weaken the contract that judges it.
+The contract says which checks a delivery needs, how deep the agentic part goes and where each check runs. It lives in the `evidence:` block of `.agents/project.yaml`, next to the push and merge policy in `git_strategy.policy`. Values live only in that file; the keys are documented in the project's schema file beside it. The gate reads the contract from the default branch (`origin/HEAD`, the commit the CI verifier reads), or from the previous tip on a direct push to the default branch, so a change cannot weaken the contract that judges it. `bun run edd plan`, `attest` and local `verify` measure the change against the branch it targets: the base of its open pull request, else its upstream, else `git_strategy.branches.integration`, else production; `--base` overrides, and `edd plan` prints the base it used.
 
 ## Keys
 

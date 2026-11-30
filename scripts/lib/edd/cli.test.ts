@@ -310,7 +310,7 @@ describe('gate keys and branch contracts', () => {
     expect(rec.touches_gate.keys).toEqual(['evidence (resolved contract)']);
   });
 
-  test('a new branch takes the production tip the base configuration declares, with origin/HEAD as the fallback', () => {
+  test('a new branch reads the contract from the default branch origin/HEAD names, the one the CI verifier reads, even when production is another branch', () => {
     const r = makeRepo();
     repos.push(r);
     const trunkYaml = (cmd: string): string => projectYaml(contract(cmd)).replace('production: main', 'production: trunk');
@@ -323,7 +323,8 @@ describe('gate keys and branch contracts', () => {
     const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
     run(r.dir, ['gate'], `refs/heads/feat ${head} refs/heads/feat ${'0'.repeat(40)}\n`);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
-    expect(rec.contract.read_from).toBe(trunk);
+    expect(rec.contract.read_from).toBe(main);
+    expect(trunk).not.toBe(main);
   });
 
   test('a new branch finds the production tip through origin/HEAD, not through the production its own tree names', () => {
@@ -1141,5 +1142,180 @@ describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate pass
     try { Bun.spawnSync(['sh', script], { cwd: r.dir, stdin: Buffer.from('refs/tags/v1 a refs/tags/v1 b\n'), stdout: 'pipe', stderr: 'pipe' }); }
     finally { chmodSync(gitDir, 0o755); }
     expect(existsSync(join(r.dir, 'ran.txt'))).toBe(true);
+  });
+});
+
+describe('an integration branch that receives pull requests', () => {
+  const S1_CONTRACT = (extra = ''): string => `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }${extra}
+  agentic:
+    - { id: screens, kind: screenshots, envs: [local], min_depth: light }
+  depth:
+    default: none
+    rules:
+      - { paths: ['app/**'], depth: light }
+`;
+
+  function s1Yaml(extra = '', policy = 'forbidden'): string {
+    return projectYaml(S1_CONTRACT(extra), policy)
+      .replace('strategy: solo-main', 'strategy: main-integration')
+      .replace('production: main', 'production: main\n    integration: staging')
+      .replace('protected: [main]', 'protected: [main, staging]');
+  }
+
+  function signing(r: Repo): string {
+    const keyDir = join(r.dir, '..', 'key');
+    mkdirSync(keyDir);
+    const gen = Bun.spawnSync(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', join(keyDir, 'k')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(gen.exitCode).toBe(0);
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', join(keyDir, 'k.pub'));
+    return `test@example.com namespaces="git" ${readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ')}\n`;
+  }
+
+  function screens(r: Repo, sha: string): void {
+    const dir = join(r.dir, '.session', 'evidence', 'artifacts', sha, 'screens', 'local');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'home.png'), 'png');
+    writeFileSync(join(dir, 'verdict.json'), JSON.stringify({ verdict: 'pass', verdict_by: 'tester', claim: 'home renders' }));
+  }
+
+  function ciPr(r: Repo, base: { sha: string, ref: string }, head: { sha: string, ref: string }, trusted: string, defaultBranch: string): { code: number, out: string } {
+    const event = join(r.dir, '..', 'pr-event.json');
+    writeFileSync(event, JSON.stringify({ pull_request: { number: 7, title: 'feat: x', body: '', assignees: [], base, head }, repository: { full_name: 'o/r', default_branch: defaultBranch } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_EVENT_PATH: event, GITHUB_SHA: trusted, GH_TOKEN: '', GH_HOST: 'github.invalid', GITHUB_STEP_SUMMARY: '' } });
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
+  }
+
+  function s1Repo(policy = 'forbidden'): { r: Repo, main: string, staging: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const signers = signing(r);
+    const main = r.commit('chore: base', { '.agents/project.yaml': s1Yaml('', policy), '.agents/edd/allowed_signers': signers, '.gitignore': '.session/\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', main);
+    r.git('checkout', '-q', '-b', 'staging');
+    const staging = r.commit('chore: staging moves on\n\nSession: other', { '.agents/project.yaml': s1Yaml('\n    - { id: fmt, cmd: \'true\', where: [ci] }', policy), 'app/staging-only.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/staging', staging);
+    r.git('symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/staging');
+    r.git('checkout', '-q', '-b', 'feat/x', staging);
+    return { r, main, staging };
+  }
+
+  test('a ticket branch attested locally passes the CI verifier of its pull request into staging', () => {
+    const { r, staging } = s1Repo();
+    const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    screens(r, code);
+    const a = run(r.dir, ['attest', '--tester', 'tester']);
+    expect(a.code).toBe(0);
+    const head = r.git('rev-parse', 'HEAD');
+    const ci = ciPr(r, { sha: staging, ref: 'staging' }, { sha: head, ref: 'feat/x' }, staging, 'staging');
+    expect(ci.out).toContain('PASS');
+    expect(ci.code).toBe(0);
+  });
+
+  test('edd plan on a ticket branch names staging as its base and the default branch as its contract', () => {
+    const { r } = s1Repo();
+    r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth light for 1 changed file(s) against origin/staging');
+    expect(res.out).toContain('  base: origin/staging, the integration branch in git_strategy; contract from origin/staging, the default branch the CI verifier reads');
+    expect(res.out).toContain('open a pull request into staging');
+  });
+
+  test('a branch whose upstream is a protected branch is measured against that branch', () => {
+    const { r, main } = s1Repo();
+    r.git('remote', 'add', 'origin', join(r.dir, '..', 'no-remote'));
+    r.git('checkout', '-q', '-b', 'fix/hot', main);
+    r.git('config', 'branch.fix/hot.remote', 'origin');
+    r.git('config', 'branch.fix/hot.merge', 'refs/heads/main');
+    r.commit('fix: y\n\nSession: author', { 'app/b.ts': '1\n' });
+    expect(run(r.dir, ['plan']).out).toContain('  base: origin/main, the upstream of fix/hot;');
+  });
+
+  test('an upstream that already holds the branch tip is passed over; an unprotected trunk upstream is the base', () => {
+    const { r } = s1Repo();
+    r.git('remote', 'add', 'origin', join(r.dir, '..', 'no-remote'));
+    const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/copy', code);
+    r.git('config', 'branch.feat/x.remote', 'origin');
+    r.git('config', 'branch.feat/x.merge', 'refs/heads/copy');
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('  base: origin/staging, the integration branch in git_strategy;');
+    expect(res.out).toContain('depth light');
+    r.git('update-ref', 'refs/remotes/origin/test/suite', r.git('rev-parse', 'HEAD~1'));
+    r.git('config', 'branch.feat/x.merge', 'refs/heads/test/suite');
+    expect(run(r.dir, ['plan']).out).toContain('  base: origin/test/suite, the upstream of feat/x;');
+  });
+
+  test('attest refuses a base that already contains HEAD instead of reporting nothing to attest', () => {
+    const { r } = s1Repo();
+    const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    r.git('update-ref', 'refs/remotes/origin/ahead', r.commit('chore: later', { 'docs/a.md': 'a\n' }));
+    r.git('reset', '-q', '--hard', code);
+    const a = run(r.dir, ['attest', '--base', 'origin/ahead']);
+    expect(a.code).toBe(1);
+    expect(a.out).toContain('already contains HEAD');
+    expect(run(r.dir, ['plan', '--base', 'origin/ahead']).out).toContain('warning: origin/ahead already contains HEAD');
+  });
+
+  test('a push to production, not the default branch, reads the contract where the CI push verifier reads it', () => {
+    const { r, main, staging } = s1Repo('evidence');
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '-q', '--ff-only', staging);
+    const res = run(r.dir, ['gate'], `refs/heads/main ${staging} refs/heads/main ${main}\n`);
+    const local = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${staging}.json`), 'utf8'));
+    expect(local.contract.read_from).toBe(staging);
+    expect(res.out).toContain('-> refs/heads/main');
+    const path = join(r.dir, '..', 'push-event.json');
+    writeFileSync(path, JSON.stringify({ before: main, after: staging, ref: 'refs/heads/main', repository: { full_name: 'o/r', default_branch: 'staging' } }));
+    Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: 'push', GITHUB_EVENT_PATH: path, GITHUB_STEP_SUMMARY: '', GH_TOKEN: '' } });
+    const ci = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${staging}.json`), 'utf8'));
+    expect(ci.contract.read_from).toBe(staging);
+    expect(ci.contract.digest).toBe(local.contract.digest);
+    expect(ci.subject.base).toBe(local.subject.base);
+  });
+
+  test('the CI verifier warns when it reads the contract from a default branch git_strategy does not protect', () => {
+    const { r, staging } = s1Repo();
+    const code = r.commit('docs: x\n\nSession: author', { 'docs/a.md': '1\n' });
+    ciPr(r, { sha: staging, ref: 'staging' }, { sha: code, ref: 'feat/x' }, staging, 'scratch');
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${code}.json`), 'utf8'));
+    expect(rec.contract.warnings.join(' ')).toContain('default branch scratch, which git_strategy does not protect');
+    ciPr(r, { sha: staging, ref: 'staging' }, { sha: code, ref: 'feat/x' }, staging, 'staging');
+    const again = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${code}.json`), 'utf8'));
+    expect(again.contract.warnings).toEqual([]);
+  });
+});
+
+describe('one branch with direct push behaves as before', () => {
+  test('plan, attest, the pre-push gate and the CI push verifier all measure against origin/main', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const keyDir = join(r.dir, '..', 'key');
+    mkdirSync(keyDir);
+    expect(Bun.spawnSync(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', join(keyDir, 'k')], { stdout: 'pipe', stderr: 'pipe' }).exitCode).toBe(0);
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', join(keyDir, 'k.pub'));
+    const signers = `test@example.com namespaces="git" ${readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ')}\n`;
+    const yaml = projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\', where: [pre-push, ci] }\n  agentic:\n    - { id: screens, kind: screenshots, envs: [local], min_depth: light }\n  depth:\n    default: none\n    rules:\n      - { paths: [\'app/**\'], depth: light }\n');
+    const base = r.commit('chore: base', { '.agents/project.yaml': yaml, '.agents/edd/allowed_signers': signers, '.gitignore': '.session/\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    const plan = run(r.dir, ['plan']);
+    expect(plan.out).toContain('edd plan: depth light for 1 changed file(s) against origin/main');
+    expect(plan.out).toContain('next: run each check above');
+    const dir = join(r.dir, '.session', 'evidence', 'artifacts', code, 'screens', 'local');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'home.png'), 'png');
+    writeFileSync(join(dir, 'verdict.json'), JSON.stringify({ verdict: 'pass', verdict_by: 'tester' }));
+    expect(run(r.dir, ['attest']).code).toBe(0);
+    const head = r.git('rev-parse', 'HEAD');
+    const gate = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(gate.out).toContain('edd gate: PASS');
+    expect(gate.code).toBe(0);
+    const ci = ciPush(r, base, head);
+    expect(ci.out).toContain('PASS');
+    expect(ci.code).toBe(0);
   });
 });

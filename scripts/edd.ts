@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import type { Depth, LoadedContract, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
-import { ContractError, DEPTHS, loadContract, readProjectDoc, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { ContractError, DEPTHS, loadContract, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
@@ -195,26 +195,92 @@ function parseRefs(text: string): PushLine[] {
   return text.split('\n').map(l => l.trim().split(/\s+/)).filter(p => p.length >= 4).map(([localRef, localSha, remoteRef, remoteSha]) => ({ localRef, localSha, remoteRef, remoteSha }));
 }
 
-function declaredProduction(ref: string): string | null {
+interface Target { ref: string, sha: string, why: string }
+
+function defaultBranch(production: string): { name: string, tip: string | null, label: string } {
+  const sym = git(CWD, ['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD']);
+  const ref = sym.code === 0 ? sym.out.trim() : '';
+  if (ref.startsWith('refs/remotes/origin/')) {
+    const name = ref.slice('refs/remotes/origin/'.length);
+    return { name, tip: resolveCommit(CWD, ref), label: `origin/${name}, the default branch the CI verifier reads` };
+  }
+  return { name: production, tip: resolveCommit(CWD, `refs/remotes/origin/${production}`), label: `origin/${production} (origin/HEAD is not set: run git remote set-head origin --auto so this is the default branch the CI verifier reads)` };
+}
+
+function currentBranch(): string | null {
+  const r = git(CWD, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  return r.code === 0 && r.out.trim() ? r.out.trim() : null;
+}
+
+function upstreamBranch(branch: string): string | null {
+  const r = git(CWD, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', `${branch}@{upstream}`]);
+  const up = r.code === 0 ? r.out.trim() : '';
+  return up.startsWith('origin/') ? up.slice('origin/'.length) : null;
+}
+
+function pullRequestBase(branch: string): string | null {
+  const slug = originSlug();
+  if (!slug) { return null; }
   try {
-    const gs = readProjectDoc(refReader(CWD, ref))?.git_strategy as { branches?: { production?: unknown } } | undefined;
-    const declared = gs?.branches?.production;
-    return typeof declared === 'string' && declared ? declared : null;
+    const p = Bun.spawnSync(['gh', 'pr', 'list', '--repo', slug, '--head', branch, '--state', 'open', '--json', 'baseRefName', '--limit', '1', '--jq', '.[0].baseRefName // ""'], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 20_000 });
+    const out = p.exitCode === 0 ? p.stdout.toString().trim() : '';
+    return out || null;
   }
   catch { return null; }
 }
 
-function productionTip(production: string): string | null {
-  const head = resolveCommit(CWD, 'refs/remotes/origin/HEAD');
-  if (head === null) { return resolveCommit(CWD, `refs/remotes/origin/${production}`); }
-  const declared = declaredProduction(head);
-  return (declared === null ? null : resolveCommit(CWD, `refs/remotes/origin/${declared}`)) ?? head;
+function targetOf(facts: ProjectFacts, branch: string | null, askHost: boolean): Target | null {
+  const at = (name: string, why: string): Target | null => {
+    const sha = resolveCommit(CWD, `refs/remotes/origin/${name}`);
+    return sha ? { ref: `origin/${name}`, sha, why } : null;
+  };
+  const steps: (() => Target | null)[] = [
+    () => branch !== null && facts.protected.includes(branch) ? at(branch, `${branch} is protected, so the change lands on it`) : null,
+    () => {
+      const pr = branch !== null && askHost ? pullRequestBase(branch) : null;
+      return pr ? at(pr, `the base of the open pull request from ${branch}`) : null;
+    },
+    () => {
+      const up = branch === null ? null : upstreamBranch(branch);
+      const t = up !== null && up !== branch ? at(up, `the upstream of ${branch}`) : null;
+      const tip = resolveCommit(CWD, `refs/heads/${branch}`);
+      return t && !(tip && mergeBase(CWD, tip, t.sha) === tip) ? t : null;
+    },
+    () => facts.integration ? at(facts.integration, 'the integration branch in git_strategy') : null,
+    () => at(facts.production, 'the production branch in git_strategy'),
+  ];
+  for (const step of steps) {
+    const t = step();
+    if (t) { return t; }
+  }
+  return null;
 }
 
-function baseFor(head: string, remoteSha: string, production: string): string {
+function resolveTarget(facts: ProjectFacts, branch: string | null, askHost: boolean): Target {
+  const explicit = flag('--base');
+  if (explicit !== null) {
+    const sha = resolveCommit(CWD, explicit);
+    if (!sha) { return die(`base ${explicit} is not a commit: fetch it or pass --base`); }
+    return { ref: explicit, sha, why: 'given with --base' };
+  }
+  return targetOf(facts, branch, askHost) ?? die(`base origin/${facts.production} is not a commit: fetch it or pass --base`);
+}
+
+function measured(production: string, askHost: boolean): { target: Target, loaded: LoadedContract, read: Reader, at: string, contractLabel: string } {
+  const def = defaultBranch(production);
+  const judged = def.tip ? load(refReader(CWD, def.tip), `origin/${def.name}`) : null;
+  const target = resolveTarget((judged ?? load(treeReader(CWD), 'working tree')).facts, currentBranch(), askHost);
+  if (judged && def.tip) { return { target, loaded: judged, read: refReader(CWD, def.tip), at: def.tip, contractLabel: def.label }; }
+  return { target, loaded: load(refReader(CWD, target.sha), target.ref), read: refReader(CWD, target.sha), at: target.sha, contractLabel: target.ref };
+}
+
+function containsHead(base: string, head: string): boolean {
+  return base !== head && mergeBase(CWD, head, base) === head;
+}
+
+function baseFor(head: string, remoteSha: string, tip: string | null): string {
   if (!isZeroOid(remoteSha) && isCommit(CWD, remoteSha)) { return remoteSha; }
-  const prod = productionTip(production);
-  return (prod && mergeBase(CWD, head, prod)) ?? EMPTY_TREE;
+  return (tip && mergeBase(CWD, head, tip)) ?? EMPTY_TREE;
 }
 
 async function gate(): Promise<number> {
@@ -231,35 +297,34 @@ async function gate(): Promise<number> {
   let failed = false;
   const ran = new Map<string, StaticResult[]>();
   const passed: string[] = [];
+  const def = defaultBranch(wt.facts.production);
+  const judgedAtDefault = def.tip ? tryLoad(refReader(CWD, def.tip), def.tip) : wt;
+  const defaultFacts = (typeof judgedAtDefault === 'string' ? wt : judgedAtDefault).facts;
   for (const r of refs) {
     if (!r.remoteRef.startsWith('refs/heads/')) { continue; }
     if (isZeroOid(r.localSha)) {
       const name = r.remoteRef.slice('refs/heads/'.length);
-      const tip = productionTip(wt.facts.production);
-      const judged = tip ? tryLoad(refReader(CWD, tip), tip) : wt;
-      const c = typeof judged === 'string' ? wt : judged;
+      const c = typeof judgedAtDefault === 'string' ? wt : judgedAtDefault;
       if ((c.facts.policy === 'evidence' || wt.facts.policy === 'evidence') && c.facts.protected.includes(name)) {
         say(`edd gate: FAIL deleting ${r.remoteRef}: ${name} is protected in the contract read from ${c.source}, and the evidence gate never deletes a protected branch.`);
         failed = true;
       }
       continue;
     }
-    const base = baseFor(r.localSha, r.remoteSha, wt.facts.production);
-    let source = base === EMPTY_TREE ? 'working tree' : base;
+    const branch = r.remoteRef.slice('refs/heads/'.length);
+    const onDefault = branch === def.name;
+    const newTip = defaultFacts.protected.includes(branch) || onDefault ? def.tip : (targetOf(defaultFacts, branch, false)?.sha ?? def.tip);
+    const base = baseFor(r.localSha, r.remoteSha, newTip);
     const problems: string[] = [];
-    let read = base === EMPTY_TREE ? treeReader(CWD) : refReader(CWD, base);
-    let tried = tryLoad(read, source);
-    const branch = r.remoteRef.startsWith('refs/heads/') ? r.remoteRef.slice('refs/heads/'.length) : null;
-    const prodTip = productionTip(wt.facts.production);
-    if (branch !== null && !(typeof tried === 'string' ? wt : tried).facts.protected.includes(branch) && prodTip && prodTip !== base) {
-      source = prodTip;
-      read = refReader(CWD, prodTip);
-      tried = tryLoad(read, source);
-    }
+    const fromDefault = !onDefault && def.tip !== null && def.tip !== base;
+    const source = fromDefault && def.tip ? def.tip : base === EMPTY_TREE ? 'working tree' : base;
+    const read = source === 'working tree' ? treeReader(CWD) : refReader(CWD, source);
+    const tried = fromDefault ? judgedAtDefault : tryLoad(read, source);
+    const trustedAt = fromDefault && def.tip ? def.tip : base;
     const loaded = typeof tried === 'string' ? wt : tried;
     if (wt.facts.policy !== 'evidence' && loaded.facts.policy !== 'evidence' && typeof tried !== 'string') { continue; }
     if (typeof tried === 'string') { problems.push(tried); }
-    const isProtected = branch !== null && loaded.facts.protected.includes(branch);
+    const isProtected = loaded.facts.protected.includes(branch);
     const head = resolveCommit(CWD, 'HEAD');
     if (head !== r.localSha) { problems.push(`HEAD is ${head?.slice(0, 12) ?? 'unborn'}, the push sends ${r.localSha.slice(0, 12)}: check out the commit you push so the checks run on it`); }
     const dirty = git(CWD, ['status', '--porcelain', '--untracked-files=no']).out.trim();
@@ -280,7 +345,7 @@ async function gate(): Promise<number> {
     }
     const files = changedFiles(CWD, base, r.localSha);
     const agentic = isProtected
-      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, base), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, base, originSlug()) })
+      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, trustedAt), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, trustedAt, originSlug()) })
       : (() => {
           const d = changeDepthWithKeys(CWD, base, files, r.localSha, loaded);
           try { return emptyAgentic(d.depth, d.reasons, patchId(CWD, base, r.localSha)); }
@@ -304,18 +369,16 @@ async function gate(): Promise<number> {
 
 async function attest(): Promise<number> {
   const wt = load(treeReader(CWD), 'working tree');
-  const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
-  const base = resolveCommit(CWD, baseRef);
-  if (!base) { return die(`base ${baseRef} is not a commit: fetch it or pass --base`); }
   const subject = resolveCommit(CWD, 'HEAD');
   if (!subject) { return die('no HEAD'); }
   if (isEvidenceCommit(CWD, subject)) { return die('HEAD is already an evidence commit: make the code commit first'); }
   if (git(CWD, ['status', '--porcelain', '--untracked-files=no']).out.trim()) { return die('tracked files have uncommitted changes: commit them before attesting'); }
   const raise = flag('--depth');
   if (raise !== null && !(DEPTHS as readonly string[]).includes(raise)) { return die(`--depth must be one of ${DEPTHS.join(', ')}`); }
-  const contractRef = `origin/${wt.facts.production}`;
-  const contractSha = resolveCommit(CWD, contractRef) ?? base;
-  const loaded = load(refReader(CWD, contractSha), contractSha === base ? baseRef : contractRef);
+  const { target, loaded, contractLabel } = measured(wt.facts.production, true);
+  const base = target.sha;
+  say(`edd attest: base ${target.ref} (${target.why}); contract from ${contractLabel}`);
+  if (containsHead(base, subject)) { return die(`base ${target.ref} already contains HEAD ${subject.slice(0, 12)}: the change has landed there or the base is not the branch it targets; pass --base <the branch the change targets>`); }
   for (const w of loaded.warnings) { say(`edd: warning: ${w}`); }
   const files = changedFiles(CWD, base, subject);
   const { depth, required } = changeDepthWithKeys(CWD, base, files, subject, loaded, raise as Depth | null);
@@ -353,18 +416,19 @@ const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 
 function plan(): number {
   const wt = load(treeReader(CWD), 'working tree');
-  const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
-  const base = resolveCommit(CWD, baseRef);
-  if (!base) { return die(`base ${baseRef} is not a commit: fetch it or pass --base`); }
+  const { target, loaded, contractLabel } = measured(wt.facts.production, true);
+  const baseRef = target.ref;
+  const base = target.sha;
   const head = resolveCommit(CWD, 'HEAD');
   if (!head) { return die('no HEAD'); }
-  const loaded = load(refReader(CWD, base), baseRef);
   const lines = (args: string[]): string[] => git(CWD, args).out.split('\n').map(s => s.trim()).filter(Boolean);
   const pending = [...new Set([...lines(['diff', '--name-only', '--no-renames', 'HEAD']), ...lines(['ls-files', '--others', '--exclude-standard'])])];
   const files = [...new Set([...changedFiles(CWD, base, head), ...pending])];
   const { depth, reasons, required } = changeDepthWithKeys(CWD, base, files, head, loaded);
   const statics = loaded.contract.static.filter(s => s.where.includes('pre-push')).map(s => s.id);
   say(`edd plan: depth ${depth} for ${files.length} changed file(s) against ${baseRef}${pending.length > 0 ? `, ${pending.length} not committed yet` : ''}`);
+  say(`  base: ${baseRef}, ${target.why}; contract from ${contractLabel}`);
+  if (containsHead(base, head)) { say(`  warning: ${baseRef} already contains HEAD: the change has landed there or the base is not the branch it targets; pass --base <the branch the change targets>`); }
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
   for (const c of required) {
@@ -381,7 +445,7 @@ function plan(): number {
   const first = pending.length > 0 ? 'commit, then ' : '';
   const policy = wt.facts.policy === 'evidence' || loaded.facts.policy === 'evidence' ? 'evidence' : loaded.facts.policy;
   if (policy !== 'evidence') {
-    const into = loaded.facts.production;
+    const into = baseRef.startsWith('origin/') ? baseRef.slice('origin/'.length) : loaded.facts.production;
     const pr = required.length === 0
       ? 'no tester and no attest'
       : `a pull request into ${into} still needs ${depth === 'light' ? 'each check above run' : 'a tester other than this session to run each check above'} and bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}, verified by the edd/evidence check`;
@@ -406,12 +470,12 @@ function plan(): number {
 
 function verifyLocal(): number {
   const wt = load(treeReader(CWD), 'working tree');
-  const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
-  const base = resolveCommit(CWD, baseRef);
+  const { target, loaded, at } = measured(wt.facts.production, true);
+  const base = target.sha;
   const head = resolveCommit(CWD, positional()[0] ?? 'HEAD');
-  if (!base || !head) { return die('base or head is not a commit'); }
-  const read = refReader(CWD, base);
-  const v = verifyAgentic({ cwd: CWD, base, head, loaded: load(read, baseRef), allowedSigners: signersAt(CWD, base), untouchedCopy: untouchedCopy(CWD, base, originSlug()) });
+  if (!head) { return die('base or head is not a commit'); }
+  const v = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: signersAt(CWD, at), untouchedCopy: untouchedCopy(CWD, at, originSlug()) });
+  say(`edd verify: base ${target.ref}, ${target.why}`);
   say(`edd verify: ${v.ok ? 'PASS' : 'FAIL'} depth ${v.depth}, required [${v.required.join(', ')}], evidence ${v.evidenceCommit?.slice(0, 12) ?? 'none'}, signature ${v.signature}`);
   for (const p of v.problems) { say(`  - ${p}`); }
   return v.ok ? 0 : 1;
@@ -529,6 +593,8 @@ function verifyCi(): number {
   const read = refReader(CWD, source);
   const loaded = load(read, pr ? `default branch ${source}` : source);
   if (pr && pr.base.ref !== loaded.facts.production) { flow = 'chain'; }
+  const defaultName = ev.repository?.default_branch;
+  if ((pr || pushContract !== null) && defaultName && !loaded.facts.protected.includes(defaultName)) { loaded.warnings.push(`the contract is read from the default branch ${defaultName}, which git_strategy does not protect: whoever can push it can weaken the checks this change is judged by; add ${defaultName} to git_strategy.protected`); }
   if (eventName === 'push' && (branch === null || !loaded.facts.protected.includes(branch))) {
     say(`edd verify: ${ev.ref} is not a protected branch in the base contract; nothing to verify.`);
     return 0;
@@ -560,12 +626,10 @@ function render(): number {
     return 0;
   }
   const wt = load(treeReader(CWD), 'working tree');
-  const baseRef = flag('--base') ?? `origin/${wt.facts.production}`;
-  const baseTip = resolveCommit(CWD, baseRef);
-  const base = baseTip ? (mergeBase(CWD, sha, baseTip) ?? EMPTY_TREE) : EMPTY_TREE;
-  const read = baseTip ? refReader(CWD, baseTip) : treeReader(CWD);
-  const loaded = load(read, baseTip ? baseRef : 'working tree');
-  const agentic = verifyAgentic({ cwd: CWD, base, head: sha, loaded, allowedSigners: baseTip ? signersAt(CWD, baseTip) : null, untouchedCopy: baseTip !== null && untouchedCopy(CWD, baseTip, originSlug()) });
+  const { target, loaded, read, at } = measured(wt.facts.production, true);
+  const baseRef = target.ref;
+  const base = mergeBase(CWD, sha, target.sha) ?? EMPTY_TREE;
+  const agentic = verifyAgentic({ cwd: CWD, base, head: sha, loaded, allowedSigners: signersAt(CWD, at), untouchedCopy: untouchedCopy(CWD, at, originSlug()) });
   const fresh = record({ sha, base, branch: null, repo: originSlug(), remoteRef: null, flow: 'pr', where: 'pre-push', loaded, read, agentic, statics: [], ready: null, touches: touches(changedFiles(CWD, base, sha), loaded, base, sha), problems: [] });
   console.log(renderMarkdown(fresh));
   say(`<!-- ${has('--pr') ? 'the local record is ignored' : `no record for ${sha.slice(0, 12)}`}: rendered from a fresh verification of ${baseRef}...${sha.slice(0, 12)}; static checks were not run, the pre-push gate or CI runs them -->`);
