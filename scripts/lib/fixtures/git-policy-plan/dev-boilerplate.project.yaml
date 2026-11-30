@@ -1,0 +1,174 @@
+git_strategy:
+  strategy: solo-main
+  description: fixture
+  branches:
+    production: main
+    integration: null
+    ephemeral_pattern: null
+  protected: [main]
+  decisions:
+    promote_method: n/a
+    feature_merge: n/a
+    hotfix_policy: n/a
+  policy:
+    direct_push_to_protected: allowed
+    merge_mode: auto
+    admin_bypass: true
+    require_pr_reviews: 1
+    accepted_divergences:
+      - field: main.direct_push_to_protected
+        enforced: blocked (pull_request rule)
+        accepted: 2026-08-21
+        reason: >
+          The ProtectPublic ruleset requires a PR so non-bypass contributors cannot push
+          main directly; this repo's admin credential is on the bypass list and pushes
+          directly (standing authorization — see description). `allowed` describes how
+          work actually lands here; the host rule keeps protecting everyone else. Both
+          sides are correct on purpose.
+  branch_prefixes:
+    precedence: [feat, fix, refactor, test, docs, chore]
+    naming_with_key: '{prefix}/{ISSUE-KEY}-{kebab-slug}'
+    naming_without_key: '{prefix}/{kebab-slug}'
+  meta:
+    setup_version: 1
+    created: 2026-06-20
+    policy_verified: 2026-11-29
+    policy_source: accepted
+    strategy_source: chosen
+evidence:
+  include: [sprint-development]
+  static:
+    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
+    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
+  agentic:
+    - id: app-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths:
+        - 'app/**'
+        - 'src/**'
+        - 'components/**'
+        - 'lib/**'
+        - middleware.ts
+        - 'supabase/migrations/**'
+        - '**/*.css'
+        - '**/*.scss'
+        - 'styles/**'
+        - DESIGN.md
+
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test ./scripts/lib/edd ./scripts/edd.test.ts ./scripts/git-policy.test.ts ./scripts/lib/git-policy-setup.test.ts ./cli/lib/agents-schema.test.ts ./scripts/guard-eslint-rules.test.ts ./scripts/oxlint-config.test.ts --reporter=junit --reporter-outfile={out}/junit.xml
+      paths:
+        - '.github/workflows/**'
+        - '.husky/**'
+        - scripts/edd.ts
+        - 'scripts/lib/edd/**'
+        - scripts/git-policy.ts
+        - '.agents/edd/**'
+        - CODEOWNERS
+        - '.agents/skills/*/evidence.yaml'
+        - '**/eslint.config*'
+        - '*-eslint-plugin.js'
+        - '**/tsconfig*.json'
+        - '**/.prettierrc*'
+        - '**/prettier.config.*'
+        - '**/.prettierignore'
+        - '**/.editorconfig'
+        - '**/bunfig.toml'
+        - '**/.oxlintrc*.json'
+        - 'supabase/migrations/**'
+        - .agents/project.yaml
+        - '**/package.json'
+        - '**/package.yaml'
+
+    - id: data-and-api
+      kind: api-calls
+      tool: db-mcp
+      envs: [local]
+      min_depth: deep
+    - id: changed-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml
+      paths: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**']
+  depth:
+    default: none
+    rules:
+      - paths:
+          - 'supabase/migrations/**'
+          - middleware.ts
+          - src/middleware.ts
+          - 'app/api/auth/**'
+          - 'src/app/api/auth/**'
+
+        depth: deep
+
+      - paths:
+          - '.github/workflows/**'
+          - '.husky/**'
+          - scripts/edd.ts
+          - 'scripts/lib/edd/**'
+          - scripts/git-policy.ts
+          - '.agents/edd/**'
+          - CODEOWNERS
+          - '.agents/skills/*/evidence.yaml'
+          - '**/eslint.config*'
+          - '*-eslint-plugin.js'
+          - '**/tsconfig*.json'
+          - '**/.prettierrc*'
+          - '**/prettier.config.*'
+          - '**/.prettierignore'
+          - '**/.editorconfig'
+          - '**/bunfig.toml'
+          - '**/.oxlintrc*.json'
+
+        depth: standard
+
+      - { paths: ['**/*.css', '**/*.scss', 'styles/**', DESIGN.md], depth: light }
+      - paths: ['**/*.md', 'docs/**', '.agents/instructions/**', '.agents/skills/**']
+        depth: none
+
+      - { paths: ['app/**', 'src/**', 'components/**', 'lib/**', 'tests/**'], depth: standard }
+  human:
+    paths:
+      - '.github/workflows/**'
+      - '.husky/**'
+      - scripts/edd.ts
+      - 'scripts/lib/edd/**'
+      - scripts/git-policy.ts
+      - '.agents/edd/**'
+      - CODEOWNERS
+      - '.agents/skills/*/evidence.yaml'
+      - '**/eslint.config*'
+      - '*-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
+      - 'supabase/migrations/**'
+    keys:
+      - evidence
+      - git_strategy.strategy
+      - git_strategy.branches
+      - git_strategy.protected
+      - git_strategy.policy
+      - autonomous_delivery.migrations
+
+  review:
+    bot: null
+    max_rounds: 2
+  record:
+    artifact_retention_days: 30

@@ -1,0 +1,36 @@
+{
+  "strategy": "sdet",
+  "branches": [
+    "main"
+  ],
+  "codeowners": false,
+  "policy": {
+    "direct_push_to_protected": "allowed",
+    "merge_mode": "manual"
+  },
+  "ruleset_refs": {
+    "send": [
+      "refs/heads/main"
+    ],
+    "also_kept": "every ref the host ruleset already covers (apply keeps them; plan reads no host)",
+    "dropped": "none (apply drops a host ref only with --narrow-refs --allow-loosening)"
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "creation"
+    }
+  ],
+  "repo_settings": {
+    "allow_merge_commit": true,
+    "allow_squash_merge": false,
+    "allow_rebase_merge": false
+  },
+  "actions_settings": {},
+  "integration_id": "resolved by apply from the latest edd/evidence check run"
+}

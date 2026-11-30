@@ -1,0 +1,59 @@
+{
+  "strategy": "solo-main",
+  "branches": [
+    "main"
+  ],
+  "codeowners": false,
+  "policy": {
+    "direct_push_to_protected": "allowed",
+    "merge_mode": "auto"
+  },
+  "ruleset_refs": {
+    "send": [
+      "refs/heads/main"
+    ],
+    "also_kept": "every ref the host ruleset already covers (apply keeps them; plan reads no host)",
+    "dropped": "none (apply drops a host ref only with --narrow-refs --allow-loosening)"
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "creation"
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          {
+            "context": "edd/evidence"
+          },
+          {
+            "context": "lint"
+          },
+          {
+            "context": "types"
+          },
+          {
+            "context": "unit"
+          },
+          {
+            "context": "repo-gates"
+          }
+        ]
+      }
+    }
+  ],
+  "repo_settings": {
+    "allow_auto_merge": true
+  },
+  "actions_settings": {
+    "can_approve_pull_request_reviews": false
+  },
+  "integration_id": "resolved by apply from the latest edd/evidence check run"
+}

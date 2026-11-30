@@ -1,0 +1,35 @@
+git_strategy:
+  strategy: sdet
+  description: fixture
+  branches:
+    production: main
+    integration: null
+    ephemeral_pattern: test/<module>-suite
+  protected: [main]
+  decisions:
+    promote_method: n/a
+    feature_merge: merge-commit
+    hotfix_policy: n/a
+  policy:
+    direct_push_to_protected: allowed
+    admin_bypass: true
+    require_pr_reviews: 0
+    accepted_divergences:
+      - field: main.direct_push_to_protected
+        enforced: blocked (pull_request rule)
+        accepted: 2026-11-20
+        reason: >
+          The ProtectPublic ruleset requires a PR on main so non-bypass contributors cannot
+          push it directly; the maintainer's admin credential is on the bypass list and
+          pushes main directly (standing authorization, owner decision 2026-11-20). Both
+          sides are correct on purpose.
+  branch_prefixes:
+    precedence: [feat, fix, refactor, test, docs, chore]
+    naming_with_key: '{prefix}/{ISSUE-KEY}-{kebab-slug}'
+    naming_without_key: '{prefix}/{kebab-slug}'
+  meta:
+    setup_version: 2
+    created: 2026-06-29
+    strategy_source: chosen
+    policy_verified: 2026-09-04
+    policy_source: accepted

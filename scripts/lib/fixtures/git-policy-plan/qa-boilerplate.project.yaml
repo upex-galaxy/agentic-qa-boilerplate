@@ -1,0 +1,153 @@
+git_strategy:
+  strategy: solo-main
+  description: fixture
+  branches:
+    production: main
+    integration: null
+    ephemeral_pattern: null
+  protected: [main]
+  decisions:
+    promote_method: n/a
+    feature_merge: n/a
+    hotfix_policy: n/a
+  policy:
+    direct_push_to_protected: evidence
+    merge_mode: auto
+    admin_bypass: true
+    require_pr_reviews: 1
+    accepted_divergences:
+      - field: main.direct_push_to_protected
+        enforced: blocked (pull_request rule)
+        accepted: 2026-11-28
+        reason: >
+          The ProtectPublic ruleset requires a PR so non-bypass contributors cannot push
+          main directly; this repo's admin credential is on the bypass list and pushes
+          directly once the pre-push evidence gate passes (see description). `evidence`
+          describes how work actually lands here; the host rule keeps protecting everyone
+          else. Both sides are correct on purpose.
+  branch_prefixes:
+    precedence: [feat, fix, refactor, test, docs, chore]
+    naming_with_key: '{prefix}/{ISSUE-KEY}-{kebab-slug}'
+    naming_without_key: '{prefix}/{kebab-slug}'
+  meta:
+    setup_version: 1
+    created: 2026-06-20
+    policy_verified: 2026-11-29
+    policy_source: accepted
+    strategy_source: chosen
+evidence:
+  include: []
+  static:
+    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }
+    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
+    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
+  agentic:
+    - id: board-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/sprint-board/app/**']
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test ./scripts/lib/edd ./scripts/edd.test.ts ./scripts/git-policy.test.ts ./scripts/lib/git-policy-setup.test.ts ./cli/lib/agents-schema.test.ts ./cli/framework-gates-scope.test.ts ./scripts/kata-eslint-rules.test.ts ./scripts/oxlint-config.test.ts --reporter=junit --reporter-outfile={out}/junit.xml
+      paths:
+        - '.github/workflows/**'
+        - '.husky/**'
+        - scripts/edd.ts
+        - 'scripts/lib/edd/**'
+        - scripts/git-policy.ts
+        - '.agents/edd/**'
+        - CODEOWNERS
+        - '.agents/skills/*/evidence.yaml'
+        - '**/eslint.config*'
+        - kata-eslint-plugin.js
+        - '**/tsconfig*.json'
+        - '**/.prettierrc*'
+        - '**/prettier.config.*'
+        - '**/.prettierignore'
+        - '**/.editorconfig'
+        - '**/bunfig.toml'
+        - '**/.oxlintrc*.json'
+        - .agents/project.yaml
+        - '**/package.json'
+        - '**/package.yaml'
+
+    - id: changed-specs
+      kind: test-run
+      tool: playwright
+      envs: [local, staging]
+      min_depth: standard
+      cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
+      paths: ['tests/**', 'api/**', playwright.config.ts]
+    - id: evidence-page-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/evidence-page/**']
+  depth:
+    default: none
+    rules:
+      - paths:
+          - '.github/workflows/**'
+          - '.husky/**'
+          - scripts/edd.ts
+          - 'scripts/lib/edd/**'
+          - scripts/git-policy.ts
+          - '.agents/edd/**'
+          - CODEOWNERS
+          - '.agents/skills/*/evidence.yaml'
+          - '**/eslint.config*'
+          - kata-eslint-plugin.js
+          - '**/tsconfig*.json'
+          - '**/.prettierrc*'
+          - '**/prettier.config.*'
+          - '**/.prettierignore'
+          - '**/.editorconfig'
+          - '**/bunfig.toml'
+          - '**/.oxlintrc*.json'
+
+        depth: standard
+
+      - { paths: ['**/*.md', 'docs/**', '.agents/instructions/**'], depth: none }
+      - { paths: ['.agents/skills/**'], depth: none }
+      - { paths: ['cli/sprint-board/app/**', 'cli/evidence-page/**'], depth: light }
+      - { paths: ['tests/**', 'api/**'], depth: standard }
+      - { paths: ['tests/components/**', 'tests/fixtures/**', playwright.config.ts], depth: deep }
+  human:
+    paths:
+      - '.github/workflows/**'
+      - '.husky/**'
+      - scripts/edd.ts
+      - 'scripts/lib/edd/**'
+      - scripts/git-policy.ts
+      - '.agents/edd/**'
+      - CODEOWNERS
+      - '.agents/skills/*/evidence.yaml'
+      - '**/eslint.config*'
+      - kata-eslint-plugin.js
+      - '**/tsconfig*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
+    keys:
+      - evidence
+      - git_strategy.strategy
+      - git_strategy.branches
+      - git_strategy.protected
+      - git_strategy.policy
+
+  review:
+    bot: null
+    max_rounds: 2
+  record:
+    artifact_retention_days: 30

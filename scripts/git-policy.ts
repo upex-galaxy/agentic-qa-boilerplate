@@ -1967,31 +1967,35 @@ function main(): void {
       process.exit(apply(gs, readSlug(), argv.includes('--yes'), argv.includes('--allow-loosening'), argv.includes('--narrow-refs')));
       break;
     case 'plan': {
-      // `plan` makes no host calls, so it cannot know which unmanaged rules
-      // exist; it shows only what the strategy itself implies.
-      const eff = effectiveForApply(gs);
-      const rules = buildRules(eff, hasCodeowners(), [], requiredCheckContexts(readEvidence()), null);
-      console.log(JSON.stringify({
-        strategy: gs.strategy,
-        branches: protectedBranches(gs),
-        codeowners: hasCodeowners(),
-        policy: { direct_push_to_protected: directPushPolicy(gs), merge_mode: mergeMode(eff) },
-        ruleset_refs: {
-          send: planRefInclude(protectedBranches(gs), [], false).include,
-          also_kept: 'every ref the host ruleset already covers (apply keeps them; plan reads no host)',
-          dropped: 'none (apply drops a host ref only with --narrow-refs --allow-loosening)',
-        },
-        rules,
-        repo_settings: repoSettingsPatch(eff, rules),
-        actions_settings: actionsSettingsPatch(eff) ?? {},
-        integration_id: 'resolved by apply from the latest edd/evidence check run',
-      }, null, 2));
+      console.log(planReport(gs, readEvidence(), hasCodeowners()));
       process.exit(0);
       break;
     }
     default:
       fail(`Unknown command: ${cmd}. Use --help.`);
   }
+}
+
+// `plan` makes no host calls, so it cannot know which unmanaged rules exist;
+// it shows only what the strategy itself implies.
+export function planReport(gs: GitStrategy, evidence: EvidenceContract | null, codeowners: boolean): string {
+  const eff = effectiveForApply(gs);
+  const rules = buildRules(eff, codeowners, [], requiredCheckContexts(evidence), null);
+  return JSON.stringify({
+    strategy: gs.strategy,
+    branches: protectedBranches(gs),
+    codeowners,
+    policy: { direct_push_to_protected: directPushPolicy(gs), merge_mode: mergeMode(eff) },
+    ruleset_refs: {
+      send: planRefInclude(protectedBranches(gs), [], false).include,
+      also_kept: 'every ref the host ruleset already covers (apply keeps them; plan reads no host)',
+      dropped: 'none (apply drops a host ref only with --narrow-refs --allow-loosening)',
+    },
+    rules,
+    repo_settings: repoSettingsPatch(eff, rules),
+    actions_settings: actionsSettingsPatch(eff) ?? {},
+    integration_id: 'resolved by apply from the latest edd/evidence check run',
+  }, null, 2);
 }
 
 // Guarded so the pure helpers above can be imported by a test without running
