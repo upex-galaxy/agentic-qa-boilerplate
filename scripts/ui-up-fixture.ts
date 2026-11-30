@@ -24,6 +24,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { isBoilerplateOnlyPath } from '../cli/lib/boilerplate-only.ts';
 import { AUTO_COLLAPSE_THRESHOLD } from '../cli/lib/updater-core.ts';
 import { COMPONENTS } from '../cli/update-boilerplate.ts';
 
@@ -48,13 +49,13 @@ export interface UpFixture {
   edited: string | null
 }
 
-/** The smallest window of at least `min` commits whose rolled paths change enough files for the updater to ask its scope question, with a margin. */
+/** The smallest window of at least `min` commits whose rolled paths change enough files for the updater to ask its scope question, with a margin. Only modified files a project receives count: the rollback keeps a file added since the window opened, and the updater never ships a boilerplate-only one. */
 function pickBack(upstream: string, rolled: string[], min: number): number {
   const want = AUTO_COLLAPSE_THRESHOLD * 2;
   let last = 0;
   for (let back = min; back <= MAX_BACK; back++) {
     if (spawnSync('git', ['-C', upstream, 'rev-parse', '--verify', '-q', `HEAD~${back}`]).status !== 0) { break; }
-    last = git(upstream, 'diff', '--name-only', `HEAD~${back}`, 'HEAD', '--', ...rolled).split('\n').filter(Boolean).length;
+    last = git(upstream, 'diff', '--name-only', '--diff-filter=M', `HEAD~${back}`, 'HEAD', '--', ...rolled).split('\n').filter(p => p.length > 0 && !isBoilerplateOnlyPath(p)).length;
     if (last >= want) { return back; }
   }
   throw new Error(`no window of ${min} to ${MAX_BACK} commits changes ${want} files under ${rolled.join(', ')} (the widest one tried changes ${last}): the updater would skip its scope question`);
