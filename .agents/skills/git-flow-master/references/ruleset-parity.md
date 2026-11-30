@@ -38,6 +38,18 @@ Derived from the strategy shape, then unioned with whatever `protected:` already
 | `gitlab-flow` | `branches.production` + `branches.integration` + `pre-production` |
 | `sdet` | `branches.production` only: the per-suite trunk is ephemeral (`branches.ephemeral_pattern`) and `integration` is `null`. Protecting it would put ruleset friction on exactly the intermediate merges the strategy exists to keep frictionless. |
 
+### One ruleset per policy group (`git_strategy.branch_policy`)
+
+With no `git_strategy.branch_policy` map every protected branch shares `git_strategy.policy`, and the tool manages the one ruleset `ProtectPublic`, exactly as below. With a map, each protected branch gets its effective policy (its map entry over `git_strategy.policy`), and branches with the same effective `direct_push_to_protected`, `merge_mode` and `require_pr_reviews` form one group with one ruleset. The group that holds `branches.production` keeps the name `ProtectPublic` and updates in place; every other group is named `EDD <branch>[,<branch>]`. An invalid map stops `plan`, `verify` and `apply` with exit 1 and names the key.
+
+| Command | With the map |
+| --- | --- |
+| `plan` | one block per group (refs, rules, approvals), then the repo and Actions patches, then `loosening`: every branch the map gives a looser policy than `git_strategy.policy`, as `<branch>.<field>`. With no map the output is byte for byte the one-ruleset plan. |
+| `apply` | creates or updates the ruleset of each group. GitHub applies the strictest rule where rulesets overlap, so a branch that moves to another group leaves the ruleset it was in. When that makes the branch lighter than the rules the host enforces on it before the apply, the move is a narrowing and a loosening: `apply` refuses it unless both `--narrow-refs` and `--allow-loosening` are passed. A move to a stricter group, or to a group with the same rules, needs no flag. Rulesets that add coverage are written before the ones that drop a ref. |
+| `verify` | per branch, per field, against `rules/branches/<branch>` and that branch's effective policy; a NOTE when a branch is covered by more than one managed ruleset, a NOTE when a managed ruleset includes `~DEFAULT_BRANCH` and the default branch belongs to another group, and a NOTE per branch the map makes looser than `git_strategy.policy` (`branch_policy.<branch>.<field>`). |
+
+A ruleset named `EDD ...` that no group names any more (a renamed or removed group) stays on the host: `apply` lists it, counts its rules when it checks for loosening, and never deletes it. A repository admin removes it on the host once nothing needs it. Bypass actors are global: an update never sends them, and a new group's ruleset is seeded as a new `ProtectPublic` would be. A new group's ruleset also starts from the rules of `ProtectPublic`, so rules the tool does not model (`required_signatures` and the like) follow the branches that leave it.
+
 ### Which rules get written
 
 | Rule | Source | Notes |
@@ -149,6 +161,8 @@ Classic branch protection: `verify` reads it, because a `404` on `branches/{b}/p
 - turns off `require_code_owner_review`;
 - permits a merge method the ruleset forbids;
 - turns on a repo merge setting (`allow_merge_commit`, `allow_squash_merge`, `allow_rebase_merge`) that is off on the repo now;
+- moves a branch out of a ruleset to a group whose rules are lighter than the rules the host enforces on it before the apply (needs `--narrow-refs` as well, §2);
+- lowers the rules of a ruleset that also covers refs no protected branch names (the carried refs below), since those refs are compared nowhere else;
 - stops covering a ref the host ruleset includes (`conditions.ref_name.include`) and `git_strategy.protected` does not list. By default `apply` keeps those refs and sends the union of the host list and the declared branches; only `--narrow-refs` drops them, and that drop is this loosening. `verify` names the extra refs as a NOTE.
 
 A tool that can silently open `main` is a worse problem than the drift it fixes. Some of these changes are legitimate (turning off an unsatisfiable code-owner requirement, for instance), so the flag exists, and each one has to be asked for.

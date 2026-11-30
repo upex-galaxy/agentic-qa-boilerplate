@@ -1,0 +1,19 @@
+git_strategy:
+  strategy: custom-chain
+  branches: { production: main, integration: dev, ephemeral_pattern: null }
+  protected: [main, staging, dev]
+  decisions: { promote_method: merge-commit, feature_merge: n/a, hotfix_policy: n/a }
+  policy:
+    direct_push_to_protected: forbidden
+    merge_mode: auto
+    admin_bypass: true
+    require_pr_reviews: 0
+  branch_policy:
+    dev: { feeds: staging, promote: continuous }
+    staging: { feeds: main, promote: continuous }
+    main: { feeds: null }
+  meta: { strategy_source: chosen }
+
+evidence:
+  static:
+    - { id: lint, cmd: bun run lint, where: [pre-push, ci] }

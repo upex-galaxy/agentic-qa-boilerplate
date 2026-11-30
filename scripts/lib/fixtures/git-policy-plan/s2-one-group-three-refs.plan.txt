@@ -1,0 +1,82 @@
+{
+  "strategy": "custom-chain",
+  "branches": [
+    "main",
+    "staging",
+    "dev"
+  ],
+  "codeowners": false,
+  "groups": [
+    {
+      "ruleset": "ProtectPublic",
+      "branches": [
+        "main",
+        "staging",
+        "dev"
+      ],
+      "policy": {
+        "direct_push_to_protected": "forbidden",
+        "merge_mode": "auto",
+        "approvals": 0
+      },
+      "ruleset_refs": {
+        "send": [
+          "refs/heads/main",
+          "refs/heads/staging",
+          "refs/heads/dev"
+        ],
+        "also_kept": "every ref the host ruleset already covers that no protected branch names (apply keeps them; plan reads no host)",
+        "moved": "a ref of a protected branch another group holds leaves this ruleset; when that makes the branch lighter it is a loosening and needs --narrow-refs --allow-loosening"
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "creation"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "require_code_owner_review": false,
+            "required_review_thread_resolution": true,
+            "dismiss_stale_reviews_on_push": true,
+            "require_last_push_approval": false,
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "required_status_checks": [
+              {
+                "context": "edd/evidence"
+              },
+              {
+                "context": "lint"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "repo_settings": {
+    "allow_auto_merge": true
+  },
+  "actions_settings": {
+    "can_approve_pull_request_reviews": false
+  },
+  "integration_id": "resolved by apply from the latest edd/evidence check run",
+  "stale_rulesets": "a ruleset named \"EDD ...\" that no group above names stays on the host: apply lists it and never deletes it",
+  "loosening": []
+}

@@ -111,7 +111,7 @@ Facts to keep in mind when reading its output:
 
 On drift, report and do not correct. There are three legitimate resolutions, and each needs the user's choice: update `.agents/project.yaml` to match the host, change the host (`bun run git:policy apply`, a dry run until `--yes`), or accept the divergence in `git_strategy.policy.accepted_divergences` and record why in this project's own `.agents/instructions/agent-project.md` (`## Git Strategy (this repository)`).
 
-`git:policy apply` refuses to remove a guard, lower the approval bar, turn off code-owner review, widen the merge methods, or drop a branch the host ruleset covers unless `--allow-loosening` is passed for that specific give-up. It keeps the host's branch list by default; dropping refs also needs `--narrow-refs`.
+`git:policy apply` refuses to remove a guard, lower the approval bar, turn off code-owner review, widen the merge methods, or drop a branch the host ruleset covers unless `--allow-loosening` is passed for that specific give-up. It keeps the host's branch list by default; dropping refs also needs `--narrow-refs`. With a `git_strategy.branch_policy` map it manages one ruleset per group of branches that share a policy (`references/ruleset-parity.md` §2), and moving a branch to a lighter group needs both flags.
 
 ---
 

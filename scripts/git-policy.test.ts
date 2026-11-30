@@ -24,11 +24,11 @@
  * in both readings. That identity is the entire point: same ruleset, two shapes.
  */
 
-import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, Rule } from './git-policy.ts';
+import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, PolicyHost, Rule } from './git-policy.ts';
 import { readFileSync } from 'node:fs';
 
 import { join } from 'node:path';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 import { parse as parseYaml } from 'yaml';
 
@@ -38,9 +38,11 @@ import {
   acceptedFields,
   actionsApprovalFinding,
   actionsSettingsPatch,
+  apply,
   approvedFromReviews,
   assessBypass,
   baseStrategy,
+  branchStrategy,
   buildRules,
   classifyAccepted,
   detectLoosening,
@@ -57,6 +59,9 @@ import {
   headChecksVerdict,
   hostRequiresApproval,
   MANAGED_RULE_TYPES,
+  mapLoosening,
+  mapLooseningFinding,
+  mapLooseningLine,
   MERGE_MODES,
   mergeContractRef,
   mergeDecision,
@@ -69,6 +74,7 @@ import {
   missingCheckRuns,
   missingRequiredChecks,
   planRefInclude,
+  policyGroups,
   prHeadCheckRuns,
   protectedBranches,
   pullRequestModeParams,
@@ -79,7 +85,9 @@ import {
   repoSettingsPatch,
   requiredCheckContexts,
   resolveIntegrationId,
+  RULESET_NAME,
   rulesetBody,
+  rulesetCovers,
   rulesetIncludeOf,
   slugFromRemote,
   softenUndeclared,
@@ -87,7 +95,9 @@ import {
   spliceMigration,
   statusChecksManaged,
   strategyForVerify,
+  strictestRules,
   tipCheckRuns,
+  verify,
   verifyExitCode,
 } from './git-policy.ts';
 
@@ -1340,5 +1350,244 @@ describe('mergeDecision: which merge verify --merge allows', () => {
     expect(baseStrategy('git_strategy: [')).toBeNull();
     expect(mergeMode(baseStrategy('project:\n  project_name: x\n')!)).toBe('auto');
     expect(mergeMode(baseStrategy('git_strategy:\n  strategy: solo-main\n  policy:\n    merge_mode: manual\n')!)).toBe('manual');
+  });
+});
+
+describe('policy groups: one ruleset per distinct effective policy', () => {
+  const ACTIONS = { app: { id: 15368, slug: 'github-actions' } };
+  const base = (policy: Record<string, unknown>, map?: unknown, protectedList: string[] = ['main', 'staging']): GitStrategy => ({
+    strategy: 'main-integration',
+    branches: { production: 'main', integration: 'staging', ephemeral_pattern: null },
+    protected: protectedList,
+    decisions: { promote_method: 'merge-commit', feature_merge: 'merge-commit', hotfix_policy: 'n/a' },
+    policy: { admin_bypass: true, require_pr_reviews: 0, ...policy },
+    meta: { strategy_source: 'chosen' },
+    ...(map === undefined ? {} : { branch_policy: map }),
+  });
+  const S1 = base({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' }, { staging: { feeds: 'main', promote: 'continuous' }, main: { merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null } });
+
+  const STRICT: Rule[] = [
+    { type: 'deletion' },
+    { type: 'non_fast_forward' },
+    { type: 'pull_request', parameters: { required_approving_review_count: 1, require_code_owner_review: false, required_review_thread_resolution: true, dismiss_stale_reviews_on_push: true, require_last_push_approval: true, allowed_merge_methods: ['merge'] } },
+    { type: 'required_status_checks', parameters: { strict_required_status_checks_policy: false, required_status_checks: [{ context: EDD_CHECK, integration_id: 15368 }] } },
+  ];
+  const LIGHT: Rule[] = STRICT.map(r => r.type === 'pull_request' ? { ...r, parameters: { ...r.parameters, required_approving_review_count: 0, require_last_push_approval: false } } : r);
+
+  interface Sent { method: string, path: string, body: unknown }
+  function fakeHost(bodies: Record<string, unknown>): { host: PolicyHost, sent: Sent[] } {
+    const sent: Sent[] = [];
+    const tip = { check_runs: [{ name: EDD_CHECK, ...ACTIONS, conclusion: 'success' }] };
+    const all: Record<string, unknown> = {
+      'repos/o/r': { allow_auto_merge: true, allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false, visibility: 'private', default_branch: 'main' },
+      'repos/o/r/commits/main/check-runs?per_page=100': tip,
+      'repos/o/r/commits/staging/check-runs?per_page=100': tip,
+      'repos/o/r/actions/permissions/workflow': { can_approve_pull_request_reviews: false },
+      ...bodies,
+    };
+    return {
+      sent,
+      host: {
+        read: path => (Object.hasOwn(all, path) ? all[path] : null),
+        classic: () => 1,
+        send: (method, path, body) => {
+          sent.push({ method, path, body });
+          return { ok: true, error: '' };
+        },
+        codeowners: false,
+        evidence: null,
+      },
+    };
+  }
+  function captured(fn: () => number): { code: number, out: string } {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
+    try { return { code: fn(), out: lines.join('\n') }; }
+    finally { spy.mockRestore(); }
+  }
+  const ruleset = (id: number, name: string, include: string[], rules: Rule[]): Record<string, unknown> => ({ [`repos/o/r/rulesets/${id}`]: { id, name, conditions: { ref_name: { include, exclude: [] } }, rules, bypass_actors: [{ actor_type: 'OrganizationAdmin', bypass_mode: 'always' }] } });
+
+  test('no map: one group named ProtectPublic over every protected branch, holding the strategy itself', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' });
+    const groups = policyGroups(gs);
+    expect(groups).toEqual([{ name: RULESET_NAME, branches: ['main', 'staging'], gs }]);
+    expect(groups[0]?.gs).toBe(gs);
+    expect(branchStrategy(gs, 'staging')).toBe(gs);
+    expect(mapLoosening(gs)).toEqual([]);
+  });
+
+  test('S1: the production group keeps ProtectPublic, the other is named EDD <branch>', () => {
+    const groups = policyGroups(S1);
+    expect(groups.map(g => [g.name, g.branches])).toEqual([[RULESET_NAME, ['main']], ['EDD staging', ['staging']]]);
+    expect(mergeMode(groups[0]?.gs)).toBe('human-approves');
+    expect(mergeMode(groups[1]?.gs)).toBe('auto');
+  });
+
+  test('S2: three branches with one policy are one group, and a stricter production splits the rest into EDD staging,dev', () => {
+    const chain = { dev: { feeds: 'staging', promote: 'continuous' }, staging: { feeds: 'main', promote: 'continuous' }, main: { feeds: null } };
+    const s2 = { ...base({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' }, chain, ['main', 'staging', 'dev']), strategy: 'custom-chain' };
+    expect(policyGroups(s2).map(g => [g.name, g.branches])).toEqual([[RULESET_NAME, ['main', 'staging', 'dev']]]);
+    const stricter = { ...s2, branch_policy: { ...chain, main: { feeds: null, merge_mode: 'human-approves', require_pr_reviews: 1 } } } as unknown as GitStrategy;
+    expect(policyGroups(stricter).map(g => [g.name, g.branches])).toEqual([[RULESET_NAME, ['main']], ['EDD staging,dev', ['staging', 'dev']]]);
+    expect(mapLoosening(stricter)).toEqual([]);
+  });
+
+  test('an invalid map throws instead of grouping on the default', () => {
+    expect(() => policyGroups(base({ direct_push_to_protected: 'forbidden' }, { staging: { merge_mode: 'automatic' } }))).toThrow(BranchPolicyError);
+    expect(() => policyGroups(base({ direct_push_to_protected: 'forbidden' }, { qa: { merge_mode: 'auto' } }))).toThrow(BranchPolicyError);
+  });
+
+  test('a valid map that loosens a branch below git_strategy.policy is listed, naming branch and field', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1 }, { main: { direct_push_to_protected: 'evidence' }, staging: { merge_mode: 'auto' } });
+    const found = mapLoosening(gs);
+    expect(found.map(l => `${l.branch}.${l.field}`)).toEqual(['main.direct_push_to_protected', 'staging.merge_mode']);
+    expect(mapLooseningLine(found[0])).toContain('main.direct_push_to_protected: evidence, looser than git_strategy.policy (forbidden)');
+    expect(mapLooseningFinding(found[1])).toMatchObject({ severity: 'info', field: 'branch_policy.staging.merge_mode' });
+    expect(mapLoosening(base({ direct_push_to_protected: 'evidence', merge_mode: 'auto' }, { main: { direct_push_to_protected: 'forbidden' } }))).toEqual([]);
+  });
+
+  test('strictestRules keeps the strictest value of every overlapping ruleset, and one list unchanged', () => {
+    expect(strictestRules([LIGHT])).toBe(LIGHT);
+    const both = strictestRules([LIGHT, STRICT]);
+    expect(detectLoosening(STRICT, both, 'o/r', 'staging')).toEqual([]);
+    expect(detectLoosening(STRICT, LIGHT, 'o/r', 'staging')).not.toEqual([]);
+  });
+
+  test('rulesetCovers reads explicit refs, ~ALL, ~DEFAULT_BRANCH and fnmatch patterns', () => {
+    expect(rulesetCovers(['refs/heads/main'], 'main', null)).toBe(true);
+    expect(rulesetCovers(['~DEFAULT_BRANCH'], 'staging', 'staging')).toBe(true);
+    expect(rulesetCovers(['~DEFAULT_BRANCH'], 'main', 'staging')).toBe(false);
+    expect(rulesetCovers(['~ALL'], 'dev', null)).toBe(true);
+    expect(rulesetCovers(['refs/heads/release/*'], 'release/1', null)).toBe(true);
+    expect(rulesetCovers(['refs/heads/staging'], 'main', 'main')).toBe(false);
+  });
+
+  test('a branch moving to a lighter group: the narrowing is a loosening and apply refuses without both flags', () => {
+    const { host, sent } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main', 'refs/heads/staging'], STRICT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': STRICT,
+    });
+    const none = captured(() => apply(S1, 'o/r', true, false, false, host));
+    expect(none.code).toBe(1);
+    expect(none.out).toContain('ruleset ProtectPublic: stops covering refs/heads/staging, which moves to the lighter ruleset');
+    expect(none.out).toContain('staging: lowers required approvals 1 -> 0');
+    expect(none.out).toContain('--narrow-refs --allow-loosening');
+    expect(captured(() => apply(S1, 'o/r', true, true, false, host)).code).toBe(1);
+    expect(captured(() => apply(S1, 'o/r', true, false, true, host)).code).toBe(1);
+    expect(sent).toEqual([]);
+    const both = captured(() => apply(S1, 'o/r', true, true, true, host));
+    expect(both.code).toBe(0);
+    expect(sent.filter(s => s.path.includes('rulesets')).map(s => [s.method, s.path, (s.body as { name?: string, conditions?: { ref_name: { include: string[] } } }).name, (s.body as { conditions?: { ref_name: { include: string[] } } }).conditions?.ref_name.include])).toEqual([
+      ['POST', 'repos/o/r/rulesets', 'EDD staging', ['refs/heads/staging']],
+      ['PUT', 'repos/o/r/rulesets/1', RULESET_NAME, ['refs/heads/main']],
+    ]);
+    expect(sent[0]?.body).toHaveProperty('bypass_actors');
+    expect(sent[1]?.body).not.toHaveProperty('bypass_actors');
+  });
+
+  test('a branch moving to a stricter group is a tightening: no extra flag, and the EDD ruleset left behind is kept, never deleted', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1 }, { staging: { feeds: 'main', promote: 'continuous' } });
+    const { host, sent } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 2, name: 'EDD staging' }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main'], STRICT),
+      ...ruleset(2, 'EDD staging', ['refs/heads/staging'], LIGHT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': LIGHT,
+    });
+    const r = captured(() => apply(gs, 'o/r', true, false, false, host));
+    expect(r.code).toBe(0);
+    expect(r.out).not.toContain('LOOSEN');
+    expect(r.out).toContain('Kept, no group names it: EDD staging (id 2)');
+    expect(sent.filter(s => s.path.includes('rulesets')).map(s => [s.method, s.path])).toEqual([['PUT', 'repos/o/r/rulesets/1']]);
+    expect(sent.some(s => s.method === 'DELETE')).toBe(false);
+    expect((sent[0]?.body as { conditions: { ref_name: { include: string[] } } }).conditions.ref_name.include).toEqual(['refs/heads/main', 'refs/heads/staging']);
+  });
+
+  test('a ruleset the yaml no longer names keeps protecting its branch, so dropping that branch from its group is no loosening while it stays', () => {
+    const { host, sent } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 3, name: 'EDD old' }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main', 'refs/heads/staging'], STRICT),
+      ...ruleset(3, 'EDD old', ['refs/heads/staging'], STRICT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': STRICT,
+    });
+    const r = captured(() => apply(S1, 'o/r', false, false, false, host));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Kept, no group names it: EDD old (id 3), covers refs/heads/staging');
+    expect(r.out).toContain('Payload for EDD staging (dry run');
+    expect(sent).toEqual([]);
+  });
+
+  test('a lighter rule set on a ruleset that also carries refs no protected branch names is a loosening for those refs', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' });
+    const { host } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 4, name: 'Other' }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main', 'refs/heads/staging', 'refs/heads/dev'], STRICT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': STRICT,
+    });
+    const r = captured(() => apply(gs, 'o/r', false, false, false, host));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('ruleset ProtectPublic on refs/heads/dev: lowers required approvals 1 -> 0');
+  });
+
+  test('no map: apply writes one ProtectPublic, as before', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1 });
+    const { host, sent } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main', 'refs/heads/staging', '~DEFAULT_BRANCH'], STRICT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': STRICT,
+    });
+    const r = captured(() => apply(gs, 'o/r', false, false, false, host));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Payload (dry run — nothing sent):');
+    expect(r.out).toContain('kept from the host ruleset (git_strategy.protected does not list them): ~DEFAULT_BRANCH');
+    expect(sent).toEqual([]);
+  });
+
+  test('verify works per branch: the drifting branch is named, the other is in parity, and both NOTEs appear', () => {
+    const { host } = fakeHost({
+      'repos/o/r': { allow_auto_merge: true, allow_merge_commit: true, allow_squash_merge: false, allow_rebase_merge: false, visibility: 'private', default_branch: 'staging' },
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 2, name: 'EDD staging' }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main', '~DEFAULT_BRANCH'], STRICT),
+      ...ruleset(2, 'EDD staging', ['refs/heads/staging'], LIGHT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': strictestRules([STRICT, LIGHT]),
+    });
+    const r = captured(() => verify(S1, 'o/r', false, host));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('✖ staging.merge_mode');
+    expect(r.out).not.toContain('✖ main.');
+    expect(r.out).toContain('staging.rulesets: staging is covered by 2 managed rulesets: ProtectPublic, EDD staging');
+    expect(r.out).toContain('ruleset.ProtectPublic.default_branch: ruleset ProtectPublic includes ~DEFAULT_BRANCH, which is staging');
+  });
+
+  test('verify in parity with two groups exits 0, and warns about a map that loosens a branch', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1 }, { staging: { merge_mode: 'auto' } });
+    const { host } = fakeHost({
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }, { id: 2, name: 'EDD staging' }],
+      ...ruleset(1, RULESET_NAME, ['refs/heads/main'], STRICT),
+      ...ruleset(2, 'EDD staging', ['refs/heads/staging'], LIGHT),
+      'repos/o/r/rules/branches/main': STRICT,
+      'repos/o/r/rules/branches/staging': LIGHT,
+    });
+    const r = captured(() => verify(gs, 'o/r', false, host));
+    expect(r.out).toContain('DRIFT (0)');
+    expect(r.out).toContain('branch_policy.staging.merge_mode: staging.merge_mode: approvals 0, looser than git_strategy.policy (approvals 1)');
+    expect(r.out).not.toContain('.rulesets:');
+    expect(r.code).toBe(0);
+  });
+
+  test('softenUndeclared reads the branch entry: a merge_mode the map declares keeps its drift', () => {
+    const gs = base({ direct_push_to_protected: 'forbidden', merge_mode: null }, { main: { merge_mode: 'auto' } });
+    const findings: Finding[] = [
+      { severity: 'drift', field: 'main.merge_mode', declared: 'x', enforced: 'y' },
+      { severity: 'drift', field: 'staging.merge_mode', declared: 'x', enforced: 'y' },
+    ];
+    softenUndeclared(gs, findings);
+    expect(findings.map(f => f.severity)).toEqual(['drift', 'info']);
   });
 });

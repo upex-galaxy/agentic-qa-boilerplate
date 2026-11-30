@@ -1,0 +1,19 @@
+git_strategy:
+  strategy: main-integration
+  branches: { production: main, integration: staging, ephemeral_pattern: null }
+  protected: [main, staging]
+  decisions: { promote_method: merge-commit, feature_merge: merge-commit, hotfix_policy: n/a }
+  policy:
+    direct_push_to_protected: forbidden
+    merge_mode: auto
+    admin_bypass: true
+    require_pr_reviews: 0
+  branch_policy:
+    staging: { feeds: main, promote: continuous, promote_method: merge-commit }
+    main: { merge_mode: human-approves, require_pr_reviews: 1, feeds: null }
+  meta: { strategy_source: chosen }
+
+evidence:
+  static:
+    - { id: lint, cmd: bun run lint, where: [pre-push, ci] }
+    - { id: unit, cmd: bun test, where: [pre-push, ci] }

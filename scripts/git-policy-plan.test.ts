@@ -41,3 +41,28 @@ describe('git:policy plan on real project files with no branch_policy map', () =
     }
   });
 });
+
+describe('git:policy plan with a branch_policy map: one block per policy group', () => {
+  for (const name of ['s1-two-groups', 's2-one-group-three-refs']) {
+    test(`${name} prints its golden plan`, () => {
+      expect(planOf(name)).toBe(readFileSync(join(FIXTURES, `${name}.plan.txt`), 'utf8'));
+    });
+  }
+
+  test('S1 has two groups, S2 one group over three refs', () => {
+    const groups = (name: string): [string, string[]][] => (JSON.parse(planOf(name)) as { groups: { ruleset: string, ruleset_refs: { send: string[] } }[] }).groups.map(g => [g.ruleset, g.ruleset_refs.send]);
+    expect(groups('s1-two-groups')).toEqual([['ProtectPublic', ['refs/heads/main']], ['EDD staging', ['refs/heads/staging']]]);
+    expect(groups('s2-one-group-three-refs')).toEqual([['ProtectPublic', ['refs/heads/main', 'refs/heads/staging', 'refs/heads/dev']]]);
+  });
+
+  test('S3, no map: the plan of today, with no groups key', () => {
+    const s3 = parseYaml('strategy: solo-main\npolicy: { direct_push_to_protected: evidence, merge_mode: auto, admin_bypass: true, require_pr_reviews: 0 }\n') as GitStrategy;
+    expect(Object.keys(JSON.parse(planReport(s3, null, false)) as object)).not.toContain('groups');
+    expect(planReport({ ...s3, branch_policy: null } as unknown as GitStrategy, null, false)).toBe(planReport(s3, null, false));
+  });
+
+  test('a map that loosens a branch below git_strategy.policy is in the loosening list', () => {
+    const gs = parseYaml('strategy: main-integration\nbranches: { production: main, integration: staging }\nprotected: [main, staging]\npolicy: { direct_push_to_protected: forbidden, merge_mode: auto, admin_bypass: true }\nbranch_policy: { staging: { direct_push_to_protected: evidence } }\n') as GitStrategy;
+    expect((JSON.parse(planReport(gs, null, false)) as { loosening: string[] }).loosening).toEqual([expect.stringContaining('staging.direct_push_to_protected: evidence, looser than git_strategy.policy (forbidden)')]);
+  });
+});

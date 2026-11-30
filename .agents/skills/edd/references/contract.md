@@ -17,7 +17,7 @@ The contract says which checks a delivery needs, how deep the agentic part goes 
 | `evidence.record.artifact_retention_days` | how long local artifacts stay after merge | records themselves are never pruned |
 | `git_strategy.policy.direct_push_to_protected` | `forbidden`, `confirm`, `allowed` or `evidence` | `flows.md` |
 | `git_strategy.policy.merge_mode` | `auto`, `human-approves` or `manual` | `flows.md` |
-| `git_strategy.branch_policy.<branch>` | the policy keys of one protected branch, read over `git_strategy.policy` | the pre-push gate and the CI push check read `direct_push_to_protected` of the pushed branch, `git:policy verify --merge <base>` reads `merge_mode` of the base; a branch the map does not name keeps `git_strategy.policy`. A pull request is verified whatever its base's policy. A malformed map refuses the push and fails verification, never falling back to the default |
+| `git_strategy.branch_policy.<branch>` | the policy keys of one protected branch, read over `git_strategy.policy` | the pre-push gate and the CI push check read `direct_push_to_protected` of the pushed branch, `git:policy verify --merge <base>` reads `merge_mode` of the base, and `git:policy plan`, `apply` and `verify` manage one ruleset per group of branches with the same policy; a branch the map does not name keeps `git_strategy.policy`. A pull request is verified whatever its base's policy. A malformed map refuses the push and fails verification, never falling back to the default |
 
 A missing `evidence:` block does not mean "no gate". The gate falls back to the static checks whose `package.json` scripts exist and to depth `none`, so a fresh project has a working gate before it declares anything. The exact fallback is the gate script's, read it there.
 
