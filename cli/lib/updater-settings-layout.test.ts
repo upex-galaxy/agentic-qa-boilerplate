@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import { format, resolveConfig } from 'prettier';
-import { CLAUDE_SETTINGS_FILE, mergePermissionLists } from './updater-settings';
+import { CLAUDE_SETTINGS_FILE, mergeHookGroups, mergePermissionLists } from './updater-settings';
 
 const temporaryRoots: string[] = [];
 
@@ -20,14 +20,37 @@ function write(root: string, relativePath: string, contents: string): void {
   writeFileSync(destination, contents);
 }
 
-function mergeWithSkill(data: Record<string, unknown>, indent: Indent): string {
+type Via = 'permissions' | 'hooks';
+
+const UPSTREAM_HOOK_GROUP = { matcher: 'Bash(fe+x)', hooks: [{ type: 'command', command: 'echo "one+two" type+script \\e+1 é😀' }] };
+
+function mergeVia(via: Via, data: Record<string, unknown>, indent: Indent): string {
   const root = mkdtempSync(join(tmpdir(), 'updater settings layout '));
   temporaryRoots.push(root);
-  write(join(root, 'upstream'), CLAUDE_SETTINGS_FILE, `${JSON.stringify({ permissions: { allow: ['Read', 'Skill(acli)'] } }, null, 2)}\n`);
+  const upstream = via === 'permissions' ? { permissions: { allow: ['Read', 'Skill(acli)'] } } : { hooks: { PostToolUse: [UPSTREAM_HOOK_GROUP] } };
+  write(join(root, 'upstream'), CLAUDE_SETTINGS_FILE, `${JSON.stringify(upstream, null, 2)}\n`);
   write(join(root, 'project'), CLAUDE_SETTINGS_FILE, `${JSON.stringify(data, null, indent)}\n`);
-  const { merged } = mergePermissionLists(join(root, 'project'), join(root, 'upstream'));
+  const { merged } = via === 'permissions'
+    ? mergePermissionLists(join(root, 'project'), join(root, 'upstream'))
+    : mergeHookGroups(join(root, 'project'), join(root, 'upstream'));
   if (merged === null) { throw new Error('the merge added nothing'); }
   return merged;
+}
+
+const mergeWithSkill = (data: Record<string, unknown>, indent: Indent): string => mergeVia('permissions', data, indent);
+
+function expectedData(via: Via, data: Record<string, unknown>): Record<string, unknown> {
+  const out = structuredClone(data);
+  if (via === 'permissions') {
+    const permissions = out.permissions as { allow: string[] };
+    permissions.allow = [...permissions.allow, 'Skill(acli)'];
+  }
+  else {
+    const hooks = (out.hooks ?? {}) as Record<string, unknown[]>;
+    hooks.PostToolUse = [...(hooks.PostToolUse ?? []), UPSTREAM_HOOK_GROUP];
+    out.hooks = hooks;
+  }
+  return out;
 }
 
 async function prettierWrites(text: string, indent: Indent): Promise<string> {
@@ -44,6 +67,57 @@ function firstDifference(ours: string, theirs: string): string {
 
 const INDENTS: Indent[] = [2, 4, '\t'];
 const indentName = (indent: Indent): string => indent === '\t' ? 'tabs' : `${indent} spaces`;
+
+/** Null when the merge wrote exactly what prettier writes for the data it should hold; else the first differing line. */
+async function mismatch(via: Via, data: Record<string, unknown>, indent: Indent): Promise<string | null> {
+  const merged = mergeVia(via, data, indent);
+  const expected = await prettierWrites(`${JSON.stringify(expectedData(via, data), null, indent)}\n`, indent);
+  return merged === expected ? null : firstDifference(merged, expected);
+}
+
+describe('a merged settings file keeps every text value byte for byte', () => {
+  const REPORTED = {
+    permissions: { allow: ['Read', 'Bash(git commit -m "fe+x")'] },
+    env: { SOME: 'one+two', LIST: 'type+script' },
+    nums: [1e21, 2],
+  };
+
+  for (const indent of INDENTS) {
+    test(`${indentName(indent)}: the reported file keeps one+two, type+script and fe+x, and spells 1e21 as prettier does`, async () => {
+      const merged = mergeWithSkill(REPORTED, indent);
+      expect(JSON.parse(merged)).toEqual(expectedData('permissions', REPORTED));
+      expect(merged).toContain('"one+two"');
+      expect(merged).toContain('"type+script"');
+      expect(merged).toContain('"Bash(git commit -m \\"fe+x\\")"');
+      expect(merged).toContain('"nums": [1e21, 2]');
+      expect(await mismatch('permissions', REPORTED, indent)).toBeNull();
+    });
+
+    test(`${indentName(indent)}: the hook merge keeps e+ in the project's commands, matchers and keys and in upstream's command`, async () => {
+      const data = {
+        'k e+y': 'E+e+',
+        'hooks': { PreToolUse: [{ matcher: 'Bash(fe+x)', hooks: [{ type: 'command', command: 'node "a e+b.js" --x=1e+5 \\"q\\"' }] }] },
+      };
+      const merged = mergeVia('hooks', data, indent);
+      expect(JSON.parse(merged)).toEqual(expectedData('hooks', data));
+      expect(await mismatch('hooks', data, indent)).toBeNull();
+    });
+
+    for (const columns of [99, 100, 101]) {
+      test(`${indentName(indent)}: a string list holding e+ whose one row would be ${columns} columns`, async () => {
+        const padWidth = indent === 4 ? 4 : 2;
+        const keyWidth = '"words": '.length;
+        const budget = columns - padWidth - keyWidth - '["", ""]'.length;
+        const half = 'ae+'.repeat(40).slice(0, Math.floor(budget / 2));
+        const rest = 'E+e+'.repeat(40).slice(0, budget - half.length);
+        for (const words of [[half + rest], [half, rest], [half, 'e+', rest.slice(4)]]) {
+          const data = { permissions: { allow: ['Read', 'e+'] }, words, mixed: [1e21, half, null, 2.5e-7, rest] };
+          expect(await mismatch('permissions', data, indent)).toBeNull();
+        }
+      });
+    }
+  }
+});
 
 describe('a merged settings file is byte-identical to what prettier writes', () => {
   test('the exact report: eight 9-digit ports and a last 8-digit one whose row is 100 columns stay on one row', async () => {
@@ -103,7 +177,7 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const ALPHABET = [...'abcdefghij XYZ-_/()*.:', 'é', 'ñ', 'ü', '😀'];
+const ALPHABET = [...'abcdefghij XYZ-_/()*.:', 'e+', 'E+', '+', 'e', 'E', '"', '\\', '\n', '\x07', 'é', 'ñ', 'ü', '😀', '\u{2028}'];
 type Kind = 'ints' | 'floats' | 'numbers' | 'strings' | 'mixed' | 'scalar' | 'nested' | 'object';
 const KINDS: Kind[] = ['ints', 'floats', 'numbers', 'strings', 'mixed', 'scalar', 'nested', 'object'];
 
@@ -138,18 +212,26 @@ function randomValue(random: () => number, depth: number): unknown {
 
 const PROPERTY_CASES = 3000;
 
-describe('property: random settings files merge to exactly what prettier writes', () => {
-  test(`${PROPERTY_CASES} seeded shapes of integers, floats, strings and mixed lists at depth 0 to 3, in tabs, 2 and 4 spaces`, async () => {
+function randomText(random: () => number): string {
+  return Array.from({ length: Math.floor(random() * 30) }, () => ALPHABET[Math.floor(random() * ALPHABET.length)]!).join('');
+}
+
+describe('property: random settings files merge to exactly what prettier writes for the data they should hold', () => {
+  test(`${PROPERTY_CASES} seeded shapes of integers, floats, strings (with e+, quotes, backslashes, unicode) and mixed lists at depth 0 to 3, through the permission and the hook merge, in tabs, 2 and 4 spaces`, async () => {
     const failures: string[] = [];
     for (let seed = 1; seed <= PROPERTY_CASES; seed++) {
       const random = seededRandom(seed);
       const indent = INDENTS[Math.floor(random() * INDENTS.length)]!;
-      const data: Record<string, unknown> = { permissions: { allow: ['Read'] } };
+      const via: Via = random() < 0.5 ? 'permissions' : 'hooks';
+      const allow = ['Read', ...Array.from({ length: Math.floor(random() * 4) }, () => `Bash(${randomText(random)})`)];
+      const data: Record<string, unknown> = { permissions: { allow } };
       const keys = 1 + Math.floor(random() * 4);
-      for (let i = 0; i < keys; i++) { data[`key${i}${'x'.repeat(Math.floor(random() * 20))}`] = randomValue(random, 3); }
-      const merged = mergeWithSkill(data, indent);
-      const expected = await prettierWrites(merged, indent);
-      if (merged !== expected) { failures.push(`seed ${seed} (${indentName(indent)}): ${firstDifference(merged, expected)}`); }
+      for (let i = 0; i < keys; i++) { data[`key${i}${randomText(random).slice(0, 12)}${'x'.repeat(Math.floor(random() * 20))}`] = randomValue(random, 3); }
+      if (via === 'hooks') {
+        data.hooks = { PreToolUse: Array.from({ length: Math.floor(random() * 3) }, () => ({ matcher: randomText(random), hooks: [{ type: 'command', command: randomText(random) }] })) };
+      }
+      const difference = await mismatch(via, data, indent);
+      if (difference !== null) { failures.push(`seed ${seed} (${indentName(indent)}, ${via}): ${difference}`); }
     }
     expect(failures.slice(0, 5).join('\n')).toBe('');
     expect(failures.length).toBe(0);

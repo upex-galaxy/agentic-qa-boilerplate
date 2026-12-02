@@ -224,7 +224,12 @@ const PRINT_WIDTH = 100;
 
 const width = (s: string): number => s.replace(/\t/g, '  ').length;
 
-const jsonScalar = (value: unknown): string => JSON.stringify(value).replace('e+', 'e');
+const jsonScalar = (value: unknown): string => typeof value === 'number' ? prettierNumber(value) : JSON.stringify(value);
+
+function prettierNumber(value: number): string {
+  const [mantissa, exponent] = String(value).split('e');
+  return exponent === undefined ? mantissa! : `${mantissa}e${exponent.startsWith('+') ? exponent.slice(1) : exponent}`;
+}
 
 const isListOfLists = (value: unknown[]): boolean => value.length > 1 && value.every(v => Array.isArray(v) && v.length > 1);
 
