@@ -224,25 +224,39 @@ const PRINT_WIDTH = 100;
 
 const width = (s: string): number => s.replace(/\t/g, '  ').length;
 
+const jsonScalar = (value: unknown): string => JSON.stringify(value).replace('e+', 'e');
+
+const isListOfLists = (value: unknown[]): boolean => value.length > 1 && value.every(v => Array.isArray(v) && v.length > 1);
+
+function flatJson(value: unknown): string | null {
+  if (Array.isArray(value)) {
+    if (isListOfLists(value)) { return null; }
+    const items = value.map(flatJson);
+    return items.includes(null) ? null : `[${items.join(', ')}]`;
+  }
+  if (value !== null && typeof value === 'object') { return Object.keys(value).length === 0 ? '{}' : null; }
+  return jsonScalar(value);
+}
+
 function jsonLayout(value: unknown, unit: string, level: number, used: number): string {
   const pad = unit.repeat(level + 1);
   if (Array.isArray(value)) {
     if (value.length === 0) { return '[]'; }
-    if (value.every(v => v === null || typeof v !== 'object')) {
-      const inline = `[${value.map(v => JSON.stringify(v)).join(', ')}]`;
-      if (used + inline.length <= PRINT_WIDTH) { return inline; }
-    }
-    if (value.every(v => typeof v === 'number')) {
+    const inline = flatJson(value);
+    if (inline !== null && used + width(inline) <= PRINT_WIDTH) { return inline; }
+    if (value.length > 1 && value.every(v => typeof v === 'number')) {
       const rows: string[] = [];
       let row = '';
-      for (const n of value.map(v => JSON.stringify(v))) {
+      value.forEach((v, i) => {
+        const n = jsonScalar(v);
+        const comma = i < value.length - 1 ? ',' : '';
         if (row === '') { row = `${pad}${n}`; }
-        else if (width(`${row}, ${n},`) <= PRINT_WIDTH) { row = `${row}, ${n}`; }
+        else if (width(`${row}, ${n}${comma}`) <= PRINT_WIDTH) { row = `${row}, ${n}`; }
         else {
           rows.push(`${row},`);
           row = `${pad}${n}`;
         }
-      }
+      });
       return `[\n${[...rows, row].join('\n')}\n${unit.repeat(level)}]`;
     }
     const items = value.map((v, i) => {
@@ -261,7 +275,7 @@ function jsonLayout(value: unknown, unit: string, level: number, used: number): 
     });
     return `{\n${items.join('\n')}\n${unit.repeat(level)}}`;
   }
-  return JSON.stringify(value);
+  return jsonScalar(value);
 }
 
 function stringifySettings(file: SettingsFile): string {
