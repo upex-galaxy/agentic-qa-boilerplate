@@ -739,8 +739,8 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(plain(a.printed)).toBe('\nAnswers: strategy solo-main, push evidence, merge auto\n.agents/project.yaml already holds these answers.\n\nPlan\n  strategy solo-main; push evidence; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: CREATE\n    deletion\n    non_fast_forward\n    creation\n    required_status_checks  contexts=[edd/evidence, lint] strict=false\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: unknown)\n\nNo GitHub origin: there is no repository to configure yet. Nothing was written to GitHub.');
     const b = harness({ text: chosen });
     expect(await runSetup(b.deps, { strategy: 'github-flow', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true })).toBe(0);
-    expect(plain(b.printed)).toBe('\nAnswers: strategy github-flow, push forbidden, merge auto\nChange to .agents/project.yaml:\n  -   strategy: solo-main # DEFAULT, not a decision\n  +   strategy: github-flow # DEFAULT, not a decision\n  -     direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence\n  +     direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\nWrote .agents/project.yaml (read back).\n\nPlan\n  strategy github-flow; push forbidden; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: UPDATE (id 7)\n    deletion\n    non_fast_forward\n    creation\n    pull_request  reviews=0 codeowner=false methods=[merge]\n    required_status_checks  contexts=[edd/evidence@15368, lint@15368] strict=false\n    required_signatures\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: true)\n\nPreflight (read-only)\n  repository: acme/widgets; account: ana; access: admin\n  note: pull_request_target for .github/workflows/evidence.yml: the repository Actions policies could not be read, so whether .github/workflows/evidence.yml may run on pull_request_target is unknown\n  note: "Allow GitHub Actions to create and approve pull requests" is ON today; the plan turns it off\n  note: the organization\'s Actions setting is not readable (needs admin:org); if the organization locks it, turning the switch off fails with 409 and an organization owner must change it\n\nPlan only: nothing was written to GitHub. To apply it, run bun run git:policy setup in a terminal.\n\n.agents/project.yaml now declares push forbidden and merge_mode auto, and GitHub does not enforce that yet.\nUntil the plan is applied, bun run git:policy verify reports every difference, and with strategy_source chosen a difference makes it exit 1 (and blocks any hook that runs it).\nApply the plan (bun run git:policy setup at a terminal, as an admin), or list the difference in git_strategy.policy.accepted_divergences with a reason.');
-    expect(b.written).toEqual(['project:\n  project_name: Widgets\n\ngit_strategy:\n  strategy: github-flow # DEFAULT, not a decision\n  branches:\n    production: main # release / default branch\n    integration: null\n    ephemeral_pattern: null\n  protected: [main]\n  decisions:\n    promote_method: n/a\n    feature_merge: merge-commit\n    hotfix_policy: n/a\n  policy:\n    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\n    merge_mode: auto\n    admin_bypass: true\n    require_pr_reviews: 0\n  meta:\n    setup_version: 1\n    strategy_source: chosen # inherited | chosen\n\nevidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: unit, cmd: bun test, where: [pre-push] }\n  human:\n    paths: [\'.github/workflows/**\', \'scripts/edd.ts\', \'CODEOWNERS\']\n']);
+    expect(plain(b.printed)).toBe('\nAnswers: strategy github-flow, push forbidden, merge auto\nChange to .agents/project.yaml:\n  -   strategy: solo-main # DEFAULT, not a decision\n  +   strategy: github-flow\n  -     direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence\n  +     direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\nWrote .agents/project.yaml (read back).\n\nPlan\n  strategy github-flow; push forbidden; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: UPDATE (id 7)\n    deletion\n    non_fast_forward\n    creation\n    pull_request  reviews=0 codeowner=false methods=[merge]\n    required_status_checks  contexts=[edd/evidence@15368, lint@15368] strict=false\n    required_signatures\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: true)\n\nPreflight (read-only)\n  repository: acme/widgets; account: ana; access: admin\n  note: pull_request_target for .github/workflows/evidence.yml: the repository Actions policies could not be read, so whether .github/workflows/evidence.yml may run on pull_request_target is unknown\n  note: "Allow GitHub Actions to create and approve pull requests" is ON today; the plan turns it off\n  note: the organization\'s Actions setting is not readable (needs admin:org); if the organization locks it, turning the switch off fails with 409 and an organization owner must change it\n\nPlan only: nothing was written to GitHub. To apply it, run bun run git:policy setup in a terminal.\n\n.agents/project.yaml now declares push forbidden and merge_mode auto, and GitHub does not enforce that yet.\nUntil the plan is applied, bun run git:policy verify reports every difference, and with strategy_source chosen a difference makes it exit 1 (and blocks any hook that runs it).\nApply the plan (bun run git:policy setup at a terminal, as an admin), or list the difference in git_strategy.policy.accepted_divergences with a reason.');
+    expect(b.written).toEqual(['project:\n  project_name: Widgets\n\ngit_strategy:\n  strategy: github-flow\n  branches:\n    production: main # release / default branch\n    integration: null\n    ephemeral_pattern: null\n  protected: [main]\n  decisions:\n    promote_method: n/a\n    feature_merge: merge-commit\n    hotfix_policy: n/a\n  policy:\n    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence\n    merge_mode: auto\n    admin_bypass: true\n    require_pr_reviews: 0\n  meta:\n    setup_version: 1\n    strategy_source: chosen # inherited | chosen\n\nevidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: unit, cmd: bun test, where: [pre-push] }\n  human:\n    paths: [\'.github/workflows/**\', \'scripts/edd.ts\', \'CODEOWNERS\']\n']);
     const d = harness({ text: chosen, interactive: true, answers: [ENTER, ENTER, ENTER, true, ENTER] });
     expect(await runSetup(d.deps, NO_FLAGS)).toBe(0);
     expect(d.asked.map(q => q.id)).toEqual(['strategy', 'push', 'merge', 'apply']);
@@ -825,5 +825,71 @@ describe('group-aware setup plan (open item of package 4)', () => {
     const handoff = renderHandoff(SLUG, gs, plan, pre, host).join('\n');
     expect(handoff).toContain('bun run git:policy apply');
     expect(handoff).not.toContain('-X PUT');
+  });
+});
+
+describe('--integration names the integration branch (F3 item 3)', () => {
+  const STAGED = projectYaml({ strategy: 'main-integration' })
+    .replace('    integration: null', '    integration: staging')
+    .replace('  protected: [main]', '  protected: [main, staging]')
+    .replace('  meta:\n', '  branch_policy:\n    staging: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: main, promote: continuous }\n    main: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }\n  meta:\n');
+
+  test('parsed, and refused when it is not a branch name git accepts', () => {
+    expect(parseSetupFlags(['--integration', 'dev'])).toMatchObject({ integration: 'dev' });
+    expect(parseSetupFlags(['--integration', 'release/next'])).toMatchObject({ integration: 'release/next' });
+    for (const bad of ['a..b', '-x', 'a b', 'dev.lock', 'x/', '/x', 'a~b', 'a:b', '@']) {
+      expect(parseSetupFlags(['--integration', bad])).toHaveProperty('error');
+    }
+  });
+
+  test('written to branches.integration and protected; the continuous map is keyed by it and validates', async () => {
+    const h = harness();
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', integration: 'dev', writePolicy: true, planOnly: true })).toBe(0);
+    const gs = gsOf(h.written[0]);
+    expect(gs.branches.integration).toBe('dev');
+    expect(gs.protected).toContain('dev');
+    const shaped = withAnswers(gsOf(projectYaml()), { strategy: 'main-integration', push: 'forbidden', merge: 'auto', preset: 'continuous', integration: 'dev' }) as GitStrategy & { branch_policy: Record<string, { feeds: string | null }> };
+    expect(Object.keys(shaped.branch_policy)).toEqual(['dev', 'main']);
+    expect(shaped.branch_policy.dev.feeds).toBe('main');
+    expect(validateBranchPolicy(shaped)).toEqual([]);
+  });
+
+  test('refused, with nothing written, where it cannot hold', async () => {
+    const cases: [string, SetupFlags][] = [
+      [projectYaml(), { ...NO_FLAGS, strategy: 'solo-main', push: 'forbidden', merge: 'auto', integration: 'dev', writePolicy: true }],
+      [projectYaml(), { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', integration: 'main', writePolicy: true }],
+      [STAGED, { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', integration: 'dev', writePolicy: true }],
+    ];
+    for (const [text, flags] of cases) {
+      const h = harness({ text });
+      expect(await runSetup(h.deps, flags)).toBe(1);
+      expect(h.written).toEqual([]);
+      expect(h.printed.join('\n')).toContain('--integration');
+    }
+  });
+});
+
+describe('setup drops or refreshes the comments it made untrue (F3 item 4)', () => {
+  test('the DEFAULT note on strategy and the ships-because-inherited note on the push key go; the enumerations stay', async () => {
+    const text = projectYaml()
+      .replace('# DEFAULT, not a decision', '# DEFAULT, not a decision — see meta.strategy_source. One of: solo-main | github-flow')
+      .replace('# forbidden | confirm | allowed | evidence', '# forbidden | confirm | allowed | evidence. The template ships `evidence`: meta.strategy_source is `inherited`, so nobody has authorized a direct push here.');
+    const h = harness({ text });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'solo-main', push: 'allowed', merge: 'auto', writePolicy: true, planOnly: true })).toBe(0);
+    const out = h.written[0];
+    expect(out).toContain('  strategy: solo-main # One of: solo-main | github-flow\n');
+    expect(out).toContain('    direct_push_to_protected: allowed # forbidden | confirm | allowed | evidence\n');
+    expect(out).not.toMatch(/DEFAULT|ships/);
+  });
+
+  test('the older wording (Ships confirm because inherited) goes the same way, and a comment of the project\'s own stays', async () => {
+    const text = projectYaml({ strategy: 'github-flow' })
+      .replace('# DEFAULT, not a decision', '# our team picked this in 2025')
+      .replace('# forbidden | confirm | allowed | evidence', '# forbidden | confirm | allowed. Ships `confirm` because meta.strategy_source is `inherited`: until Strategy Setup runs, nobody has authorized a direct push here.');
+    const h = harness({ text });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'github-flow', push: 'forbidden', merge: 'auto', writePolicy: true, planOnly: true })).toBe(0);
+    const out = h.written[0];
+    expect(out).toContain('  strategy: github-flow # our team picked this in 2025\n');
+    expect(out).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed\n');
   });
 });

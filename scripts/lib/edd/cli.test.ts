@@ -83,6 +83,14 @@ describe('edd gate', () => {
     expect(rec.touches_gate).toEqual({ touched: true, paths: [], keys: ['evidence'] });
   });
 
+  test('an empty stdin gates nothing and says so in one line, exit 0', () => {
+    const { r } = fixture('evidence');
+    const res = run(r.dir, ['gate'], '');
+    expect(res.code).toBe(0);
+    expect(res.out).toBe('edd gate: nothing to gate: no ref arrived on stdin, so no check ran and no record was written. A gated push prints an edd gate: PASS or FAIL line.\n');
+    expect(records(r.dir)).toEqual([]);
+  });
+
   test('tags and other non-branch refs are not gated', () => {
     const { r } = fixture('evidence');
     const res = run(r.dir, ['gate'], `refs/tags/v1 ${'a'.repeat(40)} refs/tags/v1 ${'0'.repeat(40)}\n`);
@@ -1486,4 +1494,20 @@ describe('edd plan fills {changed} with the changed tests the depth rules do not
     expect(out).toContain('pw \'tests/e2e/b.test.ts\'');
     expect(out).not.toContain('tests/utils/a.test.ts\'');
   });
+});
+
+describe('every edd subcommand honours --help without side effects', () => {
+  for (const sub of ['attest', 'gate', 'plan', 'verify', 'promote', 'render', 'prune', 'check', 'signers']) {
+    for (const help of ['--help', '-h']) {
+      test(`${sub} ${help}`, () => {
+        const { r } = fixture('evidence');
+        const before = r.git('status', '--porcelain', '--untracked-files=all', '--ignored');
+        const res = run(r.dir, [sub, help], `refs/heads/main ${'a'.repeat(40)} refs/heads/main ${'0'.repeat(40)}\n`);
+        expect(res.code).toBe(0);
+        expect(res.out).toContain('Usage: bun run edd');
+        expect(r.git('status', '--porcelain', '--untracked-files=all', '--ignored')).toBe(before);
+        expect(records(r.dir)).toEqual([]);
+      });
+    }
+  }
 });

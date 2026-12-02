@@ -319,7 +319,13 @@ async function gate(): Promise<number> {
     const prod = resolveCommit(CWD, `refs/remotes/origin/${wt.facts.production}`) ?? '0'.repeat(40);
     refs = [{ localRef: 'HEAD', localSha: head, remoteRef: `refs/heads/${wt.facts.production}`, remoteSha: prod }];
   }
-  else { refs = parseRefs(await Bun.stdin.text()); }
+  else {
+    refs = parseRefs(await Bun.stdin.text());
+    if (refs.length === 0) {
+      say('edd gate: nothing to gate: no ref arrived on stdin, so no check ran and no record was written. A gated push prints an edd gate: PASS or FAIL line.');
+      return 0;
+    }
+  }
   let failed = false;
   const ran = new Map<string, StaticResult[]>();
   const passed: string[] = [];
@@ -838,6 +844,10 @@ function check(): number {
 }
 
 async function main(): Promise<number> {
+  if (has('--help') || has('-h')) {
+    console.log(USAGE);
+    return 0;
+  }
   switch (cmd) {
     case 'attest': return attest();
     case 'gate': return gate();

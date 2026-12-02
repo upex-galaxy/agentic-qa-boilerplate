@@ -147,7 +147,7 @@ export interface RepoSettingsPatch {
 
 export interface MigrationTarget { direct_push_to_protected: string, merge_mode: string }
 
-export interface YamlEdit { path: string[], value: string, create?: boolean }
+export interface YamlEdit { path: string[], value: string, create?: boolean, refreshComment?: (comment: string) => string }
 
 export interface ActionsWorkflowPermissions {
   default_workflow_permissions?: string
@@ -843,14 +843,15 @@ function findKeyLine(lines: string[], block: { start: number, end: number, inden
   return -1;
 }
 
-function setScalar(line: string, value: string): string {
+function setScalar(line: string, value: string, refresh?: (comment: string) => string): string {
   const cr = line.endsWith('\r') ? '\r' : '';
   const body = cr ? line.slice(0, -1) : line;
   const colon = body.indexOf(':');
   if (colon === -1) { throw new Error(`cannot read the value of: ${body.trim()}`); }
   const rest = body.slice(colon + 1);
   const hash = rest.search(/\s#/);
-  const comment = hash === -1 ? '' : rest.slice(rest.slice(0, hash).trimEnd().length);
+  const found = hash === -1 ? '' : rest.slice(rest.slice(0, hash).trimEnd().length);
+  const comment = refresh && found ? refresh(found) : found;
   const lead = /^\s*/.exec(rest)?.[0] || ' ';
   return `${body.slice(0, colon + 1)}${lead}${value}${comment}${cr}`;
 }
@@ -1001,7 +1002,7 @@ export function spliceKeys(text: string, edits: YamlEdit[]): string {
       }
       const was = lines[at] ?? '';
       const eol = was.endsWith('\r') ? '\r' : '';
-      const set = setScalar(was, e.value);
+      const set = setScalar(was, e.value, e.refreshComment);
       const commented = /\s#/.test(set.slice(set.indexOf(e.value) + e.value.length));
       lines.splice(at, 1, ...(set.length - eol.length <= PRINT_WIDTH || commented ? [set] : valueLines(indentOf(was), `${e.path[e.path.length - 1]}:`, e.value, eol)));
     }
@@ -2317,6 +2318,8 @@ FLAGS
   --strategy <slug>   (setup) answer the strategy question
   --push <value>      (setup) answer the push question: forbidden | confirm | allowed | evidence
   --merge <mode>      (setup) answer the merge question: auto | human-approves | manual
+  --integration <b>   (setup) name the integration branch (written to branches.integration and protected;
+                      the continuous preset keys branch_policy by it); refused on a strategy with none
   --codeowner <who>   (setup) CODEOWNERS owner of the gate paths under human-approves
   --feature-merge <m> (setup) merge method: merge-commit (default while undecided) | squash | rebase-merge
   --plan-only         (setup) plan and preflight only: no GitHub write can happen
