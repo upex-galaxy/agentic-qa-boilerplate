@@ -98,8 +98,8 @@
     "scripts/lib/fixtures/git-policy-plan/s1-two-groups.project.yaml": "6f6f62f34c4757d9bdc7faac0155e7f175d64be183a4d11bbd7efdbe076c6340",
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.plan.txt": "999876e71ad32bb9d77ac79f05e042c0b704e542b5819ef881b01c90754f96de",
     "scripts/lib/fixtures/git-policy-plan/s2-one-group-three-refs.project.yaml": "e9561e679122eccfc1021199d937586a39c964d95abe6af0ad9dd47761cb7132",
-    "scripts/lib/git-policy-setup.test.ts": "93fac446e091922688fb13d38f50beabaebb613985552dfbe288f746b3fefa63",
-    "scripts/lib/git-policy-setup.ts": "4227dca70feda0110d8bad20ea8d6bf74d4690aeacc141fc921338c1b35b93a9",
+    "scripts/lib/git-policy-setup.test.ts": "d383a570dd120265fa5c347f3b5e351ac5f76d969bd62aa8d0dfb9405c05ca9d",
+    "scripts/lib/git-policy-setup.ts": "39d80d018c139acadf335d211b33225176749c0a9bf7b693f51422b25d369899",
     "scripts/lib/heavy-e2e.ts": "7bfe7f767ecac4d8ad61a3790cae7c9165521b50362d014ae0e41cee4a5fa589",
     "scripts/shared-check.ts": "a4863d03b318177a8c82b2e69b4dab2e5d4b4a3d6df7d9de94ef9a0b28e823a5"
   }

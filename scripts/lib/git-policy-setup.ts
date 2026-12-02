@@ -389,7 +389,7 @@ export function parseSetupFlags(argv: string[]): SetupFlags | { error: string } 
 }
 
 function isBranchName(name: string): boolean {
-  return /^[\w./-]+$/.test(name)
+  return name !== 'HEAD' && /^[\w./-]+$/.test(name)
     && !/^[-/.]|[/.]$|\.\.|\/\/|\/\.|\.lock$|\.lock\//.test(name);
 }
 
@@ -453,7 +453,12 @@ function sameList(a: unknown, b: string[]): boolean {
   return Array.isArray(a) && a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
-const SHIPPED_NOTE = /DEFAULT, not a decision|\b[Ss]hips\b|strategy_source is `?inherited/;
+const SHIPPED_NOTES = [
+  'DEFAULT, not a decision',
+  'The template ships `evidence`: meta.strategy_source is `inherited`',
+  'Ships `confirm` because meta.strategy_source is `inherited`',
+];
+const SHIPPED_NOTE = new RegExp(SHIPPED_NOTES.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
 function refreshShippedNote(comment: string): string {
   if (!SHIPPED_NOTE.test(comment)) { return comment; }

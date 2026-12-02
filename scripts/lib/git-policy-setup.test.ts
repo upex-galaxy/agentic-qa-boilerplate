@@ -842,6 +842,11 @@ describe('--integration names the integration branch (F3 item 3)', () => {
     }
   });
 
+  test('HEAD is refused, as git check-ref-format --branch refuses it', () => {
+    expect(parseSetupFlags(['--integration', 'HEAD'])).toHaveProperty('error');
+    expect(parseSetupFlags(['--integration', 'HEADS'])).toMatchObject({ integration: 'HEADS' });
+  });
+
   test('written to branches.integration and protected; the continuous map is keyed by it and validates', async () => {
     const h = harness();
     expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', integration: 'dev', writePolicy: true, planOnly: true })).toBe(0);
@@ -891,5 +896,16 @@ describe('setup drops or refreshes the comments it made untrue (F3 item 4)', () 
     const out = h.written[0];
     expect(out).toContain('  strategy: github-flow # our team picked this in 2025\n');
     expect(out).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed\n');
+  });
+
+  test('a comment of the project\'s own that only shares words with the shipped notes (ships, DEFAULT, decision) stays', async () => {
+    const text = projectYaml({ strategy: 'github-flow' })
+      .replace('# DEFAULT, not a decision', '# our release train ships weekly from here')
+      .replace('# forbidden | confirm | allowed | evidence', '# forbidden | confirm | allowed | evidence. DEFAULT was our decision; Ships confirm to staging');
+    const h = harness({ text });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'github-flow', push: 'forbidden', merge: 'auto', writePolicy: true, planOnly: true })).toBe(0);
+    const out = h.written[0];
+    expect(out).toContain('  strategy: github-flow # our release train ships weekly from here\n');
+    expect(out).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence. DEFAULT was our decision; Ships confirm to staging\n');
   });
 });
