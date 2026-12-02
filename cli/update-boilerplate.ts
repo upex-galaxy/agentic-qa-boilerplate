@@ -194,7 +194,7 @@ const ENV_SCHEMA_FILES = ['.env.schema', '.env.core.schema'];
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-qa.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
-export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml'];
+export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'edd-promotion.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The framework helpers under `tests/utils/`: pure logic every project runs as
 // is (outcome classes, the known-defect marker, the Xray JSON body) plus their
@@ -1130,7 +1130,8 @@ export async function backfillProjectYamlFromSchema(
       const missing = partial.reduce((n, g) => n + g.paths.length, 0);
       sink.warn(`Tu \`${SCHEMA_SOURCE}\` no tiene ${missing} clave(s) que el schema de upstream declara dentro de bloques que ya tienes.`);
       for (const gap of partial) { sink.step(`  ${gap.block}: ${gap.paths.join(', ')}`); }
-      sink.step('Modo --auto: un bloque existente no se modifica. Ejecuta el updater interactivo, o `bun run agents:schema --project`.');
+      sink.step('Modo --auto: un bloque existente no se modifica. Para insertar sus claves (insert-only, ningún valor tuyo cambia):');
+      for (const gap of partial) { sink.step(`  bun run agents:schema --project --insert ${gap.block}`); }
     }
     if (partial.length === delta.gaps.length) { return; }
   }
@@ -1165,7 +1166,7 @@ export async function backfillProjectYamlFromSchema(
   }
 
   if (applied.length === 0) {
-    sink.step('Omitido. Ejecuta `bun run agents:schema --project` cuando quieras ver qué falta.');
+    sink.step('Omitido. `bun run agents:schema --project` lista lo que falta y `bun run agents:schema --project --insert <bloque>` lo inserta.');
     return;
   }
   try { fs.writeFileSync(consumerPath, current); }

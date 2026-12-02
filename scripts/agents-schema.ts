@@ -12,6 +12,7 @@
  *   bun run agents:schema            sync the schema's values from .agents/project.yaml
  *   bun run agents:schema --check    fail when the committed schema is out of sync
  *   bun run agents:schema --project  list the key paths THIS project lacks
+ *   bun run agents:schema --project --insert <block>...  insert those blocks' missing keys (insert-only)
  *   bun run agents:schema --dry-run  print what would change, write nothing
  *   bun run agents:schema --json     machine-readable result for any mode
  *
@@ -24,10 +25,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  applyInsertions,
   checkSchema,
   describeProjectDelta,
   generateSchema,
   isSchemaOwner,
+  planInsertions,
   projectDelta,
   SCHEMA_FILE,
   SCHEMA_SOURCE,
@@ -38,6 +41,7 @@ const CHECK = argv.includes('--check');
 const PROJECT = argv.includes('--project');
 const DRY_RUN = argv.includes('--dry-run');
 const JSON_OUT = argv.includes('--json');
+const INSERT = argv.includes('--insert') ? argv.slice(argv.indexOf('--insert') + 1).filter(a => !a.startsWith('--')) : null;
 const HELP = argv.includes('--help') || argv.includes('-h');
 
 const root = process.cwd();
@@ -53,6 +57,8 @@ if (HELP) {
   bun run agents:schema            sync the values of ${SCHEMA_FILE}
   bun run agents:schema --check    exit 1 when the committed schema is out of sync
   bun run agents:schema --project  list the key paths this project is missing
+  bun run agents:schema --project --insert <block>...
+                                   insert the missing keys of those blocks, insert-only
   bun run agents:schema --dry-run  report what would change, write nothing
   bun run agents:schema --json     machine-readable result
 
@@ -80,7 +86,40 @@ if (PROJECT) {
     out(`agents-schema --project: ${SCHEMA_FILE} not found. Run \`bun sync\` to receive it.\n`);
     process.exit(1);
   }
-  const delta = projectDelta(sourceText, readFileSync(schemaPath, 'utf8'));
+  const schemaText = readFileSync(schemaPath, 'utf8');
+  const delta = projectDelta(sourceText, schemaText);
+  if (INSERT !== null && !delta.error) {
+    if (INSERT.length === 0) {
+      out('agents-schema --project --insert: name the block(s) to insert, for example --insert evidence\n');
+      process.exit(1);
+    }
+    let text = sourceText;
+    const inserted: string[] = [];
+    for (const name of INSERT) {
+      const gap = delta.gaps.find(g => g.block === name);
+      if (!gap) {
+        out(`agents-schema --project --insert: ${SCHEMA_SOURCE} misses no key of ${name}\n`);
+        continue;
+      }
+      const plan = planInsertions(text, schemaText, gap.wholeBlock ? [gap.block] : gap.paths);
+      const result = applyInsertions(text, plan);
+      if (result.error) {
+        out(`agents-schema --project --insert: ${name} not inserted: ${result.error}\n`);
+        process.exit(1);
+      }
+      for (const skip of plan.skipped) { out(`  ${skip.path} could not be placed: ${skip.reason}\n`); }
+      text = result.text;
+      inserted.push(...plan.inserted);
+    }
+    if (inserted.length > 0) { writeFileSync(sourcePath, text); }
+    const left = projectDelta(readFileSync(sourcePath, 'utf8'), schemaText).gaps.filter(g => INSERT.includes(g.block));
+    if (left.length > 0) {
+      out(`agents-schema --project --insert: ${SCHEMA_SOURCE} still misses ${left.flatMap(g => g.paths).join(', ')}\n`);
+      process.exit(1);
+    }
+    if (inserted.length > 0) { out(`agents-schema --project --insert: inserted ${inserted.length} key(s) into ${SCHEMA_SOURCE} (read back): ${inserted.join(', ')}\n`); }
+    process.exit(0);
+  }
   if (JSON_OUT) { emit(delta); }
   if (delta.error) {
     if (!JSON_OUT) { out(`agents-schema --project: ${delta.error}\n`); }
@@ -96,7 +135,7 @@ if (PROJECT) {
         out(`  ${gap.block}${gap.wholeBlock ? ' (whole block missing)' : ''}\n`);
         for (const p of gap.paths) { out(`    ${p}\n`); }
       }
-      out('\n  `bun sync` offers to insert these, one prompt per block.\n');
+      out('\n  `bun sync` offers to insert these, one prompt per block; `bun run agents:schema --project --insert <block>` inserts one without a prompt.\n');
       if (delta.exempt.length > 0) { out(`  Silenced via updater.schema_exempt: ${delta.exempt.join(', ')}\n`); }
     }
   }

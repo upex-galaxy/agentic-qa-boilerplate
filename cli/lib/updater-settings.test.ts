@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
+import { format, resolveConfig } from 'prettier';
 import { CLAUDE_DOC_CONTRACTS_COMMAND, CLAUDE_HOOK_COMMAND, validateHookCompatibility } from './agent-compatibility-contracts.ts';
 import { isMaintainerCopy, isSchemaOwner } from './agents-schema.ts';
 import { applyPermissionListMerge, CLAUDE_SETTINGS_FILE, formatHookCommand, mergeHookGroups, mergePermissionLists, OPENCODE_SETTINGS_FILE, opencodeDenyGap, parseJsonKeepingDuplicates, readDeclinedDenies, readDeclinedHooks } from './updater-settings';
@@ -36,6 +37,20 @@ afterEach(() => {
 });
 
 describe('the Claude permission allow list merges additively', () => {
+  test('the merged file is written the way prettier writes it: a short list of strings on one line, a long one a line per entry', async () => {
+    const root = temporaryRoot();
+    const upstream = temporaryRoot();
+    const many = Array.from({ length: 12 }, (_, i) => `Skill(skill-number-${i})`);
+    write(root, CLAUDE_SETTINGS_FILE, settings(['Read'], { enabledMcpjsonServers: ['context7', 'supabase'] }));
+    write(upstream, CLAUDE_SETTINGS_FILE, settings(['Read', ...many]));
+    const { merged } = mergePermissionLists(root, upstream);
+    expect(merged).toContain('"enabledMcpjsonServers": ["context7", "supabase"]');
+    expect(merged).toContain('"deny": ["Bash(rm -rf *)"]');
+    expect(merged).toContain('"allow": [\n      "Read",\n      "Skill(skill-number-0)",');
+    const config = await resolveConfig(resolve(import.meta.dir, '..', '..', '.claude', 'settings.json'));
+    expect(await format(merged!, { ...config, parser: 'json' })).toBe(merged!);
+  });
+
   test('entries upstream added are appended in upstream order; nothing else moves', () => {
     const root = temporaryRoot();
     const upstream = temporaryRoot();

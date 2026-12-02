@@ -85,10 +85,17 @@ describe('component registry', () => {
     expect(covered.filter(p => p === '.agents' || p.startsWith('.agents/edd'))).toEqual([]);
   });
 
-  test('the two EDD workflows ship once (bootstrap-only): the required edd/evidence gets a poster, a project copy is never overwritten', () => {
-    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml'], bootstrapOnly: true });
-    const applied = ['.github/workflows/evidence.yml', '.github/workflows/unit-tests.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
-    expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml']);
+  test('the three EDD workflows ship once (bootstrap-only): the required edd/evidence and the promotion check ids get a poster, a project copy is never overwritten', () => {
+    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml', 'edd-promotion.yml'], bootstrapOnly: true });
+    const applied = ['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml', '.github/workflows/unit-tests.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
+    expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml']);
+  });
+
+  test('the starter evidence commands name no boilerplate-only path: a consumer has every path they run', () => {
+    const schema = parseYaml(readFileSync(join(import.meta.dir, '..', '.agents', 'project.schema.yaml'), 'utf8')) as { evidence: { agentic: { id: string, cmd?: string }[] } };
+    const named = schema.evidence.agentic.flatMap(c => (c.cmd ?? '').split(/\s+/).filter(t => t.startsWith('./')).map(t => t.slice(2)));
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.filter(p => isRepoOnlyForRun({ repoOnlyPaths: BOILERPLATE_TEST_PATHS, repoOnlyPatterns: BOILERPLATE_TEST_PATTERNS }, p))).toEqual([]);
   });
 
   // Downstream, the file on disk is the project's own tuning, not upstream's copy.
@@ -538,6 +545,31 @@ describe('project.yaml back-fill under --auto', () => {
     expect(kept.length).toBe(nonBlank(projectYaml).length + nonBlank(boardBlock!).length);
     // The inserted template block is how the board ships unconfigured: one INFO line, exit 0.
     expect(loadBoardConfig(root).state).toBe('unconfigured');
+  });
+
+  test('--auto never edits a block the project has, and names per partial block the command that inserts its keys', async () => {
+    const lean = stripYamlComments(SCHEMA);
+    const projectYaml = lean.replace(/^ {2}default_env:.*\n/m, '');
+    expect(projectYaml).not.toBe(lean);
+    const { root, upstream } = fixture(projectYaml);
+    const lines: string[] = [];
+    await backfillProjectYamlFromSchema(upstream, autoSink(lines), true, root);
+    expect(readFileSync(join(root, '.agents/project.yaml'), 'utf8')).toBe(projectYaml);
+    expect(lines.join('\n')).toContain('bun run agents:schema --project --insert testing');
+  });
+
+  test('agents:schema --project --insert <block> inserts that block\'s missing keys as values, and nothing else', () => {
+    const lean = stripYamlComments(SCHEMA);
+    const boardBlock = extractIndentedYamlBlock(lean, 'board', '')!;
+    const projectYaml = lean.replace(`${boardBlock}\n`, '').replace(/^ {2}default_env:.*\n/m, '');
+    const { root, upstream } = fixture(projectYaml);
+    writeFileSync(join(root, '.agents/project.schema.yaml'), readFileSync(join(upstream, '.agents/project.schema.yaml'), 'utf8'));
+    const script = join(import.meta.dir, '..', 'scripts', 'agents-schema.ts');
+    const run = Bun.spawnSync(['bun', script, '--project', '--insert', 'testing'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    expect(run.exitCode).toBe(0);
+    const after = parseYaml(readFileSync(join(root, '.agents/project.yaml'), 'utf8')) as Record<string, Record<string, unknown> | undefined>;
+    expect(after.testing).toHaveProperty('default_env', (parseYaml(lean) as { testing: Record<string, unknown> }).testing.default_env);
+    expect(after.board).toBeUndefined();
   });
 
   // Owner decision (2026-11-02): a changed methodology default is listed, never written.

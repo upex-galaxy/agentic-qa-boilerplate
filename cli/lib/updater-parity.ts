@@ -233,7 +233,7 @@ export interface ParityInput {
   /** Upstream's unedited copies of boilerplate-only files the run removed (`cleanupBoilerplateCopies`). */
   boilerplateCopiesRemoved?: string[]
   /** Boilerplate-only paths the project holds that the cleanup kept, with why. */
-  boilerplateCopiesKept?: { path: string, reason: 'edited' | 'protected' | 'unverified' }[]
+  boilerplateCopiesKept?: { path: string, reason: 'edited' | 'protected' | 'unverified' | 'imported', by?: string }[]
   /** Absolute backup directory of the removed copies. */
   boilerplateCleanupBackup?: string | null
   /** Protected updater files an older parent overwrote during the self-update (`repairParentOverwrites`). */
@@ -2115,7 +2115,9 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
       ? `your copy differs from upstream's, so it is yours now; it may fail against newer cli code (\`bun test ${kept.path}\` is the check), delete it if you do not need it`
       : kept.reason === 'protected'
         ? 'it is protected (or the test of a protected file), so the cleanup never touches it'
-        : 'upstream\'s copy could not be read to prove it unedited, so it stays; delete it by hand if it is upstream\'s';
+        : kept.reason === 'imported'
+          ? `\`${kept.by ?? 'a kept file'}\` imports it, and removing it would break that file; delete both if you do not need them`
+          : 'upstream\'s copy could not be read to prove it unedited, so it stays; delete it by hand if it is upstream\'s';
     findings.push({
       surface: 'components',
       path: kept.path,

@@ -2732,6 +2732,20 @@ function protectedTestSibling(filePath: string): string | null {
   return `${match[1]}.test.${match[2]}`;
 }
 
+/** The repo-relative files a code file names in its relative imports, each with the extensions an import may leave out. */
+function relativeImports(repoRoot: string, rel: string): string[] {
+  if (!/\.[cm]?[jt]sx?$/.test(rel)) { return []; }
+  let text: string;
+  try { text = fs.readFileSync(path.join(repoRoot, rel), 'utf8'); }
+  catch { return []; }
+  const out: string[] = [];
+  for (const m of text.matchAll(/\b(?:from|import|require)\s*(?:\(\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1] ?? ''));
+    out.push(base, `${base}.ts`, `${base}.js`, `${base}/index.ts`);
+  }
+  return out;
+}
+
 /** Whether the clone holds commit `rev` (a shallow fallback clone may not). */
 function cloneHasCommit(templateDir: string, rev: string): boolean {
   if (!/^[0-9a-f]{7,64}$/i.test(rev)) { return false; }
@@ -2827,6 +2841,18 @@ export function cleanupBoilerplateCopies(
     if (head === null && atCursor === null) { continue; } // upstream never had it: the project's own file
     result.kept.push({ path: rel, reason: 'edited' });
   }
+
+  const removing = new Set(result.removed);
+  const importers = localComponentFiles(cfg.components, repoRoot).filter(rel => matches(rel) && !removing.has(rel));
+  while (importers.length > 0) {
+    const from = importers.shift() ?? '';
+    for (const dep of relativeImports(repoRoot, from)) {
+      if (!removing.delete(dep)) { continue; }
+      result.kept.push({ path: dep, reason: 'imported', by: from });
+      importers.push(dep);
+    }
+  }
+  result.removed = result.removed.filter(rel => removing.has(rel));
 
   if (result.removed.length === 0) { return result; }
   if (dryRun) {

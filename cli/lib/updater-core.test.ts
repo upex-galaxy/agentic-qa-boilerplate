@@ -1093,6 +1093,28 @@ describe('cleanupBoilerplateCopies (upstream copies that stopped travelling)', (
     expect(existsSync(join(repo, 'cli/old.test.ts'))).toBe(true);
   });
 
+  test('a boilerplate-only file a kept file imports stays with it, so no kept test loses its fixture', () => {
+    const template = temporaryRoot();
+    git(template, ['init', '-q']);
+    write(template, 'cli/fixtures/helper.ts', 'export const h = 1;\n');
+    write(template, 'cli/fixtures/unused.ts', 'export const u = 1;\n');
+    write(template, 'cli/uses.test.ts', 'upstream\n');
+    git(template, ['add', '-A']);
+    git(template, ['-c', 'user.email=t@x.invalid', '-c', 'user.name=t', 'commit', '-qm', 'cursor']);
+    const cursor = git(template, ['rev-parse', 'HEAD']).trim();
+    const repo = temporaryRoot();
+    write(repo, 'cli/fixtures/helper.ts', 'export const h = 1;\n');
+    write(repo, 'cli/fixtures/unused.ts', 'export const u = 1;\n');
+    write(repo, 'cli/uses.test.ts', 'import { h } from \'./fixtures/helper.ts\';\nexport const probe = h;\n');
+    const r = cleanupBoilerplateCopies({ components: comps, bootstrapOnlyPaths: [], cleanupRepoOnly: lists }, repo, template, { cli: cursor }, false);
+    expect(r.removed).toEqual(['cli/fixtures/unused.ts']);
+    expect(r.kept).toEqual([
+      { path: 'cli/uses.test.ts', reason: 'edited' },
+      { path: 'cli/fixtures/helper.ts', reason: 'imported', by: 'cli/uses.test.ts' },
+    ]);
+    expect(existsSync(join(repo, 'cli/fixtures/helper.ts'))).toBe(true);
+  });
+
   test('fail closed: a cursor the clone lacks proves nothing, and no lists means no cleanup', () => {
     const { template, repo } = scene();
     const r = cleanupBoilerplateCopies(cfg, repo, template, { cli: 'deadbeefdeadbeef' }, false);
