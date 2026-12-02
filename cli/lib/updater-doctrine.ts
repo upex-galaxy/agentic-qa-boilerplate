@@ -199,8 +199,11 @@ export const CRITICAL_RULES_FILE = '.agents/instructions/agent-critical-rules.md
 /** One critical-rule line a kept `AGENTS.md` must take from upstream, verbatim. */
 export interface RuleLineFix {
   n: number
-  /** `replace` line `line`, `insert` after line `line`, or `insert-before` line `line` (1-based). */
-  action: 'replace' | 'insert' | 'insert-before'
+  /**
+   * `replace` line `line`, `insert` after line `line`, or `insert-before` line `line` (1-based);
+   * `add-heading` when the project has no critical-rules heading (`line` is 0, `text` the heading or a rule line).
+   */
+  action: 'replace' | 'insert' | 'insert-before' | 'add-heading'
   line: number
   text: string
 }
@@ -209,9 +212,11 @@ interface L0RuleLine { n: number, name: string, rest: string, pointer: boolean, 
 
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
+const isRulesHeading = (l: string): boolean => /^## 1\. /.test(l);
+
 function l0RuleLines(text: string): L0RuleLine[] {
   const lines = text.split('\n');
-  const start = lines.findIndex(l => /^## 1\. /.test(l));
+  const start = lines.findIndex(isRulesHeading);
   if (start === -1) { return []; }
   const rules: L0RuleLine[] = [];
   for (let i = start + 1; i < lines.length && !lines[i].startsWith('## '); i += 1) {
@@ -272,12 +277,20 @@ export function ruleLineFixes(project: string, upstream: string, rules: string |
   if (rules === null) { return []; }
   const full = fullRules(rules);
   const mine = l0RuleLines(project);
-  if (mine.length === 0) { return []; }
   const upstreamLines = upstream.split('\n');
+  const heading = project.split('\n').findIndex(isRulesHeading) + 1;
   const fixes: RuleLineFix[] = [];
   for (const theirs of l0RuleLines(upstream)) {
     if (!holds(theirs, full)) { continue; }
     const text = upstreamLines[theirs.line - 1] ?? '';
+    if (mine.length === 0) {
+      if (heading > 0) { fixes.push({ n: theirs.n, action: 'insert', line: heading, text }); }
+      else {
+        if (fixes.length === 0) { fixes.push({ n: 0, action: 'add-heading', line: 0, text: upstreamLines.find(isRulesHeading) ?? '' }); }
+        fixes.push({ n: theirs.n, action: 'add-heading', line: 0, text });
+      }
+      continue;
+    }
     const own = mine.find(r => r.n === theirs.n);
     if (own) {
       if (!holds(own, full)) { fixes.push({ n: theirs.n, action: 'replace', line: own.line, text }); }
@@ -291,16 +304,30 @@ export function ruleLineFixes(project: string, upstream: string, rules: string |
 
 const PLACE = { 'replace': 'Replace line', 'insert': 'Insert after line', 'insert-before': 'Insert before line' } as const;
 
-/** One note block per place: rules inserted at the same line share a block, in rule order. */
+/** Where an edit lands relative to its line: after it, on it, before it. */
+const DEPTH = { 'insert': 0.5, 'replace': 0, 'insert-before': -0.5 } as const;
+
+/**
+ * One note block per place, rules inserted at the same line sharing a block in
+ * rule order. Blocks run bottom-up (an insert after a line, then its
+ * replacement, then an insert before it), so applied in the order listed each
+ * edit lies above the ones already made and every line number still holds.
+ */
 function placeLines(fixes: RuleLineFix[]): string[] {
-  const blocks: { key: string, head: string, lines: string[] }[] = [];
-  for (const f of fixes) {
-    const key = `${f.action}:${f.line}`;
-    const last = blocks.at(-1);
-    if (f.action !== 'replace' && last?.key === key) { last.lines.push(f.text); continue; }
-    blocks.push({ key, head: `${PLACE[f.action]} ${f.line} of ${DOCTRINE_FILE}${f.action === 'replace' ? ' with' : ''}:`, lines: [f.text] });
+  const added = fixes.filter(f => f.action === 'add-heading');
+  if (added.length > 0) {
+    return [[`${DOCTRINE_FILE} has no \`## 1.\` critical-rules heading. Add the heading and its rule lines, in this order:`, ...added.map(f => f.text)].join('\n')];
   }
-  return blocks.map(b => [b.head, ...b.lines].join('\n'));
+  const blocks: { key: string, at: number, head: string, lines: string[] }[] = [];
+  for (const f of fixes) {
+    if (f.action === 'add-heading') { continue; }
+    const key = `${f.action}:${f.line}`;
+    const same = f.action === 'replace' ? undefined : blocks.find(b => b.key === key);
+    if (same) { same.lines.push(f.text); continue; }
+    blocks.push({ key, at: f.line + DEPTH[f.action], head: `${PLACE[f.action]} ${f.line} of ${DOCTRINE_FILE}${f.action === 'replace' ? ' with' : ''}:`, lines: [f.text] });
+  }
+  const notes = blocks.sort((a, b) => b.at - a.at).map(b => [b.head, ...b.lines].join('\n'));
+  return notes.length > 1 ? [`Apply these ${notes.length} edits to ${DOCTRINE_FILE} in the order listed: they run from the bottom of the file up, so each line number still holds.`, ...notes] : notes;
 }
 
 /**
@@ -320,7 +347,7 @@ export function ruleLinesFinding(repoRoot: string, upstreamDir: string): { evide
   const fixes = ruleLineFixes(project, upstream, read(path.join(repoRoot, CRITICAL_RULES_FILE)));
   if (fixes.length === 0) { return null; }
   return {
-    evidence: `critical rules ${fixes.map(f => f.n).join(', ')} of ${DOCTRINE_FILE} no longer match ${CRITICAL_RULES_FILE}, so \`bun run instructions:check\` fails until each takes upstream's line verbatim (the lines and where they go are in the saved file)`,
+    evidence: `critical rules ${fixes.filter(f => f.n > 0).map(f => f.n).join(', ')} of ${DOCTRINE_FILE} no longer match ${CRITICAL_RULES_FILE}, so \`bun run instructions:check\` fails until each takes upstream's line verbatim (the lines and where they go are in the saved file)`,
     note: placeLines(fixes).join('\n\n'),
   };
 }
