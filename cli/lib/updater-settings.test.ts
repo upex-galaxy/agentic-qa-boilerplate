@@ -51,6 +51,22 @@ describe('the Claude permission allow list merges additively', () => {
     expect(await format(merged!, { ...config, parser: 'json' })).toBe(merged!);
   });
 
+  test('a tab-indented file and a long list of numbers come back the way prettier writes them', async () => {
+    const root = temporaryRoot();
+    const upstream = temporaryRoot();
+    const numbers = Array.from({ length: 60 }, (_, i) => i * 37);
+    write(root, CLAUDE_SETTINGS_FILE, `${JSON.stringify({ permissions: { allow: ['Read'], deny: [], ask: [] }, ports: numbers }, null, '\t')}\n`);
+    write(upstream, CLAUDE_SETTINGS_FILE, settings(['Read', 'Skill(acli)']));
+    const { merged } = mergePermissionLists(root, upstream);
+    const config = await resolveConfig(resolve(import.meta.dir, '..', '..', '.claude', 'settings.json'));
+    expect(merged).toBe(await format(merged!, { ...config, parser: 'json', useTabs: true }));
+    expect(merged).toContain('\t"permissions": {\n\t\t"allow": ["Read", "Skill(acli)"]');
+    expect(merged).toMatch(/\t"ports": \[\n\t\t0, 37, 74, [^\n]*,\n\t\t\d/);
+    write(root, CLAUDE_SETTINGS_FILE, `${JSON.stringify({ permissions: { allow: ['Read'], deny: [], ask: [] }, ports: numbers }, null, 2)}\n`);
+    const spaced = mergePermissionLists(root, upstream).merged!;
+    expect(spaced).toBe(await format(spaced, { ...config, parser: 'json' }));
+  });
+
   test('entries upstream added are appended in upstream order; nothing else moves', () => {
     const root = temporaryRoot();
     const upstream = temporaryRoot();

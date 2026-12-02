@@ -24,6 +24,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { parse as parseYaml } from 'yaml';
+
 import {
   applyInsertions,
   checkSchema,
@@ -91,6 +93,12 @@ if (PROJECT) {
   if (INSERT !== null && !delta.error) {
     if (INSERT.length === 0) {
       out('agents-schema --project --insert: name the block(s) to insert, for example --insert evidence\n');
+      process.exit(1);
+    }
+    const blocks = Object.keys((parseYaml(schemaText) as Record<string, unknown> | null) ?? {});
+    const unknown = INSERT.filter(name => !blocks.includes(name));
+    if (unknown.length > 0) {
+      for (const name of unknown) { out(`agents-schema --project --insert: ${name} is not a block of ${SCHEMA_FILE}; valid blocks: ${blocks.join(', ')}\n`); }
       process.exit(1);
     }
     let text = sourceText;

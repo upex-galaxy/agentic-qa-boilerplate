@@ -1116,12 +1116,40 @@ describe('cleanupBoilerplateCopies (upstream copies that stopped travelling)', (
   });
 
   test('fail closed: a cursor the clone lacks proves nothing, and no lists means no cleanup', () => {
-    const { template, repo } = scene();
+    const { template: full, repo } = scene();
+    const template = join(temporaryRoot(), 'shallow');
+    git(full, ['clone', '-q', '--depth', '1', `file://${full}`, template]);
     const r = cleanupBoilerplateCopies(cfg, repo, template, { cli: 'deadbeefdeadbeef' }, false);
     expect(r.removed).toEqual(['cli/fixtures/data.json', 'cli/head.test.ts']);
     expect(r.kept).toContainEqual({ path: 'cli/old.test.ts', reason: 'unverified' });
     expect(r.kept).toContainEqual({ path: 'cli/own.test.ts', reason: 'unverified' });
     expect(cleanupBoilerplateCopies({ ...cfg, cleanupRepoOnly: undefined }, repo, template, {}, false)).toEqual({ removed: [], kept: [], backupDir: null });
+  });
+
+  test('a first run has no cursor: a copy byte-equal to any version in upstream history goes, anything else stays unverified', () => {
+    const { template, repo } = scene();
+    const r = cleanupBoilerplateCopies(cfg, repo, template, {}, false);
+    expect(r.removed).toEqual(['cli/fixtures/data.json', 'cli/head.test.ts', 'cli/old.test.ts']);
+    expect(r.kept).toContainEqual({ path: 'cli/edited.test.ts', reason: 'unverified' });
+    expect(r.kept).toContainEqual({ path: 'cli/own.test.ts', reason: 'unverified' });
+    expect(existsSync(join(repo, 'cli/edited.test.ts'))).toBe(true);
+    expect(existsSync(join(repo, 'cli/own.test.ts'))).toBe(true);
+    expect(existsSync(join(r.backupDir!, 'cli/old.test.ts'))).toBe(true);
+  });
+
+  test('an import spelled .js that names a .ts fixture keeps that fixture', () => {
+    const template = temporaryRoot();
+    git(template, ['init', '-q']);
+    write(template, 'cli/fixtures/helper.ts', 'export const h = 1;\n');
+    git(template, ['add', '-A']);
+    git(template, ['-c', 'user.email=t@x.invalid', '-c', 'user.name=t', 'commit', '-qm', 'cursor']);
+    const cursor = git(template, ['rev-parse', 'HEAD']).trim();
+    const repo = temporaryRoot();
+    write(repo, 'cli/fixtures/helper.ts', 'export const h = 1;\n');
+    write(repo, 'cli/uses.test.ts', 'import { h } from \'./fixtures/helper.js\';\nexport const probe = h;\n');
+    const r = cleanupBoilerplateCopies({ components: comps, bootstrapOnlyPaths: [], cleanupRepoOnly: lists }, repo, template, { cli: cursor }, false);
+    expect(r.removed).toEqual([]);
+    expect(r.kept).toContainEqual({ path: 'cli/fixtures/helper.ts', reason: 'imported', by: 'cli/uses.test.ts' });
   });
 });
 

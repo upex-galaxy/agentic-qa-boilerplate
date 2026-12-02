@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -9,6 +9,8 @@ import {
   doctrineDebtEvidence,
   readDoctrineLedger,
   reconcileDoctrineLedger,
+  ruleLineFixes,
+  ruleLinesFinding,
   runDoctrineLedger,
   writeDoctrineLedger,
 } from './updater-doctrine';
@@ -133,5 +135,70 @@ describe('the unresolved-doctrine ledger tracks content, not the sha marker', ()
     const debt = reconcileDoctrineLedger(monolith, l0, previous, '2026-02-01');
     expect(debt.outstanding.sort()).toEqual(['LOAD PROTOCOL', 'ROUTER']);
     expect(debt.resolved).toEqual(['4.5. HOST HARNESSES']);
+  });
+});
+
+describe('critical rule lines a kept AGENTS.md must take from upstream', () => {
+  const RULES = '# Critical rules\n\n## 1. Alpha\n\nKeep alpha always.\n\n## 2. Beta\n\nThe new beta text. More detail.\n\n## 3. Gamma\n\nGamma holds.\n';
+  const UPSTREAM = [
+    '# AGENTS.md',
+    '',
+    '## 1. CRITICAL RULES: ALWAYS APPLY',
+    '',
+    '1. **Alpha**: Keep alpha always. Full: agent-critical-rules.md#1',
+    '2. **Beta**: The new beta text. Full: agent-critical-rules.md#2',
+    '3. **Gamma**: Gamma holds. Full: agent-critical-rules.md#3',
+    '',
+    '## 2. NEXT',
+    '',
+  ].join('\n');
+  const PROJECT = [
+    '# AGENTS.md',
+    '',
+    'Project intro.',
+    '',
+    '## 1. CRITICAL RULES: ALWAYS APPLY',
+    '',
+    '1. **Alpha**: Keep alpha always. Full: agent-critical-rules.md#1',
+    '2. **Beta**: The old beta text. Full: agent-critical-rules.md#2',
+    '',
+    '## 2. NEXT',
+    '',
+  ].join('\n');
+
+  test('a stale line is replaced and a missing one inserted, each with upstream\'s line verbatim and its place', () => {
+    expect(ruleLineFixes(PROJECT, UPSTREAM, RULES)).toEqual([
+      { n: 2, action: 'replace', line: 8, text: '2. **Beta**: The new beta text. Full: agent-critical-rules.md#2' },
+      { n: 3, action: 'insert', line: 8, text: '3. **Gamma**: Gamma holds. Full: agent-critical-rules.md#3' },
+    ]);
+  });
+
+  test('a project line that still matches the rules file is left alone, even when worded unlike upstream\'s', () => {
+    const own = PROJECT.replace('The old beta text.', 'More detail.').replace('## 2. NEXT', '3. **Gamma**: Gamma holds. Full: agent-critical-rules.md#3\n\n## 2. NEXT');
+    expect(ruleLineFixes(own, UPSTREAM, RULES)).toEqual([]);
+    expect(ruleLineFixes(PROJECT, UPSTREAM, null)).toEqual([]);
+  });
+
+  test('the finding names instructions:check and carries the exact lines and where they go', () => {
+    const root = temporaryRoot();
+    const upstream = temporaryRoot();
+    write(root, DOCTRINE_FILE, PROJECT);
+    write(root, '.agents/instructions/agent-critical-rules.md', RULES);
+    write(upstream, DOCTRINE_FILE, UPSTREAM);
+    const found = ruleLinesFinding(root, upstream);
+    expect(found!.evidence).toContain('bun run instructions:check');
+    expect(found!.evidence).toContain('rules 2, 3');
+    expect(found!.note).toContain('Replace line 8 of AGENTS.md with:\n2. **Beta**: The new beta text. Full: agent-critical-rules.md#2');
+    expect(found!.note).toContain('Insert after line 8 of AGENTS.md:\n3. **Gamma**: Gamma holds. Full: agent-critical-rules.md#3');
+    write(root, DOCTRINE_FILE, UPSTREAM);
+    expect(ruleLinesFinding(root, upstream)).toBeNull();
+  });
+
+  test('this repo\'s own AGENTS.md holds against its own rules file, the way instructions:check reads it', () => {
+    const repo = join(import.meta.dir, '..', '..');
+    expect(ruleLinesFinding(repo, repo)).toBeNull();
+    const agents = readFileSync(join(repo, DOCTRINE_FILE), 'utf8');
+    const stale = agents.replace(/^(2\. \*\*[^*]+\*\*: )/m, '$1Something no rule says. ');
+    expect(ruleLineFixes(stale, agents, readFileSync(join(repo, '.agents/instructions/agent-critical-rules.md'), 'utf8')).map(f => [f.n, f.action])).toEqual([[2, 'replace']]);
   });
 });

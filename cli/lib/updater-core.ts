@@ -2741,7 +2741,7 @@ function relativeImports(repoRoot: string, rel: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\b(?:from|import|require)\s*(?:\(\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)) {
     const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1] ?? ''));
-    out.push(base, `${base}.ts`, `${base}.js`, `${base}/index.ts`);
+    out.push(base, `${base}.ts`, `${base}.js`, `${base}/index.ts`, base.replace(/\.([cm]?)js(x?)$/, '.$1ts$2'));
   }
   return out;
 }
@@ -2750,6 +2750,16 @@ function relativeImports(repoRoot: string, rel: string): string[] {
 function cloneHasCommit(templateDir: string, rev: string): boolean {
   if (!/^[0-9a-f]{7,64}$/i.test(rev)) { return false; }
   return spawnSync('git', ['-C', templateDir, 'cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }).status === 0;
+}
+
+/** Whether `local` is byte-equal to a version of `rel` anywhere in the clone's history (none in a shallow clone). */
+function inUpstreamHistory(templateDir: string, rel: string, local: Buffer): boolean {
+  const log = spawnSync('git', ['-C', templateDir, 'log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', rel], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (log.status !== 0) { return false; }
+  const blobs = new Set(log.stdout.split('\n').flatMap(line => line.split(/\s+/).slice(2, 4)).filter(id => /^[0-9a-f]{40,64}$/.test(id) && !/^0+$/.test(id)));
+  if (blobs.size === 0) { return false; }
+  const ids = [local, Buffer.from(local.toString('utf8').replace(/\r\n/g, '\n'))].map(bytes => spawnSync('git', ['-C', templateDir, 'hash-object', '--stdin'], { input: bytes, encoding: 'utf8' }).stdout.trim());
+  return ids.some(id => blobs.has(id));
 }
 
 /** Same content, under the whitespace normalization `classifyFile` applies. */
@@ -2788,7 +2798,8 @@ function localComponentFiles(components: readonly Component[], repoRoot: string)
  * ALL four hold, and is kept otherwise (fail closed):
  *  1. it matches `cfg.cleanupRepoOnly` (and is no project-local skill);
  *  2. upstream has the path at the clone's HEAD or at its component's lock
- *     cursor;
+ *     cursor, or, with no cursor (a first run), at any commit of the clone's
+ *     history (byte-equal only; a shallow clone has none, so the file stays);
  *  3. the local bytes equal that copy (the whitespace normalization of
  *     `classifyFile`);
  *  4. it is not bootstrap-only (watchlist, `updater.protected_paths`) and not
@@ -2834,7 +2845,10 @@ export function cleanupBoilerplateCopies(
       continue;
     }
     if (!cursorKnown) {
-      // An older upstream copy cannot be ruled out: unproven either way.
+      if (inUpstreamHistory(templateDir, rel, local)) {
+        result.removed.push(rel);
+        continue;
+      }
       result.kept.push({ path: rel, reason: 'unverified' });
       continue;
     }

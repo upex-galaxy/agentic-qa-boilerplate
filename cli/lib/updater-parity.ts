@@ -218,6 +218,8 @@ export interface ParityInput {
   doctrineDebt?: string | null
   /** The file that row is about. Defaults to `AGENTS.md` (`DOCTRINE_FILE`). */
   doctrineFile?: string
+  /** Critical-rule lines the kept `AGENTS.md` must take from upstream (`ruleLinesFinding`), folded onto the same row. */
+  ruleLines?: { evidence: string, note: string } | null
   /** Rows from the instruction-sections hook (`InstructionRowInput`). */
   instructionRows?: InstructionRowInput[]
   /** Project-edited synced files this run overwrote. */
@@ -1744,6 +1746,17 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
 
   for (const row of instructionRows) {
     findings.push({ surface: 'instructions', path: row.path, evidence: row.evidence, suggested: row.suggested, blocking: false, ...(row.side ? { side: row.side } : {}), ...(row.note ? { note: row.note } : {}) });
+  }
+  if (input.ruleLines) {
+    const doctrinePath = input.doctrineFile ?? 'AGENTS.md';
+    const existing = findings.find(f => f.path === doctrinePath);
+    if (existing) {
+      existing.evidence = `${existing.evidence}; ${input.ruleLines.evidence}`;
+      existing.note = [existing.note, input.ruleLines.note].filter(Boolean).join('\n\n');
+    }
+    else {
+      findings.push({ surface: 'instructions', path: doctrinePath, evidence: input.ruleLines.evidence, suggested: 'merge', blocking: false, side: 'kept', note: input.ruleLines.note });
+    }
   }
 
   // 3. Archived skills: the migration kept the legacy copy because upstream owns the name.

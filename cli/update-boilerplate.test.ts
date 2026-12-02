@@ -572,6 +572,20 @@ describe('project.yaml back-fill under --auto', () => {
     expect(after.board).toBeUndefined();
   });
 
+  test('agents:schema --project --insert <unknown block> is an error that names the valid blocks', () => {
+    const lean = stripYamlComments(SCHEMA);
+    const { root, upstream } = fixture(lean);
+    writeFileSync(join(root, '.agents/project.schema.yaml'), readFileSync(join(upstream, '.agents/project.schema.yaml'), 'utf8'));
+    const script = join(import.meta.dir, '..', 'scripts', 'agents-schema.ts');
+    const run = Bun.spawnSync(['bun', script, '--project', '--insert', 'no_such_block'], { cwd: root, stdout: 'pipe', stderr: 'pipe' });
+    const out = run.stdout.toString();
+    expect(run.exitCode).toBe(1);
+    expect(out).toContain('agents-schema --project --insert: no_such_block is not a block of .agents/project.schema.yaml; valid blocks: ');
+    expect(out).toContain('git_strategy');
+    expect(out).not.toContain('misses no key');
+    expect(readFileSync(join(root, '.agents/project.yaml'), 'utf8')).toBe(lean);
+  });
+
   // Owner decision (2026-11-02): a changed methodology default is listed, never written.
   test('a methodology value the project changed is warned about and left as it is', async () => {
     const lean = stripYamlComments(SCHEMA);

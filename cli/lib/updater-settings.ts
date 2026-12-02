@@ -222,6 +222,8 @@ interface SettingsFile extends ParsedPackageJson {
 
 const PRINT_WIDTH = 100;
 
+const width = (s: string): number => s.replace(/\t/g, '  ').length;
+
 function jsonLayout(value: unknown, unit: string, level: number, used: number): string {
   const pad = unit.repeat(level + 1);
   if (Array.isArray(value)) {
@@ -230,9 +232,22 @@ function jsonLayout(value: unknown, unit: string, level: number, used: number): 
       const inline = `[${value.map(v => JSON.stringify(v)).join(', ')}]`;
       if (used + inline.length <= PRINT_WIDTH) { return inline; }
     }
+    if (value.every(v => typeof v === 'number')) {
+      const rows: string[] = [];
+      let row = '';
+      for (const n of value.map(v => JSON.stringify(v))) {
+        if (row === '') { row = `${pad}${n}`; }
+        else if (width(`${row}, ${n},`) <= PRINT_WIDTH) { row = `${row}, ${n}`; }
+        else {
+          rows.push(`${row},`);
+          row = `${pad}${n}`;
+        }
+      }
+      return `[\n${[...rows, row].join('\n')}\n${unit.repeat(level)}]`;
+    }
     const items = value.map((v, i) => {
       const comma = i < value.length - 1 ? ',' : '';
-      return `${pad}${jsonLayout(v, unit, level + 1, pad.length + comma.length)}${comma}`;
+      return `${pad}${jsonLayout(v, unit, level + 1, width(pad) + comma.length)}${comma}`;
     });
     return `[\n${items.join('\n')}\n${unit.repeat(level)}]`;
   }
@@ -242,7 +257,7 @@ function jsonLayout(value: unknown, unit: string, level: number, used: number): 
     const items = entries.map(([k, v], i) => {
       const key = `${pad}${JSON.stringify(k)}: `;
       const comma = i < entries.length - 1 ? ',' : '';
-      return `${key}${jsonLayout(v, unit, level + 1, key.length + comma.length)}${comma}`;
+      return `${key}${jsonLayout(v, unit, level + 1, width(key) + comma.length)}${comma}`;
     });
     return `{\n${items.join('\n')}\n${unit.repeat(level)}}`;
   }
@@ -250,8 +265,8 @@ function jsonLayout(value: unknown, unit: string, level: number, used: number): 
 }
 
 function stringifySettings(file: SettingsFile): string {
-  if (file.indent <= 0) { return stringifyPackageJson(file); }
-  let out = jsonLayout(file.data, ' '.repeat(file.indent), 0, 0);
+  if (file.indent === 0) { return stringifyPackageJson(file); }
+  let out = jsonLayout(file.data, file.indent === -1 ? '\t' : ' '.repeat(file.indent), 0, 0);
   if (file.hasTrailingNewline) { out += '\n'; }
   if (file.usesCrlf) { out = out.replace(/\n/g, '\r\n'); }
   return out;
