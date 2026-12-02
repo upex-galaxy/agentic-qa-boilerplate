@@ -28,7 +28,10 @@ import type { AcceptedDivergence, EvidenceContract, Finding, GitStrategy, HostRu
 import { readFileSync } from 'node:fs';
 
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, spyOn, test } from 'bun:test';
+
+import { format, resolveConfig } from 'prettier';
 
 import { parse as parseYaml } from 'yaml';
 
@@ -59,6 +62,7 @@ import {
   headChecksVerdict,
   hostRequiresApproval,
   hostRulesetOf,
+  lineDiff,
   MANAGED_RULE_TYPES,
   mapLoosening,
   mapLooseningFinding,
@@ -1667,5 +1671,63 @@ describe('spliceKeys with create, and spliceListItems: the preset writes new blo
   test('refuses a sequence written inline, and a parse that changes anything else', () => {
     expect(() => spliceListItems(YAML.replace('    paths: []', '    paths: []\n  agentic: []'), ['evidence', 'agentic'], ['{ id: a }'])).toThrow('not a block sequence');
     expect(() => spliceListItems(YAML, ['evidence', 'static'], ['{ id: [unclosed'])).toThrow();
+  });
+});
+
+describe('setup writes a block list over, and lines prettier accepts', () => {
+  const YAML = [
+    'git_strategy:',
+    '  strategy: main-integration',
+    '  protected:',
+    '    - main',
+    '    - dev',
+    '  policy:',
+    '    merge_mode: auto',
+    '',
+  ].join('\n');
+  const DELIVERY = '{ preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }';
+  const DEV = '{ direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: main, promote: continuous }';
+
+  async function prettierClean(text: string): Promise<boolean> {
+    const config = await resolveConfig(join(import.meta.dir, '..', '.agents', 'project.yaml'));
+    return await format(text, { ...config, parser: 'yaml' }) === text;
+  }
+
+  test('a block-style list is replaced by the flow list, nothing else moves', () => {
+    const out = spliceKeys(YAML, [{ path: ['git_strategy', 'protected'], value: '[main, dev, staging]' }]);
+    expect(out).toBe(YAML.replace('  protected:\n    - main\n    - dev\n', '  protected: [main, dev, staging]\n'));
+  });
+
+  test('a flow value too long for its line moves to the next one, and breaks one entry per line when that is still too long', async () => {
+    const out = spliceKeys(YAML, [
+      { path: ['git_strategy', 'delivery'], value: DELIVERY, create: true },
+      { path: ['git_strategy', 'branch_policy', 'dev'], value: DEV, create: true },
+      { path: ['git_strategy', 'branch_policy', 'main'], value: '{ feeds: null }', create: true },
+    ]);
+    expect(out).toContain(`  delivery:\n    ${DELIVERY}\n`);
+    expect(out).toContain('  branch_policy:\n    dev:\n      {\n        direct_push_to_protected: forbidden,\n        merge_mode: auto,\n        require_pr_reviews: 0,\n        feeds: main,\n        promote: continuous,\n      }\n    main: { feeds: null }\n');
+    expect(await prettierClean(out)).toBe(true);
+  });
+
+  test('a value prettier wrapped is written over in place on the next run', async () => {
+    const wrapped = spliceKeys(YAML, [{ path: ['git_strategy', 'delivery'], value: DELIVERY, create: true }, { path: ['git_strategy', 'branch_policy', 'dev'], value: DEV, create: true }]);
+    const out = spliceKeys(wrapped, [{ path: ['git_strategy', 'delivery'], value: '{ preset: continuous }' }, { path: ['git_strategy', 'branch_policy', 'dev'], value: '{ feeds: main }' }]);
+    expect(out).toContain('  delivery: { preset: continuous }\n');
+    expect(out).toContain('    dev: { feeds: main }\n');
+    expect(await prettierClean(out)).toBe(true);
+  });
+
+  test('a list item too long for its line breaks the way prettier breaks it', async () => {
+    const text = 'evidence:\n  static:\n    - id: lint\n';
+    const item = '{ id: promote-regression, kind: test-run, tool: bun, envs: [staging], min_depth: deep, stage: [promote] }';
+    const out = spliceListItems(text, ['evidence', 'agentic'], [item]);
+    expect(out).toBe('evidence:\n  static:\n    - id: lint\n  agentic:\n    - {\n        id: promote-regression,\n        kind: test-run,\n        tool: bun,\n        envs: [staging],\n        min_depth: deep,\n        stage: [promote],\n      }\n');
+    expect(await prettierClean(out)).toBe(true);
+  });
+
+  test('the preview shows only the lines that changed, even when several move together', () => {
+    const plain = (lines: string[]): string[] => lines.map(l => stripVTControlCharacters(l));
+    expect(plain(lineDiff('a\nb\nc\nd\n', 'a\nx\ny\nb\nd\n'))).toEqual(['+ x', '+ y', '- c']);
+    expect(plain(lineDiff(YAML, YAML.replace('  protected:\n    - main\n    - dev\n', '  protected: [main, dev]\n')))).toEqual(['-   protected:', '-     - main', '-     - dev', '+   protected: [main, dev]']);
   });
 });

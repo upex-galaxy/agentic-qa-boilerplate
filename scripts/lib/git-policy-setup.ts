@@ -306,7 +306,8 @@ export function starterPromote(doc: unknown): PresetStarter {
   if (block.promote !== undefined && block.promote !== null) { return { edits: [], items: [], note: null }; }
   const have = new Set((Array.isArray(block.agentic) ? block.agentic : []).map(a => (a as { id?: unknown } | null)?.id));
   const unit = (Array.isArray(block.static) ? block.static : []).find(c => (c as { id?: unknown } | null)?.id === 'unit') as { cmd?: unknown } | undefined;
-  const cmd = typeof unit?.cmd === 'string' && unit.cmd.trim().length > 0 ? `, cmd: ${JSON.stringify(unit.cmd)}` : '';
+  const quoted = (s: string): string => (s.includes('\'') && !s.includes('"') ? JSON.stringify(s) : `'${s.replaceAll('\'', '\'\'')}'`);
+  const cmd = typeof unit?.cmd === 'string' && unit.cmd.trim().length > 0 ? `, cmd: ${quoted(unit.cmd)}` : '';
   const items = [
     ['promote-regression', `{ id: promote-regression, kind: test-run, tool: bun, envs: [staging], min_depth: deep, stage: [promote]${cmd} }`],
     ['promote-smoke', '{ id: promote-smoke, kind: smoke, envs: [production], min_depth: light, stage: [post-deploy] }'],

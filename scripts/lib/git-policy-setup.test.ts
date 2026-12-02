@@ -1,7 +1,10 @@
 import type { GitStrategy, Rule } from '../git-policy.ts';
 import type { AskQuestion, HostState, SetupDeps, SetupFlags, SetupQuestion } from './git-policy-setup.ts';
 
+import { join } from 'node:path';
+
 import { describe, expect, test } from 'bun:test';
+import { format, resolveConfig } from 'prettier';
 import { parse as parseYaml } from 'yaml';
 
 import { parseGitPolicyQuestions } from '../../cli/install.ts';
@@ -696,8 +699,10 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     const h = harness({ text: S1_YAML, slug: null });
     expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
     const text = h.written[0];
-    expect(text).toContain('  delivery: { preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }');
-    expect(text).toContain('  branch_policy:\n    staging: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: main, promote: continuous }\n    main: { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }');
+    expect(text).toContain('  delivery:\n    { preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }\n');
+    expect(text).toContain('  branch_policy:\n    staging:\n      {\n        direct_push_to_protected: forbidden,\n        merge_mode: auto,\n        require_pr_reviews: 0,\n        feeds: main,\n        promote: continuous,\n      }\n    main:\n      { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }\n');
+    const config = await resolveConfig(join(import.meta.dir, '..', '..', '.agents', 'project.yaml'));
+    expect(await format(text, { ...config, parser: 'yaml' })).toBe(text);
     const doc = parseYaml(text) as { git_strategy: GitStrategy, evidence: Record<string, unknown> };
     expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 });
     expect(doc.evidence.promote).toEqual({ regression_at: 'deep', unmatched: 'regression', labels: ['edd:regression'], regression: ['promote-regression'], smoke: ['promote-smoke'] });
