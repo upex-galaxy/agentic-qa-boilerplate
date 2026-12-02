@@ -33,7 +33,7 @@ export function promotionTier(input: TierInput): TierResult {
   const { cwd, targetTip, candidate, loaded } = input;
   const { promote, agentic, depth: rules } = loaded.contract;
   if (!promote) { throw new Error(`the contract read from ${loaded.source} declares no evidence.promote block`); }
-  const req = changeDepthWithKeys(cwd, targetTip, changedFiles(cwd, targetTip, candidate), candidate, loaded, input.raise ?? null, ['change', 'promote']);
+  const req = changeDepthWithKeys(cwd, targetTip, changedFiles(cwd, targetTip, candidate), candidate, loaded, input.raise ?? null, ['promote']);
   const triggers: string[] = [];
   if (depthRank(req.depth) >= depthRank(promote.regression_at)) {
     triggers.push(`the range is at depth ${req.depth}, at or above regression_at ${promote.regression_at}`);

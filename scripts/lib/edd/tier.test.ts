@@ -159,13 +159,13 @@ describe('the contract: stage on agentic checks and the evidence.promote block',
 });
 
 describe('the risk tier of a promotion range', () => {
-  test('a bounded low-risk change: base plus the pertinent checks, no regression; smoke after deploy', () => {
+  test('a bounded low-risk change: base only, no regression; smoke after deploy', () => {
     const w = world();
     change(w, { 'app/a.ts': '1\n', 'docs/a.md': 'x\n' });
     const t = tier(w);
     expect(t.tier).toBe('bounded');
     expect(t.depth).toBe('light');
-    expect(ids(t.pertinent)).toEqual(['screens']);
+    expect(ids(t.pertinent)).toEqual([]);
     expect(t.regression).toEqual([]);
     expect(ids(t.smoke)).toEqual(['prod-smoke']);
   });
@@ -177,7 +177,7 @@ describe('the risk tier of a promotion range', () => {
     const t = tier(w);
     expect(t.tier).toBe('critical');
     expect(t.depth).toBe('deep');
-    expect(ids(t.pertinent)).toEqual(['screens']);
+    expect(ids(t.pertinent)).toEqual([]);
     expect(ids(t.regression)).toEqual(['e2e-regression']);
     expect(ids(t.smoke)).toEqual(['prod-smoke']);
     expect(t.reasons.join('\n')).toContain('db/migrations/001.sql');
@@ -194,15 +194,33 @@ describe('the risk tier of a promotion range', () => {
     expect(tier(loose)).toMatchObject({ tier: 'bounded', depth: 'none', regression: [] });
   });
 
-  test('regression_at lowered to standard makes a standard range critical; at deep it stays bounded with its pertinent checks', () => {
+  test('regression_at lowered to standard makes a standard range critical; at deep it stays bounded', () => {
     const w = world();
     change(w, { 'tests/a.spec.ts': '1\n' });
     const t = tier(w);
     expect(t).toMatchObject({ tier: 'bounded', depth: 'standard' });
-    expect(ids(t.pertinent)).toEqual(['screens', 'specs']);
+    expect(ids(t.pertinent)).toEqual([]);
     const tight = world(yaml(S1, evidence(PROMOTE.replace('regression_at: deep', 'regression_at: standard'))));
     change(tight, { 'tests/a.spec.ts': '1\n' });
     expect(ids(tier(tight).regression)).toEqual(['e2e-regression']);
+  });
+
+  test('an app hop (src/**) never requires a change-stage check such as screens: those stay on the pull request into the source branch', () => {
+    const src = evidence(PROMOTE, CHECKS.replace('min_depth: light, cmd: \'bun run shoot\'', 'min_depth: light, paths: [\'app/**\', \'src/**\', \'db/**\'], cmd: \'bun run shoot\''));
+    const w = world(yaml(S1, src.replace('      - { paths: [\'app/**\'], depth: light }', '      - { paths: [\'app/**\', \'src/**\'], depth: light }')));
+    change(w, { 'src/page.tsx': '1\n' });
+    const t = tier(w);
+    expect(t).toMatchObject({ tier: 'bounded', depth: 'light' });
+    expect(ids(t.pertinent)).toEqual([]);
+    expect(ids([...t.pertinent, ...t.regression])).not.toContain('screens');
+    expect(changeDepthWithKeys(w.r.dir, w.main, ['src/page.tsx'], w.r.git('rev-parse', 'staging'), w.loaded).required.map(c => c.id)).toEqual(['screens']);
+  });
+
+  test('a check that declares stage promote is pertinent to the promotion it matches', () => {
+    const both = evidence(PROMOTE, `${CHECKS}    - { id: api-contract, kind: test-run, tool: bun, envs: [staging], min_depth: light, stage: [change, promote], cmd: 'bun run test:api' }\n`);
+    const w = world(yaml(S1, both));
+    change(w, { 'app/a.ts': '1\n' });
+    expect(ids(tier(w).pertinent)).toEqual(['api-contract']);
   });
 
   test('--depth raises a promotion, never lowers it', () => {
@@ -296,8 +314,7 @@ describe('edd plan --promote (command)', () => {
     const res = run(w.r.dir, ['plan', '--promote', 'staging', 'main']);
     expect(res.code).toBe(0);
     expect(res.out).toContain('tier bounded');
-    expect(res.out).toContain('pertinent screens');
-    expect(res.out).toContain('bun run shoot');
+    expect(res.out).not.toContain('pertinent screens');
     expect(res.out).not.toContain('regression e2e-regression');
     expect(res.out).toContain('smoke prod-smoke');
   });
