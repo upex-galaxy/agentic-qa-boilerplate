@@ -381,7 +381,7 @@ evidence:
       tool: bun
       envs: [local]
       min_depth: standard
-      cmd: bun test ./scripts/lib/edd ./scripts/edd.test.ts ./scripts/git-policy.test.ts ./scripts/lib/git-policy-setup.test.ts ./cli/lib/agents-schema.test.ts ./cli/framework-gates-scope.test.ts ./scripts/kata-eslint-rules.test.ts ./scripts/oxlint-config.test.ts --reporter=junit --reporter-outfile={out}/junit.xml
+      cmd: bun test --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
       paths:
         [
           '.github/workflows/**',
