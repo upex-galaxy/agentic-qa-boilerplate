@@ -43,6 +43,7 @@ import {
   UPDATER_SELF_UPDATED_ENV,
   UPDATER_UPSTREAM_DIR_ENV,
   UPSTREAM_CONTEXT_SUFFIX_SKILLS,
+  upstreamBlobHistory,
   writeLastApply,
 } from './updater-core.ts';
 
@@ -1135,6 +1136,25 @@ describe('cleanupBoilerplateCopies (upstream copies that stopped travelling)', (
     expect(existsSync(join(repo, 'cli/edited.test.ts'))).toBe(true);
     expect(existsSync(join(repo, 'cli/own.test.ts'))).toBe(true);
     expect(existsSync(join(r.backupDir!, 'cli/old.test.ts'))).toBe(true);
+  });
+
+  test('a first run reads a name holding [ ] ? * literally: a project file is never matched to another path\'s history', () => {
+    const { template, repo } = scene();
+    const wild = ['cli/[o]ld.test.ts', 'cli/?ld.test.ts', 'cli/*.test.ts'];
+    for (const name of wild) { write(repo, name, 'v1\n'); }
+    const r = cleanupBoilerplateCopies(cfg, repo, template, {}, false);
+    for (const name of wild) {
+      expect(r.removed).not.toContain(name);
+      expect(r.kept).toContainEqual({ path: name, reason: 'unverified' });
+      expect(existsSync(join(repo, name))).toBe(true);
+    }
+    expect(r.removed).toContain('cli/old.test.ts');
+  });
+
+  test('upstream history is read per literal path: a wildcard name gets no blobs of the path it would glob', () => {
+    const { template } = scene();
+    expect([...(upstreamBlobHistory(template, 'HEAD', ['cli/[o]ld.test.ts', 'cli/?ld.test.ts'])?.keys() ?? [])]).toEqual([]);
+    expect(upstreamBlobHistory(template, 'HEAD', ['cli/old.test.ts'])?.get('cli/old.test.ts')?.size).toBe(2);
   });
 
   test('an import spelled .js that names a .ts fixture keeps that fixture', () => {

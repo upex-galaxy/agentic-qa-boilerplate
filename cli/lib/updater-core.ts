@@ -1432,7 +1432,7 @@ export function splitByLastApply(
  */
 export function upstreamBlobHistory(templateDir: string, range: string, pathspecs: readonly string[]): Map<string, Set<string>> | null {
   if (pathspecs.length === 0) { return new Map(); }
-  const r = spawnSync('git', ['-C', templateDir, 'log', '--format=', '--raw', '--no-abbrev', '--no-renames', range, '--', ...pathspecs], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' });
+  const r = spawnSync('git', ['-C', templateDir, '--literal-pathspecs', 'log', '--format=', '--raw', '--no-abbrev', '--no-renames', range, '--', ...pathspecs], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' });
   if (r.status !== 0) { return null; }
   const history = new Map<string, Set<string>>();
   for (const line of r.stdout.split('\n')) {
@@ -2754,7 +2754,7 @@ function cloneHasCommit(templateDir: string, rev: string): boolean {
 
 /** Whether `local` is byte-equal to a version of `rel` anywhere in the clone's history (none in a shallow clone). */
 function inUpstreamHistory(templateDir: string, rel: string, local: Buffer): boolean {
-  const log = spawnSync('git', ['-C', templateDir, 'log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', rel], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const log = spawnSync('git', ['-C', templateDir, '--literal-pathspecs', 'log', '--all', '--no-renames', '--raw', '--no-abbrev', '--format=', '--', rel], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (log.status !== 0) { return false; }
   const blobs = new Set(log.stdout.split('\n').flatMap(line => line.split(/\s+/).slice(2, 4)).filter(id => /^[0-9a-f]{40,64}$/.test(id) && !/^0+$/.test(id)));
   if (blobs.size === 0) { return false; }

@@ -199,8 +199,8 @@ export const CRITICAL_RULES_FILE = '.agents/instructions/agent-critical-rules.md
 /** One critical-rule line a kept `AGENTS.md` must take from upstream, verbatim. */
 export interface RuleLineFix {
   n: number
-  /** `replace` line `line`, or `insert` after line `line` (1-based). */
-  action: 'replace' | 'insert'
+  /** `replace` line `line`, `insert` after line `line`, or `insert-before` line `line` (1-based). */
+  action: 'replace' | 'insert' | 'insert-before'
   line: number
   text: string
 }
@@ -283,10 +283,24 @@ export function ruleLineFixes(project: string, upstream: string, rules: string |
       if (!holds(own, full)) { fixes.push({ n: theirs.n, action: 'replace', line: own.line, text }); }
       continue;
     }
-    const before = mine.filter(r => r.n < theirs.n).at(-1) ?? mine[0];
-    fixes.push({ n: theirs.n, action: 'insert', line: before.line, text });
+    const earlier = mine.filter(r => r.n < theirs.n).at(-1);
+    fixes.push(earlier ? { n: theirs.n, action: 'insert', line: earlier.line, text } : { n: theirs.n, action: 'insert-before', line: mine[0].line, text });
   }
   return fixes;
+}
+
+const PLACE = { 'replace': 'Replace line', 'insert': 'Insert after line', 'insert-before': 'Insert before line' } as const;
+
+/** One note block per place: rules inserted at the same line share a block, in rule order. */
+function placeLines(fixes: RuleLineFix[]): string[] {
+  const blocks: { key: string, head: string, lines: string[] }[] = [];
+  for (const f of fixes) {
+    const key = `${f.action}:${f.line}`;
+    const last = blocks.at(-1);
+    if (f.action !== 'replace' && last?.key === key) { last.lines.push(f.text); continue; }
+    blocks.push({ key, head: `${PLACE[f.action]} ${f.line} of ${DOCTRINE_FILE}${f.action === 'replace' ? ' with' : ''}:`, lines: [f.text] });
+  }
+  return blocks.map(b => [b.head, ...b.lines].join('\n'));
 }
 
 /**
@@ -307,6 +321,6 @@ export function ruleLinesFinding(repoRoot: string, upstreamDir: string): { evide
   if (fixes.length === 0) { return null; }
   return {
     evidence: `critical rules ${fixes.map(f => f.n).join(', ')} of ${DOCTRINE_FILE} no longer match ${CRITICAL_RULES_FILE}, so \`bun run instructions:check\` fails until each takes upstream's line verbatim (the lines and where they go are in the saved file)`,
-    note: fixes.map(f => `${f.action === 'replace' ? `Replace line ${f.line} of ${DOCTRINE_FILE} with:` : `Insert after line ${f.line} of ${DOCTRINE_FILE}:`}\n${f.text}`).join('\n\n'),
+    note: placeLines(fixes).join('\n\n'),
   };
 }
