@@ -447,7 +447,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Unidades independientes y <span class="grad">pesadas</span></h2>
     <div class="grid g2 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">Úsala</p><p class="small mt-s">N unidades en las que ninguna lee lo que produce otra, cada una pesada en CPU o en tiempo de agente.</p></div>
-      <div class="card"><p class="lbl">No la uses</p><p class="small mt-s">Hace falta el login de navegador de una persona, faltan secretos en el entorno, las unidades dependen entre sí o la tarea cabe en un turno.</p></div>
+      <div class="card"><p class="lbl">No la uses</p><p class="small mt-s">Hace falta el login de navegador de una persona, se ponen secretos en el entorno sin el sí de la persona, las unidades dependen entre sí o la tarea cabe en un turno.</p></div>
     </div>
     <div class="card card-soft mt-m"><p class="lbl">Cuota</p><p class="small mt-s">La nube no regala tokens: las sesiones comparten los límites del plan.</p></div>
     <div class="notes">Fuente: SKILL.md (sección 1).</div>
@@ -457,7 +457,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Perfil y <span class="grad">entorno</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">Perfil de Playwright</p><p class="small mt-s">Con sesión iniciada a mano en la cuenta de claude.ai dueña de las sesiones. No hay valor por defecto ni alternativa.</p></div>
-      <div class="card"><p class="lbl">Entorno en la nube</p><p class="small mt-s">Una persona lo crea en la web: red, variables y script de arranque. <span class="mono">/remote-env</span> lo selecciona.</p></div>
+      <div class="card"><p class="lbl">Entorno en la nube</p><p class="small mt-s">El agente lo configura en la web: red, variables y script de arranque, y lee cada campo de vuelta. Los secretos solo con el sí de la persona. <span class="mono">/remote-env</span> lo selecciona.</p></div>
       <div class="card"><p class="lbl">Comprobación</p><p class="small mt-s"><span class="mono">bash scripts/wake.sh --check</span> sale con 0 cuando el perfil tiene sesión.</p></div>
     </div>
     <div class="notes">Fuente: SKILL.md (Required setup, sección 3).</div>

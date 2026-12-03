@@ -447,7 +447,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Independent and <span class="grad">heavy units</span></h2>
     <div class="grid g2 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">Use it</p><p class="small mt-s">N units where none reads what another produces, each one heavy in CPU or in agent time.</p></div>
-      <div class="card"><p class="lbl">Do not use it</p><p class="small mt-s">A specific person's browser login, secrets missing from the environment, dependent units, or work that fits in one turn.</p></div>
+      <div class="card"><p class="lbl">Do not use it</p><p class="small mt-s">A specific person's browser login, secrets put in the environment without the person's yes, dependent units, or work that fits in one turn.</p></div>
     </div>
     <div class="card card-soft mt-m"><p class="lbl">Quota</p><p class="small mt-s">The cloud gives no extra tokens: the sessions share the plan's limits.</p></div>
     <div class="notes">Source: SKILL.md (section 1).</div>
@@ -457,7 +457,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Profile and <span class="grad">environment</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">Playwright profile</p><p class="small mt-s">Logged by hand into the claude.ai account that owns the sessions. There is no default and no fallback.</p></div>
-      <div class="card"><p class="lbl">Cloud environment</p><p class="small mt-s">A person creates it in the web UI: network, variables and a setup script. <span class="mono">/remote-env</span> selects it.</p></div>
+      <div class="card"><p class="lbl">Cloud environment</p><p class="small mt-s">The agent sets it up through the web UI: network, variables and a setup script, and reads each field back. Secrets only with the person's yes. <span class="mono">/remote-env</span> selects it.</p></div>
       <div class="card"><p class="lbl">Check</p><p class="small mt-s"><span class="mono">bash scripts/wake.sh --check</span> exits 0 when the profile is logged in.</p></div>
     </div>
     <div class="notes">Source: SKILL.md (Required setup, section 3).</div>

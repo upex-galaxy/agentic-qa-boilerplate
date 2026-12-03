@@ -83,8 +83,9 @@ Lo que hay en la base:
         diagnosticar una conexión que falla) está en <a href="../setup/dbhub.html">DBHub</a>.
       </p>
       <p>
-        DBHub nombra sus tools como <code>{tool}_{source_id}</code>. El repo trae una sola fuente,
-        <code>primary</code>, así que el agente tiene dos:
+        Con una sola fuente DBHub nombra sus tools sin sufijo (con dos o más, como
+        <code>{tool}_{source_id}</code>). El repo trae una sola fuente, <code>primary</code>, así
+        que el agente tiene dos:
       </p>
       <div class="table-wrap">
         <table>
@@ -96,11 +97,11 @@ Lo que hay en la base:
           </thead>
           <tbody>
             <tr>
-              <td><code>search_objects_primary</code></td>
+              <td><code>search_objects</code></td>
               <td>Descubrir schemas, tablas y columnas antes de escribir la query.</td>
             </tr>
             <tr>
-              <td><code>execute_sql_primary</code></td>
+              <td><code>execute_sql</code></td>
               <td>Ejecutar la query.</td>
             </tr>
           </tbody>
