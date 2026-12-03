@@ -16,6 +16,11 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (DBHub 2 and its workflow skill)
+- **The DBHub MCP moves from `@bytebase/dbhub` 1.2.1 to 2.1.0** in every harness config. With the single source `dbhub.toml` ships, the tools are now `execute_sql` and `search_objects`, without the `_primary` suffix; a second `[[sources]]` block brings back `{tool}_{source_id}` for every source. The DB doctrine, the `db` capability (which needs both names from one server, since the claude.ai Supabase connector also has an `execute_sql`) and the DBHub docs pages say so.
+- **The upstream `dbhub` skill is a project-level community skill**: the explore-then-query workflow, loaded before `[DB_TOOL]`. Gitignored like the other T3 skills.
+- **`bun sync` installs a declared project skill that is missing** instead of only pointing to `bun setup --sync-skills`, with the installer's own `skills add` and the same development-link guard. `--dry-run` prints the command, the opt-outs still apply, and a failure stays a warning. A missing user-level skill keeps the hint, because it may have been declined.
+
 ### Changed (CI runs each gate once)
 - **The required `unit` check installs Chromium and Pillow in the boilerplate's own checkout**, so it runs the browser and evidence-artifact tests it used to skip. A project made from the template still installs neither.
 - **Every workflow pins bun `1.4.4` and the setup action by SHA**, the form the evidence workflows already used, instead of `latest`. `build.yml` fails when the Playwright config does not validate.

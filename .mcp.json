@@ -46,7 +46,7 @@
         "bun",
         "x",
         "-y",
-        "@bytebase/dbhub@1.2.1",
+        "@bytebase/dbhub@2.1.0",
         "--config",
         "dbhub.toml"
       ]

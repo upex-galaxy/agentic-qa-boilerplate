@@ -279,7 +279,7 @@ const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
   'dbhub': server({
     transport: 'stdio',
     command: 'bun',
-    args: ['x', '-y', '@bytebase/dbhub@1.2.1', '--config', 'dbhub.toml'],
+    args: ['x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
     // `dbhub.toml` interpolates these from the environment the server is
     // LAUNCHED with, and dbhub substitutes the literal `${DBHUB_HOST}` when a
     // variable is absent instead of failing at startup: the loader's filter is

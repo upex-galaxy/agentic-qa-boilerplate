@@ -549,7 +549,9 @@ SKILLS DE LA COMUNIDAD (al final):
   Corre \`bunx skills update <nombres> -g -y\` para las skills de usuario que
   instala \`bun setup\` (USER_LEVEL_SKILLS) y \`-p\` para las de proyecto
   (PROJECT_LEVEL_SKILLS), solo las que el CLI de skills tiene instaladas desde
-  esa misma fuente. Omite una skill instalada como symlink fuera del store del
+  esa misma fuente. Una skill de proyecto declarada que falta se instala con
+  \`bunx skills add\` (las de usuario solo se avisan: pudiste rechazarlas).
+  Omite una skill instalada como symlink fuera del store del
   CLI (un link de desarrollo) y copia antes cada skill de proyecto a
   .backups/. Nunca bloquea: un fallo es un aviso. --no-skills-update o
   ${SKILLS_UPDATE_OPT_OUT_ENV}=1 lo desactivan.
@@ -2593,7 +2595,8 @@ async function main(): Promise<void> {
 
 /**
  * The closing step: `bunx skills update` for the community skills
- * `cli/install.ts` declares (logic and measured CLI behaviour in
+ * `cli/install.ts` declares, plus `bunx skills add` for a declared project
+ * skill that is not installed yet (logic and measured CLI behaviour in
  * ./lib/user-skills-update.ts). Runs once, after the sync: in a self-update
  * the parent exits with the re-exec child's code, so only the child gets here.
  * Warnings only, so neither the exit code nor `--strict` ever depends on it.
@@ -2604,7 +2607,7 @@ async function main(): Promise<void> {
 async function updateCommunitySkills(sink: ReportSink, parsed: ParsedArgs, lang: 'es' | 'en'): Promise<void> {
   if (parsed.noSkillsUpdate || process.env[SKILLS_UPDATE_OPT_OUT_ENV] === '1') { return; }
   try {
-    const { PROJECT_LEVEL_SKILLS, USER_LEVEL_SKILLS } = await import('./install.ts');
+    const { buildCommunitySkillArgs, PROJECT_LEVEL_SKILLS, USER_LEVEL_SKILLS } = await import('./install.ts');
     sink.step(lang === 'en' ? 'Community skills: checking for updates' : 'Skills de la comunidad: buscando actualizaciones');
     let declined: string[] = [];
     try {
@@ -2619,6 +2622,7 @@ async function updateCommunitySkills(sink: ReportSink, parsed: ParsedArgs, lang:
       declined,
       global: USER_LEVEL_SKILLS,
       project: PROJECT_LEVEL_SKILLS,
+      installMissingProject: item => buildCommunitySkillArgs(item, 'project', []),
       dryRun: parsed.dryRun,
       info: msg => sink.step(msg),
       warn: msg => sink.warn(msg),

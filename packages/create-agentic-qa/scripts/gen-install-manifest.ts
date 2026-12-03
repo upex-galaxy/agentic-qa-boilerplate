@@ -84,6 +84,8 @@ const PURPOSES: Record<string, string> = {
   'resend-cli': 'Transactional email development with Resend.',
   'skill-creator': 'Create, modify, and evaluate Claude Code skills.',
   'diagram-design': 'Diagrams for the business context maps (data, API, E2E).',
+  // A skill that shares its name with an MCP takes the `skill:` key.
+  'skill:dbhub': 'DBHub workflow — explore the schema with search_objects, then query with execute_sql.',
 
   // Community user-level skills (USER_LEVEL_SKILLS)
   'find-skills': 'Discover and search available skills.',
@@ -95,6 +97,10 @@ const PURPOSES: Record<string, string> = {
 
 function purposeOr(name: string, fallback = `Community skill: ${name}`): string {
   return PURPOSES[name] ?? fallback;
+}
+
+function skillPurpose(name: string): string {
+  return PURPOSES[`skill:${name}`] ?? purposeOr(name);
 }
 
 // ============================================================================
@@ -695,14 +701,14 @@ export function buildManifest(sources: Sources): object {
   // community project skills
   const projectItems: ManifestEntry[] = projectSkills.map(s => ({
     name: skillDisplayName(s),
-    purpose: purposeOr(s.skill ?? skillDisplayName(s).replace(' (full package)', '')),
+    purpose: skillPurpose(s.skill ?? skillDisplayName(s).replace(' (full package)', '')),
     source: skillSource(s.package),
   }));
 
   // community user skills
   const userItems: ManifestEntry[] = userSkills.map(s => ({
     name: skillDisplayName(s),
-    purpose: purposeOr(s.skill ?? skillDisplayName(s).replace(' (full package)', '')),
+    purpose: skillPurpose(s.skill ?? skillDisplayName(s).replace(' (full package)', '')),
     source: skillSource(s.package),
   }));
 

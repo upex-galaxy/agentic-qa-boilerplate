@@ -244,6 +244,7 @@ dbhub.local.toml
 .agents/skills/resend-cli/
 .agents/skills/skill-creator/
 .agents/skills/diagram-design/
+.agents/skills/dbhub/
 
 # ===== refcheck per-dev config (local-only) =====
 .refcheckrc.toml

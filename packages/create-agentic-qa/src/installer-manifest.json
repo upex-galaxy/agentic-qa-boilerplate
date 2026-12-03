@@ -96,7 +96,7 @@
       ]
     },
     "communityProjectSkills": {
-      "count": 5,
+      "count": 6,
       "items": [
         {
           "name": "playwright-cli",
@@ -122,6 +122,11 @@
           "name": "diagram-design",
           "purpose": "Diagrams for the business context maps (data, API, E2E).",
           "source": "https://github.com/cathrynlavery/diagram-design"
+        },
+        {
+          "name": "dbhub",
+          "purpose": "DBHub workflow — explore the schema with search_objects, then query with execute_sql.",
+          "source": "https://github.com/bytebase/dbhub"
         }
       ]
     },

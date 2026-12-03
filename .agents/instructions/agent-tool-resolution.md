@@ -30,6 +30,7 @@ Load the owning skill before invoking its tool. The skill says when and what; ho
 - Before `[ISSUE_TRACKER_TOOL]`, load `/acli`.
 - Before `[TMS_TOOL]` in modality jira-xray, load `/xray-cli`; in modality jira-native, load `/acli`.
 - Before `[AUTOMATION_TOOL]`, load `/playwright-cli`, and read `agentic-qa-core/references/browser-sessions.md` before the first `open` (named session, whose login, pair mode).
+- Before `[DB_TOOL]`, load `/dbhub`, and read `agentic-qa-core/references/db-testing-doctrine.md` for the tool names and the validation queries. The skill's workflow is explore with `search_objects`, then query with `execute_sql`.
 - Before `[API_TOOL]`, load `agentic-qa-core/references/api-testing-doctrine.md`. The OpenAPI MCP only discovers endpoints and reads schemas; the maneuver is schema, then `bun run api:login`, then `curl`, and authenticated requests run with `curl`, never through the MCP. (binding: `/sprint-testing`)
 - Before `[DOCS_TOOL]`, use the `library-docs` tools directly, under any prefix, with no skill load because the MCP documents itself. Library docs never come from `WebSearch` or `WebFetch`. (Rule #10)
 - Before `[WEB_SEARCH_TOOL]`, use the `web-search` tools directly, under any prefix. Built-in `WebSearch` and `WebFetch` are not a substitute you pick yourself: with no provider, stop at the point of use and let the user choose. (Rule #10)
@@ -57,6 +58,7 @@ A Bash call that names one of these binaries loads the matching skill first, thr
 | `playwright-cli` | `/playwright-cli` (community PROJECT) + `/playwright-best-practices` (community PROJECT) |
 | `bunx allure` (run/agent/generate/open/watch) | `/regression-testing` (in-repo) + `/test-automation` (in-repo) |
 | `resend` | `/resend-cli` (community PROJECT) |
+| `dbhub` (the DBHub MCP's `search_objects` / `execute_sql`, under any prefix) | `/dbhub` (community PROJECT) |
 | `jq` | `/acli` (primary consumer of jq pipelines) |
 | `bun xray` | `/xray-cli` (in-repo). `test enrich` backfills the synced Test `.md` cache with the Xray-internal associations the REST sync cannot see: inlined Preconditions + Test Set membership |
 | `supabase` / `wrangler` / `vercel` | `/regression-testing` (in-repo, private report hosting; protocol: `regression-testing/references/private-hosting-setup.md`) |

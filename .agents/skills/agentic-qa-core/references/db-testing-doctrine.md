@@ -8,23 +8,26 @@
  SCHEMA + QUERY               CONFIG                       CREDENTIALS
  --------------               ------                       -----------
  DBHub MCP  [DB_TOOL]         dbhub.toml (committed)       .env  DBHUB_* (see .env.example)
-  search_objects_primary       [[sources]] id = "primary"   -> the .env loader's --filter
-  execute_sql_primary          ${DBHUB_*} interpolation        on every host
+  search_objects               [[sources]] id = "primary"   -> the .env loader's --filter
+  execute_sql                  ${DBHUB_*} interpolation        on every host
 ```
 
 ## The tool: DBHub MCP
 
 `[DB_TOOL]` resolves to the DBHub MCP (`.agents/instructions/agent-tool-resolution.md`); the
-Supabase MCP or raw SQL are the fallback. DBHub names its tools `{tool}_{source_id}`, and
-`dbhub.toml` ships one source with `id = "primary"`, so the tools are:
+Supabase MCP or raw SQL are the fallback. With one `[[sources]]` block DBHub names its tools
+plainly; with two or more it suffixes every tool with the source id (`{tool}_{source_id}`).
+`dbhub.toml` ships one source (`id = "primary"`), so the tools are:
 
 | Tool | Use |
 |---|---|
-| `search_objects_primary` | discover schemas, tables, columns before writing a query |
-| `execute_sql_primary` | run the query |
+| `search_objects` | discover schemas, tables, columns before writing a query |
+| `execute_sql` | run the query |
 
 A project that adds a second `[[sources]]` block with `id = "reporting"` gets
-`execute_sql_reporting` alongside; the suffix is the only thing that tells two databases apart.
+`execute_sql_primary` and `execute_sql_reporting` instead of `execute_sql`; the suffix is then
+the only thing that tells two databases apart. Load the `/dbhub` skill before the first query:
+it carries the explore-then-query workflow for these tools.
 
 ## Configuration and credentials
 

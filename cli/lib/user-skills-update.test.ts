@@ -363,6 +363,57 @@ describe('runSkillsUpdate', () => {
     expect(existsSync(join(cwd, '.backups', 'skills-update-T', 'skill-creator', 'SKILL.md'))).toBe(true);
   });
 
+  const DBHUB = { package: 'https://github.com/bytebase/dbhub', skill: 'dbhub' };
+  const addArgs = (item: { package: string, skill?: string }): string[] => ['skills', 'add', item.package, '--skill', item.skill as string, '--yes'];
+
+  it('installs a declared project skill that is missing, instead of hinting at bun setup', async () => {
+    const { run, calls } = fake([], []);
+    const infos: string[] = [];
+    const res = await runSkillsUpdate({ cwd: tmp(), home: tmp(), global: [], project: [DBHUB], installMissingProject: addArgs, dryRun: false, run, info: m => infos.push(m), warn: () => {}, env: {}, lang: 'en' });
+    expect(calls).toContainEqual(['skills', 'add', DBHUB.package, '--skill', 'dbhub', '--yes']);
+    expect(res.installed).toEqual(['dbhub']);
+    expect(infos.join('\n')).not.toContain('bun setup --sync-skills');
+  });
+
+  it('keeps the hint for a missing user skill even when project installs are on', async () => {
+    const { run, calls } = fake([], []);
+    const infos: string[] = [];
+    await runSkillsUpdate({ cwd: tmp(), home: tmp(), global: [{ package: OURS, skill: 'teach' }], project: [], installMissingProject: addArgs, dryRun: false, run, info: m => infos.push(m), warn: () => {}, env: {}, lang: 'en' });
+    expect(calls.some(c => c[1] === 'add')).toBe(false);
+    expect(infos.join('\n')).toContain('bun setup --sync-skills');
+  });
+
+  it('only prints the install command on a dry run', async () => {
+    const { run, calls } = fake([], []);
+    const infos: string[] = [];
+    const res = await runSkillsUpdate({ cwd: tmp(), home: tmp(), global: [], project: [DBHUB], installMissingProject: addArgs, dryRun: true, run, info: m => infos.push(m), warn: () => {}, env: {}, lang: 'en' });
+    expect(calls.some(c => c[1] === 'add')).toBe(false);
+    expect(res.installed).toEqual([]);
+    expect(infos.join('\n')).toContain(`would run: bunx skills add ${DBHUB.package} --skill dbhub --yes`);
+  });
+
+  it('skips the install when the project skill is a development link', async () => {
+    const cwd = tmp();
+    mkdirSync(join(cwd, '.agents', 'skills'), { recursive: true });
+    symlinkSync(tmp(), join(cwd, '.agents', 'skills', 'dbhub'));
+    const { run, calls } = fake([], []);
+    const res = await runSkillsUpdate({ cwd, home: tmp(), global: [], project: [DBHUB], installMissingProject: addArgs, dryRun: false, run, ...quiet });
+    expect(calls.some(c => c[1] === 'add')).toBe(false);
+    expect(res.installed).toEqual([]);
+  });
+
+  it('turns a failed install into a warning', async () => {
+    const warns: string[] = [];
+    const run: BunxRunner = async (args) => {
+      if (args[1] === 'ls') { return { code: 0, stdout: '[]', stderr: '' }; }
+      return { code: 1, stdout: '', stderr: 'offline' };
+    };
+    const res = await runSkillsUpdate({ cwd: tmp(), home: tmp(), global: [], project: [DBHUB], installMissingProject: addArgs, dryRun: false, run, info: () => {}, warn: m => warns.push(m), env: {} });
+    expect(res.installed).toEqual([]);
+    expect(res.failed.length).toBe(1);
+    expect(warns.length).toBe(1);
+  });
+
   it('turns a failed fetch, a failed list and a crash into warnings, never a throw', async () => {
     const home = tmp();
     const warns: string[] = [];

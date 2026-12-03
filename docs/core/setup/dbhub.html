@@ -165,7 +165,7 @@ DBHUB_PASSWORD=</code></pre>
           <p>
             En Claude Code, <code>/mcp</code> lista los servidores; <code>dbhub</code> debe aparecer
             como conectado. Después pide algo simple, por ejemplo "mira la base de datos y dime
-            cuántas tablas hay". Si el agente llama a <code>search_objects_primary</code> y devuelve
+            cuántas tablas hay". Si el agente llama a <code>search_objects</code> y devuelve
             resultados, la conexión funciona.
           </p>
         </li>
@@ -185,9 +185,9 @@ DBHUB_PASSWORD=</code></pre>
 
       <h2 id="herramientas">Herramientas que recibe el agente</h2>
       <p>
-        DBHub nombra sus herramientas como <code>{herramienta}_{id de la fuente}</code>. Como
-        <code>dbhub.toml</code> trae una sola fuente con <code>id = "primary"</code>, el agente ve
-        dos:
+        Con una sola fuente, DBHub nombra sus herramientas sin sufijo; con dos o más, las nombra
+        <code>{herramienta}_{id de la fuente}</code>. Como <code>dbhub.toml</code> trae una sola
+        fuente (<code>id = "primary"</code>), el agente ve dos:
       </p>
       <div class="table-wrap">
         <table>
@@ -199,11 +199,11 @@ DBHUB_PASSWORD=</code></pre>
           </thead>
           <tbody>
             <tr>
-              <td><code>search_objects_primary</code></td>
+              <td><code>search_objects</code></td>
               <td>Explorar schemas, tablas y columnas antes de escribir una query</td>
             </tr>
             <tr>
-              <td><code>execute_sql_primary</code></td>
+              <td><code>execute_sql</code></td>
               <td>Ejecutar la query</td>
             </tr>
           </tbody>
@@ -280,9 +280,10 @@ source = "primary"</code></pre>
       <h2 id="varias-bases">Más de una base de datos</h2>
       <p>
         Añade otro bloque <code>[[sources]]</code> a <code>dbhub.toml</code> con un
-        <code>id</code> distinto y sus propias variables en <code>.env</code>. El sufijo del id es
-        lo único que distingue las herramientas: una fuente con <code>id = "reporting"</code> añade
-        <code>execute_sql_reporting</code> junto a <code>execute_sql_primary</code>.
+        <code>id</code> distinto y sus propias variables en <code>.env</code>. Con dos fuentes cada
+        herramienta lleva el id como sufijo, y ese sufijo es lo único que las distingue: una fuente
+        con <code>id = "reporting"</code> cambia <code>execute_sql</code> por
+        <code>execute_sql_primary</code> y <code>execute_sql_reporting</code>.
       </p>
       <pre data-lang="toml"><code>[[sources]]
 id = "reporting"

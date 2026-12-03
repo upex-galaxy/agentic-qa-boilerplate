@@ -308,7 +308,7 @@ const MCP_SERVERS: Record<string, unknown> = {
   },
   'dbhub': {
     command: 'bun',
-    args: [...loader(DBHUB_VARS), 'bun', 'x', '-y', '@bytebase/dbhub@1.2.1', '--config', 'dbhub.toml'],
+    args: [...loader(DBHUB_VARS), 'bun', 'x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
   },
   'openapi': {
     command: 'bun',
@@ -367,7 +367,7 @@ const OPENCODE_SERVERS: Record<string, string> = {
     },`,
   'dbhub': `    "dbhub": {
       "type": "local",
-      "command": ["bun", ${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@1.2.1", "--config", "dbhub.toml"],
+      "command": ["bun", ${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"],
       "enabled": true,
     },`,
   'openapi': `    // schema-read-only: no token here
@@ -424,7 +424,7 @@ SLACK_MCP_ADD_MESSAGE_TOOL = "true"
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
-args = [${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@1.2.1", "--config", "dbhub.toml"]
+args = [${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"]
 `,
   'openapi': `[mcp_servers.openapi]
 command = "bun"

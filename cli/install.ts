@@ -480,6 +480,11 @@ export const PROJECT_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
   // §7). Project-level because one workflow depends on it and must not hinge on
   // a user's global plugin list; a user-level install satisfies it too.
   { package: 'https://github.com/cathrynlavery/diagram-design', skill: 'diagram-design' },
+  // dbhub (Bytebase): the explore-then-query workflow for `[DB_TOOL]`
+  // (`search_objects` before `execute_sql`). Pairs with the committed DBHub MCP
+  // the way playwright-cli pairs with the browser CLI: the MCP is the tool,
+  // the skill is how the agent uses it.
+  { package: 'https://github.com/bytebase/dbhub', skill: 'dbhub' },
 ];
 
 /**

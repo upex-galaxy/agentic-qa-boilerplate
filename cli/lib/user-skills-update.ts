@@ -26,6 +26,12 @@
  * update (the doctor's `communitySkillRefs` note says why no reinstall happens
  * without one).
  *
+ * A declared PROJECT skill that is not installed is installed here when the
+ * caller passes `installMissingProject` (the installer's own `skills add`
+ * arguments), behind the same development-link guard; a declared USER skill
+ * that is missing only gets the `bun setup --sync-skills` hint, because the
+ * user may have declined it.
+ *
  * Never blocking: every failure is a warning, the update run keeps its exit
  * code. Opt out with `--no-skills-update` or `UPEX_SKIP_SKILLS_UPDATE=1`.
  *
@@ -274,6 +280,8 @@ export interface SkillsUpdateOptions {
   declined?: ReadonlyArray<string>
   /** Language of the messages, the run's own (Spanish when unsure). */
   lang?: 'es' | 'en'
+  /** The `bunx` arguments that install one declared project skill; when given, a missing project skill is installed instead of hinted. */
+  installMissingProject?: (item: DeclaredSkill) => string[]
 }
 
 export interface SkillsUpdateResult {
@@ -281,20 +289,50 @@ export interface SkillsUpdateResult {
   updated: string[]
   failed: string[]
   backupDir: string | null
+  /** Declared project skills this run installed (`installMissingProject`). */
+  installed: string[]
 }
 
 const LIST_TIMEOUT_MS = 120_000;
 const UPDATE_TIMEOUT_MS = 300_000;
 
-function describeSkips(plan: SkillsUpdatePlan, t: (es: string, en: string) => string, declined: ReadonlyArray<string> = []): string[] {
+function describeSkips(plan: SkillsUpdatePlan, t: (es: string, en: string) => string, declined: ReadonlyArray<string> = [], installsMissing = false): string[] {
   const where = plan.scope === 'global' ? t('de usuario', 'user') : t('de proyecto', 'project');
   const out: string[] = [];
   if (plan.devLinks.length) { out.push(t(`skills ${where} omitidas por ser un symlink de desarrollo: ${plan.devLinks.join(', ')}`, `${where} skills skipped, development symlink: ${plan.devLinks.join(', ')}`)); }
   if (plan.otherSource.length) { out.push(t(`skills ${where} omitidas, instaladas desde otra fuente: ${plan.otherSource.join(', ')}`, `${where} skills skipped, installed from another source: ${plan.otherSource.join(', ')}`)); }
   if (plan.untracked.length) { out.push(t(`skills ${where} sin registro en el CLI de skills, no se actualizan (reinstálalas con \`bun setup --sync-skills\`): ${plan.untracked.join(', ')}`, `${where} skills not tracked by the skills CLI, so not updated (reinstall them with \`bun setup --sync-skills\`): ${plan.untracked.join(', ')}`)); }
-  const missing = plan.notInstalled.filter(name => !declined.includes(name));
+  const missing = installsMissing ? [] : plan.notInstalled.filter(name => !declined.includes(name));
   if (missing.length) { out.push(t(`skills ${where} declaradas sin instalar (instálalas con \`bun setup --sync-skills\`): ${missing.join(', ')}`, `${where} skills declared but not installed (install them with \`bun setup --sync-skills\`): ${missing.join(', ')}`)); }
   return out;
+}
+
+async function installMissing(
+  plan: SkillsUpdatePlan,
+  declared: ReadonlyArray<DeclaredSkill>,
+  installArgs: (item: DeclaredSkill) => string[],
+  base: string,
+  run: BunxRunner,
+  opts: SkillsUpdateOptions,
+  t: (es: string, en: string) => string,
+  result: SkillsUpdateResult,
+): Promise<void> {
+  for (const name of plan.notInstalled) {
+    const item = declared.find(d => d.skill === name);
+    if (!item) { continue; }
+    if (devLinkedDestinations(name, plan.scope, base, opts.env, item.package).length > 0) {
+      opts.info(t(`skill de proyecto omitida por ser un symlink de desarrollo: ${name}`, `project skill skipped, development symlink: ${name}`));
+      continue;
+    }
+    const args = installArgs(item);
+    if (opts.dryRun) { opts.info(t(`correría: bunx ${args.join(' ')}`, `would run: bunx ${args.join(' ')}`)); continue; }
+    opts.info(`bunx ${args.join(' ')}`);
+    const res = await run(args, opts.cwd, UPDATE_TIMEOUT_MS);
+    const failed = parseUpdateOutput(`${res.stdout}\n${res.stderr}`).failed;
+    if (res.code !== 0) { failed.unshift(`\`bunx ${args.join(' ')}\` exited ${res.code}`); }
+    if (failed.length) { result.failed.push(...failed); }
+    else { result.installed.push(name); }
+  }
 }
 
 /** The whole step. Never throws: a failure becomes a warning. */
@@ -302,7 +340,7 @@ export async function runSkillsUpdate(opts: SkillsUpdateOptions): Promise<Skills
   const run = opts.run ?? defaultRunner;
   const t = (es: string, en: string): string => (opts.lang === 'en' ? en : es);
   const home = opts.home ?? homedir();
-  const result: SkillsUpdateResult = { plans: [], updated: [], failed: [], backupDir: null };
+  const result: SkillsUpdateResult = { plans: [], updated: [], failed: [], backupDir: null, installed: [] };
   const scopes: Array<{ scope: SkillScope, declared: ReadonlyArray<DeclaredSkill>, flag: string, base: string }> = [
     { scope: 'global', declared: opts.global, flag: '-g', base: home },
     { scope: 'project', declared: opts.project, flag: '-p', base: opts.cwd },
@@ -317,7 +355,9 @@ export async function runSkillsUpdate(opts: SkillsUpdateOptions): Promise<Skills
       const plan = planSkillsUpdate(s.scope, s.declared, parseListJson(ls.stdout), (path, name) =>
         isDevLink(path, store) || devLinkedDestinations(name, s.scope, s.base, opts.env).length > 0);
       result.plans.push(plan);
-      for (const line of describeSkips(plan, t, opts.declined)) { opts.info(line); }
+      const installArgs = s.scope === 'project' ? opts.installMissingProject : undefined;
+      for (const line of describeSkips(plan, t, opts.declined, installArgs !== undefined)) { opts.info(line); }
+      if (installArgs) { await installMissing(plan, s.declared, installArgs, s.base, run, opts, t, result); }
       if (plan.update.length === 0) { continue; }
       const updateArgs = ['skills', 'update', ...plan.update, s.flag, '-y'];
       if (opts.dryRun) { opts.info(t(`correría: bunx ${updateArgs.join(' ')}`, `would run: bunx ${updateArgs.join(' ')}`)); continue; }
@@ -341,8 +381,9 @@ export async function runSkillsUpdate(opts: SkillsUpdateOptions): Promise<Skills
     }
   }
   if (opts.dryRun) { return result; }
+  if (result.installed.length) { opts.info(t(`skills de proyecto instaladas: ${result.installed.join(', ')}`, `project skills installed: ${result.installed.join(', ')}`)); }
   if (result.updated.length) { opts.info(t(`skills actualizadas: ${result.updated.join(', ')}`, `skills updated: ${result.updated.join(', ')}`)); }
-  else if (result.failed.length === 0) { opts.info(t('skills al día', 'skills already up to date')); }
+  else if (result.failed.length === 0 && result.installed.length === 0) { opts.info(t('skills al día', 'skills already up to date')); }
   if (result.backupDir) { opts.info(t(`copia previa de las skills de proyecto en ${result.backupDir}`, `project skills backed up first to ${result.backupDir}`)); }
   for (const f of result.failed) {
     opts.warn(t(`skills update: ${f} (la actualización del boilerplate no cambia; reintenta con \`bunx skills update <nombre>\`)`, `skills update: ${f} (the boilerplate update is unaffected; retry with \`bunx skills update <name>\`)`));
