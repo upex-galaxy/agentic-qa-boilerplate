@@ -1,4 +1,4 @@
-import type { ActionsWorkflowPermissions, GitStrategy, RefPlan, Rule, YamlEdit } from '../git-policy.ts';
+import type { ActionsWorkflowPermissions, GitStrategy, PullRequestTargetVerdict, RefPlan, Rule, YamlEdit } from '../git-policy.ts';
 
 import process from 'node:process';
 
@@ -32,6 +32,7 @@ import {
   prChecksUnread,
   prHeadCheckRuns,
   protectedBranches,
+  pullRequestTargetFix,
   pullRequestTargetVerdict,
   readActionsPolicies,
   refLoosening,
@@ -525,7 +526,7 @@ export interface HostState {
   scopes: string[] | null
   checkRuns: unknown | null
   prCheckRuns?: unknown | null
-  pullRequestTarget?: { allowed: boolean | null, reason: string } | null
+  pullRequestTarget?: { allowed: boolean | null, reason: string, kind?: PullRequestTargetVerdict['kind'] } | null
   actions: ActionsWorkflowPermissions | null
   orgActionsReadable: boolean | null
   rulesetId: number | null
@@ -578,7 +579,9 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
       blockers.push(missing.prUnread ? prChecksUnread(protectedBranches(gs)) : firstPullRequestNeeded(protectedBranches(gs)));
     }
     if (host.pullRequestTarget?.allowed === false) {
-      blockers.push(`${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; a repository admin allows it in Settings > Actions > Policies (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`);
+      blockers.push(host.pullRequestTarget.kind === undefined || host.pullRequestTarget.kind === 'missing'
+        ? `${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; bun run git:policy apply --yes creates the Actions policy that allows it (an active policy for .github/workflows/evidence.yml that restricts events to pull_request_target)`
+        : `${EDD_CHECK} would never report: ${host.pullRequestTarget.reason}; ${pullRequestTargetFix(host.pullRequestTarget as PullRequestTargetVerdict)}`);
     }
     if (host.repo.owner?.type === 'User' && directPushOpen(gs.policy?.direct_push_to_protected ?? 'evidence')) {
       blockers.push('a user-owned repository has no ruleset bypass list, so a required check on a branch that takes direct pushes would refuse every direct push; move the repository to an organization, or choose forbidden or manual');

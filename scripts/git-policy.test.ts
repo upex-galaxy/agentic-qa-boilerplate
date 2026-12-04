@@ -40,6 +40,7 @@ import { applyInsertions, planInsertions } from '../cli/lib/agents-schema.ts';
 import {
   acceptedFields,
   actionsApprovalFinding,
+  actionsPolicyStep,
   actionsSettingsPatch,
   apply,
   approvedFromReviews,
@@ -56,6 +57,7 @@ import {
   EDD_CHECK,
   eddGateReady,
   effectiveForApply,
+  EVIDENCE_ACTIONS_POLICY,
   evidenceGuard,
   evidenceWorkflowWarning,
   expectedApprovals,
@@ -1729,5 +1731,163 @@ describe('setup writes a block list over, and lines prettier accepts', () => {
     const plain = (lines: string[]): string[] => lines.map(l => stripVTControlCharacters(l));
     expect(plain(lineDiff('a\nb\nc\nd\n', 'a\nx\ny\nb\nd\n'))).toEqual(['+ x', '+ y', '- c']);
     expect(plain(lineDiff(YAML, YAML.replace('  protected:\n    - main\n    - dev\n', '  protected: [main, dev]\n')))).toEqual(['-   protected:', '-     - main', '-     - dev', '+   protected: [main, dev]']);
+  });
+});
+
+describe('the Actions policy that lets evidence.yml run on pull_request_target: apply creates it, verify blocks without it', () => {
+  const EVIDENCE: EvidenceContract = { static: [{ id: 'lint', cmd: 'bun run lint', where: ['pre-push', 'ci'] }] };
+  const ALLOW = { name: 'edd-evidence-pull-request-target', source_type: 'Repository', enforcement: 'active', conditions: { workflow_path: { include: ['.github/workflows/evidence.yml'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['pull_request_target'] } }] };
+  const gs = (mergeMode = 'manual'): GitStrategy => ({
+    strategy: 'solo-main',
+    branches: { production: 'main', integration: null, ephemeral_pattern: null },
+    protected: ['main'],
+    decisions: { promote_method: 'n/a', feature_merge: 'n/a', hotfix_policy: 'n/a' },
+    policy: { direct_push_to_protected: 'forbidden', merge_mode: mergeMode, admin_bypass: true, require_pr_reviews: 1 },
+    meta: { strategy_source: 'chosen' },
+  });
+  const RULES = buildRules(effectiveForApply(gs()), false, [], requiredCheckContexts(EVIDENCE), null);
+  const POLICIES = 'repos/o/r/actions/policies?per_page=100';
+
+  interface Sent { method: string, path: string, body: unknown, args?: string[] }
+  function fake(visibility: string, policies: Record<string, unknown>[] | null, evidence: EvidenceContract | null = EVIDENCE): { host: PolicyHost, sent: Sent[], reads: string[] } {
+    const sent: Sent[] = [];
+    const reads: string[] = [];
+    const all: Record<string, unknown> = {
+      'repos/o/r': { allow_auto_merge: false, allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: true, visibility, default_branch: 'main' },
+      'repos/o/r/rulesets': [{ id: 1, name: RULESET_NAME }],
+      'repos/o/r/rulesets/1': { id: 1, name: RULESET_NAME, enforcement: 'active', conditions: { ref_name: { include: ['refs/heads/main'], exclude: [] } }, rules: RULES, bypass_actors: [{ actor_type: 'OrganizationAdmin', bypass_mode: 'always' }] },
+      'repos/o/r/rules/branches/main': RULES,
+      'repos/o/r/actions/permissions/workflow': { can_approve_pull_request_reviews: false },
+      ...(policies === null
+        ? {}
+        : {
+            [POLICIES]: { total_count: policies.length, policies: policies.map((p, i) => ({ id: i + 1, name: p.name, source_type: p.source_type, enforcement: p.enforcement })) },
+            ...Object.fromEntries(policies.map((p, i) => [`repos/o/r/actions/policies/${i + 1}`, { id: i + 1, ...p }])),
+          }),
+    };
+    return {
+      sent,
+      reads,
+      host: {
+        read: (path) => {
+          reads.push(path);
+          return Object.hasOwn(all, path) ? all[path] : null;
+        },
+        classic: () => 1,
+        send: (method, path, body, args) => {
+          sent.push({ method, path, body, args });
+          return { ok: true, error: '' };
+        },
+        codeowners: false,
+        evidence,
+      },
+    };
+  }
+  function captured(fn: () => number): { code: number, out: string } {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
+    try { return { code: fn(), out: Bun.stripANSI(lines.join('\n')) }; }
+    finally { spy.mockRestore(); }
+  }
+  const policyWrites = (sent: Sent[]): Sent[] => sent.filter(s => s.path.includes('actions/policies'));
+
+  test('the payload is the one that works on a public repository', () => {
+    expect(EVIDENCE_ACTIONS_POLICY).toEqual({ name: 'edd-evidence-pull-request-target', enforcement: 'active', conditions: { workflow_path: { include: ['.github/workflows/evidence.yml'], exclude: [] } }, rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['pull_request_target'] } }] });
+  });
+
+  test('actionsPolicyStep: create on a public repo without it, nothing on a private one or with no evidence contract', () => {
+    expect(actionsPolicyStep('public', EVIDENCE, () => []).action).toBe('create');
+    expect(actionsPolicyStep('public', EVIDENCE, () => [ALLOW]).action).toBe('none');
+    expect(actionsPolicyStep('public', EVIDENCE, () => null).action).toBe('unknown');
+    expect(actionsPolicyStep('public', null, () => []).action).toBe('none');
+    let read = false;
+    expect(actionsPolicyStep('private', EVIDENCE, () => { read = true; return []; }).action).toBe('none');
+    expect(actionsPolicyStep('internal', EVIDENCE, () => { read = true; return []; }).action).toBe('none');
+    expect(read).toBe(false);
+  });
+
+  test('apply dry run on a public repository shows the policy payload and sends nothing', () => {
+    const { host, sent } = fake('public', []);
+    const r = captured(() => apply(gs(), 'o/r', false, false, false, host));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Actions policy payload (dry run — nothing sent): POST repos/o/r/actions/policies');
+    expect(r.out).toContain('"allowed_events": [');
+    expect(sent).toEqual([]);
+  });
+
+  test('apply --yes on a public repository creates the policy with the API version header', () => {
+    const { host, sent } = fake('public', []);
+    const r = captured(() => apply(gs(), 'o/r', true, false, false, host));
+    expect(r.code).toBe(0);
+    expect(policyWrites(sent)).toEqual([{ method: 'POST', path: 'repos/o/r/actions/policies', body: EVIDENCE_ACTIONS_POLICY, args: ['-H', 'X-GitHub-Api-Version: 2026-03-10'] }]);
+    expect(r.out).toContain('POST repos/o/r/actions/policies succeeded.');
+  });
+
+  test('apply creates nothing when a repository or an inherited policy already allows it', () => {
+    for (const p of [ALLOW, { ...ALLOW, name: 'org-wide', source_type: 'Organization' }]) {
+      const { host, sent } = fake('public', [p]);
+      const r = captured(() => apply(gs(), 'o/r', true, false, false, host));
+      expect(r.code).toBe(0);
+      expect(policyWrites(sent)).toEqual([]);
+      expect(r.out).toContain('allows pull_request_target for .github/workflows/evidence.yml');
+    }
+  });
+
+  test('apply never creates, edits or deletes when a policy restricts the workflow without pull_request_target', () => {
+    const narrow = { ...ALLOW, name: 'push only', rules: [{ type: 'restrict_action_events', parameters: { allowed_events: ['push'] } }] };
+    const { host, sent } = fake('public', [narrow]);
+    const r = captured(() => apply(gs(), 'o/r', true, false, false, host));
+    expect(r.code).toBe(0);
+    expect(policyWrites(sent)).toEqual([]);
+    expect(r.out).toContain('"push only"');
+  });
+
+  test('apply on a private repository neither reads nor writes Actions policies', () => {
+    const { host, sent, reads } = fake('private', []);
+    const r = captured(() => apply(gs(), 'o/r', true, false, false, host));
+    expect(r.code).toBe(0);
+    expect(policyWrites(sent)).toEqual([]);
+    expect(reads.some(p => p.includes('actions/policies'))).toBe(false);
+  });
+
+  test('apply with the policies unreadable (403, 404) warns and creates nothing', () => {
+    const { host, sent } = fake('public', null);
+    const r = captured(() => apply(gs(), 'o/r', true, false, false, host));
+    expect(r.code).toBe(0);
+    expect(policyWrites(sent)).toEqual([]);
+    expect(r.out).toContain('could not be read');
+  });
+
+  test('apply --yes creates the policy even when the edd/evidence guard refuses the ruleset, because the check cannot report without it', () => {
+    const { host, sent } = fake('public', []);
+    const r = captured(() => apply(gs('auto'), 'o/r', true, false, false, host));
+    expect(r.code).toBe(1);
+    expect(policyWrites(sent).map(s => [s.method, s.path])).toEqual([['POST', 'repos/o/r/actions/policies']]);
+    expect(sent.some(s => s.path.includes('rulesets'))).toBe(false);
+  });
+
+  test('verify: a public repository with an evidence contract and no allowing policy is DRIFT with the fix command', () => {
+    const { host } = fake('public', []);
+    const r = captured(() => verify(gs(), 'o/r', false, host));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('✖ repo.pull_request_target');
+    expect(r.out).toContain('bun run git:policy apply --yes');
+  });
+
+  test('verify: the allowing policy, a private repository or no evidence contract is no drift', () => {
+    for (const { host, reads } of [fake('public', [ALLOW]), fake('private', []), fake('public', [], null)]) {
+      const r = captured(() => verify(gs(), 'o/r', false, host));
+      expect(r.out).not.toContain('✖ repo.pull_request_target');
+      if (reads.length > 0 && (host.read('repos/o/r') as { visibility: string }).visibility === 'private') {
+        expect(reads.some(p => p.includes('actions/policies'))).toBe(false);
+      }
+    }
+  });
+
+  test('verify: unreadable policies (403, 404) are a note, never drift', () => {
+    const { host } = fake('public', null);
+    const r = captured(() => verify(gs(), 'o/r', false, host));
+    expect(r.out).not.toContain('✖ repo.pull_request_target');
+    expect(r.out).toContain('▲ repo.pull_request_target');
   });
 });

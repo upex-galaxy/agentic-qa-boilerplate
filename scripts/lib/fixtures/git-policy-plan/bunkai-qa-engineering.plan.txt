@@ -32,5 +32,6 @@
     "allow_rebase_merge": false
   },
   "actions_settings": {},
+  "actions_policy": "none: no evidence contract, so no edd/evidence check runs",
   "integration_id": "resolved by apply from the latest edd/evidence check run"
 }

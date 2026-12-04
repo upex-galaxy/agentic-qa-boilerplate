@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { parse as parseYaml } from 'yaml';
 
-import { planReport } from './git-policy.ts';
+import { EVIDENCE_ACTIONS_POLICY, planReport } from './git-policy.ts';
 
 const FIXTURES = join(import.meta.dir, 'lib', 'fixtures', 'git-policy-plan');
 const PROJECTS = ['qa-boilerplate', 'dev-boilerplate', 'bunkai-qa-engineering'];
@@ -36,6 +36,7 @@ describe('git:policy plan on real project files with no branch_policy map', () =
         'rules',
         'repo_settings',
         'actions_settings',
+        'actions_policy',
         'integration_id',
       ]);
     }
@@ -64,5 +65,21 @@ describe('git:policy plan with a branch_policy map: one block per policy group',
   test('a map that loosens a branch below git_strategy.policy is in the loosening list', () => {
     const gs = parseYaml('strategy: main-integration\nbranches: { production: main, integration: staging }\nprotected: [main, staging]\npolicy: { direct_push_to_protected: forbidden, merge_mode: auto, admin_bypass: true }\nbranch_policy: { staging: { direct_push_to_protected: evidence } }\n') as GitStrategy;
     expect((JSON.parse(planReport(gs, null, false)) as { loosening: string[] }).loosening).toEqual([expect.stringContaining('staging.direct_push_to_protected: evidence, looser than git_strategy.policy (forbidden)')]);
+  });
+});
+
+describe('git:policy plan: the Actions policy a public repository needs for edd/evidence', () => {
+  const gs = parseYaml('strategy: solo-main\nprotected: [main]\npolicy: { direct_push_to_protected: evidence, merge_mode: auto, admin_bypass: true, require_pr_reviews: 0 }\n') as GitStrategy;
+  const contract = { static: [{ id: 'lint', cmd: 'bun run lint', where: ['ci'] }] } as EvidenceContract;
+
+  test('an evidence contract prints the policy payload, conditioned on a public repository plan cannot see', () => {
+    const plan = JSON.parse(planReport(gs, contract, false)) as { actions_policy: { when: string, send: string, body: unknown } };
+    expect(plan.actions_policy.when).toContain('public');
+    expect(plan.actions_policy.send).toBe('POST repos/{owner}/{repo}/actions/policies');
+    expect(plan.actions_policy.body).toEqual(EVIDENCE_ACTIONS_POLICY);
+  });
+
+  test('no evidence contract needs no policy', () => {
+    expect((JSON.parse(planReport(gs, null, false)) as { actions_policy: unknown }).actions_policy).toBe('none: no evidence contract, so no edd/evidence check runs');
   });
 });

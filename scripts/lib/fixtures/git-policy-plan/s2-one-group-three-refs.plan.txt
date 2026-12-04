@@ -76,6 +76,34 @@
   "actions_settings": {
     "can_approve_pull_request_reviews": false
   },
+  "actions_policy": {
+    "when": "the repository is public (plan reads no host, so it cannot see the visibility; a private or internal repository needs none)",
+    "why": ".github/workflows/evidence.yml runs on pull_request_target, which GitHub blocks in a public repository unless an Actions policy allows it",
+    "send": "POST repos/{owner}/{repo}/actions/policies",
+    "body": {
+      "name": "edd-evidence-pull-request-target",
+      "enforcement": "active",
+      "conditions": {
+        "workflow_path": {
+          "include": [
+            ".github/workflows/evidence.yml"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+          "type": "restrict_action_events",
+          "parameters": {
+            "allowed_events": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "skipped_when": "an active policy of the repository, or one it inherits, already allows pull_request_target for .github/workflows/evidence.yml"
+  },
   "integration_id": "resolved by apply from the latest edd/evidence check run",
   "stale_rulesets": "a ruleset named \"EDD ...\" that no group above names stays on the host: apply lists it and never deletes it",
   "loosening": []
