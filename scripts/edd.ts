@@ -11,6 +11,7 @@ import { basename, join } from 'node:path';
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
@@ -51,6 +52,14 @@ const USAGE = `Usage: bun run edd <command>
            merged and noticed or nothing to promote, 1 blocked or refused (run again
            to resume), 2 no branch_policy map, 3 target human-approves or manual, or
            promote_method ff-only (package 8b).
+  deployment <check-id> [<candidate>] [--env-file <path>]
+           Before a promotion check runs: when the evidence.agentic check names an env
+           other than local, find a GitHub deployment of the candidate (default HEAD)
+           in that env (or the GitHub environment evidence.github_environments maps it
+           to), in declared order, whose latest status is success. Found: print
+           it and, with --env-file (the workflow passes $GITHUB_ENV), write EDD_ENV and
+           EDD_DEPLOYMENT_URL. None, or the deployments cannot be read: exit 1 with the
+           reason. A check whose envs are only local needs none: exit 0, nothing written.
   verify [--base <ref>] [<head>]
            Check the agentic evidence of a range and print the verdict.
   verify --promote <source> <target> [<candidate>]
@@ -90,7 +99,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -577,14 +586,18 @@ function planPromote(): number {
     return 1;
   }
   const t = promotionTier({ cwd: CWD, targetTip, candidate, loaded, raise: raw as Depth | null, labeledPrs });
-  const line = (role: string, c: AgenticCheck): void => say(`    ${role} ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${c.envs.join(', ')}): ${c.cmd ?? 'no command declared in the contract: name the one you run in verdict.json'}`);
+  const where = (c: AgenticCheck): string => {
+    const envs = deployedEnvs(c);
+    return envs.length > 0 ? `; needs a successful GitHub deployment of the candidate in ${envs.map(e => envLabel(e, loaded.contract.github_environments)).join(' or ')}` : '; runs where the check runs, no deployment';
+  };
+  const line = (role: string, c: AgenticCheck, before = false): void => say(`    ${role} ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${c.envs.join(', ')}): ${c.cmd ?? 'no command declared in the contract: name the one you run in verdict.json'}${before ? where(c) : ''}`);
   say(`  tier ${t.tier}: depth ${t.depth} over ${t.files.length} changed file(s)`);
   for (const r of t.reasons) { say(`  why: ${r}`); }
-  say(`  before the merge, on the exact candidate ${candidate} (every run goes against a deployment whose commit is the candidate):`);
+  say(`  before the merge, on the exact candidate ${candidate} (edd-promotion.yml runs a check that names an env other than local only after it finds a successful GitHub deployment of the candidate there, and fails it when there is none):`);
   say(`    base: the required checks green on the candidate, and the composed evidence of the range: bun run edd verify --promote ${source} ${target} ${candidate.slice(0, 12)}`);
-  for (const c of t.pertinent) { line('pertinent', c); }
-  for (const c of t.regression) { line('regression', c); }
-  say('  after the deploy, on the deployment whose commit is the merge commit:');
+  for (const c of t.pertinent) { line('pertinent', c, true); }
+  for (const c of t.regression) { line('regression', c, true); }
+  say('  after the deploy, on the deployment whose commit is the merge commit (edd does not run these):');
   for (const c of t.smoke) { line('smoke', c); }
   const dep = flag('--deployment');
   if (dep === null) { return 0; }
@@ -823,6 +836,42 @@ function prune(): number {
   return 0;
 }
 
+function deployment(): number {
+  const [id, given] = positional();
+  if (!id) { return die('deployment needs <check-id> [<candidate>]'); }
+  const candidate = resolveCommit(CWD, given ?? 'HEAD');
+  if (!candidate) { return die(`${given ?? 'HEAD'} is not a commit: fetch it`); }
+  const wt = load(treeReader(CWD), 'working tree');
+  const c = wt.contract.agentic.find(a => a.id === id);
+  if (!c) { return die(`${id} is not an evidence.agentic check of the contract read from ${wt.source}`); }
+  const envs = deployedEnvs(c);
+  if (envs.length === 0) {
+    say(`edd deployment: ${id} names only ${c.envs.join(', ')}: no deployment needed`);
+    return 0;
+  }
+  const slug = originSlug();
+  const r = findDeployment({
+    get: (path) => {
+      if (slug === null) { throw new Error('origin is not a GitHub remote'); }
+      const p = Bun.spawnSync(['gh', 'api', path], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 60_000 });
+      if (p.exitCode !== 0) { throw new Error(p.stderr.toString().trim().split('\n')[0] || `gh api exit ${p.exitCode ?? 'signal'}`); }
+      return JSON.parse(p.stdout.toString()) as unknown;
+    },
+  }, slug ?? '', candidate, envs, wt.contract.github_environments);
+  if (!r.ok) {
+    say(`edd deployment: ${id} FAIL: ${r.reason}`);
+    return 1;
+  }
+  say(`edd deployment: ${id} runs against ${envLabel(r.env, wt.contract.github_environments)}: GitHub deployment ${r.id} of the candidate ${candidate.slice(0, 12)} reads success${r.url ? ` at ${r.url}` : ''}`);
+  for (const n of r.notes) { say(`  - ${n}`); }
+  const out = flag('--env-file');
+  if (out !== null) {
+    if (!/^[\w.-]+$/.test(r.env)) { return die(`the env name ${JSON.stringify(r.env)} cannot be written to ${out}`); }
+    appendFileSync(out, `EDD_ENV=${r.env}\nEDD_DEPLOYMENT_URL=${r.url ?? ''}\n`);
+  }
+  return 0;
+}
+
 function check(): number {
   const baseRef = flag('--base') ?? process.env.EDD_BASE ?? '';
   const base = baseRef && !isZeroOid(baseRef) ? resolveCommit(CWD, baseRef) : null;
@@ -857,6 +906,7 @@ async function main(): Promise<number> {
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
+    case 'deployment': return deployment();
     case 'signers': {
       const copy = untouchedCopy(CWD, 'HEAD', originSlug());
       const seed = seedAllowedSigners(CWD, { replace: has('--replace') || copy, copy });

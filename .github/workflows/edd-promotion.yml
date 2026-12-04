@@ -14,6 +14,17 @@
 # Inert on every other pull request: the jobs are skipped and nothing requires
 # them. The smoke checks run after the deploy, not here.
 #
+# A check whose envs name an environment other than local (staging,
+# production, ...) runs against a deployment, never against the runner: before
+# its cmd, `bun scripts/edd.ts deployment <id> <candidate>` reads the GitHub
+# Deployments of each such env, in declared order, for one whose sha is the
+# candidate and whose latest status is success. None, or the deployments cannot
+# be read: the check fails with the reason (deploy the candidate there, or
+# declare the check's envs as [local]). Found: {env} is that env and {url}
+# (and EDD_DEPLOYMENT_URL) its environment_url. A check whose envs are only
+# local runs on the runner as before. The job's token gets deployments: read,
+# and only the lookup step sees it.
+#
 # The promotion pull request must be opened with a credential whose events
 # start workflows (the agent's own token, not GITHUB_TOKEN), or no check
 # reports and the promotion blocks at its timeout.
@@ -84,6 +95,9 @@ jobs:
     name: ${{ matrix.id }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      deployments: read
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +118,20 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
+      - name: Find the deployment of the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_ID: ${{ matrix.id }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=0
+          out=$(bun scripts/edd.ts deployment "$CHECK_ID" "$CANDIDATE" --env-file "$GITHUB_ENV" 2>&1) || code=$?
+          printf '%s\n' "$out"
+          if [ "$code" != 0 ]; then
+            echo "::error::$(printf '%s\n' "$out" | grep -m1 -E 'FAIL|edd:' || printf '%s' "$out" | tail -n 1)"
+            exit "$code"
+          fi
+
       - name: Run the check
         env:
           CHECK_ID: ${{ matrix.id }}
@@ -116,7 +144,8 @@ jobs:
           out="$RUNNER_TEMP/$CHECK_ID"
           mkdir -p "$out"
           cmd=${cmd//\{out\}/$out}
-          cmd=${cmd//\{env\}/${TEST_ENV:-staging}}
+          cmd=${cmd//\{env\}/${EDD_ENV:-${TEST_ENV:-staging}}}
+          cmd=${cmd//\{url\}/${EDD_DEPLOYMENT_URL:-}}
           cmd=${cmd//\{changed\}/}
           echo "$CHECK_ID: $cmd"
           bash -c "$cmd"

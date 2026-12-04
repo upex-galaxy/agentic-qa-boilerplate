@@ -297,6 +297,8 @@ function flowValue(v: unknown): string {
   return v === null ? 'null' : String(v);
 }
 
+export const CONTINUOUS_DEPLOYMENT_WARNING = 'Continuous promotes on a deployment: the starter check promote-regression runs against staging, so edd promote stays blocked until the candidate has a successful GitHub deployment in staging (or in the GitHub environment evidence.github_environments maps staging to). Vercel names its GitHub environments Preview and Production: map them in .agents/project.yaml with evidence.github_environments: { staging: Preview, production: Production }.';
+
 export interface PresetStarter { edits: YamlEdit[], items: string[], note: string | null }
 
 export function starterPromote(doc: unknown): PresetStarter {
@@ -924,6 +926,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
   p(`Answers: strategy ${answers.strategy}, push ${answers.push}, merge ${answers.merge}${answers.preset ? `, preset ${answers.preset}` : ''}`);
   const starter = answers.preset && presetChain(next).length > 1 ? starterPromote(doc) : null;
   if (starter?.note) { p(starter.note); }
+  if (answers.preset === 'continuous' && starter) { p(CONTINUOUS_DEPLOYMENT_WARNING); }
   const edits = [...setupEdits(gs, answers), ...(starter?.edits ?? [])];
   let nextText = text;
   let current = true;

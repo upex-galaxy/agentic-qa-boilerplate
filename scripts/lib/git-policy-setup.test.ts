@@ -14,6 +14,7 @@ import { loadContract } from './edd/contract.ts';
 import {
   assessPreflight,
   codeownersLines,
+  CONTINUOUS_DEPLOYMENT_WARNING,
   derivePlan,
   missingCodeownersLines,
   normalizeOwner,
@@ -716,6 +717,23 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     const out = h.printed.join('\n');
     expect(out).toContain('ruleset ProtectPublic: CREATE; branches main, staging');
     expect(text).toContain('# forbidden | confirm | allowed | evidence');
+  });
+
+  test('Continuous warns that promotion waits for a GitHub deployment in staging, and how to map Vercel names; a custom answer does not', async () => {
+    const h = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    const out = h.printed.join('\n');
+    expect(out).toContain(CONTINUOUS_DEPLOYMENT_WARNING);
+    expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('successful GitHub deployment');
+    expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('in staging');
+    expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('evidence.github_environments');
+    expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('{ staging: Preview, production: Production }');
+    const custom = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(custom.deps, { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true })).toBe(0);
+    expect(custom.printed.join('\n')).not.toContain('evidence.github_environments');
+    const one = harness({ text: PRESET_YAML({ push: 'confirm' }), slug: null });
+    expect(await runSetup(one.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(0);
+    expect(one.printed.join('\n')).not.toContain('evidence.github_environments');
   });
 
   test('a chain of three: dev feeds staging, staging feeds main', async () => {

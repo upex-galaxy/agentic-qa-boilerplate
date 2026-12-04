@@ -28,6 +28,7 @@ export interface Contract {
   review: { bot: string | null, max_rounds: number }
   record: { artifact_retention_days: number }
   promote?: PromoteBlock
+  github_environments?: Record<string, string>
 }
 export interface BranchFacts { direct_push_to_protected: string, merge_mode: string | null, require_pr_reviews: number | null }
 export interface ProjectFacts {
@@ -234,6 +235,20 @@ export function readProjectDoc(read: Reader): Record<string, unknown> | null {
   return isObject(doc) ? doc : null;
 }
 
+function githubEnvironments(v: unknown, agentic: AgenticCheck[], warnings: string[]): Record<string, string> {
+  if (v === undefined || v === null) { return {}; }
+  if (!isObject(v)) { throw new ContractError('evidence.github_environments must be a map of an env name to its GitHub environment name'); }
+  const named = new Set(agentic.flatMap(c => c.envs));
+  const out: Record<string, string> = {};
+  for (const [env, name] of Object.entries(v)) {
+    if (env === 'local') { throw new ContractError('evidence.github_environments.local: local never has a GitHub deployment, so it cannot be mapped'); }
+    if (typeof name !== 'string' || name.length === 0 || name.trim() !== name) { throw new ContractError(`evidence.github_environments.${env} must be a GitHub environment name (a non-empty string with no surrounding spaces), got ${JSON.stringify(name)}`); }
+    if (!named.has(env)) { warnings.push(`evidence.github_environments.${env} maps an env no agentic check names: it changes nothing`); }
+    out[env] = name;
+  }
+  return out;
+}
+
 export function loadContract(read: Reader, source: string): LoadedContract {
   const doc = readProjectDoc(read);
   const warnings: string[] = [];
@@ -282,6 +297,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   };
   const promote = declared ? promoteBlock(ev.promote, contract.agentic) : null;
   if (promote !== null) { contract.promote = promote; }
+  const mapped = declared ? githubEnvironments(ev.github_environments, contract.agentic, warnings) : {};
+  if (Object.keys(mapped).length > 0) { contract.github_environments = mapped; }
   const policyErrors = validateBranchPolicy(doc?.git_strategy);
   if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
