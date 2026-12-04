@@ -113,7 +113,7 @@ When a referenced skill is not in the available list (deprecated, uninstalled, v
 1. Continue with a project-owned alternative if one exists.
 2. If none exists, do the work inline with degraded capability.
 3. Flag it in the result envelope: `skill_resolution: "fallback-inline" + missing: [list]`.
-4. Suggest a reinstall via `bun setup` or `bunx skills add <name>` in the user-facing summary.
+4. Suggest a reinstall via `bun setup` or `bunx skills add <name> --agent universal` in the user-facing summary.
 
 ---
 

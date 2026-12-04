@@ -76,7 +76,7 @@ Scope: the skill writes files under its own `references/` and nowhere else (`met
 
 ## 7 · Diagrams: capability `diagrams`
 
-Figures are drawn with the diagram-design skill (installed at project level by `cli/install.ts`; a user-level install or a harness plugin satisfies it too). Capability `diagrams` resolves by the skill's presence, not by an MCP tool: before drawing, check that a `diagram-design` skill is loadable. When it is absent, stop at the point of use and name the install line (`bunx skills add https://github.com/cathrynlavery/diagram-design --skill diagram-design --yes`). A map never ships with hand-drawn SVG or ASCII in its place (`./mcp-capabilities.md` §4).
+Figures are drawn with the diagram-design skill (installed at project level by `cli/install.ts`; a user-level install or a harness plugin satisfies it too). Capability `diagrams` resolves by the skill's presence, not by an MCP tool: before drawing, check that a `diagram-design` skill is loadable. When it is absent, stop at the point of use and name the install line (`bunx skills add https://github.com/cathrynlavery/diagram-design --skill diagram-design --agent universal --yes`). A map never ships with hand-drawn SVG or ASCII in its place (`./mcp-capabilities.md` §4).
 
 Style is diagram-design's business. Its own `.diagram-design` marker at the repo root (`profile: <slug>`) selects a saved profile when a project wants one, and without it the skill runs its own first-run gate. The repo records nothing else about style: two machines may render different skins, and the information in the text is what matters.
 
