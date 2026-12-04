@@ -11,7 +11,7 @@ EDD removes the per-step OKs: the branch name, the commit set, the PR body, a di
 | 5 | Writing the host's protection or the team's policy: `git:policy apply --yes`, `migrate --yes`, a strategy change, `--allow-loosening` | it changes the rules every later delivery runs under |
 | 6 | A final OK the project reserves for a person, such as moving work on as not fully tested | the project said the signature stays with a person |
 | 7 | The approval under `human-approves`, and the merge under `manual` | the team declared it wants the last word |
-| 8 | A finding the author refutes after `evidence.review.max_rounds`, or a required check that cannot run (environment down, tool missing) | skipping a check or lowering depth weakens the contract; the agent reports and waits, never downgrades quietly |
+| 8 | A finding the author refutes after `evidence.review.max_rounds`, or a required check that cannot run (environment down, tool missing, no cloud session available for a `local` check) | skipping a check or lowering depth weakens the contract; the agent reports and waits, never downgrades quietly |
 | 9 | A new security posture, as opposed to applying a pattern already ratified | it decides what the system is allowed to do |
 | 10 | A merge while `git:policy verify --merge` cannot read the host (no GitHub origin, no auth, no network) | nothing shows the checks are green. Checks that are red or pending are not on this list: the agent waits and fixes |
 

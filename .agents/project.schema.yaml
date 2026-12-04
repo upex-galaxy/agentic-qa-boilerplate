@@ -363,7 +363,7 @@ evidence:
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
   # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
-  # envs: environments to run against. min_depth: lowest depth that requires the check.
+  # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
   # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
   # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
