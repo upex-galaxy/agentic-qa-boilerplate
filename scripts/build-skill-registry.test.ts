@@ -187,3 +187,61 @@ describe('build-skill-registry indexes only what a commit can carry', () => {
     expect(output).toContain('Skills indexed: 2');
   });
 });
+
+function writeLock(root: string, names: string[]): void {
+  const skills = Object.fromEntries(names.map(name => [name, { source: 'owner/community-skills', sourceType: 'github', skillPath: `skills/${name}/SKILL.md` }]));
+  write(root, 'skills-lock.json', `${JSON.stringify({ version: 2, skills }, null, 2)}\n`);
+}
+
+describe('build-skill-registry indexes only the repo\'s own skills, not the community skills in skills-lock.json', () => {
+  const rules = ['## Compact Rules', '', '- DO: own rule.'].join('\n');
+
+  test('a skill listed in skills-lock.json never reaches the registry', () => {
+    const root = fixture('own-skill', rules);
+    addSkill(root, 'zod', rules);
+    writeLock(root, ['zod']);
+    git(root, 'init', '-q');
+
+    const output = render(root);
+
+    expect(output).toContain('## Skill: own-skill');
+    expect(output).not.toContain('## Skill: zod');
+    expect(output).toContain('Skills indexed: 1');
+  });
+
+  test('an own skill whose name starts with a locked name is still indexed', () => {
+    const root = fixture('supabase-own', rules);
+    addSkill(root, 'supabase', rules);
+    writeLock(root, ['supabase']);
+
+    const output = render(root);
+
+    expect(output).toContain('## Skill: supabase-own');
+    expect(output).not.toContain('## Skill: supabase\n');
+    expect(output).toContain('Skills indexed: 1');
+  });
+
+  test('with no skills-lock.json every skill on disk is indexed', () => {
+    const root = fixture('own-skill', rules);
+    addSkill(root, 'zod', rules);
+
+    const output = render(root);
+
+    expect(output).toContain('## Skill: own-skill');
+    expect(output).toContain('## Skill: zod');
+    expect(output).toContain('Skills indexed: 2');
+  });
+
+  test('a malformed skills-lock.json indexes every skill and warns', () => {
+    const root = fixture('own-skill', rules);
+    addSkill(root, 'zod', rules);
+    write(root, 'skills-lock.json', '{ "skills": { "zod": ');
+
+    const output = render(root);
+
+    expect(output).toContain('## Skill: own-skill');
+    expect(output).toContain('## Skill: zod');
+    expect(output).toContain('Skills indexed: 2');
+    expect(output).toContain('skills-lock.json');
+  });
+});
