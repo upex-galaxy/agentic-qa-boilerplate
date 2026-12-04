@@ -153,11 +153,13 @@ describe('installer Codex lifecycle', () => {
     });
   });
 
-  test('keeps project skills canonical and maps global skills to every harness', () => {
+  test('keeps project skills in the canonical store only, never the every-agent fan-out, and maps global skills to every harness', () => {
     const item = { package: 'owner/repo', skill: 'example' };
     expect(PROJECT_SKILL_DESTINATION).toBe('.agents/skills');
     expect(buildCommunitySkillArgs(item, 'project', ['claude-code', 'opencode', 'codex']))
-      .toEqual(['skills', 'add', 'owner/repo', '--skill', 'example', '--yes']);
+      .toEqual(['skills', 'add', 'owner/repo', '--skill', 'example', '--agent', 'universal', '--yes']);
+    expect(buildCommunitySkillArgs({ package: 'owner/all', skill: '*' }, 'project', ['codex']))
+      .toEqual(['skills', 'add', 'owner/all', '--agent', 'universal', '--yes']);
     expect(buildCommunitySkillArgs(item, 'global', ['claude-code', 'opencode', 'codex']))
       .toEqual([
         'skills',

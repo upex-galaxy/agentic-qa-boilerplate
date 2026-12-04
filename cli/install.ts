@@ -416,6 +416,13 @@ export function remoteHeadRef(
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
 }
 
+/**
+ * Project level passes exactly `--agent universal`: the body lands once in
+ * `.agents/skills/`. With no `--agent` the CLI installs for every agent it
+ * detects, or for every agent it knows when it detects none (a CI runner),
+ * `agent/skills/` included; naming `claude-code` makes a real `.claude/skills/`
+ * that collides with the alias `repairRepositoryCompatibility()` maintains.
+ */
 export function buildCommunitySkillArgs(
   item: CommunitySkill,
   level: 'project' | 'global',
@@ -426,6 +433,9 @@ export function buildCommunitySkillArgs(
   if (level === 'global') {
     args.push('--global');
     for (const agent of agents) { args.push('--agent', agent); }
+  }
+  else {
+    args.push('--agent', 'universal');
   }
   args.push('--yes');
   return args;
