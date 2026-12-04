@@ -64,6 +64,8 @@ export const BASE_ESLINT_OPTIONS = {
     // QA-specific skills may ship scripts and tests; those are gated by
     // `bun run skills:test`, not by lint.
     '.agents/skills/**',
+    // Where a `skills add` with no agent detected installs for every agent.
+    'agent/skills/**',
     // MCP reference templates — syntax-sensitive opt-in configs. Linting them
     // (e.g. toml/array-bracket-newline) corrupts the layout users copy from.
     'docs/mcp/**',
