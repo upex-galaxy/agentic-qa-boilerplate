@@ -1511,3 +1511,107 @@ describe('every edd subcommand honours --help without side effects', () => {
     }
   }
 });
+
+describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
+  const JUNIT = (tests: number, extra = ''): string => `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="bun test" tests="${tests}">\n  <testsuite name="a.test.ts" tests="${tests}">\n    <testsuite name="d" tests="${tests}">\n${'      <testcase name="t" />\n'.repeat(tests)}${extra}    </testsuite>\n  </testsuite>\n</testsuites>\n`;
+  const CMD = 'bun test ./app --reporter=junit --reporter-outfile={out}/junit.xml';
+
+  function verdictRepo(depth = 'light', screens = false): { r: Repo, code: string, dir: string, attest: (...extra: string[]) => { code: number, out: string } } {
+    const r = makeRepo();
+    repos.push(r);
+    const keyDir = join(r.dir, '..', 'key');
+    mkdirSync(keyDir);
+    expect(Bun.spawnSync(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'test', '-f', join(keyDir, 'k')], { stdout: 'pipe', stderr: 'pipe' }).exitCode).toBe(0);
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', join(keyDir, 'k.pub'));
+    const signers = `test@example.com namespaces="git" ${readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ')}\n`;
+    const screensCheck = screens ? '\n    - { id: screens, kind: screenshots, envs: [local], min_depth: light }' : '';
+    const yaml = projectYaml(`evidence:\n  agentic:\n    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: light, cmd: '${CMD}' }${screensCheck}\n  depth:\n    default: none\n    rules:\n      - { paths: ['app/**'], depth: ${depth} }\n`);
+    const base = r.commit('chore: base', { '.agents/project.yaml': yaml, '.agents/edd/allowed_signers': signers, '.gitignore': '.session/\n' });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
+    const dir = join(r.dir, '.session', 'evidence', 'artifacts', code, 'specs', 'local');
+    mkdirSync(dir, { recursive: true });
+    return { r, code, dir, attest: (...extra: string[]) => run(r.dir, ['attest', ...extra]) };
+  }
+
+  test('a passing junit.xml: verdict.json is written with the tester and a claim from the report, and the evidence commit carries it', () => {
+    const w = verdictRepo();
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(3, '      <testcase name="s"><skipped /></testcase>\n'));
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(0);
+    const claim = `junit.xml: 4 tests, 0 failures, 0 errors, 1 skipped; cmd: ${CMD}`;
+    expect(JSON.parse(readFileSync(join(w.dir, 'verdict.json'), 'utf8'))).toEqual({ verdict: 'pass', verdict_by: 'tester-1', claim });
+    const line = w.r.git('log', '-1', '--format=%B').split('\n').find(l => l.startsWith('{')) as string;
+    expect(JSON.parse(line).checks).toMatchObject([{ id: 'specs', verdict: 'pass', verdict_by: 'tester-1', claim }]);
+  });
+
+  test.each([
+    ['no junit.xml', null, 'no junit.xml'],
+    ['an unparsable junit.xml', 'not xml at all', 'cannot be parsed'],
+    ['zero tests', JUNIT(0), 'reports no test run'],
+    ['a failure', JUNIT(2, '      <testcase name="f"><failure message="x" /></testcase>\n'), '1 failure(s) and 0 error(s)'],
+    ['an error', JUNIT(2, '      <testcase name="e"><error message="x" /></testcase>\n'), '0 failure(s) and 1 error(s)'],
+  ] as const)('refused with nothing written: %s', (_name, report, why) => {
+    const w = verdictRepo();
+    if (report !== null) { writeFileSync(join(w.dir, 'junit.xml'), report); }
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain(why);
+    expect(res.out).toContain('no verdict.json was written');
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    expect(w.r.git('rev-parse', 'HEAD')).toBe(w.code);
+  });
+
+  test('a check of another kind with no verdict.json is refused: the flag covers test-run checks only', () => {
+    const w = verdictRepo('light', true);
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
+    const shots = join(w.r.dir, '.session', 'evidence', 'artifacts', w.code, 'screens', 'local');
+    mkdirSync(shots, { recursive: true });
+    writeFileSync(join(shots, 'home.png'), 'png');
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('--verdict covers test-run checks only');
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    expect(existsSync(join(shots, 'verdict.json'))).toBe(false);
+  });
+
+  test('an existing verdict.json is never overwritten', () => {
+    const w = verdictRepo();
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
+    const own = JSON.stringify({ verdict: 'pass', verdict_by: 'tester-1', claim: 'mine' });
+    writeFileSync(join(w.dir, 'verdict.json'), own);
+    expect(w.attest('--tester', 'tester-1', '--verdict', 'pass').code).toBe(0);
+    expect(readFileSync(join(w.dir, 'verdict.json'), 'utf8')).toBe(own);
+  });
+
+  test('without --verdict attest is unchanged: a missing verdict.json is refused and nothing is written', () => {
+    const w = verdictRepo();
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
+    const res = w.attest('--tester', 'tester-1');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('verdict.json is missing');
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+  });
+
+  test('only pass is accepted, and the flag needs a tester', () => {
+    const w = verdictRepo();
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
+    expect(w.attest('--tester', 'tester-1', '--verdict', 'fail').out).toContain('--verdict accepts only pass');
+    expect(w.attest('--verdict', 'pass').out).toContain('--verdict needs --tester');
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+  });
+
+  test('the written verdict obeys the author-session rule at depth standard', () => {
+    const w = verdictRepo('standard');
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(2));
+    const same = w.attest('--tester', 'author', '--verdict', 'pass');
+    expect(same.code).toBe(1);
+    expect(same.out).toContain('verdict_by "author" is the author session');
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    const other = w.attest('--tester', 'tester-2', '--verdict', 'pass');
+    expect(other.out).not.toContain('refused');
+    expect(other.code).toBe(0);
+    expect(JSON.parse(readFileSync(join(w.dir, 'verdict.json'), 'utf8')).verdict_by).toBe('tester-2');
+  });
+});

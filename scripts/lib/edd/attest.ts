@@ -91,6 +91,44 @@ export interface CollectInput {
   environments: Record<string, { web_url: string | null }>
   hosts?: TraceHosts
   tester?: string | null
+  verdicts?: Map<string, VerdictFile>
+}
+
+export interface VerdictFile { verdict: string, verdict_by: string, claim: string }
+export interface JunitCounts { tests: number, failures: number, errors: number, skipped: number }
+export const JUNIT_FILE = 'junit.xml';
+
+function wantedEnvs(root: string, c: AgenticCheck, depth: Depth): string[] {
+  const dir = join(root, c.id);
+  const envs = existsSync(dir) ? readdirSync(dir).filter(e => statSync(join(dir, e)).isDirectory()) : [];
+  return depth === 'deep' ? c.envs : c.envs.filter(e => envs.includes(e)).slice(0, 1);
+}
+
+export function junitCounts(text: string): JunitCounts | null {
+  if (!/<testsuites?\b/.test(text)) { return null; }
+  const n = (re: RegExp): number => [...text.matchAll(re)].length;
+  return { tests: n(/<testcase\b/g), failures: n(/<failure\b/g), errors: n(/<error\b/g), skipped: n(/<skipped\b/g) };
+}
+
+export function plannedVerdicts(input: { root: string, required: AgenticCheck[], depth: Depth, tester: string }): { verdicts: Map<string, VerdictFile>, problems: string[] } {
+  const verdicts = new Map<string, VerdictFile>();
+  const problems: string[] = [];
+  for (const c of input.required) {
+    for (const env of wantedEnvs(input.root, c, input.depth)) {
+      const envDir = join(input.root, c.id, env);
+      if (!existsSync(envDir) || existsSync(join(envDir, VERDICT_FILE))) { continue; }
+      if (c.kind !== 'test-run') { problems.push(`${c.id}/${env}: --verdict covers test-run checks only; this ${c.kind} check needs its own ${VERDICT_FILE}`); continue; }
+      const junit = join(envDir, JUNIT_FILE);
+      if (!existsSync(junit)) { problems.push(`${c.id}/${env}: no ${JUNIT_FILE}, so --verdict has no test run to read`); continue; }
+      const k = junitCounts(readFileSync(junit, 'utf8'));
+      if (k === null) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} cannot be parsed as JUnit XML (no testsuite element)`); continue; }
+      if (k.tests - k.skipped <= 0) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} reports no test run`); continue; }
+      if (k.failures + k.errors > 0) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} reports ${k.failures} failure(s) and ${k.errors} error(s)`); continue; }
+      const claim = `${JUNIT_FILE}: ${k.tests} tests, ${k.failures} failures, ${k.errors} errors, ${k.skipped} skipped; cmd: ${c.cmd ?? 'none declared in the contract'}`;
+      verdicts.set(join(envDir, VERDICT_FILE), { verdict: 'pass', verdict_by: input.tester, claim });
+    }
+  }
+  return { verdicts, problems };
 }
 
 export function collectChecks(input: CollectInput): { checks: AttestedCheck[], problems: string[] } {
@@ -99,8 +137,7 @@ export function collectChecks(input: CollectInput): { checks: AttestedCheck[], p
   const hostsOf = input.hosts ?? traceHosts;
   for (const c of input.required) {
     const dir = join(input.root, c.id);
-    const envs = existsSync(dir) ? readdirSync(dir).filter(e => statSync(join(dir, e)).isDirectory()) : [];
-    const wanted = input.depth === 'deep' ? c.envs : c.envs.filter(e => envs.includes(e)).slice(0, 1);
+    const wanted = wantedEnvs(input.root, c, input.depth);
     if (wanted.length === 0) {
       problems.push(`${c.id}: no artifacts under ${relative(input.root, dir) || dir}/<env>/ for any of ${c.envs.join(', ')}`);
       continue;
@@ -112,12 +149,13 @@ export function collectChecks(input: CollectInput): { checks: AttestedCheck[], p
         continue;
       }
       const verdictPath = join(envDir, VERDICT_FILE);
-      if (!existsSync(verdictPath)) {
+      const planned = input.verdicts?.get(verdictPath);
+      if (!planned && !existsSync(verdictPath)) {
         problems.push(`${c.id}/${env}: ${VERDICT_FILE} is missing (verdict, verdict_by, optional claim)`);
         continue;
       }
       let v: { verdict?: unknown, verdict_by?: unknown, claim?: unknown };
-      try { v = JSON.parse(readFileSync(verdictPath, 'utf8')) as typeof v; }
+      try { v = planned ?? JSON.parse(readFileSync(verdictPath, 'utf8')) as typeof v; }
       catch { problems.push(`${c.id}/${env}: ${VERDICT_FILE} is not JSON`); continue; }
       const tester = input.tester?.trim() || null;
       const fileBy = typeof v.verdict_by === 'string' && v.verdict_by.trim() ? v.verdict_by.trim() : null;

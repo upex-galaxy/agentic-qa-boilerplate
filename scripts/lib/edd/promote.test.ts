@@ -437,3 +437,114 @@ describe('edd verify --promote (command)', () => {
     expect(run(w.r.dir, ['verify', '--promote', 'staging']).code).toBe(1);
   });
 });
+
+describe('edd verify --ci on a promotion (verified per hop)', () => {
+  const MAIN_PUSH = S1.replace('main: { feeds: null }', 'main: { feeds: null, direct_push_to_protected: evidence }');
+  function ci(w: World, name: string, event: unknown): { code: number, out: string } {
+    publish(w.r);
+    const path = join(w.r.dir, '..', 'event.json');
+    writeFileSync(path, JSON.stringify(event));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci'], { cwd: w.r.dir, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, GITHUB_EVENT_NAME: name, GITHUB_EVENT_PATH: path, GITHUB_SHA: w.main, GH_TOKEN: '', GH_HOST: 'github.invalid', GITHUB_STEP_SUMMARY: '' } });
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}` };
+  }
+  function prEvent(w: World, head: { sha?: string, ref?: string, repo?: string } = {}): { code: number, out: string } {
+    const sha = head.sha ?? w.r.git('rev-parse', 'staging');
+    return ci(w, 'pull_request_target', { pull_request: { number: 4, title: 'chore: promote staging', body: '', assignees: [], base: { sha: w.main, ref: 'main', repo: { full_name: 'o/r' } }, head: { sha, ref: head.ref ?? 'staging', repo: { full_name: head.repo ?? 'o/r' } } }, repository: { full_name: 'o/r' } });
+  }
+  function pushMerge(w: World): { code: number, out: string, merge: string } {
+    w.r.git('checkout', '-q', 'main');
+    w.r.git('merge', '-q', '--no-ff', '--no-edit', '-m', 'Merge staging into main', 'staging');
+    const merge = w.r.git('rev-parse', 'HEAD');
+    return { ...ci(w, 'push', { before: w.main, after: merge, ref: 'refs/heads/main', repository: { full_name: 'o/r', default_branch: 'main' } }), merge };
+  }
+
+  test('one attested hop passes', () => {
+    const w = world();
+    pr(w, 'staging', 'one', { 'app/one.ts': '1\n' });
+    const res = prEvent(w);
+    expect(res.out).toContain('verified per hop (1 hop(s))');
+    expect(res.out).toContain('edd verify --ci: PASS');
+    expect(res.code).toBe(0);
+  });
+
+  test('two hops, one at depth none and one attested, pass', () => {
+    const w = world();
+    pr(w, 'staging', 'docs', { 'docs/a.md': '1\n' }, { evidence: false });
+    pr(w, 'staging', 'app', { 'app/one.ts': '1\n' });
+    const res = prEvent(w);
+    expect(res.out).toContain('verified per hop (2 hop(s))');
+    expect(res.code).toBe(0);
+  });
+
+  test('several attested hops pass, where the single-change comparison refused them', () => {
+    const w = world();
+    threePrs(w);
+    const res = prEvent(w);
+    expect(res.out).toContain('verified per hop (3 hop(s))');
+    expect(res.code).toBe(0);
+  });
+
+  test('a hop whose diff changed after attest fails and is named', () => {
+    const w = world();
+    const merges = threePrs(w, { after: { 'app/two.ts': 'changed\n' } });
+    const res = prEvent(w);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('edd verify --ci: FAIL');
+    expect(res.out).toMatch(new RegExp(`hop ${merges[1].slice(0, 12)} .*patch id`));
+  });
+
+  test('a depth light hop with no attest fails', () => {
+    const w = world();
+    pr(w, 'staging', 'one', { 'app/one.ts': '1\n' });
+    const bare = pr(w, 'staging', 'two', { 'app/two.ts': '2\n' }, { evidence: false });
+    const res = prEvent(w);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain(`hop ${bare.slice(0, 12)}`);
+    expect(res.out).toContain('no evidence commit');
+  });
+
+  test('an empty promotion range is not a pass', () => {
+    const w = world();
+    const res = prEvent(w, { sha: w.main });
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('the promotion range is empty');
+  });
+
+  test('a fork whose head ref is named like the integration branch takes the single-change path', () => {
+    const w = world();
+    threePrs(w);
+    const res = prEvent(w, { repo: 'fork/r' });
+    expect(res.out).not.toContain('promotion');
+    expect(res.out).toContain('re-attest');
+    expect(res.code).toBe(1);
+  });
+
+  test('a pull request from another branch into production keeps the single-change path', () => {
+    const w = world();
+    w.r.git('checkout', '-q', '-b', 'feat/x', w.main);
+    w.r.commit('feat: x\n\nSession: author', { 'app/x.ts': '1\n' });
+    const head = signEvidence(w, w.main);
+    const res = prEvent(w, { sha: head, ref: 'feat/x' });
+    expect(res.out).not.toContain('promotion');
+    expect(res.out).toContain('edd verify --ci: PASS');
+    expect(res.code).toBe(0);
+  });
+
+  test('push side: the merge that lands a promotion on production passes per hop', () => {
+    const w = world(MAIN_PUSH);
+    threePrs(w);
+    const res = pushMerge(w);
+    expect(res.out).toContain('verified per hop (3 hop(s))');
+    expect(res.out).toContain(`edd verify --ci: PASS ${res.merge.slice(0, 12)}`);
+    expect(res.code).toBe(0);
+  });
+
+  test('push side: a tampered hop fails', () => {
+    const w = world(MAIN_PUSH);
+    const merges = threePrs(w, { key: w.other });
+    const res = pushMerge(w);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('edd verify --ci: FAIL');
+    expect(res.out).toContain(`hop ${merges[1].slice(0, 12)}`);
+  });
+});

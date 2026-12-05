@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
@@ -8,7 +9,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { AGENTIC_SCHEMA, collectChecks, evidenceMessage } from './lib/edd/attest.ts';
+import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, plannedVerdicts } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
@@ -16,7 +17,7 @@ import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
-import { checkPromotionRange, verifyPromotion } from './lib/edd/promote.ts';
+import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -24,12 +25,17 @@ import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged,
 
 const USAGE = `Usage: bun run edd <command>
 
-  attest [--base <ref>] [--depth <d>] [--tester <label>] [--session <label>] [--worktree <name>]
+  attest [--base <ref>] [--depth <d>] [--tester <label>] [--verdict pass] [--session <label>] [--worktree <name>]
            Hash the artifacts of HEAD under .session/evidence/artifacts/<sha>/<check>/<env>/
            and create the signed, empty evidence commit on top of HEAD. --tester
            (or EDD_TESTER) is the tester's own label, the verdict_by of every
            check whose verdict.json names none; it must differ from the
            Session trailer of the code commits at depth standard and deeper.
+           --verdict pass (needs --tester): for each test-run check folder with
+           no verdict.json, write one from its junit.xml (verdict pass, the
+           tester as verdict_by, the counts and the contract cmd as claim).
+           Refused, with nothing written, on a missing or unparsable junit.xml,
+           no test run, a failure or error, or a check of another kind.
   plan [--base <ref>]
            Before the first commit of a change: print its depth, the agentic checks it
            needs with the command each one runs, and the next command. Counts
@@ -99,7 +105,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--verdict', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -416,6 +422,10 @@ async function attest(): Promise<number> {
   if (git(CWD, ['status', '--porcelain', '--untracked-files=no']).out.trim()) { return die('tracked files have uncommitted changes: commit them before attesting'); }
   const raise = flag('--depth');
   if (raise !== null && !(DEPTHS as readonly string[]).includes(raise)) { return die(`--depth must be one of ${DEPTHS.join(', ')}`); }
+  const tester = flag('--tester') ?? process.env.EDD_TESTER ?? null;
+  const verdict = has('--verdict') ? flag('--verdict') : null;
+  if (has('--verdict') && verdict !== 'pass') { return die('--verdict accepts only pass'); }
+  if (verdict !== null && !tester?.trim()) { return die('--verdict needs --tester <label> (or EDD_TESTER): it is the verdict_by written to each verdict.json'); }
   const { target, loaded, contractLabel } = measured(wt.facts.production, true);
   const base = target.sha;
   say(`edd attest: base ${target.ref} (${target.why}); contract from ${contractLabel}`);
@@ -428,7 +438,13 @@ async function attest(): Promise<number> {
     return 0;
   }
   const root = artifactsRoot(PRIMARY, subject);
-  const { checks, problems } = collectChecks({ root, required, depth, subjectTime: commitTime(CWD, subject), environments: loaded.facts.environments, tester: flag('--tester') ?? process.env.EDD_TESTER ?? null });
+  const planned = verdict === null ? null : plannedVerdicts({ root, required, depth, tester: (tester as string).trim() });
+  if (planned && planned.problems.length > 0) {
+    say(`edd attest: --verdict refused for ${subject.slice(0, 12)}; no verdict.json was written (artifacts: ${root})`);
+    for (const p of planned.problems) { say(`  - ${p}`); }
+    return 1;
+  }
+  const { checks, problems } = collectChecks({ root, required, depth, subjectTime: commitTime(CWD, subject), environments: loaded.facts.environments, tester, verdicts: planned?.verdicts });
   problems.push(...coverageProblems(required, checks, depth), ...testerProblems(checks, authorSessions(CWD, base, subject), depth));
   if (problems.length > 0) {
     say(`edd attest: refused for ${subject.slice(0, 12)} at depth ${depth} (artifacts: ${root})`);
@@ -445,6 +461,10 @@ async function attest(): Promise<number> {
     if (p.exitCode !== 0) { say('edd attest: git commit failed; nothing was created'); return 1; }
   }
   finally { rmSync(dir, { recursive: true, force: true }); }
+  for (const [path, v] of planned?.verdicts ?? []) {
+    writeFileSync(path, `${JSON.stringify(v, null, 2)}\n`);
+    say(`edd attest: wrote ${path}`);
+  }
   say(`edd attest: evidence commit ${resolveCommit(CWD, 'HEAD')?.slice(0, 12)} attests ${subject.slice(0, 12)} at depth ${depth}.`);
   return 0;
 }
@@ -682,8 +702,8 @@ interface PullRequestEvent {
   title?: string
   body?: string | null
   assignees?: unknown[]
-  base: { sha: string, ref: string }
-  head: { sha: string, ref: string }
+  base: { sha: string, ref: string, repo?: { full_name?: string } | null }
+  head: { sha: string, ref: string, repo?: { full_name?: string } | null }
 }
 
 const THREADS_QUERY = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved comments(first:1){nodes{author{login}}}}}}}}';
@@ -726,6 +746,25 @@ function upsertComment(repo: string, number: number, body: string): void {
 function otherRefs(branch: string): string[] {
   const out = git(CWD, ['for-each-ref', '--format=%(refname)', 'refs/remotes/origin', 'refs/tags']).out.split('\n').map(s => s.trim()).filter(Boolean);
   return out.filter(r => r !== 'refs/remotes/origin/HEAD' && r !== `refs/remotes/origin/${branch}`);
+}
+
+function ciPromotion(pr: PullRequestEvent | null, repo: string | null, branch: string | null, base: string, head: string, loaded: LoadedContract, contractAt: string, copy: boolean): PromoteVerdict | null {
+  const { production, integration } = loaded.facts;
+  if (integration === null) { return null; }
+  const input = { cwd: CWD, source: integration, target: production, loaded, contractAt, allowedSigners: signersAt(CWD, contractAt), untouchedCopy: copy };
+  let v: PromoteVerdict;
+  if (pr) {
+    const sameRepo = repo !== null && pr.head.repo?.full_name === repo && pr.base.repo?.full_name === repo;
+    if (!sameRepo || pr.base.ref !== production || pr.head.ref !== integration) { return null; }
+    v = verifyPromotion({ ...input, candidate: head, targetTip: base });
+  }
+  else {
+    const tip = resolveCommit(CWD, `refs/remotes/origin/${integration}`);
+    const [p1, p2, ...more] = git(CWD, ['rev-list', '--parents', '-n', '1', head]).out.trim().split(/\s+/).slice(1);
+    if (branch !== production || tip === null || p1 !== base || !p2 || more.length > 0 || git(CWD, ['merge-base', '--is-ancestor', p2, tip]).code !== 0) { return null; }
+    v = verifyPromotionMerge({ ...input, merge: head });
+  }
+  return v.noMap ? null : v;
 }
 
 function verifyCi(): number {
@@ -791,7 +830,16 @@ function verifyCi(): number {
     say(`edd verify: direct_push_to_protected is ${pushed} at the base, not evidence; a direct push carries no evidence to verify.`);
     return 0;
   }
-  const agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null) });
+  const copy = repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null);
+  let agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: copy });
+  const promo = base === EMPTY_TREE ? null : ciPromotion(pr, repo, branch, base, head, loaded, source, copy);
+  if (promo) {
+    const hops = promo.hops.map(h => `promotion hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`);
+    say(`edd verify --ci: promotion ${loaded.facts.integration} -> ${loaded.facts.production}, verified per hop (${promo.hops.length} hop(s))`);
+    for (const h of hops) { say(`  ${h}`); }
+    const problems = promo.empty ? ['the promotion range is empty: nothing is promoted, so nothing is verified'] : promo.problems;
+    agentic = { ...agentic, ok: problems.length === 0, required: [], depthReasons: [...agentic.depthReasons, ...hops], evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems };
+  }
   const ready = pr && repo ? readyState(pr, repo, loaded) : null;
   const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
   const path = writeRecord(PRIMARY, rec);

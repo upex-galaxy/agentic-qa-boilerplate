@@ -197,3 +197,15 @@ export function verifyPromotion(input: PromoteInput): PromoteVerdict {
   if (hops.length > maxHops) { return result([`the promoted range holds more than ${maxHops} hops, over the cap: promote an earlier candidate of ${source} first`], { method, hops }); }
   return result(problems, { method, hops });
 }
+
+export function verifyPromotionMerge(input: Omit<PromoteInput, 'candidate' | 'targetTip'> & { merge: string }): PromoteVerdict {
+  const { cwd, merge } = input;
+  const parents = parentsOf(cwd, merge);
+  if (parents.length !== 2) { return result([`${short(merge)} is not a two-parent merge commit, so it lands no promotion`]); }
+  const [p1, p2] = parents;
+  const merged = mergeResultTree(cwd, p1, p2);
+  if (merged === null || merged !== treeOf(cwd, merge)) {
+    return result([merged === null ? 'the promotion merge commit has conflicting parents, so it carries a hand resolution that no evidence covers' : 'the promotion merge commit changes content beyond the clean merge of its parents: no evidence covers that content']);
+  }
+  return verifyPromotion({ ...input, candidate: p2, targetTip: p1 });
+}
