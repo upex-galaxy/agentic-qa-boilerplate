@@ -37,7 +37,7 @@ Everything is the same except who opens the terminal. Print the line, say where 
 
 One sentence, no cleverness:
 
-> Read `<absolute path to the handoff>` top to bottom and continue that session exactly where it stopped.
+> Read `<absolute path to the handoff>` top to bottom, verify your own terminal handle and register the handoff, close predecessor `<predecessor-terminal-handle>` per `session-handoff-close`, and continue that session exactly where it stopped.
 
 If §0 of the handoff names an ordering the successor must respect, say so in the prompt too. A file pointer reads as reference material and an instruction in the prompt reads as an instruction; that difference has been measured on workers and applies here.
 
@@ -47,6 +47,18 @@ The predecessor's last acts, in order:
 
 1. Confirm on screen that the successor started and has the file.
 2. Persist anything durable to memory (`mem_session_summary`), because the handoff is disposable and gitignored while memory is not.
-3. Stop.
+3. Stop. Do **not** close your own terminal before the successor is confirmed alive.
 
-Leave the predecessor's own terminal open. Ending the predecessor is the owner's call, and a session that closes itself mid-verification cannot report that the handoff failed.
+The **successor** closes the predecessor's tab once it has read the handoff, verified its own
+handle (`$ORCA_TERMINAL_HANDLE` / `$env:ORCA_TERMINAL_HANDLE`), appended the entry to
+`<handoffs-dir>/handoff-registry.jsonl`, and notified the coordinator (when named) with both
+handles:
+
+```bash
+orca terminal close --terminal <predecessor-terminal-handle> --tab --json </dev/null
+```
+
+Use `--tab` for a single-pane tab so Orca durably removes its resume record (omit `--tab` if
+another live pane shares the tab; on Windows PowerShell omit `</dev/null`). If the predecessor
+cannot hand off (usage/weekly limit, frozen, crashed) or closing fails, notify the coordinator or
+owner to close it. Full protocol: user-level skill `session-handoff-close`.
