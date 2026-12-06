@@ -104,6 +104,14 @@ While the mode is undeclared, `verify` also keeps comparing `policy.require_pr_r
 | `pull_request.require_last_push_approval` | `false` | `true` | `false` |
 | `required_status_checks` | managed | managed | preserved |
 
+How the delivery presets map to GitHub ruleset PR settings (GitHub never lets a PR author approve their own pull request):
+
+| Preset | Human placement | Require a pull request before merging | Required approvals | Require approval of the most recent reviewable push |
+| --- | --- | --- | --- | --- |
+| `continuous` | evidence only; the agent merges | on (`pull_request` rule present) | `0` | off (`require_last_push_approval: false`) |
+| `semi-continuous` | stop before production for the owner's OK, then the agent merges | on (`pull_request` rule present) | `0` | off (`require_last_push_approval: false`) |
+| `team-review` | other humans approve each pull request on GitHub | on (`pull_request` rule present) | `>= 1` | on (`require_last_push_approval: true`) |
+
 `required_status_checks` is derived only for `auto` and `human-approves`, and only when the branch is PR-gated or `policy.admin_bypass` is `true`. The contexts are `edd/evidence` plus every contract static check whose `where` includes `ci` (`evidence.static[].id`). Contexts already on the host that the contract does not name are kept. `strict_required_status_checks_policy` stays as the host has it and defaults to `false`.
 
 The repo-settings patch writes `allow_auto_merge` only in the same call that sets `required_status_checks`. Auto-merge on a base that requires no check is the failure mode: `gh pr merge --auto` finds the PR immediately mergeable and merges it at once, red or not.

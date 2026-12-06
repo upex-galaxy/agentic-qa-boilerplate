@@ -1,6 +1,6 @@
 # Tester recipe
 
-The one recipe a separate tester session follows at depth `standard` or deeper. The tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else.
+The one recipe a separate tester session follows at depth `standard` or deeper. In EDD the evidence approves, not who approves: each session acts as one independent human, and the tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else. Contract and gate changes (data or executable) follow the same recipe as any other change: they pass only with normal signed evidence from a separate tester session bound to the diff by patch id, with no approval label or extra account (`bun run edd plan` reads the contract from the target base when the default-branch contract protects it, else from the default branch). Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
 
 ## Steps
 

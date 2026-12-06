@@ -3,8 +3,9 @@ import type { LoadedContract } from './contract.ts';
 import type { Signature } from './verify.ts';
 
 import { resolveBranchPolicy } from './branch-policy.ts';
-import { pushPolicyOf } from './contract.ts';
+import { ContractError, loadContract, pushPolicyOf, refReader } from './contract.ts';
 import { git, gitOk, parentsOf, rangeCount, resolveCommit, treeOf } from './git.ts';
+import { signersAt } from './signers.ts';
 import { isEvidenceCommit, MAX_COMMITS, verifyAgentic } from './verify.ts';
 
 export const MAX_HOPS = 200;
@@ -94,7 +95,25 @@ export function verifyPromotion(input: PromoteInput): PromoteVerdict {
   const maxHops = input.limits?.hops ?? MAX_HOPS;
   const hops: Hop[] = [];
   const problems: string[] = [];
-  const agentic = (base: string, head: string): ReturnType<typeof verifyAgentic> => verifyAgentic({ cwd, base, head, loaded, allowedSigners: input.allowedSigners, untouchedCopy: input.untouchedCopy, signatureOf: input.signatureOf });
+  const hopContext = (base: string): { loaded: LoadedContract, allowedSigners: string | null } | { error: string } => {
+    if (problems.length > 0 || base === input.contractAt) {
+      return { loaded: input.loaded, allowedSigners: input.allowedSigners };
+    }
+    try {
+      return { loaded: loadContract(refReader(cwd, base), `hop base ${short(base)}`), allowedSigners: signersAt(cwd, base) };
+    }
+    catch (e) {
+      if (e instanceof ContractError) { return { error: `contract at hop base ${short(base)}: ${e.message}` }; }
+      throw e;
+    }
+  };
+  const agentic = (base: string, head: string): ReturnType<typeof verifyAgentic> => {
+    const ctx = hopContext(base);
+    if ('error' in ctx) {
+      return { ok: false, required: [], depth: 'none', depthReasons: [], patchId: 'unknown', evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [ctx.error] };
+    }
+    return verifyAgentic({ cwd, base, head, loaded: ctx.loaded, allowedSigners: ctx.allowedSigners, untouchedCopy: input.untouchedCopy, signatureOf: input.signatureOf });
+  };
   const add = (hop: Omit<Hop, 'ok'>): void => {
     const ok = hop.problems.length === 0;
     hops.push({ ...hop, ok });
