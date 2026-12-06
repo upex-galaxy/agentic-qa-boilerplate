@@ -1,16 +1,16 @@
 # Tester recipe
 
-The one recipe a separate tester session follows at depth `standard` or deeper. The tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else.
+The one recipe a separate tester session follows at depth `standard` or deeper. In EDD the evidence approves, not who approves: each session acts as one independent human, and the tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else. Contract and gate changes (data or executable) follow the same recipe as any other change: they pass only with normal signed evidence from a separate tester session bound to the diff by patch id, with no approval label or extra account (`bun run edd plan` reads the contract from the target base when the default-branch contract protects it, else from the default branch). Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
 
 ## Steps
 
 1. Read the diff of the change (`git diff <base>...HEAD`) and the contract block it falls under.
 2. Run `bun run edd plan` and copy each agentic check's command exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
 3. A check that fails on a lone timeout (a 5 s limit under machine load) is rerun once, as the whole check. A second failure is a result: report it.
-4. Attest `test-run` checks with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml`. For any other kind (screenshots, exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
+4. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
 5. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
 6. Push or open the PR as `git_strategy.policy` says (`references/flows.md`).
-7. On a fresh clone, run `bun run agents:compat` before the push. It creates the `.claude/skills` alias the pre-push hook needs.
+7. On a fresh clone, run `bun run edd doctor --fix` before the push. It checks EDD readiness and creates the `.claude/skills` alias and `.session/evidence/artifacts/` folder.
 
 ## Never
 

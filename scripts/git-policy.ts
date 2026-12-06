@@ -250,18 +250,18 @@ function readStrategy(): GitStrategy {
   return gs;
 }
 
-export const INHERITED_EVIDENCE_STRATEGY: GitStrategy = {
+export const INHERITED_DEFAULT_STRATEGY: GitStrategy = {
   strategy: 'solo-main',
   branches: { production: 'main', integration: null, ephemeral_pattern: null },
   protected: ['main'],
   decisions: { promote_method: 'n/a', feature_merge: 'n/a', hotfix_policy: 'n/a' },
-  policy: { direct_push_to_protected: 'evidence', admin_bypass: false, require_pr_reviews: null },
+  policy: { direct_push_to_protected: 'forbidden', admin_bypass: false, require_pr_reviews: null },
   meta: { strategy_source: 'inherited' },
 };
 
 export function strategyForVerify(doc: unknown): { gs: GitStrategy | null, missingBlock: boolean } {
   const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
-  if (gs === undefined || gs === null) { return { gs: INHERITED_EVIDENCE_STRATEGY, missingBlock: true }; }
+  if (gs === undefined || gs === null) { return { gs: INHERITED_DEFAULT_STRATEGY, missingBlock: true }; }
   return { gs: null, missingBlock: false };
 }
 
@@ -344,11 +344,11 @@ export const EDD_CHECK = 'edd/evidence';
 export { DIRECT_PUSH_VALUES, MERGE_MODES };
 
 const MERGE_MODE_UNDECLARED_NOTE = 'merge_mode is not declared; defaulted to auto, so this is a warning until git_strategy.policy.merge_mode is set';
-const DIRECT_PUSH_UNDECLARED_NOTE = 'direct_push_to_protected is not declared; read as evidence, so this is a warning until it is set';
+const DIRECT_PUSH_UNDECLARED_NOTE = 'direct_push_to_protected is not declared; read as forbidden, so this is a warning until it is set';
 const REPO_MERGE_FLAGS = ['allow_merge_commit', 'allow_squash_merge', 'allow_rebase_merge'] as const;
 
 export function directPushPolicy(gs: GitStrategy | null | undefined): string {
-  return gs?.policy?.direct_push_to_protected ?? 'evidence';
+  return gs?.policy?.direct_push_to_protected ?? 'forbidden';
 }
 
 export function directPushOpen(policy: string): boolean {
@@ -878,11 +878,22 @@ export function migrationFor(gs: GitStrategy | null | undefined, gate: EddGate):
     return { action: 'setup', note: 'git_strategy is not set up, so there is no policy line to rewrite: ask your AI agent to "set up our git strategy" (git-flow-master Strategy Setup).' };
   }
   const policy = directPushPolicy(gs);
+  if (gs.meta?.strategy_source === 'inherited') {
+    if (directPushDeclared(gs) && policy === 'forbidden' && mergeModeDeclared(gs) && mergeMode(gs) === 'auto') {
+      return { action: 'none', note: 'already on forbidden (PR flow) with merge_mode auto' };
+    }
+    return {
+      action: 'rewrite',
+      direct_push_to_protected: 'forbidden',
+      merge_mode: 'auto',
+      note: 'nobody chose the inherited policy, so it moves to the default PR flow (forbidden, merge_mode auto); the solo-main exception (evidence) is a deliberate opt-in',
+    };
+  }
   if (policy === 'evidence') {
     return { action: 'none', note: mergeModeDeclared(gs) ? 'already on evidence' : 'already on evidence; merge_mode is not declared and reads as auto' };
   }
   const gateMissing = `the evidence gate is not in this repo yet (missing: ${gate.missing.join(', ')})`;
-  if (gs.meta?.strategy_source === 'inherited' || policy === 'allowed') {
+  if (policy === 'allowed') {
     if (!gate.ready) {
       return { action: 'blocked', note: `${policy} would move to evidence, but ${gateMissing}, so the rewrite waits until the gate exists.` };
     }
@@ -890,9 +901,7 @@ export function migrationFor(gs: GitStrategy | null | undefined, gate: EddGate):
       action: 'rewrite',
       direct_push_to_protected: 'evidence',
       merge_mode: mergeMode(gs),
-      note: gs.meta?.strategy_source === 'inherited'
-        ? 'nobody chose the inherited policy, so it moves to the default: evidence'
-        : 'allowed becomes evidence: the same push without asking, plus the pre-push evidence gate',
+      note: 'allowed becomes evidence: the same push without asking, plus the pre-push evidence gate',
     };
   }
   if (policy === 'confirm') {
@@ -2189,7 +2198,7 @@ export function baseStrategy(projectYaml: string | null): GitStrategy | null {
   try { doc = parseYaml(projectYaml); }
   catch { return null; }
   const gs = (doc as { git_strategy?: unknown } | null)?.git_strategy;
-  if (gs === undefined || gs === null) { return INHERITED_EVIDENCE_STRATEGY; }
+  if (gs === undefined || gs === null) { return INHERITED_DEFAULT_STRATEGY; }
   return typeof gs === 'object' && !Array.isArray(gs) ? gs as GitStrategy : null;
 }
 
@@ -2360,7 +2369,7 @@ function migrate(write: boolean): number {
   console.log(pc.bold('\nGit Policy Migrate'));
   console.log('='.repeat(50));
   if (gs) {
-    console.log(`Current:  direct_push_to_protected: ${gs.policy?.direct_push_to_protected ?? 'unset (reads as evidence)'}, merge_mode: ${gs.policy?.merge_mode ?? 'unset (reads as auto)'}`);
+    console.log(`Current:  direct_push_to_protected: ${gs.policy?.direct_push_to_protected ?? 'unset (reads as forbidden)'}, merge_mode: ${gs.policy?.merge_mode ?? 'unset (reads as auto)'}`);
   }
   console.log(`Verdict:  ${verdict.action}`);
   log.dim(verdict.note);
@@ -2518,7 +2527,7 @@ function run(): void {
     if (workflowWarning) { log.warn(workflowWarning); }
     const read = strategyForVerify(existsSync(PROJECT_YAML) ? parseYaml(readFileSync(PROJECT_YAML, 'utf8')) : null);
     if (read.missingBlock) {
-      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `evidence` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
+      log.warn('No `git_strategy:` block in .agents/project.yaml: verify reads it as an inherited `forbidden` policy on main (the push-policy Critical Rule), so drift only warns. Run the git-flow-master Strategy Setup to declare one.');
     }
     gs = read.gs ?? readStrategy();
   }

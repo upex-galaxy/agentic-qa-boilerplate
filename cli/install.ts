@@ -3475,6 +3475,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   }
   next.push({ title: tr('Servidores MCP y CLIs que se conectan fuera de .env', 'MCP servers and CLIs that connect outside .env'), text: tr(`Una vez por máquina: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')} (en tu agente) y ${CLI_LOGINS.map(c => c.cli).join(', ')} (su propia sesión). <code>bun run setup:doctor</code> dice cuáles ya declaraste.`, `Once per machine: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')} (in your agent) and ${CLI_LOGINS.map(c => c.cli).join(', ')} (their own session). <code>bun run setup:doctor</code> says which you already declared.`) });
   next.push({ title: tr('Tu flujo de git', 'Your git flow'), text: tr('El proyecto heredó la estrategia de git del boilerplate. Dile a tu agente "set up our git strategy" para definir la tuya.', 'The project inherited the boilerplate\'s git strategy. Tell your agent "set up our git strategy" to define your own.') });
+  next.push({ title: tr('Revisa la salud de EDD', 'Check EDD readiness'), text: tr('Verifica contrato, descubrimiento de tests, firmantes, ramas y políticas del host sin bloquear.', 'Checks the contract, test discovery, signers, branches and host policies without blocking.'), cmd: 'bun run edd doctor' });
 
   const pending = askHuman.length > 0 || state.postInstall.agentsSetup !== 'completed' || (!SKIP_JIRA && state.postInstall.acliAuth !== 'completed');
   const tone: 'good' | 'warn' | 'bad' = failed > 0 ? 'bad' : (pending || warned > 0) ? 'warn' : 'good';

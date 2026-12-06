@@ -98,12 +98,12 @@ function publish(r: Repo): void {
   }
 }
 
-interface Forge { key?: Key, patchId?: string, digest?: string, after?: Record<string, string> }
+interface Forge { key?: Key, patchId?: string, digest?: string, depth?: 'none' | 'light' | 'standard' | 'deep', verdictBy?: string, after?: Record<string, string> }
 
 function signEvidence(w: World, base: string, forge: Forge = {}): string {
   const { r } = w;
   const subject = r.git('rev-parse', 'HEAD');
-  const payload = { schema: AGENTIC_SCHEMA, subject, patch_id: forge.patchId ?? patchId(r.dir, base, subject), depth: 'light' as const, contract_digest: forge.digest ?? w.loaded.digest, checks: [{ id: 'screens', verdict: 'pass', verdict_by: 'tester', env: 'local', artifacts: [{ path: 'a.png', sha256: 'x', bytes: 1 }] }] };
+  const payload = { schema: AGENTIC_SCHEMA, subject, patch_id: forge.patchId ?? patchId(r.dir, base, subject), depth: forge.depth ?? ('light' as const), contract_digest: forge.digest ?? w.loaded.digest, checks: [{ id: 'screens', verdict: 'pass', verdict_by: forge.verdictBy ?? 'tester', env: 'local', artifacts: [{ path: 'a.png', sha256: 'x', bytes: 1 }] }] };
   const msg = join(r.dir, '..', 'EVMSG');
   writeFileSync(msg, evidenceMessage(payload, 'primary', 'tester'));
   r.git('-c', 'gpg.format=ssh', '-c', `user.signingkey=${(forge.key ?? w.key).priv}`, 'commit', '-q', '--allow-empty', '-S', '-F', msg);
@@ -303,6 +303,29 @@ describe('verify --promote: composed evidence over a promotion range', () => {
   test('a project with no map has no promotion chain', () => {
     const w = world(NO_MAP);
     expect(verifyPromotion(input(w))).toMatchObject({ ok: false, noMap: true });
+  });
+
+  test('a contract-change hop with separate-tester evidence and a follow-up hop attested against the new contract promote cleanly', () => {
+    const w = world();
+    const v2 = EVIDENCE.replace('where: [pre-push, ci] }', 'where: [pre-push, ci] }\n    - { id: fmt, cmd: \'true\', where: [ci] }');
+    const hop1 = pr(w, 'staging', 'contract-v2', { '.agents/project.yaml': yaml(S1, v2) }, { forge: { depth: 'standard' } });
+    const d2 = loadContract(refReader(w.r.dir, hop1), hop1).digest;
+    expect(d2).not.toBe(w.loaded.digest);
+    const hop2 = pr(w, 'staging', 'after-contract', { 'app/after.ts': '1\n' }, { forge: { digest: d2 } });
+    const v = verifyPromotion(input(w));
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.hops.map(h => [h.sha, h.ok])).toEqual([[hop1, true], [hop2, true]]);
+  });
+
+  test('an unverified contract-weakening hop fails both itself and any subsequent unattested hop', () => {
+    const w = world();
+    const weakened = EVIDENCE.replace('depth: light }', 'depth: none }');
+    const hop1 = pr(w, 'staging', 'weaken', { '.agents/project.yaml': yaml(S1, weakened) }, { forge: { depth: 'standard', verdictBy: 'author' } });
+    const hop2 = pr(w, 'staging', 'sneak', { 'app/sneak.ts': '1\n' }, { evidence: false });
+    const v = verifyPromotion(input(w));
+    expect(v.ok).toBe(false);
+    expect(v.hops.map(h => [h.sha, h.ok])).toEqual([[hop1, false], [hop2, false]]);
   });
 });
 
@@ -546,5 +569,21 @@ describe('edd verify --ci on a promotion (verified per hop)', () => {
     expect(res.code).toBe(1);
     expect(res.out).toContain('edd verify --ci: FAIL');
     expect(res.out).toContain(`hop ${merges[1].slice(0, 12)}`);
+  });
+
+  test('a promotion containing a contract-change hop and a follow-up hop passes on both PR and push', () => {
+    const w = world(MAIN_PUSH);
+    const v2 = EVIDENCE.replace('where: [pre-push, ci] }', 'where: [pre-push, ci] }\n    - { id: fmt, cmd: \'true\', where: [ci] }');
+    const hop1 = pr(w, 'staging', 'contract-v2', { '.agents/project.yaml': yaml(MAIN_PUSH, v2) }, { forge: { depth: 'standard' } });
+    const d2 = loadContract(refReader(w.r.dir, hop1), hop1).digest;
+    pr(w, 'staging', 'after-contract', { 'app/after.ts': '1\n' }, { forge: { digest: d2 } });
+    const onPr = prEvent(w);
+    expect(onPr.out).toContain('verified per hop (2 hop(s))');
+    expect(onPr.out).toContain('edd verify --ci: PASS');
+    expect(onPr.code).toBe(0);
+    const onPush = pushMerge(w);
+    expect(onPush.out).toContain('verified per hop (2 hop(s))');
+    expect(onPush.out).toContain('edd verify --ci: PASS');
+    expect(onPush.code).toBe(0);
   });
 });

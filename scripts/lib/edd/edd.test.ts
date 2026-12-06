@@ -135,12 +135,12 @@ depth:
     expect(loadContract(treeReader(r.dir), 'wt').digest).not.toBe(digest);
   });
 
-  test('a missing block, key or null value reads as evidence; only forbidden, confirm, allowed turn it off', () => {
+  test('a missing block, key, null or unknown value reads as forbidden; explicit values keep their meaning', () => {
     const facts = (yaml: string): string => loadContract(() => yaml, 'x').facts.policy;
-    expect(facts('project:\n  x: 1\n')).toBe('evidence');
-    expect(facts(projectYaml('', 'null'))).toBe('evidence');
-    expect(facts(projectYaml('', 'typo'))).toBe('evidence');
-    for (const p of ['forbidden', 'confirm', 'allowed']) { expect(facts(projectYaml('', p))).toBe(p); }
+    expect(facts('project:\n  x: 1\n')).toBe('forbidden');
+    expect(facts(projectYaml('', 'null'))).toBe('forbidden');
+    expect(facts(projectYaml('', 'typo'))).toBe('forbidden');
+    for (const p of ['forbidden', 'confirm', 'allowed', 'evidence']) { expect(facts(projectYaml('', p))).toBe(p); }
   });
 
   test('facts give every protected branch its policy: the map entry over git_strategy.policy, the single policy when there is no map', () => {
@@ -841,5 +841,18 @@ describe('an agentic check may declare the command its tester runs', () => {
   test('an empty or non-string cmd is a contract error', () => {
     expect(() => load(', cmd: \'\'')).toThrow(ContractError);
     expect(() => load(', cmd: 3')).toThrow(ContractError);
+  });
+
+  test('allow_empty true is kept; absent or false leaves the check, and so its digest, as before', () => {
+    expect(load(', allow_empty: true').contract.agentic[0].allow_empty).toBe(true);
+    expect('allow_empty' in load('').contract.agentic[0]).toBe(false);
+    expect('allow_empty' in load(', allow_empty: false').contract.agentic[0]).toBe(false);
+  });
+
+  test('a non-boolean allow_empty, or one on a check that is not test-run, is a contract error', () => {
+    expect(() => load(', allow_empty: \'yes\'')).toThrow('allow_empty must be true or false');
+    const r = repo();
+    r.commit('chore: init', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: shots, kind: screenshots, envs: [local], min_depth: standard, allow_empty: true }\n  depth:\n    default: standard\n') });
+    expect(() => loadContract(treeReader(r.dir), 'wt')).toThrow('allow_empty applies to test-run checks only');
   });
 });

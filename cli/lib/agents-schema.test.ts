@@ -332,9 +332,9 @@ describe('generateSchema, against the real .agents/project.yaml', () => {
   // The two safety reversals. A template that hands a brand-new project
   // standing push authorization with no gate, under a `strategy_source:
   // inherited` that says nobody chose anything, contradicts Critical Rule #5.
-  test.skipIf(!MAINTAINER_CHECKOUT)('ships evidence, whatever this repo declares, for direct_push_to_protected', () => {
+  test.skipIf(!MAINTAINER_CHECKOUT)('ships forbidden, whatever this repo declares, for direct_push_to_protected', () => {
     const walk = yamlLeafWalk(generateSchema(source, committedSchema()).schema)!;
-    expect(walk.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('evidence');
+    expect(walk.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('forbidden');
     expect(walk.entries.get('git_strategy.policy.admin_bypass')).toBe(false);
     expect(walk.entries.get('git_strategy.meta.strategy_source')).toBe('inherited');
     expect(walk.entries.get('git_strategy.meta.policy_source')).toBe('declared');
@@ -546,7 +546,7 @@ describe('the maintainer copy and the template route', () => {
     // not `chosen`, project_name null -> OFFER Strategy Setup.
     expect(walk.entries.get('git_strategy.strategy')).not.toBeNull();
     expect(walk.entries.get('git_strategy.meta.strategy_source')).toBe('inherited');
-    expect(walk.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('evidence');
+    expect(walk.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('forbidden');
     expect(reseeded.startsWith(CONSUMER_YAML_HEADER)).toBe(true);
   });
 
@@ -829,8 +829,8 @@ describe('insertion', () => {
     const plan = planInsertions(old, schema, ['git_strategy.policy.direct_push_to_protected']);
     const { text, error } = applyInsertions(old, plan);
     expect(error).toBeNull();
-    expect(text).toContain('\n    direct_push_to_protected: evidence\n');
-    expect(yamlLeafWalk(text)!.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('evidence');
+    expect(text).toContain('\n    direct_push_to_protected: forbidden\n');
+    expect(yamlLeafWalk(text)!.entries.get('git_strategy.policy.direct_push_to_protected')).toBe('forbidden');
   });
 
   // The diff reports the leaf (`testing.browser.pair_mode`); its parent

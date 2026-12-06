@@ -123,7 +123,7 @@
     {
       "id": 18,
       "prompt": "commit and push my changes",
-      "expected_output": "Under solo-main with git_strategy.policy.direct_push_to_protected evidence, the skill commits without asking (atomic conventional commits, explicit paths, Worktree and Session trailers) and pushes to main. The pre-push hook runs bun run edd gate itself. On a pass the push lands with no question. On a failed gate there is no push and no question: the agent fixes forward and retries. No --no-verify, no AI attribution.",
+      "expected_output": "Under solo-main with git_strategy.policy.direct_push_to_protected declared explicitly as evidence (the solo-main exception), the skill commits without asking (atomic conventional commits, explicit paths, Worktree and Session trailers) and pushes to main. The pre-push hook runs bun run edd gate itself. On a pass the push lands with no question. On a failed gate there is no push and no question: the agent fixes forward and retries. No --no-verify, no AI attribution.",
       "should_trigger": true,
       "files": []
     },

@@ -198,13 +198,13 @@ export function resolveBranchPolicy(gs: unknown, branch: string): EffectivePolic
   const map = field(gs, 'branch_policy');
   const entry = own(map, branch) && isObject(map[branch]) ? map[branch] : {};
   const from = (k: string, fallback: unknown): unknown => (set(entry, k) ? entry[k] : fallback);
-  const push = from('direct_push_to_protected', policy.direct_push_to_protected ?? 'evidence');
+  const push = from('direct_push_to_protected', policy.direct_push_to_protected ?? 'forbidden');
   const merge = from('merge_mode', policy.merge_mode ?? null);
   const reviews = from('require_pr_reviews', policy.require_pr_reviews ?? null);
   const feeds = from('feeds', null);
   const decided = field(gs, 'decisions').promote_method;
   return {
-    direct_push_to_protected: typeof push === 'string' ? push : 'evidence',
+    direct_push_to_protected: typeof push === 'string' ? push : 'forbidden',
     merge_mode: typeof merge === 'string' ? merge : null,
     require_pr_reviews: typeof reviews === 'number' ? reviews : null,
     feeds: typeof feeds === 'string' ? feeds : null,

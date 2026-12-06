@@ -57,7 +57,7 @@ A ruleset named `EDD ...` that no group names any more (a renamed or removed gro
 | `deletion` | always | every strategy protects against branch deletion |
 | `non_fast_forward` | always | blocks force-push |
 | `creation` | always | |
-| `pull_request` | omitted when `policy.direct_push_to_protected` is `allowed` or `evidence` | the `pull_request` rule is what blocks a direct push. `evidence` maps to the host exactly like `allowed`: the gate that lets the push through is the pre-push evidence gate, not the host. A missing or null value reads as `evidence`, and `verify` reports the `<branch>.direct_push_to_protected` finding as a warning until the key is declared. Declaring either value while shipping the rule is the contradiction this tool exists to catch, unless that exact divergence is listed in `policy.accepted_divergences` (§2b): then the host's rule is carried forward as-is. |
+| `pull_request` | omitted when `policy.direct_push_to_protected` is `allowed` or `evidence` | the `pull_request` rule is what blocks a direct push. `evidence` maps to the host exactly like `allowed`: the gate that lets the push through is the pre-push evidence gate, not the host. A missing or null value reads as `forbidden` (PR flow), and `verify` reports the `<branch>.direct_push_to_protected` finding as a warning until the key is declared. Declaring either value while shipping the rule is the contradiction this tool exists to catch, unless that exact divergence is listed in `policy.accepted_divergences` (§2b): then the host's rule is carried forward as-is. |
 | `pull_request.required_approving_review_count` | `policy.merge_mode`: `auto` → `0`; `human-approves` → `policy.require_pr_reviews` (at least `1`); `manual` → `policy.require_pr_reviews` (`null` → `0`) | see §2c |
 | `pull_request.require_last_push_approval` | `human-approves` → `true`; `auto` and `manual` → `false` | in `human-approves` the agent cannot push after the approval |
 | `pull_request.require_code_owner_review` | derived from whether a `CODEOWNERS` file exists | never declared, see §3 |
@@ -67,7 +67,7 @@ A ruleset named `EDD ...` that no group names any more (a renamed or removed gro
 
 ### 2b. Accepted divergences: intended disagreement, formally declared
 
-Sometimes both sides are right on purpose: a repo can declare `direct_push_to_protected: allowed` (how work actually lands: the admin credential is on the bypass list) while the host keeps a `pull_request` rule (protecting every non-bypass contributor). The pair is a decision to record, and there is no drift to fix.
+Sometimes both sides are right on purpose: a repo can declare `direct_push_to_protected: evidence` (the declared solo-main exception, how work actually lands: the admin credential is on the bypass list and pushes once the pre-push evidence gate passes) while the host keeps a `pull_request` rule (protecting every non-bypass contributor). The pair is a decision to record, and there is no drift to fix.
 
 Declare it in `.agents/project.yaml`:
 
@@ -104,6 +104,16 @@ While the mode is undeclared, `verify` also keeps comparing `policy.require_pr_r
 | `pull_request.require_last_push_approval` | `false` | `true` | `false` |
 | `required_status_checks` | managed | managed | preserved |
 
+How the delivery presets map to GitHub ruleset PR settings (GitHub never lets a PR author approve their own pull request):
+
+| Preset | Human placement | Require a pull request before merging | Required approvals | Require approval of the most recent reviewable push |
+| --- | --- | --- | --- | --- |
+| `continuous` | evidence only; the agent merges | on (`pull_request` rule present) | `0` | off (`require_last_push_approval: false`) |
+| `semi-continuous` | stop before production for the owner's OK, then the agent merges | on (`pull_request` rule present) | `0` | off (`require_last_push_approval: false`) |
+| `team-review` | other humans approve each pull request on GitHub | on (`pull_request` rule present) | `>= 1` | on (`require_last_push_approval: true`) |
+
+Solo-main exception: `git:policy setup --preset continuous` offers the PR flow (`forbidden` + `merge_mode: auto`, required approvals `0`, last-push approval off) on single-branch repositories as well. A single-branch repository that deliberately opts in by declaring `direct_push_to_protected: evidence` omits the `pull_request` rule on the host and gates direct pushes with the local pre-push gate (`bun run edd gate`).
+
 `required_status_checks` is derived only for `auto` and `human-approves`, and only when the branch is PR-gated or `policy.admin_bypass` is `true`. The contexts are `edd/evidence` plus every contract static check whose `where` includes `ci` (`evidence.static[].id`). Contexts already on the host that the contract does not name are kept. `strict_required_status_checks_policy` stays as the host has it and defaults to `false`.
 
 The repo-settings patch writes `allow_auto_merge` only in the same call that sets `required_status_checks`. Auto-merge on a base that requires no check is the failure mode: `gh pr merge --auto` finds the PR immediately mergeable and merges it at once, red or not.
@@ -129,13 +139,13 @@ From the same check runs, `apply` also confirms that every required context has 
 | Current declaration | Becomes | Why |
 | --- | --- | --- |
 | no `git_strategy` block, or no `strategy` | nothing: the `setup` verdict, exit 1 | there is no policy line to rewrite; run Strategy Setup first |
-| `direct_push_to_protected` missing or null | nothing: the `none` verdict | it already reads as `evidence` |
-| `meta.strategy_source: inherited` | `evidence` + `merge_mode: auto` | nobody chose |
+| `direct_push_to_protected` missing or null | unchanged; `merge_mode: auto` is offered if undeclared, else `none` | it reads as `forbidden` (PR flow) |
+| `meta.strategy_source: inherited` | `forbidden` + `merge_mode: auto` | nobody chose, so it moves to the default PR flow; the solo-main exception (`evidence`) is a deliberate opt-in |
 | `allowed` | `evidence` + `merge_mode: auto` | same no-ask push, plus the gate |
 | `confirm` (chosen) | unchanged; a one-line offer to move to `evidence` | never change the meaning of a value a team chose |
 | `forbidden` | unchanged; `merge_mode: auto` is offered | auto-merge changes who merges, so ask |
 
-A rewrite to `evidence` needs the evidence gate, `bun run edd`: its script file under `scripts/` and the `edd` key in `package.json`. While either is missing, the rows that would rewrite get the `blocked` verdict instead, and its note names what is missing. The dry run prints that verdict and exits 0. `--yes` writes nothing and exits 1. The `confirm` offer also says the gate is missing.
+A rewrite to `evidence` needs the evidence gate, `bun run edd`: its script file under `scripts/` and the `edd` key in `package.json`. While either is missing, a rewrite to `evidence` (`allowed`) gets the `blocked` verdict instead, and its note names what is missing. The dry run prints that verdict and exits 0. `--yes` writes nothing and exits 1. The `confirm` offer also says the gate is missing.
 
 
 ## 3. What this does not manage, on purpose

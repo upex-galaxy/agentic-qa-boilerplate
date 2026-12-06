@@ -224,8 +224,8 @@ git_strategy:
     feature_merge: n/a # merge-commit | squash | rebase-merge | n/a
     hotfix_policy: n/a # branch-off-prod-backmerge | via-integration | none | n/a
   policy: # how strictly protected branches are guarded (set by Strategy Setup Q4; defaults are safe)
-    direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence. `evidence` pushes without asking only when the pre-push evidence gate (`bun run edd gate`) passes; on a fail there is no push and no question. `bun run git:policy` reads a missing or null value as `evidence`. The template ships `evidence`: meta.strategy_source is `inherited`, so nobody has authorized a direct push here, and under `evidence` a push lands only when the gate passes.
-    merge_mode: null # auto | human-approves | manual. auto: with 0 approvals, the agent runs `bun run git:policy verify --merge` at PR open; where the host requires the checks (push forbidden) it enables GitHub auto-merge and GitHub merges once they pass (including edd/evidence), and under the shipped push evidence, where nothing on the host requires a check, the agent merges the PR itself once every contract check is green on its head. human-approves: same call, but the ruleset requires require_pr_reviews approvals first. manual: stop at PR creation, a person merges. `bun run git:policy verify` reads a missing or null value as `auto` and reports its host findings as warnings, and `bun run git:policy apply` derives it as `manual`, until the key is declared.
+    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence. `forbidden` (the default when missing or null) routes changes through a PR. `evidence` is the declared solo-main exception: it pushes without asking only when the pre-push evidence gate (`bun run edd gate`) passes; on a fail there is no push and no question. The template ships `forbidden`: meta.strategy_source is `inherited`, so nobody has authorized a direct push here.
+    merge_mode: null # auto | human-approves | manual. auto: with 0 approvals, the agent runs `bun run git:policy verify --merge` at PR open; where the host requires the checks (push forbidden) it enables GitHub auto-merge and GitHub merges once they pass (including edd/evidence), and under the declared `evidence` solo-main exception, where nothing on the host requires a check, the agent merges the PR itself once every contract check is green on its head. human-approves: same call, but the ruleset requires require_pr_reviews approvals first. manual: stop at PR creation, a person merges. `bun run git:policy verify` reads a missing or null value as `auto` and reports its host findings as warnings, and `bun run git:policy apply` derives it as `manual`, until the key is declared.
     admin_bypass: false # true only when the push credential is on the host ruleset's bypass list. While false, a "Bypassed rule violations" line from the remote is a real finding, not noise.
     require_pr_reviews: 1 # required approving reviews on a protected branch. Reconcile against the host with `bun run git:policy verify`.
     # Host divergences that are ACCEPTED, not drift. Each `field` names a `git:policy verify`
@@ -361,11 +361,13 @@ evidence:
     - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
     - { id: unit, cmd: bun test, where: [pre-push, ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
   # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
+  # allow_empty: optional, test-run only, default false; true makes zero tests and none failing an explicit
+  # result (`edd attest --verdict pass` records "no tests found by <cmd>"). Set it only where finding nothing is right.
   # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
   # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
   # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].

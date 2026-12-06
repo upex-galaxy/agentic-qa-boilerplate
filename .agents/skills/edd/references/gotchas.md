@@ -11,4 +11,4 @@
 
 ## No longer true
 
-(empty)
+- `bun test --reporter-outfile={out}/junit.xml` writes no file when `{out}` does not exist yet: `bun run edd plan` creates each check's artifact folder once the change is committed.

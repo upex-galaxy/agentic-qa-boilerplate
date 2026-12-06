@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
+import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -14,6 +15,7 @@ import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
+import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './lib/edd/doctor.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
@@ -33,9 +35,12 @@ const USAGE = `Usage: bun run edd <command>
            Session trailer of the code commits at depth standard and deeper.
            --verdict pass (needs --tester): for each test-run check folder with
            no verdict.json, write one from its junit.xml (verdict pass, the
-           tester as verdict_by, the counts and the contract cmd as claim).
+           tester as verdict_by, the counts and the contract cmd as claim; zero
+           tests only where the check sets allow_empty); for each screenshots
+           folder, one whose claim lists each image with its sha256.
            Refused, with nothing written, on a missing or unparsable junit.xml,
-           no test run, a failure or error, or a check of another kind.
+           no test run, a failure or error, a screenshots folder with no image or
+           with a symbolic link, or a check of another kind.
   plan [--base <ref>]
            Before the first commit of a change: print its depth, the agentic checks it
            needs with the command each one runs, and the next command. Counts
@@ -84,6 +89,10 @@ const USAGE = `Usage: bun run edd <command>
            Run one static check of the contract whose where includes ci.
   check --list
            Print the ids of the contract's ci checks as a JSON array.
+  doctor [--json] [--offline] [--fix] [--list-tests]
+           Check the repository's EDD contract, test discovery, signers, branches,
+           and host setup. Exits 0 when clean, 1 on any error or warning, 2 when
+           doctor cannot run.
   signers [--replace]
            Write the public key of git's user.signingkey to .agents/edd/allowed_signers
            when the file lists no signer yet (--replace: even when it does).
@@ -124,7 +133,10 @@ function die(msg: string): never {
 
 const CWD = (() => {
   try { return repoRoot(process.cwd()); }
-  catch { return die('not inside a git repository'); }
+  catch {
+    console.error(scrubLine('edd: not inside a git repository'));
+    process.exit(cmd === 'doctor' ? 2 : 1);
+  }
 })();
 const PRIMARY = primaryRoot(CWD);
 
@@ -311,8 +323,11 @@ function measured(production: string, askHost: boolean): { target: Target, loade
   const def = defaultBranch(production);
   const judged = def.tip ? load(refReader(CWD, def.tip), `origin/${def.name}`) : null;
   const target = resolveTarget((judged ?? load(treeReader(CWD), 'working tree')).facts, currentBranch(), askHost);
-  if (judged && def.tip) { return { target, loaded: judged, read: refReader(CWD, def.tip), at: def.tip, contractLabel: def.label }; }
-  return { target, loaded: load(refReader(CWD, target.sha), target.ref), read: refReader(CWD, target.sha), at: target.sha, contractLabel: target.ref };
+  const targetBranch = target.ref.startsWith('origin/') ? target.ref.slice('origin/'.length) : target.ref;
+  if (judged && def.tip && target.sha !== def.tip && !judged.facts.protected.includes(targetBranch)) {
+    return { target, loaded: judged, read: refReader(CWD, def.tip), at: def.tip, contractLabel: `${def.label} (${target.ref} is not protected there)` };
+  }
+  return { target, loaded: load(refReader(CWD, target.sha), target.ref), read: refReader(CWD, target.sha), at: target.sha, contractLabel: `${target.ref}, the base the CI verifier reads` };
 }
 
 function containsHead(base: string, head: string): boolean {
@@ -352,7 +367,8 @@ async function gate(): Promise<number> {
     if (isZeroOid(r.localSha)) {
       const name = r.remoteRef.slice('refs/heads/'.length);
       const c = typeof judgedAtDefault === 'string' ? wt : judgedAtDefault;
-      if ((pushPolicyOf(c.facts, name) === 'evidence' || pushPolicyOf(wt.facts, name) === 'evidence') && c.facts.protected.includes(name)) {
+      const blocksDelete = (p: string): boolean => p === 'evidence' || p === 'forbidden';
+      if ((blocksDelete(pushPolicyOf(c.facts, name)) || blocksDelete(pushPolicyOf(wt.facts, name))) && c.facts.protected.includes(name)) {
         say(`edd gate: FAIL deleting ${r.remoteRef}: ${name} is protected in the contract read from ${c.source}, and the evidence gate never deletes a protected branch.`);
         failed = true;
       }
@@ -363,13 +379,21 @@ async function gate(): Promise<number> {
     const newTip = defaultFacts.protected.includes(branch) || onDefault ? def.tip : (targetOf(defaultFacts, branch, false)?.sha ?? def.tip);
     const base = baseFor(r.localSha, r.remoteSha, newTip);
     const problems: string[] = [];
-    const fromDefault = !onDefault && def.tip !== null && def.tip !== base;
+    const knownRemote = !isZeroOid(r.remoteSha) && isCommit(CWD, r.remoteSha);
+    const fromDefault = !onDefault && !(defaultFacts.protected.includes(branch) && knownRemote) && def.tip !== null && def.tip !== base;
     const source = fromDefault && def.tip ? def.tip : base === EMPTY_TREE ? 'working tree' : base;
     const read = source === 'working tree' ? treeReader(CWD) : refReader(CWD, source);
     const tried = fromDefault ? judgedAtDefault : tryLoad(read, source);
     const trustedAt = fromDefault && def.tip ? def.tip : base;
     const loaded = typeof tried === 'string' ? wt : tried;
-    if (pushPolicyOf(wt.facts, branch) !== 'evidence' && pushPolicyOf(loaded.facts, branch) !== 'evidence' && typeof tried !== 'string') { continue; }
+    if (typeof tried !== 'string') {
+      if (!isZeroOid(r.remoteSha) && loaded.facts.protected.includes(branch) && pushPolicyOf(loaded.facts, branch) === 'forbidden') {
+        say(`edd gate: FAIL ${r.localSha.slice(0, 12)} -> ${r.remoteRef}: direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
+        failed = true;
+        continue;
+      }
+      if (pushPolicyOf(wt.facts, branch) !== 'evidence' && pushPolicyOf(loaded.facts, branch) !== 'evidence') { continue; }
+    }
     if (typeof tried === 'string') { problems.push(tried); }
     const isProtected = loaded.facts.protected.includes(branch);
     const head = resolveCommit(CWD, 'HEAD');
@@ -492,15 +516,17 @@ function plan(): number {
   if (containsHead(base, head)) { say(`  warning: ${baseRef} already contains HEAD: the change has landed there or the base is not the branch it targets; pass --base <the branch the change targets>`); }
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
+  const realSubject = subject !== '<code-commit-sha>';
   for (const c of required) {
     const changed = files.filter(f => TEST_FILE.test(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
     for (const env of c.envs) {
       const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
+      if (realSubject) { mkdirSync(out, { recursive: true }); }
       const cmd = c.cmd
         ? c.cmd.replaceAll('{out}', out).replaceAll('{env}', env).replaceAll('{changed}', changed.length > 0 ? changed.map(shellQuote).join(' ') : '<the specs that exercise the change>')
         : 'no command declared in the contract: name the one you run in verdict.json';
       say(`  check ${c.id} (${c.kind}${c.tool ? `, ${c.tool}` : ''}, ${env}): ${cmd}`);
-      say(`    report and verdict.json in: ${out}`);
+      say(`    report and verdict.json in: ${out} (${realSubject ? 'created' : 'created after the commit: run edd plan again'})`);
     }
   }
   const first = pending.length > 0 ? 'commit, then ' : '';
@@ -780,6 +806,7 @@ function verifyCi(): number {
   let flow: EvidenceRecord['push']['flow'];
   let pr: PullRequestEvent | null = null;
   let pushContract: string | null = null;
+  let knownPushBefore = false;
   if (eventName === 'pull_request_target' && ev.pull_request) {
     pr = ev.pull_request;
     base = pr.base.sha;
@@ -810,20 +837,56 @@ function verifyCi(): number {
     const prodTip = branch === prod ? null : resolveCommit(CWD, `refs/remotes/origin/${prod}`);
     base = known ? before : ((prodTip && mergeBase(CWD, head, prodTip)) ?? EMPTY_TREE);
     pushContract = prodTip;
+    knownPushBefore = known;
     flow = 'direct';
   }
   else { return die(`verify --ci handles pull_request_target and push, not ${eventName || 'no event'}`); }
-  const trusted = pr ? (resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD')) : null;
-  const source = pr ? trusted : (pushContract ?? (base === EMPTY_TREE ? head : base));
-  if (!source) { return die('the default branch commit of the checkout cannot be resolved'); }
-  const read = refReader(CWD, source);
-  const loaded = load(read, pr ? `default branch ${source}` : source);
-  if (pr && pr.base.ref !== loaded.facts.production) { flow = 'chain'; }
   const defaultName = ev.repository?.default_branch;
-  if ((pr || pushContract !== null) && defaultName && !loaded.facts.protected.includes(defaultName)) { loaded.warnings.push(`the contract is read from the default branch ${defaultName}, which git_strategy does not protect: whoever can push it can weaken the checks this change is judged by; add ${defaultName} to git_strategy.protected`); }
-  if (eventName === 'push' && (branch === null || !loaded.facts.protected.includes(branch))) {
-    say(`edd verify: ${ev.ref} is not a protected branch in the base contract; nothing to verify.`);
-    return 0;
+  let source: string;
+  let loaded: LoadedContract;
+  let scriptRead: Reader;
+  if (pr) {
+    const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD');
+    if (!trusted) { return die('the default branch commit of the checkout cannot be resolved'); }
+    scriptRead = refReader(CWD, trusted);
+    const defaultLoaded = load(scriptRead, `default branch ${trusted}`);
+    if (defaultLoaded.facts.protected.includes(pr.base.ref)) {
+      source = base;
+      loaded = load(refReader(CWD, source), `PR base ${source}`);
+    }
+    else {
+      source = trusted;
+      loaded = defaultLoaded;
+      loaded.warnings.push(`PR base branch ${pr.base.ref} is not protected in the default-branch contract, so the contract and allowed signers are read from the default branch ${trusted}`);
+    }
+    if (defaultName && !defaultLoaded.facts.protected.includes(defaultName)) {
+      loaded.warnings.push(`the default branch ${defaultName} is not protected in git_strategy: whoever can push it can change the verifier and trusted branch list; add ${defaultName} to git_strategy.protected`);
+    }
+    if (pr.base.ref !== loaded.facts.production) { flow = 'chain'; }
+  }
+  else {
+    const baseSource = base === EMPTY_TREE ? head : base;
+    if (pushContract !== null) {
+      const defaultLoaded = load(refReader(CWD, pushContract), pushContract);
+      if (defaultName && !defaultLoaded.facts.protected.includes(defaultName)) {
+        defaultLoaded.warnings.push(`the contract is read from the default branch ${defaultName}, which git_strategy does not protect: whoever can push it can weaken the checks this change is judged by; add ${defaultName} to git_strategy.protected`);
+      }
+      if (branch === null || !defaultLoaded.facts.protected.includes(branch)) {
+        say(`edd verify: ${ev.ref} is not a protected branch in the base contract; nothing to verify.`);
+        return 0;
+      }
+      source = knownPushBefore ? base : pushContract;
+      loaded = source === pushContract ? defaultLoaded : load(refReader(CWD, source), source);
+    }
+    else {
+      source = baseSource;
+      loaded = load(refReader(CWD, source), source);
+      if (branch === null || !loaded.facts.protected.includes(branch)) {
+        say(`edd verify: ${ev.ref} is not a protected branch in the base contract; nothing to verify.`);
+        return 0;
+      }
+    }
+    scriptRead = refReader(CWD, source);
   }
   const pushed = pushPolicyOf(loaded.facts, branch);
   if (eventName === 'push' && pushed !== 'evidence') {
@@ -831,8 +894,8 @@ function verifyCi(): number {
     return 0;
   }
   const copy = repo !== null && untouchedCopy(CWD, source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null);
-  let agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: copy });
   const promo = base === EMPTY_TREE ? null : ciPromotion(pr, repo, branch, base, head, loaded, source, copy);
+  let agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: copy });
   if (promo) {
     const hops = promo.hops.map(h => `promotion hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`);
     say(`edd verify --ci: promotion ${loaded.facts.integration} -> ${loaded.facts.production}, verified per hop (${promo.hops.length} hop(s))`);
@@ -841,7 +904,7 @@ function verifyCi(): number {
     agentic = { ...agentic, ok: problems.length === 0, required: [], depthReasons: [...agentic.depthReasons, ...hops], evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems };
   }
   const ready = pr && repo ? readyState(pr, repo, loaded) : null;
-  const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
+  const rec = record({ sha: head, base, branch, repo, remoteRef: pr ? `refs/heads/${pr.base.ref}` : (ev.ref ?? null), flow, where: 'ci', loaded, read: scriptRead, agentic, statics: [], ready, touches: touches(changedFiles(CWD, base, head), loaded, base, head), problems });
   const path = writeRecord(PRIMARY, rec);
   const md = renderMarkdown(rec);
   say(`edd verify --ci: ${rec.result.toUpperCase()} ${head.slice(0, 12)}. Record: ${path}`);
@@ -940,6 +1003,54 @@ function check(): number {
   return p.exitCode ?? 1;
 }
 
+const DOCTOR_FLAGS = new Set(['--json', '--offline', '--fix', '--list-tests']);
+
+function doctorHost(): DoctorHost | null {
+  if (has('--offline') || originSlug() === null) { return null; }
+  return {
+    read: (path, extra = []) => {
+      try {
+        const p = Bun.spawnSync(['gh', 'api', ...extra, path], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: process.env, timeout: 20_000 });
+        if (p.exitCode !== 0) { return null; }
+        return JSON.parse(p.stdout.toString()) as unknown;
+      }
+      catch { return null; }
+    },
+  };
+}
+
+function doctor(): number {
+  for (const arg of argv.slice(1)) {
+    if (!DOCTOR_FLAGS.has(arg)) {
+      console.error(scrubLine(`edd doctor: unknown flag ${arg}`));
+      return 2;
+    }
+  }
+  const loaded = tryLoad(treeReader(CWD), 'working tree');
+  if (typeof loaded === 'string') {
+    console.error(scrubLine(`edd doctor: ${loaded}`));
+    return 2;
+  }
+  const listTests = has('--list-tests');
+  const host = doctorHost();
+  let findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host, listTests });
+  if (has('--fix')) {
+    const applied = applyFixes(findings, { cwd: CWD, primary: PRIMARY });
+    if (!has('--json')) {
+      for (const item of applied.fixed) { say(`fixed: ${item}`); }
+      for (const item of applied.failed) { say(`fix failed: ${item}`); }
+    }
+    findings = runDoctor({ cwd: CWD, primary: PRIMARY, loaded, host, listTests });
+  }
+  if (has('--json')) {
+    console.log(JSON.stringify(doctorReport(findings), null, 2));
+  }
+  else {
+    for (const line of formatDoctor(findings).split('\n')) { say(line); }
+  }
+  return doctorExitCode(findings);
+}
+
 async function main(): Promise<number> {
   if (has('--help') || has('-h')) {
     console.log(USAGE);
@@ -954,6 +1065,7 @@ async function main(): Promise<number> {
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
+    case 'doctor': return doctor();
     case 'deployment': return deployment();
     case 'signers': {
       const copy = untouchedCopy(CWD, 'HEAD', originSlug());

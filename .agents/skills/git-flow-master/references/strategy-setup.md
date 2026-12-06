@@ -55,9 +55,9 @@ The defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-in
      - `forbidden`: never direct-push, route through a PR, no question.
      - `confirm`: ask before every push. A team chose it, so the ask stays.
      - `allowed`: standing authorization. The recorded value is the authorization, no gate and no question.
-     - `evidence`: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
-     - A missing or null value, or a missing block, reads as `evidence`.
-     - Default per strategy: `solo-main` is `evidence`; every PR strategy (`main-integration`, `enterprise`, `gitflow`, `github-flow`, `gitlab-flow`, `trunk-based`, `sdet`) is `forbidden`.
+     - `evidence`: declared solo-main exception: push without asking only when the pre-push gate passes (the hook runs `bun run edd gate` itself). On a failed gate there is no push and no question: fix forward and retry.
+     - A missing or null value, or a missing block, reads as `forbidden` (PR flow).
+     - Default: `forbidden` (PR flow) for every strategy; `evidence` is an explicit solo-main opt-in.
   2. **`merge_mode`**: `auto` | `human-approves` | `manual`. Default `auto` for every PR strategy.
      - `auto`: the agent runs `gh pr merge --auto --<method>` at PR open and GitHub merges when the required checks, including `edd/evidence`, pass. Zero approvals.
      - `human-approves`: same call, but the ruleset requires a person's approval. Choosing it means `CODEOWNERS` must cover the gate paths (`evidence.human.paths` in `.agents/project.yaml`): when an entry is missing, add it as an ordinary commit and report it. `git:policy` only reports on `CODEOWNERS`; it does not manage the file.
@@ -67,7 +67,7 @@ The defaults (ff-only, merge-commit, branch-off-prod-backmerge) are the `main-in
   4. **`require_pr_reviews`**: `null` | `0` | `N`, the minimum approvals before merge to a protected branch. It records the team's intent; Section 4.5 can materialize it onto the host in the same run, and `bun run git:policy verify` confirms the host enforces it. It follows `merge_mode`: under `auto`, `git:policy` derives 0 required approvals whatever this field says; under `human-approves` it derives the larger of 1 and this value. Default `0` for `solo-main`, where no PR is required, and a strategy-appropriate value otherwise.
 - **Persisted as**: `git_strategy.policy.direct_push_to_protected`, `git_strategy.policy.merge_mode`, `git_strategy.policy.admin_bypass` and `git_strategy.policy.require_pr_reviews`.
 
-Q4 has no single global default. Each sub-field's default comes from the resolved strategy, so show each one first and let the user override.
+Q4's push default is `forbidden` (PR flow) for every strategy, with `evidence` as a deliberate solo-main opt-in. The other sub-fields' defaults come from the resolved strategy, so show each one first and let the user override.
 
 ### `sdet`: the questionnaire is mostly pre-answered
 
@@ -190,7 +190,7 @@ Three rules for this step:
 2. A refusal to loosen is a result. `apply` blocks any change that removes a guard, lowers the approval bar, turns off code-owner review, or widens the allowed merge methods. If `--allow-loosening` is needed, name exactly which guard is being given up and get an explicit yes for that specific thing.
 3. Drift has three resolutions, and the host is only one of them. The yaml may be the wrong side, so the fix is to edit the answer just captured. Or the divergence is intended, and then it is recorded as an entry in `git_strategy.policy.accepted_divergences` (the `field` exactly as `verify` printed it, plus `enforced`, `accepted` and `reason`), not as prose. `verify` then reports it as ACCEPTED, and `apply` carries the host's side of that field forward instead of deriving it away.
 
-The mapping table, the derived fields, accepted divergences and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
+The mapping table, the derived fields, accepted divergences, the delivery-preset ruleset settings (`continuous` and `semi-continuous`: "Require a pull request before merging" on, "Required approvals" `0`, "Require approval of the most recent reviewable push" off because GitHub never lets a PR author approve their own pull request, single-branch `continuous` included, while an explicit `direct_push_to_protected: evidence` is the declared solo-main exception that omits the `pull_request` rule and gates direct pushes with `bun run edd gate`; `team-review`: "Required approvals" `>= 1` and "Require approval of the most recent reviewable push" on), and what the tool deliberately leaves unmanaged (`bypass_actors`, `CODEOWNERS`, org-level rulesets) are in `references/ruleset-parity.md`.
 
 ---
 
