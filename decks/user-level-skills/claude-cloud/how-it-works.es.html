@@ -437,7 +437,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="lede mt-m">Ejecuta sesiones de Claude Code en la nube en paralelo, una por unidad de trabajo, y trae por git solo los resultados livianos.</p>
     <div class="row wrap mt-l" style="gap:12px">
       <span class="pill pill-accent">UPEX Galaxy · MIT</span>
-      <span class="chip"><span class="dot" style="background:var(--warn)"></span>Requiere CLAUDE_CLOUD_PLAYWRIGHT_PROFILE</span>
+      <span class="chip"><span class="dot" style="background:var(--warn)"></span>Las flotas requieren CLAUDE_CLOUD_PLAYWRIGHT_PROFILE</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span><span class="mono" style="font-size:15px">bunx skills add upex-galaxy/agentic-user-skills --skill claude-cloud -g</span></span>
     </div>
     <div class="notes">Fuente: SKILL.md (frontmatter, introducción, Required setup), LICENSE.</div>
@@ -478,7 +478,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Los conectores llegan desde <span class="grad">la web</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">La trampa</p><p class="small mt-s">Una sesión creada con <span class="mono">claude --cloud</span> no recibe las herramientas de los conectores de claude.ai.</p></div>
-      <div class="card"><p class="lbl">La solución</p><p class="small mt-s"><span class="mono">wake.sh</span> abre la sesión en una ventana visible de Chrome, escribe en la caja de mensaje y envía.</p></div>
+      <div class="card"><p class="lbl">La solución</p><p class="small mt-s"><span class="mono">wake.sh</span> abre la sesión en una ventana visible de Chrome, escribe en la caja de mensaje y envía. Apagado por defecto: usa <span class="mono">CLAUDE_CLOUD_WAKE=1</span> cuando una sesión necesite un conector MCP.</p></div>
       <div class="card"><p class="lbl">Códigos de salida</p><p class="small mt-s">0 enviado, 2 sin sesión, 3 desafío, 4 sin caja de mensaje, 5 candado ocupado, 6 perfil sin definir.</p></div>
     </div>
     <div class="notes">Fuente: SKILL.md (sección 5), scripts/wake.sh.</div>
@@ -487,7 +487,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="kicker">Seguridad · 6 de 7</p>
     <h2 class="h2">Trampas <span class="grad">medidas</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
-      <div class="card card-accent"><p class="lbl">Trabada no es muerta</p><p class="small mt-s">Una sesión callada puede reanudarse horas después. La cola la despierta y le manda un mensaje antes de relanzar.</p></div>
+      <div class="card card-accent"><p class="lbl">Trabada no es muerta</p><p class="small mt-s">Una sesión callada puede reanudarse horas después. La cola le manda un mensaje antes de relanzar, y antes la despierta si el despertar está activado.</p></div>
       <div class="card"><p class="lbl">Entregado no es correcto</p><p class="small mt-s">Revisa el contenido en el piloto y corta todas las ramas antes de integrar cualquier entrega.</p></div>
       <div class="card"><p class="lbl">Archivos pesados</p><p class="small mt-s">El resultado se queda en la nube. Trocear por git y usar <span class="mono">assemble.sh</span> requiere la aprobación del dueño de la máquina.</p></div>
     </div>

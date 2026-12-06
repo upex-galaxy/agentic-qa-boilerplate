@@ -437,7 +437,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="lede mt-m">Runs Claude Code cloud sessions in parallel, one per unit of work, and brings back through git only the light results.</p>
     <div class="row wrap mt-l" style="gap:12px">
       <span class="pill pill-accent">UPEX Galaxy · MIT</span>
-      <span class="chip"><span class="dot" style="background:var(--warn)"></span>Needs CLAUDE_CLOUD_PLAYWRIGHT_PROFILE</span>
+      <span class="chip"><span class="dot" style="background:var(--warn)"></span>Fleets need CLAUDE_CLOUD_PLAYWRIGHT_PROFILE</span>
       <span class="chip"><span class="dot" style="background:var(--good)"></span><span class="mono" style="font-size:15px">bunx skills add upex-galaxy/agentic-user-skills --skill claude-cloud -g</span></span>
     </div>
     <div class="notes">Source: SKILL.md (frontmatter, introduction, Required setup), LICENSE.</div>
@@ -478,7 +478,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <h2 class="h2">Connectors arrive from <span class="grad">the web UI</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
       <div class="card card-accent"><p class="lbl">The trap</p><p class="small mt-s">A session created with <span class="mono">claude --cloud</span> does not get the claude.ai connector tools.</p></div>
-      <div class="card"><p class="lbl">The fix</p><p class="small mt-s"><span class="mono">wake.sh</span> opens the session in a visible Chrome window, writes in the composer and sends.</p></div>
+      <div class="card"><p class="lbl">The fix</p><p class="small mt-s"><span class="mono">wake.sh</span> opens the session in a visible Chrome window, writes in the composer and sends. Off by default: set <span class="mono">CLAUDE_CLOUD_WAKE=1</span> when a session needs an MCP connector.</p></div>
       <div class="card"><p class="lbl">Exit codes</p><p class="small mt-s">0 sent, 2 not logged in, 3 challenge, 4 no composer, 5 lock busy, 6 profile unset.</p></div>
     </div>
     <div class="notes">Source: SKILL.md (section 5), scripts/wake.sh.</div>
@@ -487,7 +487,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <p class="kicker">Safety · 6 of 7</p>
     <h2 class="h2">Measured <span class="grad">traps</span></h2>
     <div class="grid g3 mt-m" style="gap:20px;align-items:stretch">
-      <div class="card card-accent"><p class="lbl">Stuck is not dead</p><p class="small mt-s">A silent session can resume hours later. The queue wakes it and sends one message before any relaunch.</p></div>
+      <div class="card card-accent"><p class="lbl">Stuck is not dead</p><p class="small mt-s">A silent session can resume hours later. The queue sends one message before any relaunch, and wakes it first when waking is on.</p></div>
       <div class="card"><p class="lbl">Delivered is not correct</p><p class="small mt-s">Check the content in the pilot, and cut every branch before merging any delivery.</p></div>
       <div class="card"><p class="lbl">Heavy files</p><p class="small mt-s">The result stays in the cloud. Git chunks and <span class="mono">assemble.sh</span> need the machine owner's approval.</p></div>
     </div>

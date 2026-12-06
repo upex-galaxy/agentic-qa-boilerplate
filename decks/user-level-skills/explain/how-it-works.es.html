@@ -444,7 +444,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   <section class="slide compact" data-title="Cuándo usarla">
     <p class="kicker">Cuándo · 2 de 8</p>
     <h2 class="h2">Cuando pides algo <span class="grad">animado</span></h2>
-    <table class="tt tight mt-s"><tr><th>Situación</th><th>Qué usar</th></tr><tr><td style="padding:9px 14px" class="small">Un video, una animación o un diagrama animado, a partir de un tema o un documento</td><td style="padding:9px 14px" class="small"><b>explain</b></td></tr><tr><td style="padding:9px 14px" class="small">Un PR explicado con sus archivos y su diff</td><td style="padding:9px 14px" class="small"><b>explain</b></td></tr><tr><td style="padding:9px 14px" class="small">Una lección con una voz que lee el guion</td><td style="padding:9px 14px" class="small"><b>explain, con voz</b></td></tr><tr><td style="padding:9px 14px" class="small">Un demo de release: un video de la web real, en un preview, que prueba cada criterio de aceptación</td><td style="padding:9px 14px" class="small"><b>explain, modo demo de release</b></td></tr><tr><td style="padding:9px 14px" class="small">Una explicación escrita, unas diapositivas o un diagrama estático</td><td style="padding:9px 14px" class="small">Sin skill: responde en texto, o usa una herramienta de presentaciones o diagramas</td></tr></table>
+    <table class="tt tight mt-s"><tr><th>Situación</th><th>Qué usar</th></tr><tr><td style="padding:9px 14px" class="small">Un video, una animación o un diagrama animado, a partir de un tema o un documento</td><td style="padding:9px 14px" class="small"><b>explain</b></td></tr><tr><td style="padding:9px 14px" class="small">Un PR explicado con sus archivos y su diff</td><td style="padding:9px 14px" class="small"><b>explain</b></td></tr><tr><td style="padding:9px 14px" class="small">Una lección con una voz que lee el guion</td><td style="padding:9px 14px" class="small"><b>explain, con voz</b></td></tr><tr><td style="padding:9px 14px" class="small">Un demo de release: un video de la web real, en un preview, que muestra cada criterio de aceptación</td><td style="padding:9px 14px" class="small"><b>explain, modo demo de release</b></td></tr><tr><td style="padding:9px 14px" class="small">Una explicación escrita, unas diapositivas o un diagrama estático</td><td style="padding:9px 14px" class="small">Sin skill: responde en texto, o usa una herramienta de presentaciones o diagramas</td></tr></table>
     <p class="small dim mt-m">El resultado es un MP4 de 1920x1080 a 30 fps y de 45 a 90 s (de 5 a 9 escenas), más una vista previa <span class="mono">index.html</span>. Todo el texto en pantalla usa el idioma de tu pedido. Un demo de release dura de 2,5 a 3,5 min con 5 criterios.</p>
     <div class="notes">Fuente: SKILL.md (description, Loop) y references/release-demo.md.</div>
   </section>
@@ -476,20 +476,20 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
   </section>
   <section class="slide compact" data-title="Demo de release">
     <p class="kicker">Demo de release · 6 de 8</p>
-    <h2 class="h2">Un video de la web real que <span class="grad">prueba cada criterio</span></h2>
+    <h2 class="h2">Un video de la web real que <span class="grad">muestra cada criterio</span></h2>
     <div class="grid g2 mt-s" style="gap:14px">
       <div class="card"><h4 class="h4" style="margin:0 0 6px">Qué es</h4><p class="small" style="margin:0 0 8px;font-size:19px">Un video de producto de la web real, grabada en un preview. Un capítulo por criterio de aceptación.</p><ul class="small" style="margin:0;padding-left:1.2em;font-size:19px;line-height:1.5"><li>La cámara hace zoom a cada clic.</li><li>Las esperas largas se cortan con un marcador <span class="mono">+38 s</span>.</li><li>Lo que pasa fuera de pantalla se dibuja sobre la pantalla difuminada, con su fuente.</li></ul></div>
       <div><p class="lbl" style="margin:0 0 6px;font-size:13px">Comandos, en orden</p><div class="mk" style="font-size:16px;line-height:1.55;padding:16px 20px;white-space:pre-wrap">record &lt;dir&gt;           # un clip por criterio
 demo &lt;dir&gt;             # escribe scene.js
 build, check, export
-review &lt;dir&gt;           # material para la puerta
-(puerta de verificadores)
+review &lt;dir&gt;           # material para revisar
+(revisión con verificadores)
 demo &lt;dir&gt; --evidence  # evidence.md para el PR
 pack &lt;dir&gt;             # para renderizar en la nube</div></div>
     </div>
     <div class="grid g2 mt-s" style="gap:14px">
       <div class="card card-accent" style="padding:12px 16px"><h4 class="h4" style="margin:0 0 4px;font-size:19px">Antes de grabar</h4><p class="small" style="margin:0;font-size:18px;line-height:1.45">Una pregunta: local o en la nube? Se graba y se renderiza en el mismo lugar. En la nube, <span class="mono">pack</span> arma el paquete y ahí te detienes.</p></div>
-      <div class="card card-accent" style="padding:12px 16px"><h4 class="h4" style="margin:0 0 4px;font-size:19px">La puerta</h4><p class="small" style="margin:0;font-size:18px;line-height:1.45">3 verificadores en paralelo: <span class="mono">coverage</span>, <span class="mono">craft</span> y <span class="mono">comprehension</span>, más <span class="mono">truth</span> si hay un backstage. Máximo 3 rondas: si no pasa, se entrega marcado como no aprobado.</p></div>
+      <div class="card card-accent" style="padding:12px 16px"><h4 class="h4" style="margin:0 0 4px;font-size:19px">La revisión del video</h4><p class="small" style="margin:0;font-size:18px;line-height:1.45">3 verificadores en paralelo: <span class="mono">coverage</span>, <span class="mono">craft</span> y <span class="mono">comprehension</span>, más <span class="mono">truth</span> si hay un backstage. Máximo 3 rondas: si no pasa, se entrega marcado como que no pasó. Entregar no aprueba nada.</p></div>
     </div>
     <div class="notes">Fuente: references/release-demo.md, references/verifiers.md, references/render-remote.md y references/pieces.md (Demo).</div>
   </section>
