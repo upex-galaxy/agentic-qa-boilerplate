@@ -355,11 +355,12 @@ bun setup</code></pre>
           estrategia. Con el bloque presente reporta la diferencia entre la política declarada y la
           que aplica GitHub: mientras la estrategia siga heredada (o no haya un origin en GitHub) la
           muestra como aviso y deja pasar el push; una vez elegida, esa diferencia frena el push. Si
-          <code>git_strategy.policy.direct_push_to_protected</code> vale <code>evidence</code> (la excepción declarada de solo-main), el
-          mismo hook corre antes el gate de evidencia (<code>bun run edd gate</code>): vuelve a
-          correr los checks de pre-push del contrato, escribe el registro y rechaza el push si el
-          gate falla. Con <code>forbidden</code> (el valor por defecto, explícito, ausente o en
-          <code>null</code>) el gate rechaza el push directo a una rama protegida; con
+          <code>git_strategy.policy.direct_push_to_protected</code> vale <code>evidence</code> (la
+          excepción declarada de solo-main), el mismo hook corre antes el gate de evidencia (<code
+            >bun run edd gate</code
+          >): vuelve a correr los checks de pre-push del contrato, escribe el registro y rechaza el
+          push si el gate falla. Con <code>forbidden</code> (el valor por defecto, explícito,
+          ausente o en <code>null</code>) el gate rechaza el push directo a una rama protegida; con
           <code>confirm</code> y <code>allowed</code> no hace nada.
         </p>
         <p>
