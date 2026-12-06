@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { globMatch } from './depth.ts';
 import { git } from './git.ts';
@@ -227,7 +227,216 @@ function parsePlaywrightArgs(words: string[], start: number, initialCwd: string 
   return { runner: 'playwright', cwd, filters, changed };
 }
 
-function scriptBunTests(filePath: string, initialCwd: string | null): ParsedTestCmd[] {
+function isEscaped(text: string, idx: number): boolean {
+  let slashes = 0;
+  for (let i = idx - 1; i >= 0 && text[i] === '\\'; i--) { slashes++; }
+  return slashes % 2 === 1;
+}
+
+function findClosingDelimiter(text: string, openIdx: number, openCh: string, closeCh: string): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) { quote = null; }
+      continue;
+    }
+    if (ch === '\'' || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === openCh) { depth++; }
+    else if (ch === closeCh) {
+      depth--;
+      if (depth === 0) { return i; }
+    }
+  }
+  return -1;
+}
+
+function parseStaticStringTail(tail: string): string[] | null {
+  const trimmed = tail.trim();
+  if (trimmed === '' || trimmed === ',') { return []; }
+  if (!/^,\s*(?:'[^'\\]*'|"[^"\\]*")(?:\s*,\s*(?:'[^'\\]*'|"[^"\\]*"))*(?:\s*,)?$/.test(trimmed)) { return null; }
+  const out: string[] = [];
+  for (const m of trimmed.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)) {
+    const value = m[1] ?? m[2];
+    if (value !== undefined) { out.push(value); }
+  }
+  return out;
+}
+
+function findEnclosingContext(text: string, idx: number): { kind: 'object' | 'call', index: number } | null {
+  let braceDepth = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote: string | null = null;
+  for (let i = idx - 1; i >= 0; i--) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === quote && !isEscaped(text, i)) { quote = null; }
+      continue;
+    }
+    if ((ch === '\'' || ch === '"' || ch === '`') && !isEscaped(text, i)) { quote = ch; continue; }
+    if (ch === '}') { braceDepth++; }
+    else if (ch === ')') { parenDepth++; }
+    else if (ch === ']') { bracketDepth++; }
+    else if (ch === '{') {
+      if (braceDepth === 0) { return parenDepth === 0 && bracketDepth === 0 ? { kind: 'object', index: i } : null; }
+      braceDepth--;
+    }
+    else if (ch === '(') {
+      if (parenDepth === 0) { return braceDepth === 0 && bracketDepth === 0 ? { kind: 'call', index: i } : null; }
+      parenDepth--;
+    }
+    else if (ch === '[') {
+      if (bracketDepth === 0) { return null; }
+      bracketDepth--;
+    }
+    else if (ch === ';' && braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+      return null;
+    }
+  }
+  return null;
+}
+
+function parseObjectCwd(body: string): { hasCwd: boolean, expr: string | null, unsafe: boolean } {
+  const entries: string[] = [];
+  let start = 0;
+  let braceDepth = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (quote !== null) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) { quote = null; }
+      continue;
+    }
+    if (ch === '\'' || ch === '"' || ch === '`') { quote = ch; continue; }
+    if (ch === '{') { braceDepth++; }
+    else if (ch === '}') { braceDepth--; }
+    else if (ch === '(') { parenDepth++; }
+    else if (ch === ')') { parenDepth--; }
+    else if (ch === '[') { bracketDepth++; }
+    else if (ch === ']') { bracketDepth--; }
+    else if (braceDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+      if (ch === ';') { return { hasCwd: false, expr: null, unsafe: true }; }
+      if (ch === ',') {
+        entries.push(body.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+  }
+  entries.push(body.slice(start).trim());
+  let hasCwd = false;
+  let expr: string | null = null;
+  for (const entry of entries) {
+    if (entry === '') { continue; }
+    if (entry.startsWith('...')) { return { hasCwd: false, expr: null, unsafe: true }; }
+    if (entry === 'cwd') {
+      hasCwd = true;
+      expr = 'cwd';
+      continue;
+    }
+    const m = /^(?:cwd|'cwd'|"cwd")\s*:([\s\S]+)$/.exec(entry);
+    if (m) {
+      hasCwd = true;
+      expr = m[1].trim();
+    }
+  }
+  return { hasCwd, expr, unsafe: false };
+}
+
+function isRootCwdExpr(expr: string, rootVars: Set<string>, fileDir: string, resolvedRoot: string, processCwdIsRoot: boolean): boolean {
+  const trimmed = expr.trim();
+  if (rootVars.has(trimmed)) { return true; }
+  if (processCwdIsRoot && (trimmed === 'process.cwd()' || trimmed === '\'.\'' || trimmed === '"."' || trimmed === '\'./\'' || trimmed === '"./"')) { return true; }
+  if (trimmed === 'import.meta.dir' || trimmed === '__dirname') { return resolve(fileDir) === resolvedRoot; }
+  const call = /^(?:path\.)?(?:join|resolve)\(\s*(import\.meta\.dir|__dirname|process\.cwd\(\)|[A-Za-z_$][\w$]*)\s*(,[^)]*)?\)$/.exec(trimmed);
+  if (!call) { return false; }
+  const parts = parseStaticStringTail(call[2] ?? '');
+  if (parts === null) { return false; }
+  const baseExpr = call[1];
+  let basePath: string | null = null;
+  if (baseExpr === 'import.meta.dir' || baseExpr === '__dirname') { basePath = fileDir; }
+  else if (baseExpr === 'process.cwd()') { basePath = processCwdIsRoot ? resolvedRoot : null; }
+  else if (rootVars.has(baseExpr)) { basePath = resolvedRoot; }
+  if (basePath === null) { return false; }
+  return resolve(basePath, ...parts) === resolvedRoot;
+}
+
+function collectRootVars(text: string, fileDir: string, resolvedRoot: string, processCwdIsRoot: boolean): Set<string> {
+  const counts = new Map<string, number>();
+  const nonConst = new Set<string>();
+  for (const m of text.matchAll(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\b/g)) {
+    const kind = m[1];
+    const name = m[2];
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+    if (kind !== 'const') { nonConst.add(name); }
+  }
+  const paramNames = new Set<string>();
+  const paramPattern = /^\s*(?:\.\.\.)?([a-z_$][\w$]*)/i;
+  for (const m of text.matchAll(/\bfunction\b[^(]*\(([^()]*)\)/g)) {
+    for (const p of m[1].split(',')) {
+      const pm = paramPattern.exec(p);
+      if (pm) { paramNames.add(pm[1]); }
+    }
+  }
+  for (const m of text.matchAll(/\(([^()]*)\)\s*(?::[^=>{]+)?=>/g)) {
+    for (const p of m[1].split(',')) {
+      const pm = paramPattern.exec(p);
+      if (pm) { paramNames.add(pm[1]); }
+    }
+  }
+  const candidates: { name: string, expr: string }[] = [];
+  for (const m of text.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)(?:\s*:\s*string)?\s*=\s*([^;\n]+)/g)) {
+    const name = m[1];
+    if (counts.get(name) !== 1 || nonConst.has(name) || paramNames.has(name)) { continue; }
+    candidates.push({ name, expr: m[2].trim() });
+  }
+  const rootVars = new Set<string>();
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const { name, expr } of candidates) {
+      if (rootVars.has(name)) { continue; }
+      if (isRootCwdExpr(expr, rootVars, fileDir, resolvedRoot, processCwdIsRoot)) {
+        rootVars.add(name);
+        grew = true;
+      }
+    }
+  }
+  return rootVars;
+}
+
+function hasProvableRootCwd(text: string, openIdx: number, closeIdx: number, rootVars: Set<string>, fileDir: string, resolvedRoot: string, processCwdIsRoot: boolean): boolean {
+  const ctx = findEnclosingContext(text, openIdx);
+  if (ctx === null) { return false; }
+  if (ctx.kind === 'object') {
+    if (!/:\s*$/.test(text.slice(ctx.index + 1, openIdx))) { return false; }
+    const objEnd = findClosingDelimiter(text, ctx.index, '{', '}');
+    if (objEnd < closeIdx) { return false; }
+    const parsed = parseObjectCwd(text.slice(ctx.index + 1, objEnd));
+    if (parsed.unsafe || !parsed.hasCwd || parsed.expr === null) { return false; }
+    return isRootCwdExpr(parsed.expr, rootVars, fileDir, resolvedRoot, processCwdIsRoot);
+  }
+  if (!/(?:^|[^\w$.])Bun\.(?:spawn|spawnSync)$/.test(text.slice(0, ctx.index).trimEnd())) { return false; }
+  if (text.slice(ctx.index + 1, openIdx).trim() !== '') { return false; }
+  const callEnd = findClosingDelimiter(text, ctx.index, '(', ')');
+  if (callEnd < closeIdx) { return false; }
+  const rest = text.slice(closeIdx + 1, callEnd).trim();
+  if (rest === '' || rest === ',') { return processCwdIsRoot; }
+  if (!rest.startsWith(',')) { return false; }
+  const opts = rest.slice(1).trim().replace(/,\s*$/, '');
+  if (!opts.startsWith('{') || findClosingDelimiter(opts, 0, '{', '}') !== opts.length - 1) { return false; }
+  const parsed = parseObjectCwd(opts.slice(1, -1));
+  if (parsed.unsafe) { return false; }
+  if (!parsed.hasCwd) { return processCwdIsRoot; }
+  return parsed.expr !== null && isRootCwdExpr(parsed.expr, rootVars, fileDir, resolvedRoot, processCwdIsRoot);
+}
+
+function scriptBunTests(filePath: string, initialCwd: string | null, repoRoot: string | null): ParsedTestCmd[] | null {
   if (!existsSync(filePath)) { return []; }
   let text: string;
   try {
@@ -235,15 +444,22 @@ function scriptBunTests(filePath: string, initialCwd: string | null): ParsedTest
     text = readFileSync(filePath, 'utf8');
   }
   catch { return []; }
+  const starts = [...text.matchAll(/\[\s*(?:'bun'|"bun")\s*,\s*(?:'test'|"test")(?=\s*[,\]])/g)];
+  if (starts.length === 0) { return []; }
+  if (repoRoot === null) { return null; }
+  const resolvedRoot = resolve(repoRoot);
+  const fileDir = dirname(filePath);
+  const processCwdIsRoot = resolve(repoRoot, initialCwd ?? '.') === resolvedRoot && !/\bprocess\.chdir\b/.test(text);
+  const rootVars = collectRootVars(text, fileDir, resolvedRoot, processCwdIsRoot);
   const out: ParsedTestCmd[] = [];
-  const callPattern = /\[\s*(?:'bun'|"bun")\s*,\s*(?:'test'|"test")((?:\s*,\s*(?:'[^'\\]*'|"[^"\\]*"))*)\s*(?:,\s*)?\]/g;
-  for (const match of text.matchAll(callPattern)) {
-    const args: string[] = [];
-    for (const argMatch of (match[1] ?? '').matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)) {
-      const value = argMatch[1] ?? argMatch[2];
-      if (value !== undefined) { args.push(value); }
-    }
-    out.push(parseBunTestArgs(args, 0, initialCwd));
+  for (const match of starts) {
+    const openIdx = match.index;
+    const closeIdx = findClosingDelimiter(text, openIdx, '[', ']');
+    if (closeIdx < 0) { return null; }
+    const args = parseStaticStringTail(text.slice(openIdx + match[0].length, closeIdx));
+    if (args === null) { return null; }
+    if (!hasProvableRootCwd(text, openIdx, closeIdx, rootVars, fileDir, resolvedRoot, processCwdIsRoot)) { return null; }
+    out.push(parseBunTestArgs(args, 0, null));
   }
   return out;
 }
@@ -298,7 +514,8 @@ function resolveSegment(words: string[], scripts: Record<string, string>, seen: 
   if (!isScriptCall) {
     if (bin === 'bun') {
       const scriptPath = targetDir !== null ? join(targetDir, target) : null;
-      const spawned = scriptPath !== null ? scriptBunTests(scriptPath, preCwd) : [];
+      const spawned = scriptPath !== null ? scriptBunTests(scriptPath, preCwd, cwd) : [];
+      if (spawned === null) { return { kind: 'opaque' }; }
       return spawned.length > 0 ? { kind: 'tests', parsed: spawned } : { kind: 'non-test' };
     }
     return { kind: 'opaque' };

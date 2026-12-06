@@ -491,6 +491,31 @@ describe('verify --ci on a push', () => {
     expect(del.out).toContain('never deletes a protected branch');
     expect(run(r.dir, ['gate'], `(delete) ${zero} refs/heads/feat ${base}\n`).code).toBe(0);
   });
+
+  test('the pre-push gate refuses to delete a protected branch under forbidden (explicit, missing or null) and leaves confirm and allowed alone', () => {
+    const zero = '0'.repeat(40);
+    for (const [label, yaml, expectedCode] of [
+      ['forbidden', projectYaml(contract('true'), 'forbidden'), 1],
+      ['missing', `project:\n  project_name: x\n${contract('true')}`, 1],
+      ['null', projectYaml(contract('true'), 'null'), 1],
+      ['confirm', projectYaml(contract('true'), 'confirm'), 0],
+      ['allowed', projectYaml(contract('true'), 'allowed'), 0],
+    ] as const) {
+      const r = makeRepo();
+      repos.push(r);
+      const base = r.commit('chore: base', { '.agents/project.yaml': yaml });
+      r.git('update-ref', 'refs/remotes/origin/main', base);
+      const del = run(r.dir, ['gate'], `(delete) ${zero} refs/heads/main ${base}\n`);
+      expect(del.code, label).toBe(expectedCode);
+      if (expectedCode === 1) {
+        expect(del.out, label).toContain('never deletes a protected branch');
+      }
+      else {
+        expect(del.out, label).toBe('');
+      }
+      expect(run(r.dir, ['gate'], `(delete) ${zero} refs/heads/feat ${base}\n`).code, `${label} feat`).toBe(0);
+    }
+  });
 });
 
 describe('the first signer is trusted on first use', () => {

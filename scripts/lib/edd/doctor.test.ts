@@ -217,7 +217,7 @@ describe('D3 tests-outside-ci', () => {
     expect(findings[0].severity).toBe('info');
   });
 
-  test('counts tests run by CI workflows and script-spawned bun test commands while still warning on uncovered dirs', () => {
+  test('counts tests run by CI workflows and root-cwd script-spawned bun test commands while still warning on uncovered dirs', () => {
     const { r } = cleanRepo({
       yaml: `harnesses: [codex]\n${projectYaml(`evidence:
   static:
@@ -229,7 +229,7 @@ describe('D3 tests-outside-ci', () => {
 `, 'forbidden')}`,
       files: {
         'package.json': JSON.stringify({ scripts: { gates: 'bun scripts/check-example.ts' } }),
-        'scripts/check-example.ts': 'export const cmd = [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'];\n',
+        'scripts/check-example.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nexport const steps = [{ cwd: root, cmd: [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'] }];\n',
         'packages/example/src/notes.test.ts': 'export {};\n',
         'packages/scaffolder/package.json': JSON.stringify({ scripts: { test: 'bun test' } }),
         'packages/scaffolder/tests/smoke.test.ts': 'export {};\n',
@@ -243,6 +243,42 @@ describe('D3 tests-outside-ci', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe('warn');
     expect(findings[0].message).toContain('1 test files under tests/ never run in CI');
+  });
+
+  test('run-leg shape covers nothing so a fake test outside CI is warned, and static or agentic unparseable scripts emit info', () => {
+    const runLegSource = 'function run(cwd: string, cmd: string[]) { return { cwd, cmd }; }\nexport function runLeg(consumer: string) { return run(consumer, [\'bun\', \'test\', \'--pass-with-no-tests\']); }\n';
+    const { r } = cleanRepo({
+      files: {
+        'packages/consumer-fixture/run-leg.ts': runLegSource,
+        'zz-not-in-ci/foo.test.ts': 'export {};\n',
+        '.github/workflows/ci.yml': 'name: CI\non:\n  pull_request:\n  push:\njobs:\n  consumer:\n    steps:\n      - name: Consumer leg\n        run: bun packages/consumer-fixture/run-leg.ts --leg all\n',
+      },
+    });
+    const workflowFindings = run(r).filter(f => f.id === 'tests-outside-ci');
+    expect(workflowFindings).toHaveLength(1);
+    expect(workflowFindings[0].severity).toBe('warn');
+    expect(workflowFindings[0].message).toContain('1 test files under zz-not-in-ci/ never run in CI');
+
+    const { r: r2 } = cleanRepo({
+      yaml: `harnesses: [codex]\n${projectYaml(`evidence:
+  static:
+    - { id: leg, cmd: 'bun packages/consumer-fixture/run-leg.ts --leg x', where: [ci] }
+  agentic:
+    - { id: leg-check, kind: test-run, tool: bun, envs: [local], min_depth: standard, cmd: 'bun packages/consumer-fixture/run-leg.ts --leg x' }
+  depth:
+    default: none
+`, 'forbidden')}`,
+      files: {
+        'packages/consumer-fixture/run-leg.ts': runLegSource,
+        'zz-not-in-ci/foo.test.ts': 'export {};\n',
+      },
+    });
+    const ciInfo = run(r2).filter(f => f.id === 'tests-outside-ci');
+    expect(ciInfo).toHaveLength(1);
+    expect(ciInfo[0].severity).toBe('info');
+    const foundInfo = run(r2).filter(f => f.id === 'tests-found');
+    expect(foundInfo).toHaveLength(1);
+    expect(foundInfo[0].severity).toBe('info');
   });
 });
 

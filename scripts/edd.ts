@@ -367,7 +367,8 @@ async function gate(): Promise<number> {
     if (isZeroOid(r.localSha)) {
       const name = r.remoteRef.slice('refs/heads/'.length);
       const c = typeof judgedAtDefault === 'string' ? wt : judgedAtDefault;
-      if ((pushPolicyOf(c.facts, name) === 'evidence' || pushPolicyOf(wt.facts, name) === 'evidence') && c.facts.protected.includes(name)) {
+      const blocksDelete = (p: string): boolean => p === 'evidence' || p === 'forbidden';
+      if ((blocksDelete(pushPolicyOf(c.facts, name)) || blocksDelete(pushPolicyOf(wt.facts, name))) && c.facts.protected.includes(name)) {
         say(`edd gate: FAIL deleting ${r.remoteRef}: ${name} is protected in the contract read from ${c.source}, and the evidence gate never deletes a protected branch.`);
         failed = true;
       }

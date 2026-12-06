@@ -151,7 +151,7 @@ describe('testFiles and covered on a fixture repo', () => {
     expect(testFiles(r.dir)).toEqual(['src/ok.test.ts']);
   });
 
-  test('resolves --cwd sub-package scripts and script-spawned bun test calls', () => {
+  test('resolves --cwd sub-package scripts and root-cwd script-spawned bun test calls', () => {
     const r = makeRepo();
     repos.push(r);
     r.commit('chore: packages', {
@@ -159,7 +159,7 @@ describe('testFiles and covered on a fixture repo', () => {
       'packages/scaffolder/package.json': JSON.stringify({ scripts: { test: 'bun test' } }),
       'packages/scaffolder/tests/smoke.test.ts': 'export {};\n',
       'packages/example/src/notes.test.ts': 'export {};\n',
-      'scripts/check-example.ts': 'const steps = [{ cmd: [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'] }];\nexport { steps };\n',
+      'scripts/check-example.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nconst steps = [{ cwd: root, cmd: [\'bun\', \'test\', \'--preload\', \'./packages/example/setup.ts\', \'packages/example\'] }];\nexport { steps };\n',
     });
     const files = testFiles(r.dir);
     const pkgSegs = parseTestSegments('bun run --cwd packages/scaffolder test', readPackageScripts(r.dir), r.dir);
@@ -169,5 +169,30 @@ describe('testFiles and covered on a fixture repo', () => {
     const scriptSegs = parseTestSegments('bun run check:example', readPackageScripts(r.dir), r.dir);
     expect(scriptSegs).toEqual([{ runner: 'bun', cwd: null, filters: ['packages/example'], changed: false }]);
     expect(covered(files, scriptSegs!, r.dir)).toEqual(['packages/example/src/notes.test.ts']);
+  });
+
+  test('treats script-spawned bun test calls as unparseable when cwd is not provably repo root or args are not static', () => {
+    const r = makeRepo();
+    repos.push(r);
+    r.commit('chore: script spawns', {
+      'packages/example/src/notes.test.ts': 'export {};\n',
+      'zz-not-in-ci/foo.test.ts': 'export {};\n',
+      'packages/consumer-fixture/run-leg.ts': 'function run(cwd: string, cmd: string[]) { return { cwd, cmd }; }\nexport function runLeg(consumer: string) { return run(consumer, [\'bun\', \'test\', \'--pass-with-no-tests\']); }\n',
+      'scripts/non-root.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nconst example = join(root, \'packages\', \'example\');\nexport const steps = [{ cwd: example, cmd: [\'bun\', \'test\'] }];\n',
+      'scripts/spawn-non-root.ts': 'export function go(consumer: string) { return Bun.spawnSync([\'bun\', \'test\'], { cwd: consumer }); }\n',
+      'scripts/dynamic-args.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nexport function go(target: string) { return [{ cwd: root, cmd: [\'bun\', \'test\', target] }]; }\n',
+      'scripts/spread-args.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nexport function go(extra: string[]) { return [{ cwd: root, cmd: [\'bun\', \'test\', ...extra] }]; }\n',
+      'scripts/spawn-root.ts': 'import { join } from \'node:path\';\nconst root = join(import.meta.dir, \'..\');\nexport function go() { return Bun.spawnSync([\'bun\', \'test\', \'packages/example\'], { cwd: root }); }\n',
+    });
+    const files = testFiles(r.dir);
+    expect(parseTestSegments('bun packages/consumer-fixture/run-leg.ts --leg x', {}, r.dir)).toBeNull();
+    expect(parseTestSegments('bun scripts/non-root.ts', {}, r.dir)).toBeNull();
+    expect(parseTestSegments('bun scripts/spawn-non-root.ts', {}, r.dir)).toBeNull();
+    expect(parseTestSegments('bun scripts/dynamic-args.ts', {}, r.dir)).toBeNull();
+    expect(parseTestSegments('bun scripts/spread-args.ts', {}, r.dir)).toBeNull();
+
+    const rootSpawn = parseTestSegments('bun scripts/spawn-root.ts', {}, r.dir);
+    expect(rootSpawn).toEqual([{ runner: 'bun', cwd: null, filters: ['packages/example'], changed: false }]);
+    expect(covered(files, rootSpawn!, r.dir)).toEqual(['packages/example/src/notes.test.ts']);
   });
 });
