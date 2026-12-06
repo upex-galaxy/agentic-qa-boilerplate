@@ -147,12 +147,12 @@ const NO_FLAGS: SetupFlags = { planOnly: false, writePolicy: false };
 const ENTER = null;
 
 describe('setupDefaults: Enter accepts the EDD defaults', () => {
-  test('an inherited policy defaults to evidence and auto', () => {
-    expect(setupDefaults(gsOf(projectYaml()), true)).toEqual({ strategy: 'solo-main', push: 'evidence', merge: 'auto' });
+  test('an inherited policy defaults to forbidden (PR flow) and auto', () => {
+    expect(setupDefaults(gsOf(projectYaml()), true)).toEqual({ strategy: 'solo-main', push: 'forbidden', merge: 'auto' });
   });
 
-  test('without the evidence gate, the push default is confirm', () => {
-    expect(setupDefaults(gsOf(projectYaml()), false).push).toBe('confirm');
+  test('without the evidence gate, the push default stays forbidden', () => {
+    expect(setupDefaults(gsOf(projectYaml()), false).push).toBe('forbidden');
   });
 
   test('a chosen policy keeps its own values as the defaults', () => {
@@ -493,9 +493,9 @@ describe('runSetup: the host is written only on a person\'s explicit yes', () =>
     expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge', 'write', 'apply']);
     expect(h.asked.at(-1)).toMatchObject({ kind: 'confirm', default: false });
     const after = gsOf(h.written[0]);
-    expect(after.policy).toMatchObject({ direct_push_to_protected: 'evidence', merge_mode: 'auto' });
+    expect(after.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'auto' });
     expect(after.meta.strategy_source).toBe('chosen');
-    expect(h.written[0]).toContain('direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence');
+    expect(h.written[0]).toContain('direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence');
     expect(h.applied).toEqual([false]);
   });
 
@@ -680,20 +680,20 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(h.printed.join('')).toBe(JSON.stringify(setupQuestions(gsOf(chosen), 'en', true)));
   });
 
-  test('S3, one branch: delivery filled, policy evidence and auto with no approvals, no map, no promote block', async () => {
+  test('S3, one branch: delivery filled, PR flow (forbidden and auto with no approvals), no map, no promote block', async () => {
     const h = harness({ text: PRESET_YAML({ push: 'confirm' }), slug: null });
     expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(0);
     const text = h.written[0];
     const doc = parseYaml(text) as { git_strategy: GitStrategy & { delivery?: unknown, branch_policy?: unknown }, evidence: Record<string, unknown> };
     expect(doc.git_strategy.delivery).toEqual({ preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] });
-    expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'evidence', merge_mode: 'auto', require_pr_reviews: 0 });
+    expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 });
     expect(doc.git_strategy.branch_policy).toBeUndefined();
     expect(doc.evidence.promote).toBeUndefined();
-    expect(text).toContain('    direct_push_to_protected: evidence # forbidden | confirm | allowed | evidence');
+    expect(text).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence');
     expect(text).toContain('    strategy_source: chosen # inherited | chosen');
     expect(validateBranchPolicy(doc.git_strategy)).toEqual([]);
     expect(() => loadContract(reader(text), 'test')).not.toThrow();
-    expect(h.printed.join('\n')).toContain('Answers: strategy solo-main, push evidence, merge auto, preset continuous');
+    expect(h.printed.join('\n')).toContain('Answers: strategy solo-main, push forbidden, merge auto, preset continuous');
   });
 
   test('S1, integration plus production: the map chains staging into main, the starter promote block validates', async () => {
@@ -773,10 +773,11 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(parseSetupFlags(['--preset', 'continuous'])).toMatchObject({ preset: 'continuous' });
   });
 
-  test('Continuous on one branch needs the evidence gate', async () => {
+  test('Continuous on one branch uses PR flow (forbidden) and works even without the local pre-push gate', async () => {
     const h = harness({ text: PRESET_YAML(), gateReady: false, slug: null });
-    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(1);
-    expect(h.written).toEqual([]);
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'solo-main' })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { git_strategy: GitStrategy };
+    expect(doc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 });
   });
 
   test('without a terminal, --preset with --write-policy needs only --strategy', async () => {

@@ -10,7 +10,7 @@ The one recipe a separate tester session follows at depth `standard` or deeper. 
 4. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
 5. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
 6. Push or open the PR as `git_strategy.policy` says (`references/flows.md`).
-7. On a fresh clone, run `bun run agents:compat` before the push. It creates the `.claude/skills` alias the pre-push hook needs.
+7. On a fresh clone, run `bun run edd doctor --fix` before the push. It checks EDD readiness and creates the `.claude/skills` alias and `.session/evidence/artifacts/` folder.
 
 ## Never
 

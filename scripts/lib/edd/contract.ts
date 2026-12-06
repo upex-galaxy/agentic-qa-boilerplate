@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { parse as parseYaml } from 'yaml';
 
-import { resolveBranchPolicy, validateBranchPolicy } from './branch-policy.ts';
+import { DIRECT_PUSH_VALUES, resolveBranchPolicy, validateBranchPolicy } from './branch-policy.ts';
 import { showFile } from './git.ts';
 
 export const DEPTHS = ['none', 'light', 'standard', 'deep'] as const;
@@ -57,7 +57,7 @@ export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
 export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
 export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
-export const OFF_POLICIES = ['forbidden', 'confirm', 'allowed'];
+export const DEFAULT_PUSH_POLICY = 'forbidden';
 
 const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
   { id: 'format', keys: ['format:check'] },
@@ -190,7 +190,7 @@ function defaultStatic(read: Reader): StaticCheck[] {
 function facts(doc: Record<string, unknown> | null): ProjectFacts {
   const gs = isObject(doc?.git_strategy) ? doc.git_strategy : {};
   const declared = isObject(gs.policy) && typeof gs.policy.direct_push_to_protected === 'string' ? gs.policy.direct_push_to_protected : null;
-  const policy = declared !== null && OFF_POLICIES.includes(declared) ? declared : 'evidence';
+  const policy = declared !== null && DIRECT_PUSH_VALUES.includes(declared) ? declared : DEFAULT_PUSH_POLICY;
   const branches = isObject(gs.branches) ? gs.branches : {};
   const production = typeof branches.production === 'string' && branches.production ? branches.production : 'main';
   const integration = typeof branches.integration === 'string' && branches.integration ? branches.integration : null;
@@ -199,7 +199,7 @@ function facts(doc: Record<string, unknown> | null): ProjectFacts {
   const protectedList = [...new Set([production, ...listed, ...mapped])];
   const policies: Record<string, BranchFacts> = Object.fromEntries(protectedList.map((b) => {
     const e = resolveBranchPolicy(gs, b);
-    return [b, { direct_push_to_protected: OFF_POLICIES.includes(e.direct_push_to_protected) ? e.direct_push_to_protected : 'evidence', merge_mode: e.merge_mode, require_pr_reviews: e.require_pr_reviews }];
+    return [b, { direct_push_to_protected: DIRECT_PUSH_VALUES.includes(e.direct_push_to_protected) ? e.direct_push_to_protected : DEFAULT_PUSH_POLICY, merge_mode: e.merge_mode, require_pr_reviews: e.require_pr_reviews }];
   }));
   const environments: Record<string, { web_url: string | null }> = {};
   if (isObject(doc?.environments)) {

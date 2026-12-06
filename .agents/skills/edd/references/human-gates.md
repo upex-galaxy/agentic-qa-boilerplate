@@ -10,7 +10,7 @@ EDD removes the per-step OKs: the branch name, the commit set, the PR body, a di
 | 2 | Force push, `--force-with-lease`, `--no-verify`, a rewrite of pushed history, deleting a remote branch, a repo-wide discard | git invariants; no policy relaxes them |
 | 3 | An admin bypass beyond the standing one the project declared (`git_strategy.policy.admin_bypass` with its `accepted_divergences`) | outward and irreversible |
 | 4 | Applying a schema migration to shared infrastructure when the project keeps migrations on confirm | irreversible, and it hits every concurrent agent |
-| 5 | Writing the host's protection or the team's policy: `git:policy apply --yes`, `migrate --yes`, a strategy change, `--allow-loosening` | it changes the rules every later delivery runs under |
+| 5 | Writing the host's protection or the team's policy: `git:policy apply --yes`, `migrate --yes`, a strategy change, `--allow-loosening`, or the Actions policy fix `bun run edd doctor` (`pr-target`) names when `pull_request_target` is blocked | it changes the rules every later delivery runs under |
 | 6 | A final OK the project reserves for a person, such as moving work on as not fully tested | the project said the signature stays with a person |
 | 7 | The approval under `human-approves`, and the merge under `manual` | the team declared it wants the last word |
 | 8 | A finding the author refutes after `evidence.review.max_rounds`, or a required check that cannot run (environment down, tool missing, no cloud session available for a `local` check) | skipping a check or lowering depth weakens the contract; the agent reports and waits, never downgrades quietly |

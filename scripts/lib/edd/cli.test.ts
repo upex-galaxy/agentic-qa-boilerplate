@@ -1,11 +1,12 @@
 import type { Repo } from './fixture.ts';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
+import { ALLOWED_SIGNERS } from './contract.ts';
 import { fakeKey, makeRepo, projectYaml } from './fixture.ts';
 import { BOILERPLATE_REPO_IDS, MAINTAINER_KEYS } from './signers.ts';
 
@@ -137,13 +138,15 @@ describe('edd gate', () => {
 });
 
 describe('policy reading in the gate', () => {
-  test('a missing git_strategy block or a null key runs the gate; explicit forbidden, confirm, allowed do not', () => {
-    for (const [yaml, gated] of [
-      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, true],
-      [projectYaml(contract('test -f ok.txt'), 'null'), true],
-      [projectYaml(contract('test -f ok.txt'), 'forbidden'), false],
-      [projectYaml(contract('test -f ok.txt'), 'confirm'), false],
-      [projectYaml(contract('test -f ok.txt'), 'allowed'), false],
+  test('forbidden (explicit, missing or null) refuses direct push to protected and allows non-protected; confirm and allowed skip; evidence runs the gate', () => {
+    const forbiddenMsg = 'direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)';
+    for (const [yaml, mode] of [
+      [`project:\n  project_name: x\n${contract('test -f ok.txt')}`, 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'null'), 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'forbidden'), 'forbidden'],
+      [projectYaml(contract('test -f ok.txt'), 'evidence'), 'evidence'],
+      [projectYaml(contract('test -f ok.txt'), 'confirm'), 'skip'],
+      [projectYaml(contract('test -f ok.txt'), 'allowed'), 'skip'],
     ] as const) {
       const r = makeRepo();
       repos.push(r);
@@ -151,8 +154,52 @@ describe('policy reading in the gate', () => {
       r.git('update-ref', 'refs/remotes/origin/main', base);
       const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
       const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
-      expect(res.code).toBe(gated ? 1 : 0);
-      expect(records(r.dir)).toEqual(gated ? [`${head}.json`] : []);
+      if (mode === 'forbidden') {
+        expect(res.code).toBe(1);
+        expect(res.out).toContain(forbiddenMsg);
+        expect(records(r.dir)).toEqual([]);
+        expect(run(r.dir, ['gate'], `refs/heads/feat/x ${head} refs/heads/feat/x ${'0'.repeat(40)}\n`)).toEqual({ code: 0, out: '' });
+      }
+      else if (mode === 'evidence') {
+        expect(res.code).toBe(1);
+        expect(records(r.dir)).toEqual([`${head}.json`]);
+      }
+      else {
+        expect(res).toEqual({ code: 0, out: '' });
+        expect(records(r.dir)).toEqual([]);
+      }
+    }
+  });
+
+  test('an uncommitted switch to allowed or evidence does not bypass forbidden at the base', () => {
+    for (const next of ['allowed', 'evidence'] as const) {
+      const { r, base } = fixture('forbidden');
+      const head = r.commit('feat: x', { 'ok.txt': '1\n' });
+      r.write('.agents/project.yaml', projectYaml(contract('true'), next));
+      const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain('direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
+      expect(records(r.dir)).toEqual([]);
+    }
+  });
+
+  test('forbidden refuses a direct push when the remote protected branch exists and allows the push that creates it', () => {
+    const forbiddenMsg = 'direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)';
+    for (const yaml of [
+      `project:\n  project_name: x\n${contract('true')}`,
+      projectYaml(contract('true'), 'forbidden'),
+    ]) {
+      const r = makeRepo();
+      repos.push(r);
+      const head = r.commit('chore: init', { '.agents/project.yaml': yaml });
+      expect(run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${'0'.repeat(40)}\n`)).toEqual({ code: 0, out: '' });
+      expect(records(r.dir)).toEqual([]);
+      r.git('update-ref', 'refs/remotes/origin/main', head);
+      const next = r.commit('feat: x', { 'app/a.ts': '1\n' });
+      const res = run(r.dir, ['gate'], `refs/heads/main ${next} refs/heads/main ${head}\n`);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(forbiddenMsg);
+      expect(records(r.dir)).toEqual([]);
     }
   });
 
@@ -1088,6 +1135,22 @@ describe('edd plan', () => {
     r.commit('chore: x', { 'scripts/x.ts': '1\n' });
     expect(run(r.dir, ['plan']).out).toContain('check gate-tests (test-run, bun, local): no command declared in the contract');
   });
+
+  test('creates the printed artifact folder for a committed change and none for the placeholder', () => {
+    const { r } = planRepo();
+    r.write('scripts/x.ts', '1\n');
+    const pendingRes = run(r.dir, ['plan']);
+    expect(pendingRes.code).toBe(0);
+    expect(pendingRes.out).toContain('(created after the commit: run edd plan again)');
+    expect(existsSync(join(r.dir, '.session', 'evidence', 'artifacts', '<code-commit-sha>'))).toBe(false);
+
+    const head = r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    const committedRes = run(r.dir, ['plan']);
+    expect(committedRes.code).toBe(0);
+    const dir = join(realpathSync(r.dir), '.session', 'evidence', 'artifacts', head, 'gate-tests', 'local');
+    expect(committedRes.out).toContain(`report and verdict.json in: ${dir} (created)`);
+    expect(existsSync(dir)).toBe(true);
+  });
 });
 
 describe('_fg_once (.husky/framework-gates.sh): a command the evidence gate passed runs once', () => {
@@ -1542,7 +1605,14 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     for (const [policy, gated] of [['evidence', true], ['forbidden', false], ['allowed', false]] as const) {
       const { r, base, head } = mapRepo(policy, '');
       for (const branch of ['main', 'staging']) {
-        expect(push(r, branch, head, base).code).toBe(gated ? 1 : 0);
+        const res = push(r, branch, head, base);
+        if (policy === 'forbidden') {
+          expect(res.code).toBe(1);
+          expect(res.out).toContain(`direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
+        }
+        else {
+          expect(res.code).toBe(gated ? 1 : 0);
+        }
         const ci = ciPush(r, base, head, `refs/heads/${branch}`);
         expect(ci.out.includes('a direct push carries no evidence to verify')).toBe(!gated);
       }
@@ -1550,10 +1620,14 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     }
   }, 30_000);
 
-  test('S1 shape: staging and main share forbidden, so neither direct push is gated, and plan routes a ticket to a pull request', () => {
+  test('S1 shape: staging and main share forbidden, so direct pushes to both are refused, and plan routes a ticket to a pull request', () => {
     const { r, base, head } = mapRepo('forbidden', '    staging: { feeds: main, promote: continuous, promote_method: merge-commit }\n    main: { merge_mode: human-approves, require_pr_reviews: 1, feeds: null }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
-    expect(push(r, 'main', head, base)).toEqual({ code: 0, out: '' });
+    for (const branch of ['staging', 'main']) {
+      const res = push(r, branch, head, base);
+      expect(res.code).toBe(1);
+      expect(res.out).toContain(`direct push to ${branch} is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)`);
+    }
+    expect(records(r.dir)).toEqual([]);
     for (const branch of ['main', 'staging']) { expect(ciPush(r, base, head, `refs/heads/${branch}`).out).toContain('direct_push_to_protected is forbidden at the base'); }
     r.git('checkout', '-q', '-b', 'feat/x');
     expect(run(r.dir, ['plan', '--base', 'origin/staging']).out).toContain('open a pull request into staging');
@@ -1561,7 +1635,9 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
 
   test('main evidence and staging forbidden: each pushed branch gets its own behaviour, in the gate and in CI', () => {
     const { r, base, head } = mapRepo('evidence', '    staging: { direct_push_to_protected: forbidden }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    const staging = push(r, 'staging', head, base);
+    expect(staging.code).toBe(1);
+    expect(staging.out).toContain('direct push to staging is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
     expect(records(r.dir)).toEqual([]);
     expect(push(r, 'main', head, base).code).toBe(1);
     expect(records(r.dir)).toEqual([`${head}.json`]);
@@ -1569,9 +1645,11 @@ describe('per-branch policy: git_strategy.branch_policy', () => {
     expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
   });
 
-  test('a default of forbidden with main on evidence gates main only, and plan says so per target', () => {
+  test('a default of forbidden with main on evidence refuses staging and gates main, and plan says so per target', () => {
     const { r, base, head } = mapRepo('forbidden', '    main: { direct_push_to_protected: evidence }\n');
-    expect(push(r, 'staging', head, base)).toEqual({ code: 0, out: '' });
+    const staging = push(r, 'staging', head, base);
+    expect(staging.code).toBe(1);
+    expect(staging.out).toContain('direct push to staging is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
     expect(push(r, 'main', head, base).code).toBe(1);
     expect(ciPush(r, base, head, 'refs/heads/staging').out).toContain('a direct push carries no evidence to verify');
     expect(ciPush(r, base, head, 'refs/heads/main').out).toContain('edd verify --ci: PASS');
@@ -1676,7 +1754,7 @@ describe('edd plan fills {changed} with the changed tests the depth rules do not
 });
 
 describe('every edd subcommand honours --help without side effects', () => {
-  for (const sub of ['attest', 'gate', 'plan', 'verify', 'promote', 'render', 'prune', 'check', 'signers']) {
+  for (const sub of ['attest', 'gate', 'plan', 'verify', 'promote', 'render', 'prune', 'check', 'doctor', 'signers']) {
     for (const help of ['--help', '-h']) {
       test(`${sub} ${help}`, () => {
         const { r } = fixture('evidence');
@@ -1875,5 +1953,65 @@ describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
     expect(other.out).not.toContain('refused');
     expect(other.code).toBe(0);
     expect(JSON.parse(readFileSync(join(w.dir, 'verdict.json'), 'utf8')).verdict_by).toBe('tester-2');
+  });
+});
+
+describe('edd doctor', () => {
+  const DOCTOR_CONTRACT = `harnesses: [codex]
+${projectYaml(`evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['scripts/**'], cmd: 'bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile={out}/junit.xml' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['scripts/**'], depth: standard }
+`, 'forbidden')}`;
+
+  function doctorRepo(yaml = DOCTOR_CONTRACT): { r: Repo, key: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const key = fakeKey('cli-doctor');
+    r.git('config', 'gpg.format', 'ssh');
+    r.git('config', 'user.signingkey', `key::${key}`);
+    const base = r.commit('chore: init', {
+      '.gitignore': '.session/\n',
+      '.agents/project.yaml': yaml,
+      [ALLOWED_SIGNERS]: `test@example.com namespaces="git" ${key}\n`,
+      'scripts/a.test.ts': 'export {};\n',
+    });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, key };
+  }
+
+  test('exits 0 when clean, 1 on a warning, 2 on broken project.yaml or unknown flag', () => {
+    const { r } = doctorRepo();
+    const ok = run(r.dir, ['doctor', '--offline', '--json']);
+    expect(ok.code).toBe(0);
+    const parsed = JSON.parse(ok.out) as { schema: string, counts: { error: number, warn: number, info: number } };
+    expect(parsed.schema).toBe('edd-doctor/1');
+    expect(parsed.counts.error).toBe(0);
+    expect(parsed.counts.warn).toBe(0);
+
+    r.commit('test: extra', { 'tests/uncovered.test.ts': 'export {};\n' });
+    const warned = run(r.dir, ['doctor', '--offline', '--json']);
+    expect(warned.code).toBe(1);
+    expect((JSON.parse(warned.out) as { counts: { warn: number } }).counts.warn).toBeGreaterThan(0);
+
+    r.write('.agents/project.yaml', 'evidence:\n  depth:\n    default: bogus\n');
+    expect(run(r.dir, ['doctor', '--offline']).code).toBe(2);
+    expect(run(r.dir, ['doctor', '--nope']).code).toBe(2);
+  });
+
+  test('--fix creates the evidence folder and never touches allowed_signers', () => {
+    const { r } = doctorRepo();
+    const before = readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8');
+    const artifacts = join(r.dir, '.session', 'evidence', 'artifacts');
+    expect(existsSync(artifacts)).toBe(false);
+    const res = run(r.dir, ['doctor', '--offline', '--fix']);
+    expect(res.code).toBe(0);
+    expect(existsSync(artifacts)).toBe(true);
+    expect(readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8')).toBe(before);
   });
 });

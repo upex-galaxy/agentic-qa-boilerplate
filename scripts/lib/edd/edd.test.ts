@@ -135,12 +135,12 @@ depth:
     expect(loadContract(treeReader(r.dir), 'wt').digest).not.toBe(digest);
   });
 
-  test('a missing block, key or null value reads as evidence; only forbidden, confirm, allowed turn it off', () => {
+  test('a missing block, key, null or unknown value reads as forbidden; explicit values keep their meaning', () => {
     const facts = (yaml: string): string => loadContract(() => yaml, 'x').facts.policy;
-    expect(facts('project:\n  x: 1\n')).toBe('evidence');
-    expect(facts(projectYaml('', 'null'))).toBe('evidence');
-    expect(facts(projectYaml('', 'typo'))).toBe('evidence');
-    for (const p of ['forbidden', 'confirm', 'allowed']) { expect(facts(projectYaml('', p))).toBe(p); }
+    expect(facts('project:\n  x: 1\n')).toBe('forbidden');
+    expect(facts(projectYaml('', 'null'))).toBe('forbidden');
+    expect(facts(projectYaml('', 'typo'))).toBe('forbidden');
+    for (const p of ['forbidden', 'confirm', 'allowed', 'evidence']) { expect(facts(projectYaml('', p))).toBe(p); }
   });
 
   test('facts give every protected branch its policy: the map entry over git_strategy.policy, the single policy when there is no map', () => {

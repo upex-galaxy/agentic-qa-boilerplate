@@ -41,7 +41,7 @@ describe('a project with no branch_policy map resolves every branch to git_strat
       expect(validateBranchPolicy(gs)).toEqual([]);
       for (const branch of [...protectedOf(gs), 'feature/x']) {
         expect(resolveBranchPolicy(gs, branch)).toEqual({
-          direct_push_to_protected: (policy.direct_push_to_protected as string | undefined) ?? 'evidence',
+          direct_push_to_protected: (policy.direct_push_to_protected as string | undefined) ?? 'forbidden',
           merge_mode: (policy.merge_mode as string | undefined) ?? null,
           require_pr_reviews: (policy.require_pr_reviews as number | undefined) ?? null,
           feeds: null,
@@ -52,8 +52,8 @@ describe('a project with no branch_policy map resolves every branch to git_strat
     });
   }
 
-  test('a missing git_strategy reads as an evidence push policy, with nothing declared', () => {
-    expect(resolveBranchPolicy(undefined, 'main')).toEqual({ direct_push_to_protected: 'evidence', merge_mode: null, require_pr_reviews: null, feeds: null, promote: 'none', promote_method: 'merge-commit' });
+  test('a missing git_strategy reads as a forbidden push policy, with nothing declared', () => {
+    expect(resolveBranchPolicy(undefined, 'main')).toEqual({ direct_push_to_protected: 'forbidden', merge_mode: null, require_pr_reviews: null, feeds: null, promote: 'none', promote_method: 'merge-commit' });
   });
 });
 

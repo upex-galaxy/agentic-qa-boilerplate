@@ -40,6 +40,8 @@ The paths in `evidence.human.paths` (the gate itself) need a rule of their own p
 
 A depth above `none` must ask for at least one agentic check. In a declared contract, every glob of a rule at `light` or deeper needs a check whose `min_depth` is at most that depth and whose `paths` are absent, name the same glob, or hold a `<dir>/**` glob whose directory contains it (`tests/**` covers `tests/fixtures/**`, `api/*` does not cover `api/**`), and a default above `none` needs such a check with no `paths`. A contract that breaks this is a contract error: `bun run edd check` reports it and the gate refuses, so a path cannot take a depth and still pass with no evidence. Give the path a check of its own or set its depth to `none`.
 
+Run `bun run edd doctor` to check a contract before delivering: `tests-found` catches `test-run` commands that find zero tests without `allow_empty`, `app-paths-tests` warns when non-`test-run` `paths` match test files, `tests-outside-ci` warns when test files are missed by `ci` static checks, and `pr-flow` reports explicit `evidence` as the declared solo-main exception and fails on `allowed`.
+
 ## What counts as a change to the gate
 
 A change to a gate key takes depth `standard` or deeper on every path: the pre-push gate, the PR check and the CI push check. The verifier compares the key at the fork point of the change with the key at its head. These are gate keys:
