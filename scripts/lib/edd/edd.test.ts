@@ -842,4 +842,17 @@ describe('an agentic check may declare the command its tester runs', () => {
     expect(() => load(', cmd: \'\'')).toThrow(ContractError);
     expect(() => load(', cmd: 3')).toThrow(ContractError);
   });
+
+  test('allow_empty true is kept; absent or false leaves the check, and so its digest, as before', () => {
+    expect(load(', allow_empty: true').contract.agentic[0].allow_empty).toBe(true);
+    expect('allow_empty' in load('').contract.agentic[0]).toBe(false);
+    expect('allow_empty' in load(', allow_empty: false').contract.agentic[0]).toBe(false);
+  });
+
+  test('a non-boolean allow_empty, or one on a check that is not test-run, is a contract error', () => {
+    expect(() => load(', allow_empty: \'yes\'')).toThrow('allow_empty must be true or false');
+    const r = repo();
+    r.commit('chore: init', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: shots, kind: screenshots, envs: [local], min_depth: standard, allow_empty: true }\n  depth:\n    default: standard\n') });
+    expect(() => loadContract(treeReader(r.dir), 'wt')).toThrow('allow_empty applies to test-run checks only');
+  });
 });

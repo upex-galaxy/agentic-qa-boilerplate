@@ -33,9 +33,12 @@ const USAGE = `Usage: bun run edd <command>
            Session trailer of the code commits at depth standard and deeper.
            --verdict pass (needs --tester): for each test-run check folder with
            no verdict.json, write one from its junit.xml (verdict pass, the
-           tester as verdict_by, the counts and the contract cmd as claim).
+           tester as verdict_by, the counts and the contract cmd as claim; zero
+           tests only where the check sets allow_empty); for each screenshots
+           folder, one whose claim lists each image with its sha256.
            Refused, with nothing written, on a missing or unparsable junit.xml,
-           no test run, a failure or error, or a check of another kind.
+           no test run, a failure or error, a screenshots folder with no image or
+           with a symbolic link, or a check of another kind.
   plan [--base <ref>]
            Before the first commit of a change: print its depth, the agentic checks it
            needs with the command each one runs, and the next command. Counts

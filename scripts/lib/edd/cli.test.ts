@@ -1,4 +1,5 @@
 import type { Repo } from './fixture.ts';
+import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 
 import { join, resolve } from 'node:path';
@@ -1516,7 +1517,7 @@ describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
   const JUNIT = (tests: number, extra = ''): string => `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="bun test" tests="${tests}">\n  <testsuite name="a.test.ts" tests="${tests}">\n    <testsuite name="d" tests="${tests}">\n${'      <testcase name="t" />\n'.repeat(tests)}${extra}    </testsuite>\n  </testsuite>\n</testsuites>\n`;
   const CMD = 'bun test ./app --reporter=junit --reporter-outfile={out}/junit.xml';
 
-  function verdictRepo(depth = 'light', screens = false): { r: Repo, code: string, dir: string, attest: (...extra: string[]) => { code: number, out: string } } {
+  function verdictRepo(depth = 'light', other: string | null = null, specsExtra = ''): { r: Repo, code: string, dir: string, attest: (...extra: string[]) => { code: number, out: string } } {
     const r = makeRepo();
     repos.push(r);
     const keyDir = join(r.dir, '..', 'key');
@@ -1525,8 +1526,8 @@ describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
     r.git('config', 'gpg.format', 'ssh');
     r.git('config', 'user.signingkey', join(keyDir, 'k.pub'));
     const signers = `test@example.com namespaces="git" ${readFileSync(join(keyDir, 'k.pub'), 'utf8').trim().split(/\s+/).slice(0, 2).join(' ')}\n`;
-    const screensCheck = screens ? '\n    - { id: screens, kind: screenshots, envs: [local], min_depth: light }' : '';
-    const yaml = projectYaml(`evidence:\n  agentic:\n    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: light, cmd: '${CMD}' }${screensCheck}\n  depth:\n    default: none\n    rules:\n      - { paths: ['app/**'], depth: ${depth} }\n`);
+    const otherCheck = other ? `\n    - { id: ${other}, kind: ${other}, envs: [local], min_depth: light }` : '';
+    const yaml = projectYaml(`evidence:\n  agentic:\n    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: light, cmd: '${CMD}'${specsExtra} }${otherCheck}\n  depth:\n    default: none\n    rules:\n      - { paths: ['app/**'], depth: ${depth} }\n`);
     const base = r.commit('chore: base', { '.agents/project.yaml': yaml, '.agents/edd/allowed_signers': signers, '.gitignore': '.session/\n' });
     r.git('update-ref', 'refs/remotes/origin/main', base);
     const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
@@ -1563,17 +1564,100 @@ describe('attest --verdict pass writes verdict.json from the junit.xml', () => {
     expect(w.r.git('rev-parse', 'HEAD')).toBe(w.code);
   });
 
-  test('a check of another kind with no verdict.json is refused: the flag covers test-run checks only', () => {
-    const w = verdictRepo('light', true);
+  test('an exploratory check with no verdict.json is still refused: the flag covers test-run and screenshots checks only', () => {
+    const w = verdictRepo('light', 'exploratory');
     writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
-    const shots = join(w.r.dir, '.session', 'evidence', 'artifacts', w.code, 'screens', 'local');
-    mkdirSync(shots, { recursive: true });
-    writeFileSync(join(shots, 'home.png'), 'png');
+    const notes = join(w.r.dir, '.session', 'evidence', 'artifacts', w.code, 'exploratory', 'local');
+    mkdirSync(notes, { recursive: true });
+    writeFileSync(join(notes, 'home.png'), 'png');
     const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
     expect(res.code).toBe(1);
-    expect(res.out).toContain('--verdict covers test-run checks only');
+    expect(res.out).toContain('--verdict covers test-run and screenshots checks only');
     expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    expect(existsSync(join(notes, 'verdict.json'))).toBe(false);
+  });
+
+  test('allow_empty: a junit.xml with zero tests writes a pass that names the command that found none', () => {
+    const w = verdictRepo('light', null, ', allow_empty: true');
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(0));
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(0);
+    const claim = `no tests found by ${CMD}`;
+    expect(JSON.parse(readFileSync(join(w.dir, 'verdict.json'), 'utf8'))).toEqual({ verdict: 'pass', verdict_by: 'tester-1', claim });
+    const line = w.r.git('log', '-1', '--format=%B').split('\n').find(l => l.startsWith('{')) as string;
+    expect(JSON.parse(line).checks).toMatchObject([{ id: 'specs', verdict: 'pass', verdict_by: 'tester-1', claim }]);
+  });
+
+  test.each([
+    ['no junit.xml', null, 'no junit.xml'],
+    ['an unparsable junit.xml', 'not xml at all', 'cannot be parsed'],
+    ['zero tests and an error', JUNIT(0, '      <error message="x" />\n'), 'reports no test run'],
+  ] as const)('allow_empty still refuses with nothing written: %s', (_name, report, why) => {
+    const w = verdictRepo('light', null, ', allow_empty: true');
+    if (report !== null) { writeFileSync(join(w.dir, 'junit.xml'), report); }
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain(why);
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    expect(w.r.git('rev-parse', 'HEAD')).toBe(w.code);
+  });
+
+  function shotsDir(w: { r: Repo, code: string, dir: string }): string {
+    writeFileSync(join(w.dir, 'junit.xml'), JUNIT(1));
+    const shots = join(w.r.dir, '.session', 'evidence', 'artifacts', w.code, 'screenshots', 'local');
+    mkdirSync(join(shots, 'sub'), { recursive: true });
+    return shots;
+  }
+
+  test('screenshots: verdict.json holds a manifest of each image with its sha256, and the evidence commit carries it', () => {
+    const w = verdictRepo('light', 'screenshots');
+    const shots = shotsDir(w);
+    writeFileSync(join(shots, 'home.png'), 'png bytes');
+    writeFileSync(join(shots, 'sub', 'menu.webp'), 'webp bytes');
+    writeFileSync(join(shots, 'notes.txt'), 'not an image');
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(0);
+    const hash = (s: string): string => createHash('sha256').update(s).digest('hex');
+    const claim = `screenshots of screenshots in local: home.png sha256:${hash('png bytes')}, sub/menu.webp sha256:${hash('webp bytes')}`;
+    expect(JSON.parse(readFileSync(join(shots, 'verdict.json'), 'utf8'))).toEqual({ verdict: 'pass', verdict_by: 'tester-1', claim });
+    const line = w.r.git('log', '-1', '--format=%B').split('\n').find(l => l.startsWith('{')) as string;
+    expect(JSON.parse(line).checks).toMatchObject([{ id: 'specs' }, { id: 'screenshots', verdict: 'pass', verdict_by: 'tester-1', env: 'local', claim }]);
+  });
+
+  test('screenshots with no image file are refused with nothing written', () => {
+    const w = verdictRepo('light', 'screenshots');
+    const shots = shotsDir(w);
+    writeFileSync(join(shots, 'notes.txt'), 'not an image');
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('no image file');
     expect(existsSync(join(shots, 'verdict.json'))).toBe(false);
+    expect(existsSync(join(w.dir, 'verdict.json'))).toBe(false);
+    expect(w.r.git('rev-parse', 'HEAD')).toBe(w.code);
+  });
+
+  test('a symlinked image is never followed: the screenshots folder is refused with nothing written', () => {
+    const w = verdictRepo('light', 'screenshots');
+    const shots = shotsDir(w);
+    writeFileSync(join(shots, 'home.png'), 'png bytes');
+    const outside = join(w.r.dir, '..', 'outside.png');
+    writeFileSync(outside, 'elsewhere');
+    symlinkSync(outside, join(shots, 'sub', 'linked.png'));
+    const res = w.attest('--tester', 'tester-1', '--verdict', 'pass');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('sub/linked.png: symbolic link, never followed');
+    expect(existsSync(join(shots, 'verdict.json'))).toBe(false);
+    expect(w.r.git('rev-parse', 'HEAD')).toBe(w.code);
+  });
+
+  test('an existing screenshots verdict.json is never overwritten', () => {
+    const w = verdictRepo('light', 'screenshots');
+    const shots = shotsDir(w);
+    writeFileSync(join(shots, 'home.png'), 'png bytes');
+    const own = JSON.stringify({ verdict: 'pass', verdict_by: 'tester-1', claim: 'mine' });
+    writeFileSync(join(shots, 'verdict.json'), own);
+    expect(w.attest('--tester', 'tester-1', '--verdict', 'pass').code).toBe(0);
+    expect(readFileSync(join(shots, 'verdict.json'), 'utf8')).toBe(own);
   });
 
   test('an existing verdict.json is never overwritten', () => {

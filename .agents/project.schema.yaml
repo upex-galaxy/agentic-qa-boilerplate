@@ -361,11 +361,13 @@ evidence:
     - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
     - { id: unit, cmd: bun test, where: [pre-push, ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
   # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
+  # allow_empty: optional, test-run only, default false; true makes zero tests and none failing an explicit
+  # result (`edd attest --verdict pass` records "no tests found by <cmd>"). Set it only where finding nothing is right.
   # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
   # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
   # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].

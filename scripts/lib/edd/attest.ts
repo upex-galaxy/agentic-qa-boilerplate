@@ -1,7 +1,7 @@
 import type { AgenticCheck, Depth } from './contract.ts';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 import { sha256 } from './contract.ts';
 
@@ -14,15 +14,16 @@ export interface AttestedCheck { id: string, verdict: string, verdict_by: string
 export interface AgenticPayload { schema: string, subject: string, patch_id: string, depth: Depth, contract_digest: string, checks: AttestedCheck[] }
 export interface ParsedEvidence { payload: AgenticPayload, line: string, subject: string | null, patchId: string | null, digest: string | null }
 
+const IMAGE = /\.(?:png|jpe?g|webp)$/i;
 const KIND_FILES: Record<string, RegExp> = {
-  'screenshots': /\.(?:png|jpe?g|webp)$/i,
+  'screenshots': IMAGE,
   'test-run': /\.(?:zip|xml|json)$/i,
   'api-calls': /\.(?:har|json)$/i,
 };
 const TIMED = /\.(?:png|jpe?g|webp|zip|har)$/i;
 const REPORT = /\.(?:xml|json)$/i;
 
-export function testRunProblems(files: string[]): string[] {
+export function testRunProblems(files: string[], allowEmpty = false): string[] {
   let tests = 0;
   let failing = 0;
   let read = 0;
@@ -30,7 +31,10 @@ export function testRunProblems(files: string[]): string[] {
     const text = readFileSync(f, 'utf8');
     if (f.toLowerCase().endsWith('.xml')) {
       const suites = [...text.matchAll(/<testsuite\b[^>]*>/g)].map(m => m[0]);
-      if (suites.length === 0) { continue; }
+      if (suites.length === 0) {
+        if (allowEmpty && /<testsuites\b/.test(text)) { read++; }
+        continue;
+      }
       read++;
       for (const s of suites) {
         const n = (k: string): number => Number(s.match(new RegExp(`\\b${k}="(\\d+)"`))?.[1] ?? 0);
@@ -49,7 +53,7 @@ export function testRunProblems(files: string[]): string[] {
     failing += unexpected;
   }
   if (read === 0) { return ['no JUnit XML or Playwright JSON report of the run (a testsuite element, or stats in the JSON)']; }
-  if (tests === 0) { return ['the test-run report ran no test']; }
+  if (tests === 0 && !allowEmpty) { return ['the test-run report ran no test']; }
   return failing > 0 ? [`the test-run report has ${failing} failing test(s)`] : [];
 }
 const TRACE = /\.zip$/i;
@@ -110,6 +114,48 @@ export function junitCounts(text: string): JunitCounts | null {
   return { tests: n(/<testcase\b/g), failures: n(/<failure\b/g), errors: n(/<error\b/g), skipped: n(/<skipped\b/g) };
 }
 
+type Planned = { claim: string } | { problem: string };
+
+function testRunClaim(c: AgenticCheck, envDir: string): Planned {
+  const junit = join(envDir, JUNIT_FILE);
+  if (!existsSync(junit)) { return { problem: `no ${JUNIT_FILE}, so --verdict has no test run to read` }; }
+  const k = junitCounts(readFileSync(junit, 'utf8'));
+  if (k === null) { return { problem: `${JUNIT_FILE} cannot be parsed as JUnit XML (no testsuite element)` }; }
+  const cmd = c.cmd ?? 'none declared in the contract';
+  if (k.tests - k.skipped <= 0) {
+    if (c.allow_empty === true && k.tests === 0 && k.failures + k.errors === 0) { return { claim: `no tests found by ${cmd}` }; }
+    return { problem: `${JUNIT_FILE} reports no test run` };
+  }
+  if (k.failures + k.errors > 0) { return { problem: `${JUNIT_FILE} reports ${k.failures} failure(s) and ${k.errors} error(s)` }; }
+  return { claim: `${JUNIT_FILE}: ${k.tests} tests, ${k.failures} failures, ${k.errors} errors, ${k.skipped} skipped; cmd: ${cmd}` };
+}
+
+function screenshotsClaim(c: AgenticCheck, env: string, envDir: string): Planned {
+  const images: string[] = [];
+  const links: string[] = [];
+  const scan = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      const p = join(dir, name);
+      const st = lstatSync(p);
+      if (st.isSymbolicLink()) { links.push(relative(envDir, p)); }
+      else if (st.isDirectory()) { scan(p); }
+      else if (st.isFile() && IMAGE.test(name)) { images.push(p); }
+    }
+  };
+  if ([dirname(envDir), envDir].some(d => lstatSync(d).isSymbolicLink())) { return { problem: 'the folder is a symbolic link; --verdict reads only files the tool wrote' }; }
+  scan(envDir);
+  if (links.length > 0) { return { problem: `${links.join(', ')}: symbolic link, never followed; --verdict reads only files the tool wrote` }; }
+  if (images.length === 0) { return { problem: 'no image file (png, jpg, jpeg, webp), so --verdict has no screenshot to read' }; }
+  const manifest = images.map(p => `${relative(envDir, p)} sha256:${sha256(readFileSync(p))}`).join(', ');
+  return { claim: `screenshots of ${c.id} in ${env}: ${manifest}` };
+}
+
+function claimFor(c: AgenticCheck, env: string, envDir: string): Planned {
+  if (c.kind === 'test-run') { return testRunClaim(c, envDir); }
+  if (c.kind === 'screenshots') { return screenshotsClaim(c, env, envDir); }
+  return { problem: `--verdict covers test-run and screenshots checks only; this ${c.kind} check needs its own ${VERDICT_FILE}` };
+}
+
 export function plannedVerdicts(input: { root: string, required: AgenticCheck[], depth: Depth, tester: string }): { verdicts: Map<string, VerdictFile>, problems: string[] } {
   const verdicts = new Map<string, VerdictFile>();
   const problems: string[] = [];
@@ -117,15 +163,9 @@ export function plannedVerdicts(input: { root: string, required: AgenticCheck[],
     for (const env of wantedEnvs(input.root, c, input.depth)) {
       const envDir = join(input.root, c.id, env);
       if (!existsSync(envDir) || existsSync(join(envDir, VERDICT_FILE))) { continue; }
-      if (c.kind !== 'test-run') { problems.push(`${c.id}/${env}: --verdict covers test-run checks only; this ${c.kind} check needs its own ${VERDICT_FILE}`); continue; }
-      const junit = join(envDir, JUNIT_FILE);
-      if (!existsSync(junit)) { problems.push(`${c.id}/${env}: no ${JUNIT_FILE}, so --verdict has no test run to read`); continue; }
-      const k = junitCounts(readFileSync(junit, 'utf8'));
-      if (k === null) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} cannot be parsed as JUnit XML (no testsuite element)`); continue; }
-      if (k.tests - k.skipped <= 0) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} reports no test run`); continue; }
-      if (k.failures + k.errors > 0) { problems.push(`${c.id}/${env}: ${JUNIT_FILE} reports ${k.failures} failure(s) and ${k.errors} error(s)`); continue; }
-      const claim = `${JUNIT_FILE}: ${k.tests} tests, ${k.failures} failures, ${k.errors} errors, ${k.skipped} skipped; cmd: ${c.cmd ?? 'none declared in the contract'}`;
-      verdicts.set(join(envDir, VERDICT_FILE), { verdict: 'pass', verdict_by: input.tester, claim });
+      const p = claimFor(c, env, envDir);
+      if ('problem' in p) { problems.push(`${c.id}/${env}: ${p.problem}`); continue; }
+      verdicts.set(join(envDir, VERDICT_FILE), { verdict: 'pass', verdict_by: input.tester, claim: p.claim });
     }
   }
   return { verdicts, problems };
@@ -174,7 +214,7 @@ export function collectChecks(input: CollectInput): { checks: AttestedCheck[], p
       if (files.length === 0) { problems.push(`${c.id}/${env}: no artifact files`); }
       else if (re && !files.some(f => re.test(f))) { problems.push(`${c.id}/${env}: no artifact of kind ${c.kind} (${re.source})`); }
       if (c.kind === 'test-run' && files.length > 0) {
-        for (const p of testRunProblems(files)) { problems.push(`${c.id}/${env}: ${p}`); }
+        for (const p of testRunProblems(files, c.allow_empty === true)) { problems.push(`${c.id}/${env}: ${p}`); }
       }
       for (const f of files.filter(f => TIMED.test(f) || (c.kind === 'test-run' && REPORT.test(f)))) {
         if (statSync(f).mtimeMs / 1000 < input.subjectTime) { problems.push(`${c.id}/${env}: ${relative(envDir, f)} is older than the subject commit`); }
