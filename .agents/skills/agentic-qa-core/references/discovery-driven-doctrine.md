@@ -266,6 +266,14 @@ promotion (`git_strategy.decisions.promote_method`) rewrites the commits. A trac
 `merged` must filter on base branch = the production branch. The `test-automation` light stage verifier is the
 backstop: no TC at `pull_request` whose spec is already on the production branch.
 
+**Automated with documented local execution (an exception).** A TC that cannot run in CI by design, such as a
+concurrency case against a shared database, still moves to `automated` when its code is on the production branch.
+The exception applies only to a case CI cannot run because of what it exercises, never because it is flaky or
+unfinished. Everything above still holds: the code is on `git_strategy.branches.production`, and the suite
+workflow is green there for the cases CI does run. The TC carries one fixed comment: the limitation (why CI
+cannot run it) and the exact local command, run supervised by a person. It is an exception and not a way around
+CI: a case that could run in CI is not eligible, and the comment never stands in for a CI run of a case that can.
+
 ---
 
 ## 7. Risk orders the gaps, ROI decides per Test
