@@ -49,6 +49,14 @@ Load only for mode `post-promotion`. The pass moves a TC from `{{jira.status.tes
 - It does not touch a TC at any other status, change a verdict or edit a Test body.
 - It runs no git writes: it reads `origin/<production>` and never commits, merges or pushes.
 
+## 3.1 Exception: automated with documented local execution
+
+A TC that cannot run in CI by design (not because it is flaky or unfinished) still takes steps 1 to 3 and 5 to 6
+unchanged: both checks on `origin/<production>` must pass. Step 4 reads the suite workflow for the cases CI does
+run. Step 5's comment is then the fixed one: `Automated with documented local execution: <spec path> on
+origin/<production>@<short sha>. CI cannot run it because <limitation>. Local run, supervised by a person: <exact
+command>`. A TC that could run in CI is not eligible. Canon: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6.
+
 ## 4. Report
 
 Report one table, then the light stage verifier lines that apply (`../../agentic-qa-core/references/artifact-lifecycle.md` §5):

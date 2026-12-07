@@ -418,7 +418,7 @@ Every TC with variables includes a table explaining how to obtain each one:
 |-------|---------|--------------|
 | `automation-candidate` | Marked for automation | After positive ROI |
 | `manual-only` | Cannot or should not be automated | Human judgment / visual / physical |
-| `automated` | Implemented in code | After PR merged and test runs in CI |
+| `automated` | Implemented in code | After PR merged and test runs in CI (a case CI cannot run by design is the exception: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6) |
 
 ### Priority (optional)
 

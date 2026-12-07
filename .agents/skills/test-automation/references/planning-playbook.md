@@ -324,7 +324,7 @@ Teardown: ...
 - [ ] No hardcoded waits
 - [ ] Aliases used
 - [ ] Tests pass locally
-- [ ] TMS TC moved to Pull Request on PR open (never "Automated" after local validation — Automated is exclusively the `merged` transition, once the code is on the production branch with CI green there)
+- [ ] TMS TC moved to Pull Request on PR open (never "Automated" after local validation — Automated is exclusively the `merged` transition, once the code is on the production branch with CI green there; a case CI cannot run by design is the exception: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6)
 ```
 
 Each box in Section 6 maps to a single commit; split a commit that would mix "new types" with "new ATC".
