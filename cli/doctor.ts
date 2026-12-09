@@ -37,6 +37,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 
 import { dirname, join, resolve } from 'node:path';
+import { commitsBehind } from '../.agents/hooks/personality-reinject.mjs';
 import {
   declaredMcpIds,
   validateHookCompatibility,
@@ -374,6 +375,12 @@ interface DoctorReport {
    * `errors` carries varlock's own diagnostic lines, item NAMES only.
    */
   env_schema: EnvSchemaDiagnostic
+  /**
+   * Upstream commits this project lacks, from one cached `gh api` compare of
+   * `templateCommit` in `.template/boilerplate.lock.json` with upstream `main`.
+   * `null` when it cannot be known (no lock, no `gh`, offline). Never a failure.
+   */
+  upstream_update: { behind: number | null }
   /**
    * MCP servers this boilerplate no longer commits because they run at harness
    * level (web search, Postman): whether this machine's user-level configs
@@ -1178,6 +1185,7 @@ export async function runDoctor(): Promise<DoctorReport> {
     harness_env: harnessEnvDiagnostic(),
     project_schema: projectSchemaDiagnostic(),
     env_schema: envSchemaDiagnostic(),
+    upstream_update: { behind: commitsBehind(REPO_ROOT) },
     harness_level_mcps: harnessLevelMcpReport(),
     evidence_builder: ((): { ready: boolean, detail: string | null } => {
       const detail = pythonPreflight();
@@ -1646,6 +1654,11 @@ function printHuman(report: DoctorReport): void {
     process.stdout.write(`  ${tui.statusIcon('warn')} validation skipped (schema or devDependency absent)\n`);
   }
   process.stdout.write('\n');
+
+  if (report.upstream_update.behind) {
+    tui.section('Boilerplate updates');
+    process.stdout.write(`  ${tui.statusIcon('warn')} this project is ${report.upstream_update.behind} commit${report.upstream_update.behind === 1 ? '' : 's'} behind the boilerplate it syncs from. Run \`bun sync\` when it suits.\n\n`);
+  }
 
   // Project schema gap. Its own section and NOT a check row, for the same
   // reason the community-skills block is not one: nothing here is a failure,
