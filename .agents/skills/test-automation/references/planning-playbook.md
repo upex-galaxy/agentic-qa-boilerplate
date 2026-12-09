@@ -657,3 +657,19 @@ T01 ──┬──► T02 ──► T04
 ````
 
 The Blocked tests table comes from §12.3: every test marked `test.fail('Blocked by {BUG-KEY}')` and tagged `@blocked:{BUG-KEY}` (the blocked-by-bug convention of `automation-standards.md` §7, distinct from `softFail` and `@flaky`) appears here with its bug key, the reason and the date the block began. Remove a row only when the bug is closed and the test goes green.
+
+---
+
+## 14. Keeping the plan current
+
+The plan is written once before the first line of code (Critical Rule #2), and from then on the code can move without it: a fix, a refactor, a heal, a new parameter row. Other readers treat the plan as current: the Spec reviewer reads it against the diff, `test-documentation` `references/post-promotion-pass.md` §1 finds each TC's code from it, and `agentic-qa-core/references/decision-protocol.md` works inside the approved plan.
+
+A change that modifies an existing `@atc` method, or a test that calls it, updates in the same commit:
+
+| File | Update it when the change alters |
+|---|---|
+| `automation-plan.md` | scenarios, the ATC registry, architecture decisions, test data strategy, or the file path or component an ATC lives in |
+| `spec.md` | the scope, the TC table's IDs, or the acceptance criteria it states |
+| `atc/<TICKET-ID>-<brief-title>.md` | the ATC contract, assertions, or code template |
+
+When the change leaves every one of those statements true, the plan stays as it is and the commit body says why in one line. The TC title, priority and status are owned by the TMS: keep only the TC ID in `spec.md` and never copy those fields, so they cannot drift.

@@ -108,6 +108,7 @@ Exact instructions:
   4. Report tests that look like they cover a requirement but check something else.
   5. Report risk-beyond-AC coverage the plan promised (boundaries, state transitions, auth failure) that is missing.
   6. Apply LT-1 and LT-2 to every new assertion.
+  7. When the diff touches an `@atc` method or a test that has a plan, report it unless the plan is in the same diff or the commit body says why the plan still holds (`planning-playbook.md` §14).
 Report format: about 400 words, each finding quoting the plan, AC or TC line, with severity and file:line.
 Rules:
   - Do NOT read the standards.
