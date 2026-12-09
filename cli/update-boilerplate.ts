@@ -1341,6 +1341,22 @@ function makeEddWorkflowsHook(sink: ReportSink): (summary: RunSummary) => Promis
   };
 }
 
+export interface EddContractRun { status: number | null, output: string }
+
+export function runEddContract(cwd: string): EddContractRun {
+  const res = spawnSync('bun', ['scripts/edd.ts', 'contract'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
+  return { status: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}`.trim() };
+}
+
+export function reportEddContract(cwd: string, sink: ReportSink, run: (cwd: string) => EddContractRun = runEddContract): void {
+  if (!fs.existsSync(path.join(cwd, 'scripts', 'edd.ts')) || !fs.existsSync(path.join(cwd, SCHEMA_SOURCE))) { return; }
+  const result = run(cwd);
+  if (result.status === 0) { return; }
+  sink.warn(`The synced EDD loader rejects your \`${SCHEMA_SOURCE}\`: every \`bun run edd\` command, the pre-push gate and the edd/evidence check fail until you fix it.`);
+  sink.step(`  ${result.output.split('\n')[0] || `bun scripts/edd.ts contract exited ${result.status}`}`);
+  sink.step('Edit the project\'s own `evidence:` block (the updater never rewrites it), then run `bun run edd contract`. The loader reads origin/<production> in CI, so the fix counts once it is pushed.');
+}
+
 /** Run several afterApply hooks in sequence (each isolated; one failure warns, never aborts). */
 function composeHooks(
   sink: ReportSink,
@@ -2504,6 +2520,7 @@ async function main(): Promise<void> {
             makeAgentCompatibilityHook(sink),
             makeKataManifestHook(sink),
             makeEddWorkflowsHook(sink),
+            async () => reportEddContract(process.cwd(), sink),
             // Before the compat check reads settings.json? No: after. This merge
             // only ADDS allow and deny entries, which no compatibility contract
             // asserts on (the hook groups, which one does, merged first).

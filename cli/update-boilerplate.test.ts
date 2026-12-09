@@ -13,7 +13,7 @@ import { unusedHarnessPaths } from './lib/harness-selection.ts';
 import { loadBoardConfig } from './lib/sprint-source/index.ts';
 import { cleanupDeprecated, componentOwnedPaths, isRepoOnlyForRun, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
 import { RETIRED_SECTION_FILES } from './lib/updater-instructions.ts';
-import { backfillProjectYamlFromSchema, BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS, COMPONENTS, DEPRECATED_FILES, eddWorkflowsDelivered, extractIndentedYamlBlock, GATE_SCRIPTS, gatesSummaryLine, parseArgs, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_ORCHESTRATION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, sweepStaleCloneDirs, TEMP_DIR, worktreeRefusal } from './update-boilerplate.ts';
+import { backfillProjectYamlFromSchema, BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS, COMPONENTS, DEPRECATED_FILES, eddWorkflowsDelivered, extractIndentedYamlBlock, GATE_SCRIPTS, gatesSummaryLine, parseArgs, reportEddContract, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_ORCHESTRATION_FILES, RETIRED_SKILL_FILES, runGate, summarizeGates, sweepStaleCloneDirs, TEMP_DIR, worktreeRefusal } from './update-boilerplate.ts';
 
 /**
  * The boilerplate's own checkout: the package name AND the maintainer sentinel
@@ -609,5 +609,38 @@ describe('project.yaml back-fill under --auto', () => {
     const complete = fixture(SCHEMA);
     await backfillProjectYamlFromSchema(complete.upstream, autoSink([]), true, complete.root);
     expect(readFileSync(join(complete.root, '.agents/project.yaml'), 'utf8')).toBe(SCHEMA);
+  });
+});
+
+describe('reportEddContract (the post-sync EDD loader check)', () => {
+  function fixture(withEdd: boolean): string {
+    const root = temporaryRoot();
+    mkdirSync(join(root, '.agents'), { recursive: true });
+    writeFileSync(join(root, '.agents/project.yaml'), 'evidence: {}\n');
+    if (withEdd) {
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      writeFileSync(join(root, 'scripts/edd.ts'), '');
+    }
+    return root;
+  }
+
+  function sink(lines: string[]): ReportSink {
+    return { step: (m: string) => lines.push(m), warn: (m: string) => lines.push(m), error: (m: string) => lines.push(m) } as unknown as ReportSink;
+  }
+
+  test('a rejected contract warns with the first rule and says how to fix it', () => {
+    const lines: string[] = [];
+    reportEddContract(fixture(true), sink(lines), () => ({ status: 1, output: 'edd contract: contract at working tree: a depth above none must ask for at least one agentic check\nmore' }));
+    expect(lines[0]).toContain('rejects your `.agents/project.yaml`');
+    expect(lines[1]).toContain('a depth above none must ask for at least one agentic check');
+    expect(lines[1]).not.toContain('more');
+    expect(lines[2]).toContain('bun run edd contract');
+  });
+
+  test('a valid contract, or a project with no EDD script, prints nothing', () => {
+    const lines: string[] = [];
+    reportEddContract(fixture(true), sink(lines), () => ({ status: 0, output: 'ok' }));
+    reportEddContract(fixture(false), sink(lines), () => { throw new Error('must not run'); });
+    expect(lines).toEqual([]);
   });
 });
