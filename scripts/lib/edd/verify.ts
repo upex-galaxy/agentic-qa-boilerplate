@@ -255,7 +255,7 @@ export function authorSessions(cwd: string, base: string, head: string): Authors
   for (const c of rangeLog(cwd, base, head)) {
     if (looksLikeEvidence(c.subject)) { continue; }
     const known = c.sessions.filter(v => v && v !== 'unknown');
-    if (known.length === 0) { unlabeled.push(c.sha); }
+    if (known.length === 0 && c.parents < 2) { unlabeled.push(c.sha); }
     for (const v of known) { s.add(v); }
   }
   return { sessions: [...s], unlabeled };
