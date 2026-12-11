@@ -16,7 +16,7 @@ export interface EvidenceRecord {
   push: { remote_ref: string | null, flow: 'direct' | 'pr' | 'chain', where: 'pre-push' | 'ci' }
   contract: { digest: string, read_from: string, declared: boolean, shape?: ContractShape, depth: Depth, depth_reasons: string[], warnings: string[] }
   static: StaticResult[]
-  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[] }
+  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[], source?: 'ci-run' | 'evidence-commit', run?: { id: string, attempt: number, workflow: string, event: string } }
   ready: ReadyState | null
   touches_gate: { touched: boolean, paths: string[], keys: string[] }
   problems: string[]
@@ -75,9 +75,11 @@ export function renderMarkdown(rec: EvidenceRecord): string {
     '',
     `**Result: ${rec.result.toUpperCase()}** for ${short(rec.subject.sha)} (${rec.push.where}, ${rec.push.flow}), depth \`${rec.contract.depth}\`, contract \`${rec.contract.digest.slice(0, 19)}\` read from ${cell(rec.contract.read_from)}.`,
     '',
-    rec.agentic.signature === 'valid'
-      ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
-      : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
+    rec.agentic.source === 'ci-run'
+      ? 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.'
+      : rec.agentic.signature === 'valid'
+        ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
+        : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
     '',
     `Touches gate files: ${rec.touches_gate.touched ? `yes (${cell([...rec.touches_gate.paths, ...rec.touches_gate.keys.map(k => `key ${k}`)].join(', '))})` : 'no'}. Informational only: it changes no verdict.`,
     '',
@@ -90,8 +92,9 @@ export function renderMarkdown(rec: EvidenceRecord): string {
     lines.push('');
   }
   if (rec.agentic.required.length > 0 || rec.agentic.evidence_commit) {
-    lines.push(`Agentic evidence: commit ${short(rec.agentic.evidence_commit)}, signature \`${rec.agentic.signature}\`${rec.agentic.signer ? ` (${cell(rec.agentic.signer)})` : ''}.`, '');
-    if (rec.agentic.checks.length > 0 && rec.agentic.signature === 'valid') {
+    const run = rec.agentic.source === 'ci-run' ? rec.agentic.run : undefined;
+    lines.push(run ? `Agentic evidence: CI run ${cell(run.id)} attempt ${run.attempt} (${cell(run.workflow)}, ${cell(run.event)}), judged by the default branch.` : `Agentic evidence: commit ${short(rec.agentic.evidence_commit)}, signature \`${rec.agentic.signature}\`${rec.agentic.signer ? ` (${cell(rec.agentic.signer)})` : ''}.`, '');
+    if (rec.agentic.checks.length > 0 && (rec.agentic.signature === 'valid' || run)) {
       lines.push('| Agentic check | Env | Verdict | By | Artifacts |', '|---|---|---|---|---|');
       for (const c of rec.agentic.checks) {
         lines.push(`| ${cell(c.id)} | ${cell(c.env)} | ${cell(c.verdict)} | ${cell(c.verdict_by)} | ${c.artifacts.length} |`);

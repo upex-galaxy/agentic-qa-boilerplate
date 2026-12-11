@@ -73,6 +73,8 @@ branch -> commits -> agentic run -> attest -> push branch -> gh pr create
 | merge | GitHub under `forbidden` (the ruleset and host auto-merge); the author where nothing on the host requires the checks (the row above) | the ruleset, where the host requires the checks | |
 | close-out | author | `git fetch`, then `git merge-base --is-ancestor <merge-commit> origin/<base>` | report the discrepancy |
 
+**CI evidence in shadow.** Beside `edd/evidence`, EDD Run executes the base contract's runnable agentic checks on the PR head and EDD Judge posts `edd/evidence (ci)` from that run (`record-and-signature.md`, CI run evidence). No ruleset requires it yet, so it adds information and blocks nothing.
+
 **The auto-merge trap.** `gh pr merge --auto` on a PR that GitHub already considers mergeable merges it at once. On a base that requires no check, "auto-merge" means "merge now, red or not". That is why `verify --merge` comes first. A base that requires no check (the declared `evidence` solo-main exception, a stacked PR on another feature branch, an unprotected trunk) never gets `--auto`: the author waits through the watcher until `verify --merge` reads every contract check green on the head, then runs `gh pr merge --<method>`.
 
 ## Flow 3: chained or integration-trunk PRs

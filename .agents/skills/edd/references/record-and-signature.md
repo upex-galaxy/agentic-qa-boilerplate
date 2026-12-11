@@ -75,6 +75,21 @@ A line counts as a signer only when it parses as `principal [options] keytype ba
 
 Trust is per key, not per committer. Git finds the principal by the key that signed, so the principal in `allowed_signers` is a label and never binds to the commit's author, and the record's `signer` is the key fingerprint. `bun run edd signers` resolves a relative `user.signingkey` from the top of the worktree, the way git does when it runs `ssh-keygen` to sign, and prints the key's SHA256 fingerprint and the file it read it from, so the user can check that the key is their own.
 
+## CI run evidence (shadow)
+
+CI can produce the agentic evidence instead of a person's machine. Two workflows split the work by trust:
+
+| Workflow | Trigger and code | Does |
+|---|---|---|
+| `edd-run.yml`, job `edd/run` | `pull_request` and `push`; the PR's code, a read-only token, no secrets | `bun scripts/edd.ts plan --json --base <base>` lists the checks the base contract's `evidence.agentic` requires and which of them CI can run (a local `test-run` or `screenshots` check with a `cmd`); the job runs those on the head commit and uploads their output with `plan.json` and `run-manifest.json` as the artifact `edd-run-<head sha>`. It decides nothing |
+| `edd-judge.yml`, job `edd/judge` | `workflow_run` of EDD Run; the default branch's code, no `ref:` checkout | downloads the artifact of the exact run that woke it, by run id, and reads it as data with `bun scripts/edd.ts verify --ci --run <dir>`; posts the verdict through the Checks API on the head sha |
+
+The judge recomputes from the base contract (the same source rules as `edd/evidence` above) the depth, the required checks and the patch id, and reads the junit counts and screenshot hashes itself with the rules `edd attest --verdict pass` uses. It refuses a run of any workflow file other than `edd-run.yml`, an artifact with a symbolic link, and a manifest that names another head, run, patch id or contract digest. A required check CI cannot run (another environment, a kind no tool attests) fails with that reason. A change to the runner's own files (`edd-run.yml`, `scripts/edd.ts`, `scripts/lib/edd/**`) ran its own runner, so it also needs an `edd/review` commit status of `success` on the head. A range that holds a signed evidence commit is judged by the evidence-commit rules instead, so signed evidence stays valid.
+
+The check names are shadows while the switch waits on measurements: `edd/evidence (ci)` on a pull request and `edd/evidence (ci push)` after a push to a protected branch whose base policy is `evidence`. No ruleset requires them. The record gains `agentic.source` (`ci-run` or `evidence-commit`) and `agentic.run` (run id, attempt, workflow path, event), and the judge's log names the posted check run's app id, the judged run and its timings.
+
+What it changes in the table below: PR code can still forge its own junit, as an agent with the tools could before, but the verdict, the list of required checks and the run they came from are fixed by code the PR cannot edit. Nobody writes a verdict by hand.
+
 ## What this can and cannot guarantee
 
 The gate protects against mistakes and drift, not against an agent that deliberately forges a check. An agent that follows this doctrine cannot push red code, attest the wrong diff or test its own work without the gate noticing. An agent that sets out to cheat, using the owner's identity, can.

@@ -1,0 +1,100 @@
+# ============================================
+# EDD - Judge of the CI run (posts edd/evidence (ci))
+# ============================================
+# Purpose: when an EDD Run (edd-run.yml) completes, judge its output and post
+# the result as a check run on the run's head commit: `edd/evidence (ci)` for
+# a pull request, `edd/evidence (ci push)` for a push to a protected branch.
+# These are shadow names: no ruleset requires them while the switch to
+# `edd/evidence` waits on measurements.
+#
+# SECURITY. `workflow_run` runs this file and every checkout without a `ref`
+# from the DEFAULT branch, with a token that can write checks. No step here may
+# run code from the pull request or the run: the head is fetched as git objects
+# only, the artifact of the exact run that woke this job is downloaded by run id
+# and read as data by the default branch's own `scripts/edd.ts verify --ci
+# --run`, which recomputes the depth, the required checks, the patch id and the
+# junit counts from the base contract, refuses a run of any workflow file other
+# than edd-run.yml, and checks that the change did not edit the runner's own
+# files. Never add a `ref:` to the checkout, a `bun install` with scripts, a
+# `bun run` of a package.json key, or a `${{ }}` of a run- or PR-controlled
+# string inside `run:`.
+
+name: EDD Judge
+run-name: EDD Judge of run ${{ github.event.workflow_run.id }}
+
+on:
+  workflow_run:
+    workflows: [EDD Run]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: edd-judge-${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.event }}
+  cancel-in-progress: false
+
+jobs:
+  Judge:
+    name: edd/judge
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+      pull-requests: read
+      statuses: read
+
+    steps:
+      - name: Checkout the trusted code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the head as data
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "$HEAD_SHA"
+
+      - name: Download the run artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dir="$RUNNER_TEMP/edd-run"
+          start=$(date +%s)
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$dir"; then
+            echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
+          else
+            echo "run $RUN_ID has no artifact edd-run-$HEAD_SHA; the judge decides whether one was needed"
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile --ignore-scripts --production
+
+      - name: Judge the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+
+      - name: Upload the record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-judge-${{ github.run_id }}
+          path: .session/evidence/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore

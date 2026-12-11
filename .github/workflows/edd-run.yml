@@ -1,0 +1,142 @@
+# ============================================
+# EDD - CI run of the agentic checks (edd/run)
+# ============================================
+# Purpose: on every pull request and push, run on the head commit the local
+# agentic checks the BASE contract requires (`bun scripts/edd.ts plan --json`)
+# and upload what they wrote (junit, screenshots) with a run manifest as the
+# artifact edd-run-<head sha>. No person's machine runs these checks.
+#
+# TRUST. This job runs the pull request's code with a read-only token and no
+# secrets, so everything it uploads is data the PR could have forged. It
+# decides nothing: edd-judge.yml (workflow_run, default-branch code) downloads
+# this run's artifact by run id, recomputes the required checks, the patch id
+# and the junit counts from the base contract, and posts the check. Never add a
+# secret, a write permission or a `${{ }}` of a PR-controlled string inside
+# `run:` here.
+
+name: EDD Run
+run-name: ${{ github.actor }} triggered EDD Run on ${{ github.ref_name }}
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches:
+      - '**'
+
+permissions: {}
+
+concurrency:
+  group: edd-run-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  Run:
+    name: edd/run
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout the head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          mkdir -p "$root/checks"
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+          if [ ! -f scripts/edd.ts ]; then
+            echo "scripts/edd.ts is not in this checkout: nothing to run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            base="$PR_BASE"
+          elif [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH" 2>/dev/null || true)
+          fi
+          if [ -z "$base" ]; then
+            echo "no base commit to plan against: nothing to run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bun scripts/edd.ts plan --json --base "$base" --out "$root/checks" > "$root/plan.json"
+          jq . "$root/plan.json"
+          if [ "$EVENT" = push ] && ! jq -e --arg b "$BRANCH" '.protected | index($b) != null' "$root/plan.json" > /dev/null; then
+            echo "this push is not to a protected branch of the base contract: nothing to run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run the checks
+        if: steps.plan.outputs.run == 'true'
+        env:
+          ROOT: ${{ steps.plan.outputs.root }}
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          results='[]'
+          failed=0
+          while IFS= read -r row; do
+            id=$(jq -r .id <<< "$row")
+            env=$(jq -r .env <<< "$row")
+            cmd=$(jq -r .run <<< "$row")
+            echo "::group::$id ($env)"
+            start=$(date +%s)
+            code=0
+            bash -c "$cmd" < /dev/null || code=$?
+            echo "::endgroup::"
+            echo "$id ($env) exited $code in $(( $(date +%s) - start )) s"
+            results=$(jq -c --arg id "$id" --arg env "$env" --arg cmd "$cmd" --argjson exit "$code" --argjson seconds "$(( $(date +%s) - start ))" '. + [{ id: $id, env: $env, cmd: $cmd, exit: $exit, seconds: $seconds }]' <<< "$results")
+            [ "$code" = 0 ] || failed=1
+          done < <(jq -c '.checks[] | select(.runnable)' "$ROOT/plan.json")
+          jq -n --slurpfile plan "$ROOT/plan.json" --argjson checks "$results" --arg event "$EVENT" --arg head "$HEAD_SHA" --arg run "$RUN_ID" --arg attempt "$RUN_ATTEMPT" \
+            '{ schema: "edd-run/1", head_sha: $head, base_sha: $plan[0].base, run_id: $run, run_attempt: $attempt, event: $event, plan: { patch_id: $plan[0].patch_id, contract_digest: $plan[0].contract_digest, depth: $plan[0].depth }, checks: $checks }' > "$ROOT/run-manifest.json"
+          jq . "$ROOT/run-manifest.json"
+          {
+            echo "## EDD Run"
+            echo
+            echo "Data for edd-judge.yml, which decides. Depth \`$(jq -r .depth "$ROOT/plan.json")\`."
+            echo
+            echo "| Check | Env | Exit | Seconds |"
+            echo "|---|---|---|---|"
+            jq -r '.[] | "| \(.id) | \(.env) | \(.exit) | \(.seconds) |"' <<< "$results"
+            jq -r '.checks[] | select(.runnable | not) | "| \(.id) | \(.env) | not run: \(.why) | - |"' "$ROOT/plan.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+
+      - name: Upload the run
+        if: always() && steps.plan.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-run-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ steps.plan.outputs.root }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
