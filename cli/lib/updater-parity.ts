@@ -256,6 +256,7 @@ export interface ParityInput {
   prerequisites?: Record<string, PathPrerequisite>
   /** Which shipped skill reads which top-level config block. Defaults to `CONFIG_BLOCK_READERS`. */
   configBlockReaders?: Record<string, Record<string, ConfigBlockReader>>
+  eddWorkflows?: Omit<ParityFinding, 'id'>[]
 }
 
 export interface PbiCacheInput {
@@ -1908,6 +1909,8 @@ export function collectParityFindings(input: ParityInput): ParityFinding[] {
       blocking: false,
     });
   }
+
+  findings.push(...(input.eddWorkflows ?? []));
 
   // 6. Env keys upstream documents and the project lacks.
   if (input.envNewKeys.length > 0) {

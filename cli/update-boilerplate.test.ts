@@ -9,11 +9,12 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { parse as parseYaml } from 'yaml';
 import { isMaintainerCopy, isSchemaOwner, stripYamlComments } from './lib/agents-schema.ts';
+import { applyEddWorkflowPlan, buildEddWorkflowVersions, checkEddWorkflowVersions, eddWorkflowFindings, planEddWorkflowRefresh, readEddWorkflowVersions, workflowHash } from './lib/edd-workflow-versions.ts';
 import { unusedHarnessPaths } from './lib/harness-selection.ts';
 import { loadBoardConfig } from './lib/sprint-source/index.ts';
 import { cleanupDeprecated, componentOwnedPaths, isRepoOnlyForRun, isRepoOnlyPath, validateComponentRegistry } from './lib/updater-core.ts';
 import { RETIRED_SECTION_FILES } from './lib/updater-instructions.ts';
-import { backfillProjectYamlFromSchema, BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS, COMPONENTS, DEPRECATED_FILES, eddWorkflowsDelivered, extractIndentedYamlBlock, GATE_SCRIPTS, gatesSummaryLine, parseArgs, reportEddContract, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_ORCHESTRATION_FILES, RETIRED_SKILL_FILES, runEddContract, runGate, summarizeGates, sweepStaleCloneDirs, TEMP_DIR, worktreeRefusal } from './update-boilerplate.ts';
+import { backfillProjectYamlFromSchema, BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS, COMPONENTS, DEPRECATED_FILES, EDD_WORKFLOW_FILES, eddWorkflowsDelivered, extractIndentedYamlBlock, GATE_SCRIPTS, gatesSummaryLine, parseArgs, reportEddContract, resolveProtectedWatchlist, RETIRED_COMMAND_WRAPPERS, RETIRED_ORCHESTRATION_FILES, RETIRED_SKILL_FILES, runEddContract, runGate, summarizeGates, sweepStaleCloneDirs, TEMP_DIR, worktreeRefusal } from './update-boilerplate.ts';
 
 /**
  * The boilerplate's own checkout: the package name AND the maintainer sentinel
@@ -85,7 +86,7 @@ describe('component registry', () => {
     expect(covered.filter(p => p === '.agents' || p.startsWith('.agents/edd'))).toEqual([]);
   });
 
-  test('the four EDD workflows ship once (bootstrap-only): the run and its judge post the required check, the promotion check ids get a poster, a project copy is never overwritten', () => {
+  test('the four EDD workflows travel together: the run and its judge post the required check, the promotion check ids get a poster, a missing copy is delivered', () => {
     expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['edd-run.yml', 'edd-judge.yml', 'evidence.yml', 'edd-promotion.yml'], bootstrapOnly: true });
     const applied = ['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml', '.github/workflows/unit-tests.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
     expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml']);
@@ -673,5 +674,86 @@ describe('reportEddContract (the post-sync EDD loader check)', () => {
     const call = main.indexOf('reportEddContract(process.cwd(), sink)');
     expect(call).toBeGreaterThan(real);
     expect(main.slice(dry, real)).not.toContain('reportEddContract');
+  });
+});
+
+describe('EDD workflows refresh when untouched', () => {
+  const v1 = 'name: EDD Run\non: push\n';
+  const v2 = 'name: EDD Run\non: [push, pull_request]\n';
+  const judge = 'name: EDD Judge\non: workflow_run\n';
+
+  function fixture(local: Record<string, string>): { root: string, upstream: string } {
+    const base = temporaryRoot();
+    const root = join(base, 'project');
+    const upstream = join(base, 'upstream');
+    for (const [dir, files] of [[upstream, { 'edd-run.yml': v2, 'edd-judge.yml': judge }], [root, local]] as const) {
+      mkdirSync(join(dir, '.github/workflows'), { recursive: true });
+      for (const [name, content] of Object.entries(files)) { writeFileSync(join(dir, '.github/workflows', name), content); }
+    }
+    mkdirSync(join(upstream, 'cli/lib'), { recursive: true });
+    writeFileSync(join(upstream, 'cli/lib/edd-workflow-versions.json'), JSON.stringify({ description: 'test', files: { 'edd-run.yml': { [workflowHash(v1)]: 'b1', [workflowHash(v2)]: 'b2' }, 'edd-judge.yml': { [workflowHash(judge)]: 'b3' } } }));
+    return { root, upstream };
+  }
+
+  function plan(root: string, upstream: string, protectedPaths: string[] = []): ReturnType<typeof planEddWorkflowRefresh> {
+    return planEddWorkflowRefresh({ root, upstreamDir: upstream, files: ['edd-run.yml', 'edd-judge.yml'], protectedPaths, versions: readEddWorkflowVersions(upstream) });
+  }
+
+  test('a copy equal to a known upstream version is replaced by the current upstream file', () => {
+    const { root, upstream } = fixture({ 'edd-run.yml': v1, 'edd-judge.yml': judge });
+    const steps = plan(root, upstream);
+    expect(steps.map(e => e.action)).toEqual(['refresh', 'current']);
+    expect(applyEddWorkflowPlan(steps, root, upstream)).toEqual(['.github/workflows/edd-run.yml']);
+    expect(readFileSync(join(root, '.github/workflows/edd-run.yml'), 'utf8')).toBe(v2);
+    expect(eddWorkflowFindings(steps, [], root, upstream)).toEqual([]);
+  });
+
+  test('a copy edited locally is kept and gets a row that says how to take upstream', () => {
+    const edited = `${v1}# local\n`;
+    const { root, upstream } = fixture({ 'edd-run.yml': edited, 'edd-judge.yml': judge });
+    const steps = plan(root, upstream);
+    expect(steps[0].action).toBe('edited');
+    expect(applyEddWorkflowPlan(steps, root, upstream)).toEqual([]);
+    expect(readFileSync(join(root, '.github/workflows/edd-run.yml'), 'utf8')).toBe(edited);
+    const [row] = eddWorkflowFindings(steps, [], root, upstream);
+    expect(row).toMatchObject({ surface: 'components', path: '.github/workflows/edd-run.yml', suggested: 'merge', blocking: false });
+    expect(row.evidence).toContain('delete the file and run bun sync again');
+    expect(row.evidence).toContain('updater.protected_paths');
+  });
+
+  test('a missing workflow is delivered, and a delivered judge points to the App setup the project owns', () => {
+    const { root, upstream } = fixture({ 'edd-run.yml': v2 });
+    const steps = plan(root, upstream);
+    expect(steps.map(e => e.action)).toEqual(['current', 'missing']);
+    expect(applyEddWorkflowPlan(steps, root, upstream)).toEqual(['.github/workflows/edd-judge.yml']);
+    expect(existsSync(join(root, '.github/workflows/edd-judge.yml'))).toBe(true);
+    const [row] = eddWorkflowFindings(steps, ['.github/workflows/edd-judge.yml'], root, upstream);
+    expect(row).toMatchObject({ path: '.github/workflows/edd-judge.yml', suggested: 'decide', blocking: false });
+    expect(row.evidence).toContain('INSTALLER.md');
+    expect(row.evidence).toContain('never changes GitHub settings');
+  });
+
+  test('a path in updater.protected_paths is never refreshed, even when untouched', () => {
+    const { root, upstream } = fixture({ 'edd-run.yml': v1, 'edd-judge.yml': judge });
+    const steps = plan(root, upstream, ['.github/workflows/edd-run.yml']);
+    expect(steps[0].action).toBe('protected');
+    expect(applyEddWorkflowPlan(steps, root, upstream)).toEqual([]);
+    expect(readFileSync(join(root, '.github/workflows/edd-run.yml'), 'utf8')).toBe(v1);
+  });
+
+  test('the known-versions check fails when a workflow changes without the manifest update', () => {
+    const root = temporaryRoot();
+    mkdirSync(join(root, '.github/workflows'), { recursive: true });
+    writeFileSync(join(root, '.github/workflows/edd-run.yml'), v1);
+    const versions = buildEddWorkflowVersions(root, ['edd-run.yml'], null);
+    expect(checkEddWorkflowVersions(root, ['edd-run.yml'], versions)).toEqual([]);
+    writeFileSync(join(root, '.github/workflows/edd-run.yml'), v2);
+    expect(checkEddWorkflowVersions(root, ['edd-run.yml'], versions)).toEqual(['.github/workflows/edd-run.yml changed and cli/lib/edd-workflow-versions.json does not list its current version']);
+    expect(checkEddWorkflowVersions(root, ['edd-run.yml'], buildEddWorkflowVersions(root, ['edd-run.yml'], versions))).toEqual([]);
+  });
+
+  test('this checkout lists the current version of every EDD workflow it ships', () => {
+    const root = join(import.meta.dir, '..');
+    expect(checkEddWorkflowVersions(root, EDD_WORKFLOW_FILES, readEddWorkflowVersions(root))).toEqual([]);
   });
 });

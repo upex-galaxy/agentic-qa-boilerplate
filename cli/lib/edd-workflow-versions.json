@@ -1,0 +1,32 @@
+{
+  "description": "Every upstream version of each EDD workflow: sha256 of its whitespace-normalized content -> git blob of that version. `bun sync` refreshes a project copy that matches one of them. Regenerate with `bun scripts/edd-workflow-versions.ts --write`; `--check` (repo:gates) fails when a workflow changed without it.",
+  "files": {
+    "edd-judge.yml": {
+      "1cc3295eeb5e94782841ad24667a9b0316984cdc0862c907d4e30f2ea6c235e5": "5c54962f33de4ebf6bd55d1b212e3bd6293d92d2",
+      "9f7d3e52621dcf2c6d1c42aaa4e767249747100b054c8b79b2ee1462d1f6f320": "5e19a5d7830ad4ef0107124dae98d8b8375cae81",
+      "a809b2d41fe54ea76d80190462b55eb271e8d37c02973b794ce4c33b72e9cfe4": "c84d003134ac2cfe62f359bf1791033dba3e4247",
+      "c55c3590b13fbe6f2f6a3ca6e732e8fc774d181ec64ddf5ffa64d1a589426abe": "e9dc3ccb8dbbe3f787579cb79caa0fa74ded4f07",
+      "f38b177e910e2f2ce87049c86b7e6acb2da7302ff9e6eb2dd48ff176b8b9126f": "2cced2fe83232e2e074c262bad57c0858ef21281"
+    },
+    "edd-promotion.yml": {
+      "059a7f65314d6ebfabc0fdf0c8a921e8bb466b80c62b241e423a286a8ebdf421": "59573d2d207fe85c81b6843590e083a870196fb0",
+      "82e954a44a622de3833f2d554aa10c92ceb5a5ca42302a8e4af0beb6c8561c79": "3c1bdb434fdcf8f161a5eec22f66a7b484a8d5bc"
+    },
+    "edd-run.yml": {
+      "5de2f626211a830f04e2de88eb98d97dc82fd2258c9388a202c69888002ebccc": "2675b71772ddce296a1832f8a238b0da258fc9cf",
+      "b489126d9d8f83ed410c34ddb9d01b776a78e9f44f88a0242d650c180802a183": "10b11f33708cad0bcf79771f7be37d1efb402217",
+      "bac040bab368d3fe9d39ce74f3973802c2215734666beca9ea6530a45502fd9e": "d57a961eff17df28b34bca967b4906ae310bec1c",
+      "c26a93258dd3c6ef0a655ab2b48c3b8da6b8c07b10d90c04b1d2af9509783e1e": "d2525f135c668ca1ea85cd9560b7c3b711daa64b",
+      "cc7035858c883c17de16ecc7bf9c41a0aec2e5fad5fe8ca445eaa0e644e12652": "332c49f644d7f4e1ab766b05ed089b8a61c256d3"
+    },
+    "evidence.yml": {
+      "0f508546dd8b013de24fc66ca5f561a9fca10d216ff678272346177b0e14f923": "41f44106df044122118946f7e80785ccfe8369f6",
+      "4397b32f70f4d3fc28ee46067aeebeab5e9c63023d5ae2be3b61fa245a9b62e3": "927bc9db029bf19b5144a329ad571fa46c1b0fd5",
+      "6457b03c3a0bca6efebb2aefb713f29986a50e3779b7b5949a1ed73063d2819e": "067493a460f07689d67f316acaebb7bd9f11e725",
+      "b39c5a19492a0b62155c6f81be10c59f46ee61723a55be3b7b88adb4325c85c8": "51a34488ae4efacb0d6188186cfd94f0e8ab1eaf",
+      "cbb6dd0ee6b461e637232d0712e5fd0d82321512f1e36494e3bd1922129b91e2": "beb6aa1073bf677f59ae690e83249677d4018504",
+      "daf1eefbdcd2ce7c64c1c75e9c882245a1175516884566282532dec07333ab5d": "3059d17530bd285a59b33805faaccb66b593c28d",
+      "db6c0d19796f410daf5aaa42def2b7f09c6a0856f44b3e27b5976d55f1ea29a0": "b68dd20f02d328ba3cff951cef110560064375ab"
+    }
+  }
+}
