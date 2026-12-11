@@ -17,7 +17,11 @@
 # `ci_env` is staging, bound to the GitHub environment edd-staging, and gets
 # that environment's STAGING_USER_EMAIL and STAGING_USER_PASSWORD through
 # `env:`. A pull request from a fork gets them empty and fails closed. Run and
-# Collect hold no secret.
+# Collect hold no secret. The artifacts are public on a public repository and
+# masking does not reach them: the Staging job strips <system-out> and
+# <system-err> from its junit and refuses to upload its part when any file in
+# it holds either value. Only the run dir is uploaded, never test-results,
+# traces, videos, the HTML report or a storage state.
 
 name: EDD Run
 run-name: ${{ github.actor }} triggered EDD Run on ${{ github.ref_name }}
@@ -209,8 +213,35 @@ jobs:
           done < <(jq -c '.checks[] | select(.runnable and .env == "staging")' "$root/plan.json")
           printf '%s\n' "$results" > "$root/results.json"
 
-      - name: Upload this job's part
+      - name: Strip test output from the junit
         if: always()
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          [ -d "$root" ] || exit 0
+          find "$root" -type f -name '*.xml' -print0 | xargs -0 -r perl -0pi -e 's#<system-(out|err)\b[^>]*/>##g; s#<system-(out|err)\b[^>]*>.*?</system-\1>##gs'
+
+      - name: Check the upload holds no staging credential
+        id: leak
+        if: always()
+        env:
+          STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
+          STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          [ -d "$root" ] || exit 0
+          set --
+          [ -z "$STAGING_USER_EMAIL" ] || set -- "$@" -e "$STAGING_USER_EMAIL"
+          [ -z "$STAGING_USER_PASSWORD" ] || set -- "$@" -e "$STAGING_USER_PASSWORD"
+          [ "$#" -gt 0 ] || exit 0
+          code=0
+          grep -rqF "$@" "$root" || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "::error::a file the staging checks wrote holds a staging credential, or the run dir could not be read (grep exit $code): this part is not uploaded, so the staging checks fail"
+            exit 1
+          fi
+
+      - name: Upload this job's part
+        if: always() && steps.leak.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: edd-run-part-staging-${{ github.event.pull_request.head.sha || github.sha }}

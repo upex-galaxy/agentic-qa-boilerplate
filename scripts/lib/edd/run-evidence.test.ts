@@ -1562,10 +1562,13 @@ describe('the run and judge workflows', () => {
           expect(Object.fromEntries(named)).toEqual(STAGING_SECRETS);
           expect(x.env?.TEST_ENV).toBe('staging');
         }
+        else if (id === 'Staging' && x.name === 'Check the upload holds no staging credential') {
+          expect(x.env).toEqual(STAGING_SECRETS);
+        }
         else { expect(named, `${id}: ${x.name}`).toEqual([]); }
       }
     }
-    expect(text.match(/secrets\./g)).toHaveLength(2);
+    expect(text.match(/secrets\./g)).toHaveLength(4);
     expect((run as Workflow & { env?: unknown }).env).toBeUndefined();
   });
 
@@ -1580,6 +1583,36 @@ describe('the run and judge workflows', () => {
     expect(local?.run).toContain('select(.runnable and .env != "staging")');
     const collect = (run.jobs?.Collect?.steps ?? []).find(x => (x as { name?: string }).name === 'Write the run manifest');
     expect(collect?.run).toContain('counted as exit 1');
+  });
+
+  test('the staging part is stripped of test output and checked for the credentials before its upload, which holds the run dir only', () => {
+    const named = (run.jobs?.Staging?.steps ?? []) as (Step & { id?: string, if?: string, name?: string, with?: Record<string, unknown> })[];
+    const at = (name: string): number => named.findIndex(x => x.name === name);
+    const strip = named[at('Strip test output from the junit')];
+    const leak = named[at('Check the upload holds no staging credential')];
+    const uploads = named.filter(x => x.uses?.startsWith('actions/upload-artifact@'));
+    expect(uploads).toHaveLength(1);
+    const upload = uploads[0];
+    expect(at('Run the checks against staging')).toBeLessThan(at('Strip test output from the junit'));
+    expect(at('Strip test output from the junit')).toBeLessThan(at('Check the upload holds no staging credential'));
+    expect(at('Check the upload holds no staging credential')).toBeLessThan(named.indexOf(upload));
+    expect(strip.if).toBe('always()');
+    expect(strip.run).toContain('<system-(out|err)');
+    expect(leak.if).toBe('always()');
+    expect(leak.id).toBe('leak');
+    expect(leak.run).toContain('grep -rqF "$@" "$root"');
+    expect(leak.run).toContain('-e "$STAGING_USER_EMAIL"');
+    expect(leak.run).toContain('-e "$STAGING_USER_PASSWORD"');
+    expect(leak.run).toMatch(/if \[ "\$code" -ne 1 \]; then[\s\S]*?exit 1/);
+    expect(leak.run).not.toMatch(/echo[^\n]*\$STAGING_USER_(EMAIL|PASSWORD)/);
+    expect(upload.if).toBe('always() && steps.leak.outcome == \'success\'');
+    expect(upload.with?.path).toBe(`${ghx('runner.temp')}/edd-run`);
+    for (const job of Object.values(run.jobs ?? {})) {
+      for (const x of (job.steps ?? []) as (Step & { with?: Record<string, unknown> })[]) {
+        if (!x.uses?.startsWith('actions/upload-artifact@')) { continue; }
+        expect(x.with?.path).toBe(`${ghx('runner.temp')}/edd-run`);
+      }
+    }
   });
 
   test('every action is pinned to a full commit sha', () => {
