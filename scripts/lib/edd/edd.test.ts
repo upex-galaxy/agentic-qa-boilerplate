@@ -13,10 +13,10 @@ import { reachedConfigs } from './configs.ts';
 import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, pushPolicyOf, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
 import { changeDepth, gatePathsTouched, globMatch, requiredAgentic, routedTestFiles } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
-import { primaryRoot } from './git.ts';
+import { git, primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
 import { pruneArtifacts, readRecord, renderMarkdown, writeRecord } from './record.ts';
-import { changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
+import { authorSessions, changeDepthWithKeys, checkSignature, gateKeysChanged, reachedScripts, scriptRefs, verifyAgentic } from './verify.ts';
 
 const repos: Repo[] = [];
 function repo(): Repo {
@@ -312,6 +312,75 @@ describe('verifyAgentic', () => {
     const head = attestCommit(r, base, { depth: 'standard', checks: [pass('screens', 'local'), pass('specs', 'staging')], digest });
     const v = verifyAgentic({ cwd: r.dir, base, head, loaded: loadContract(refReader(r.dir, base), base), allowedSigners: null, signatureOf: VALID });
     expect(v.problems.join(' ')).toContain('has no Session trailer');
+  });
+
+  test('a GitHub merge commit with no trailer is not an unlabeled author, its ticket commits still count', () => {
+    const { r, base } = setup();
+    r.git('checkout', '-q', '-b', 'ticket');
+    r.commit('test: ticket\n\nWorktree: primary\nSession: author-7', { 'tests/x.spec.ts': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '--no-ff', '-q', '-m', 'Merge pull request #1 from x/ticket', 'ticket');
+    const a = authorSessions(r.dir, base, 'HEAD');
+    expect(a.unlabeled).toEqual([]);
+    expect(a.sessions).toEqual(['author-7']);
+  });
+
+  test('a merge of a ticket with an unlabeled commit still reports that commit', () => {
+    const { r, base } = setup();
+    r.git('checkout', '-q', '-b', 'ticket');
+    const bare = r.commit('test: ticket', { 'tests/x.spec.ts': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '--no-ff', '-q', '-m', 'Merge pull request #1 from x/ticket', 'ticket');
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([bare]);
+  });
+
+  test('a clean merge of main into the ticket branch with no trailer is skipped', () => {
+    const { r, base } = setup();
+    r.git('checkout', '-q', '-b', 'ticket');
+    r.commit('test: ticket\n\nWorktree: primary\nSession: author-7', { 'tests/x.spec.ts': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.commit('feat: other\n\nWorktree: primary\nSession: author-8', { 'src/y.ts': '1\n' });
+    r.git('checkout', '-q', 'ticket');
+    r.git('merge', '--no-ff', '-q', '-m', 'Merge main into ticket', 'main');
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([]);
+  });
+
+  test('a merge with no trailer that resolves a conflict with new code is an unlabeled code commit', () => {
+    const { r, base } = setup();
+    r.git('checkout', '-q', '-b', 'ticket');
+    r.commit('test: ticket\n\nWorktree: primary\nSession: author-7', { 'tests/x.spec.ts': 'ticket\n' });
+    r.git('checkout', '-q', 'main');
+    r.commit('test: main\n\nWorktree: primary\nSession: author-8', { 'tests/x.spec.ts': 'main\n' });
+    r.git('checkout', '-q', 'ticket');
+    expect(git(r.dir, ['merge', '--no-ff', '-q', 'main']).code).not.toBe(0);
+    const evil = r.commit('Merge main into ticket', { 'tests/x.spec.ts': 'resolved with new code\n' });
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([evil]);
+  });
+
+  test('an octopus merge with no trailer is never treated as clean', () => {
+    const { r, base } = setup();
+    for (const b of ['one', 'two']) {
+      r.git('checkout', '-q', '-b', b, base);
+      r.commit(`test: ${b}\n\nWorktree: primary\nSession: author-7`, { [`tests/${b}.spec.ts`]: '1\n' });
+    }
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '--no-ff', '-q', '-m', 'Merge one and two', 'one', 'two');
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([r.git('rev-parse', 'HEAD')]);
+  });
+
+  test('a merge whose only trailer is Session: unknown counts as no trailer', () => {
+    const { r, base } = setup();
+    r.git('checkout', '-q', '-b', 'ticket');
+    r.commit('test: ticket\n\nWorktree: primary\nSession: author-7', { 'tests/x.spec.ts': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '--no-ff', '-q', '-m', 'Merge ticket\n\nSession: unknown', 'ticket');
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([]);
+    r.git('checkout', '-q', '-b', 'more', base);
+    r.commit('test: more\n\nWorktree: primary\nSession: author-7', { 'tests/z.spec.ts': '1\n' });
+    r.git('checkout', '-q', 'main');
+    r.git('merge', '--no-ff', '--no-commit', '-q', 'more');
+    const evil = r.commit('Merge more\n\nSession: unknown', { 'src/extra.ts': 'x\n' });
+    expect(authorSessions(r.dir, base, 'HEAD').unlabeled).toEqual([evil]);
   });
 
   test('a tester label that contains the author label is another session', () => {

@@ -115,6 +115,8 @@ gh pr create --base test/<module>-suite --head test/{KEY}-{slug}
 gh pr merge --merge   # merge commit (--no-ff equivalent); NEVER squash here
 #    --auto only when the trunk carries a ruleset with required checks and
 #    bun run git:policy verify --merge <trunk> exits 0; otherwise merge after the watcher reports edd/evidence green
+#    The merge commit may carry the forensic trailers (`--body $'<subject>\n\nWorktree: <name>\nSession: <label>'`);
+#    the evidence check skips a clean merge commit without a Session trailer (its tree is what `git merge-tree` produces from its two parents), so they are optional there; a merge that adds its own code, and any octopus merge, still needs them.
 
 # 8. Next ticket → back to step 0 (cut from the now-updated trunk)
 ```

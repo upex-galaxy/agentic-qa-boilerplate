@@ -64,6 +64,14 @@ export function parentsOf(cwd: string, sha: string): string[] {
   return line.split(/\s+/).slice(1).filter(Boolean);
 }
 
+export function isCleanMerge(cwd: string, sha: string): boolean {
+  const parents = parentsOf(cwd, sha);
+  if (parents.length !== 2) { return false; }
+  const r = git(cwd, ['merge-tree', '--write-tree', '--no-messages', parents[0], parents[1]]);
+  if (r.code !== 0) { return false; }
+  return r.out.split('\n')[0].trim() === treeOf(cwd, sha);
+}
+
 export function commitMessage(cwd: string, sha: string): string {
   return git(cwd, ['log', '-1', '--format=%B', sha]).out;
 }
@@ -96,14 +104,14 @@ export function rangeCount(cwd: string, base: string, head: string): number {
   return Number(gitOk(cwd, ['rev-list', '--count', ...range]));
 }
 
-export interface RangeCommit { sha: string, subject: string, sessions: string[] }
+export interface RangeCommit { sha: string, subject: string, sessions: string[], parents: number }
 
 export function rangeLog(cwd: string, base: string, head: string): RangeCommit[] {
   const range = base === EMPTY_TREE ? [head] : [head, '--not', base];
-  const out = gitOk(cwd, ['log', '--format=%H%x00%s%x00%(trailers:key=Session,valueonly,separator=%x01)%x1e', ...range]);
+  const out = gitOk(cwd, ['log', '--format=%H%x00%s%x00%(trailers:key=Session,valueonly,separator=%x01)%x00%P%x1e', ...range]);
   return out.split('\x1E').map(s => s.replace(/^\n+/, '')).filter(Boolean).map((rec) => {
-    const [sha, subject = '', sessions = ''] = rec.split('\0');
-    return { sha: sha.trim(), subject, sessions: sessions.split('\x01').map(v => v.trim()).filter(Boolean) };
+    const [sha, subject = '', sessions = '', parents = ''] = rec.split('\0');
+    return { sha: sha.trim(), subject, sessions: sessions.split('\x01').map(v => v.trim()).filter(Boolean), parents: parents.split(' ').filter(v => v.trim()).length };
   });
 }
 

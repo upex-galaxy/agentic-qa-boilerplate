@@ -11,7 +11,7 @@ import { EVIDENCE_SUBJECT_PREFIX, looksLikeEvidence, readEvidenceMessage } from 
 import { withReachedConfigs } from './configs.ts';
 import { ALLOWED_SIGNERS, ALWAYS_GATE_KEYS, canonical, DEPTHS, gateKeysTouched, inStage, loadContract, PROJECT_YAML, readProjectDoc, refReader, sha256 } from './contract.ts';
 import { changeDepth, depthRank, gatePathsTouched, globMatch, raiseForGateKeys, requiredAgentic } from './depth.ts';
-import { changedFiles, commitMessage, EMPTY_TREE, git, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
+import { changedFiles, commitMessage, EMPTY_TREE, git, isCleanMerge, mergeBase, parentsOf, rangeCount, rangeLog, showFile, treeOf } from './git.ts';
 import { DiffTooLarge, MAX_DIFF_BYTES, patchId } from './patch-id.ts';
 import { BOILERPLATE_REPO_IDS, BOILERPLATE_REPOS, listsASigner, listsOnlyMaintainer, MAINTAINER_KEYS, signerKeys, signersAt, signersEntry, SYMLINK_REFUSED } from './signers.ts';
 
@@ -275,7 +275,7 @@ export function authorSessions(cwd: string, base: string, head: string): Authors
   for (const c of rangeLog(cwd, base, head)) {
     if (looksLikeEvidence(c.subject)) { continue; }
     const known = c.sessions.filter(v => v && v !== 'unknown');
-    if (known.length === 0) { unlabeled.push(c.sha); }
+    if (known.length === 0 && (c.parents < 2 || !isCleanMerge(cwd, c.sha))) { unlabeled.push(c.sha); }
     for (const v of known) { s.add(v); }
   }
   return { sessions: [...s], unlabeled };
