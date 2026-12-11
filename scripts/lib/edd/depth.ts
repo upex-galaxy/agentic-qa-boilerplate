@@ -1,6 +1,7 @@
 import type { AgenticCheck, Contract, Depth } from './contract.ts';
 
 import { DEPTHS, inStage } from './contract.ts';
+import { isTestFile } from './test-discovery.ts';
 
 export function depthRank(d: Depth): number {
   return DEPTHS.indexOf(d);
@@ -40,10 +41,39 @@ export function raiseForGateKeys(d: { depth: Depth, reasons: string[] }, keys: s
   return { depth: 'standard', reasons: [...d.reasons, `gate keys changed (${keys.join(', ')}) -> standard`] };
 }
 
+function matches(c: AgenticCheck, file: string): boolean {
+  return !c.paths || c.paths.some(p => globMatch(p, file));
+}
+
+function touches(c: AgenticCheck, files: string[] | null): boolean {
+  return !c.paths || files === null || files.some(f => matches(c, f));
+}
+
+export function routedTestFiles(files: string[], testRuns: AgenticCheck[]): string[] {
+  return files.filter(f => isTestFile(f) && testRuns.some(r => r.kind === 'test-run' && matches(r, f)));
+}
+
 export function requiredAgentic(agentic: AgenticCheck[], depth: Depth, files: string[] | null = null, stages: readonly string[] = ['change']): AgenticCheck[] {
   if (depth === 'none') { return []; }
-  return agentic.filter(c => inStage(c, stages) && depthRank(c.min_depth) <= depthRank(depth)
-    && (!c.paths || files === null || files.some(f => c.paths!.some(p => globMatch(p, f)))));
+  const staged = agentic.filter(c => inStage(c, stages));
+  const testRuns = staged.filter(c => c.kind === 'test-run');
+  const routed = files === null ? [] : routedTestFiles(files, testRuns);
+  const rest = files === null ? null : files.filter(f => !routed.includes(f));
+  const required = new Set<AgenticCheck>();
+  const swapped = new Set<string>();
+  for (const c of staged) {
+    if (depthRank(c.min_depth) > depthRank(depth)) { continue; }
+    if (c.kind === 'test-run' || routed.length === 0) {
+      if (touches(c, files)) { required.add(c); }
+      continue;
+    }
+    if (rest !== null && rest.length > 0 && touches(c, rest)) { required.add(c); }
+    for (const f of routed.filter(t => matches(c, t))) { swapped.add(f); }
+  }
+  for (const r of testRuns) {
+    if ([...swapped].some(f => matches(r, f))) { required.add(r); }
+  }
+  return staged.filter(c => required.has(c));
 }
 
 export function gatePathsTouched(files: string[], paths: string[]): string[] {
