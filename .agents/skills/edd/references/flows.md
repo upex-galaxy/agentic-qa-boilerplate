@@ -8,7 +8,7 @@ Two policy keys decide who lets a change land: `git_strategy.policy.direct_push_
 |---|---|
 | `forbidden` | never; the change goes through a PR. The pre-push gate refuses a direct push to an existing protected branch on the remote (it does not apply to the push that creates the branch) |
 | `confirm` | ask the user before every push |
-| `allowed` | push without asking and without a gate (a standing authorization) |
+| `allowed` | push without asking and without a gate (a standing authorization). After the push the judge posts `edd/evidence (push)` for the pushed range, as under `evidence`: detection only, a red verdict means fix forward |
 | `evidence` | declared solo-main exception: push without asking, and only when the pre-push gate passes. The gate passes a direct push only when the base contract requires no agentic check for the pushed range (depth `none`, or a change no agentic check covers, such as docs or skills); otherwise it refuses and the change goes through a PR that auto-merges once `edd/evidence` is green. On fail: no push, no question; fix and retry, or open the PR |
 
 | `merge_mode` | A PR into a protected branch |

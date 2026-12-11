@@ -466,6 +466,10 @@ export function runAndJudgeFinished(attempt: RunState | null, judges: JudgeRun[]
 
 export interface PushActivity { before?: string, after?: string, ref?: string, activity_type?: string }
 
+export function pushJudged(policy: string): boolean {
+  return policy === 'evidence' || policy === 'allowed';
+}
+
 export function pushBase(cwd: string, head: string, branch: string, activity: PushActivity[] | null, defaultTip: string): { base: string, why: string } | { problem: string } {
   if (activity === null) { return { problem: `the repository activity of ${branch} could not be read, so the push's before is unknown and the pushed range cannot be judged` }; }
   const push = activity.find(a => a?.after === head && (a.ref === `refs/heads/${branch}` || a.ref === branch));

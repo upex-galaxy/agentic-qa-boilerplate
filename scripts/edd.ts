@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, pushJudged, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -1146,8 +1146,8 @@ function judgeCiRun(): number {
     if (requested || ended !== null) {
       if (ctx.event === 'push') {
         const branch = ctx.branch;
-        if (requested || branch === null || !defaultLoaded.facts.protected.includes(branch) || pushPolicyOf(defaultLoaded.facts, branch) !== 'evidence') {
-          say(`edd judge: ${requested ? 'a push run is marked when it completes' : `${branch ?? 'the pushed ref'} is not a protected branch under direct_push_to_protected: evidence in the default-branch contract`}; nothing posted.`);
+        if (requested || branch === null || !defaultLoaded.facts.protected.includes(branch) || !pushJudged(pushPolicyOf(defaultLoaded.facts, branch))) {
+          say(`edd judge: ${requested ? 'a push run is marked when it completes' : `${branch ?? 'the pushed ref'} is not a protected branch under direct_push_to_protected: evidence or allowed in the default-branch contract`}; nothing posted.`);
           return 0;
         }
         return refuse(CI_PUSH_CHECK, [ended ?? 'the run ended without a verdict']);
@@ -1246,13 +1246,13 @@ function judgeCiRun(): number {
     }
     const pb = pushBase(CWD, head, branch, host ? host.pushActivity(branch) : null, trusted);
     if ('problem' in pb) {
-      if (pushPolicyOf(defaultLoaded.facts, branch) === 'evidence') { return refuse(CI_PUSH_CHECK, [pb.problem]); }
-      say(`edd judge: REFUSED, no check posted (the default-branch policy for ${branch} is not evidence): ${pb.problem}`);
+      if (pushJudged(pushPolicyOf(defaultLoaded.facts, branch))) { return refuse(CI_PUSH_CHECK, [pb.problem]); }
+      say(`edd judge: REFUSED, no check posted (the default-branch policy for ${branch} is neither evidence nor allowed): ${pb.problem}`);
       return 1;
     }
     const loaded = load(refReader(CWD, pb.base), pb.base);
-    if (pushPolicyOf(loaded.facts, branch) !== 'evidence') {
-      say(`edd judge: direct_push_to_protected is ${pushPolicyOf(loaded.facts, branch)} for ${branch} at the base, not evidence; nothing to judge, no check posted.`);
+    if (!pushJudged(pushPolicyOf(loaded.facts, branch))) {
+      say(`edd judge: direct_push_to_protected is ${pushPolicyOf(loaded.facts, branch)} for ${branch} at the base, neither evidence nor allowed; nothing to judge, no check posted.`);
       return 0;
     }
     start(CI_PUSH_CHECK, `push to ${branch}, while this run is judged`);

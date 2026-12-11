@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, pushJudged, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -913,6 +913,58 @@ describe('edd verify --ci --run', () => {
     expect(p.exitCode).toBe(0);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8')) as { result: string, agentic: { source: string, run: { id: string } } };
     expect(rec).toMatchObject({ result: 'pass', agentic: { source: 'ci-run', run: { id: '42' } } });
+  });
+});
+
+describe('a direct push to a protected branch is judged under evidence and allowed', () => {
+  test('pushJudged: evidence and allowed are judged after the push, forbidden and confirm are not', () => {
+    expect(['evidence', 'allowed', 'forbidden', 'confirm'].map(pushJudged)).toEqual([true, true, false, false]);
+  });
+
+  function pushRepo(policy: string): { r: Repo, base: string, head: string, loaded: ReturnType<typeof loadContract> } {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(RUN_CONTRACT, policy) });
+    const head = r.commit('test: change', { 'tests/a.test.ts': '1\n' });
+    return { r, base, head, loaded: loadContract(refReader(r.dir, base), base) };
+  }
+
+  function judgePush(r: Repo, base: string, head: string, dir: string): { code: number, out: string, sent: { name: string, status: string, conclusion?: string }[] } {
+    const bin = join(r.dir, '..', 'fake-gh');
+    mkdirSync(bin, { recursive: true });
+    const sent = join(r.dir, '..', 'sent.jsonl');
+    writeFileSync(sent, '');
+    const activity = JSON.stringify([{ activity_type: 'push', ref: 'refs/heads/main', before: base, after: head }]);
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh\ncase "$*" in\n  *"-X POST"*) cat >> "${sent}"; echo >> "${sent}"; echo '{"id":1,"html_url":"u","app":{"id":15368,"slug":"github-actions"}}' ;;\n  *"/activity?"*) echo '${activity}' ;;\n  *"/check-runs?"*) echo '{"check_runs":[]}' ;;\n  *"/jobs?"*) echo '{"jobs":[{"conclusion":"success"}]}' ;;\n  *) echo '{}' ;;\nesac\n`, { mode: 0o755 });
+    const path = join(r.dir, '..', 'event.json');
+    writeFileSync(path, JSON.stringify({ action: 'completed', workflow_run: { id: 42, run_attempt: 1, path: RUN_WORKFLOW, event: 'push', head_sha: head, head_branch: 'main', conclusion: 'success' }, repository: { full_name: 'o/r', default_branch: 'main' } }));
+    const p = Bun.spawnSync(['bun', EDD, 'verify', '--ci', '--run', dir], { cwd: r.dir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, GITHUB_EVENT_NAME: 'workflow_run', GITHUB_EVENT_PATH: path, GITHUB_SHA: base, GH_TOKEN: 'x', [JUDGE_TOKEN_ENV]: 'x', [JUDGE_IDENTITY_ENV]: 'actions', GITHUB_STEP_SUMMARY: '' } });
+    const lines = readFileSync(sent, 'utf8').split('\n').filter(l => l.trim() !== '');
+    return { code: p.exitCode ?? 1, out: `${p.stdout.toString()}${p.stderr.toString()}`, sent: lines.map(l => JSON.parse(l) as { name: string, status: string, conclusion?: string }) };
+  }
+
+  test('an allowed push to main whose run passes posts edd/evidence (push) success after marking it in progress', () => {
+    const { r, base, head, loaded } = pushRepo('allowed');
+    const res = judgePush(r, base, head, artifact(r, { head, base, digest: loaded.digest }));
+    expect(res.code).toBe(0);
+    expect(res.sent.map(s => [s.name, s.conclusion ?? s.status])).toEqual([[CI_PUSH_CHECK, 'in_progress'], [CI_PUSH_CHECK, 'success']]);
+    expect(res.out).toContain(`edd judge: PASS ${head.slice(0, 12)} against main ${base.slice(0, 12)}`);
+  });
+
+  test('an allowed push to main whose run fails posts edd/evidence (push) failure', () => {
+    const { r, base, head, loaded } = pushRepo('allowed');
+    const res = judgePush(r, base, head, artifact(r, { head, base, digest: loaded.digest, checks: [{ id: 'specs', env: 'local', exit: 1 }] }));
+    expect(res.code).toBe(1);
+    expect(res.sent[res.sent.length - 1]).toMatchObject({ name: CI_PUSH_CHECK, status: 'completed', conclusion: 'failure' });
+  });
+
+  test('a forbidden or confirm push to main is not judged and posts nothing, as before', () => {
+    for (const policy of ['forbidden', 'confirm']) {
+      const { r, base, head, loaded } = pushRepo(policy);
+      const res = judgePush(r, base, head, artifact(r, { head, base, digest: loaded.digest }));
+      expect(res.code).toBe(0);
+      expect(res.sent).toEqual([]);
+      expect(res.out).toContain(`direct_push_to_protected is ${policy} for main at the base, neither evidence nor allowed; nothing to judge, no check posted.`);
+    }
   });
 });
 
