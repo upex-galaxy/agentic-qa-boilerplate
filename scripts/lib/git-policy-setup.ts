@@ -21,6 +21,7 @@ import {
   expectedApprovals,
   firstPullRequestNeeded,
   isManagedRuleset,
+  judgeAppId,
   lineDiff,
   MERGE_MODES,
   mergeMethodWidening,
@@ -538,6 +539,7 @@ export interface HostState {
   rulesetInclude: string[] | null
   branchRules: Record<string, Rule[]>
   orgRulesets?: number
+  judgeAppId?: number | null
 }
 
 export interface Preflight {
@@ -548,6 +550,7 @@ export interface Preflight {
   token: string[]
   notes: string[]
   integrationId: number | null
+  judgeAppId: number | null
 }
 
 export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostState): Preflight {
@@ -555,7 +558,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
   const token: string[] = [];
   const notes: string[] = [];
   if (host.repo === null) {
-    return { reachable: false, admin: false, permission: 'unknown', blockers: ['the repository could not be read with gh api (no gh binary, no auth, or no network)'], token, notes, integrationId: null };
+    return { reachable: false, admin: false, permission: 'unknown', blockers: ['the repository could not be read with gh api (no gh binary, no auth, or no network)'], token, notes, integrationId: null, judgeAppId: null };
   }
   const admin = host.repo.permissions?.admin === true;
   const permission = admin ? 'admin' : host.repo.permissions?.push === true ? 'write' : host.repo.permissions ? 'read' : 'unknown';
@@ -574,7 +577,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
     if (integrationId === null) {
       blockers.push(`no GitHub Actions check run exists on ${tips} yet, so the GitHub Actions app id (integration_id) cannot be read; run any GitHub Actions workflow on ${tips} once`);
     }
-    const missing = missingRequiredChecks(contexts, host.checkRuns, host.prCheckRuns ?? null);
+    const missing = missingRequiredChecks(contexts, host.checkRuns, host.prCheckRuns ?? null, host.judgeAppId ?? null);
     if (missing.tip.length > 0) {
       blockers.push(`these required checks have never reported on ${tips}: ${missing.tip.join(', ')}; a required check that never reports blocks every merge, so run those CI jobs on ${tips} first`);
     }
@@ -609,7 +612,7 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
   if ((host.orgRulesets ?? 0) > 0) {
     notes.push(`${host.orgRulesets} organization-level ruleset(s) also apply to this repository; they stack on top of this plan and cannot be changed from here`);
   }
-  return { reachable: true, admin, permission, blockers, token, notes, integrationId };
+  return { reachable: true, admin, permission, blockers, token, notes, integrationId, judgeAppId: host.judgeAppId ?? null };
 }
 
 export interface SetupGroup { name: string, branches: string[], rules: Rule[], id: number | null }
@@ -625,21 +628,22 @@ export interface SetupPlan {
   actionsPatch: { can_approve_pull_request_reviews: false } | null
   loosenings: string[]
   codeowners: string[]
+  judgeApp?: number | null
 }
 
-export function derivePlan(gs: GitStrategy, slug: string | null, contexts: string[], codeowners: boolean, host: HostState | null, integrationId: number | null, codeownerLines: string[]): SetupPlan {
+export function derivePlan(gs: GitStrategy, slug: string | null, contexts: string[], codeowners: boolean, host: HostState | null, integrationId: number | null, codeownerLines: string[], judgeApp: number | null = null): SetupPlan {
   const branches = protectedBranches(gs);
   const existing = host?.rulesetId !== null && host?.rulesetId !== undefined;
   const grouped = branchPolicyDeclared(gs)
     ? policyGroups(gs).map((g) => {
         const own = g.name === RULESET_NAME;
         const eff = effectiveForApply(g.gs);
-        const rules = buildRules(eff, codeowners, own ? host?.rulesetRules ?? [] : [], contexts, integrationId);
+        const rules = buildRules(eff, codeowners, own ? host?.rulesetRules ?? [] : [], contexts, integrationId, judgeApp);
         return { name: g.name, branches: g.branches, rules, eff, id: own ? host?.rulesetId ?? null : host?.rulesetIds?.[g.name] ?? null };
       })
     : null;
   const main = grouped?.find(g => g.name === RULESET_NAME) ?? null;
-  const rules = main ? main.rules : buildRules(gs, codeowners, host?.rulesetRules ?? [], contexts, integrationId);
+  const rules = main ? main.rules : buildRules(gs, codeowners, host?.rulesetRules ?? [], contexts, integrationId, judgeApp);
   const repoPatch = (grouped ? Object.assign({}, ...grouped.map(g => repoSettingsPatch(g.eff, g.rules))) : repoSettingsPatch(gs, rules)) as Record<string, boolean>;
   const loosenings: string[] = [];
   const moved = main ? branches.filter(b => !main.branches.includes(b)).map(b => `refs/heads/${b}`) : [];
@@ -663,6 +667,7 @@ export function derivePlan(gs: GitStrategy, slug: string | null, contexts: strin
     actionsPatch: actionsSettingsPatch(gs),
     loosenings,
     codeowners: codeownerLines,
+    ...(judgeApp === null ? {} : { judgeApp }),
   };
 }
 
@@ -690,7 +695,7 @@ export function renderPlan(gs: GitStrategy, plan: SetupPlan, host: HostState | n
   }
   const checks = plan.rules.find(r => r.type === 'required_status_checks');
   out.push(checks && statusChecksManaged(gs)
-    ? `  required checks: ${plan.contexts.join(', ')} (from .agents/project.yaml: ${EDD_CHECK} plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app`
+    ? `  required checks: ${plan.contexts.join(', ')} (from .agents/project.yaml: ${EDD_CHECK} plus every evidence.static entry whose where includes ci), ${typeof plan.judgeApp === 'number' ? `${EDD_CHECK} pinned to the judge's GitHub App, the others to the GitHub Actions app` : 'pinned to the GitHub Actions app'}`
     : mergesOnChecks(gs)
       ? '  required checks: not managed: the push policy keeps direct pushes open and admin_bypass is false, so a required check would refuse every direct push; auto-merge stays off too, and the agent merges its own pull request once git:policy verify --merge reads every contract check green on its head'
       : '  required checks: not managed under merge_mode manual (the host rule, if any, is kept)');
@@ -792,13 +797,15 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
   }
   const org = repo?.owner?.type === 'Organization' ? repo.owner.login : null;
   const checkRuns = statusChecksManaged(gs) ? tipCheckRuns(deps.gh, slug, protectedBranches(gs)) : null;
-  const eddOnTip = missingCheckRuns([EDD_CHECK], checkRuns).length === 0;
+  const judgeApp = statusChecksManaged(gs) ? judgeAppId(deps.gh, slug) : null;
+  const eddOnTip = missingCheckRuns([EDD_CHECK], checkRuns, judgeApp).length === 0;
   return {
     repo,
     login: typeof login === 'string' ? login : null,
     scopes: deps.scopes(),
     checkRuns,
-    prCheckRuns: statusChecksManaged(gs) && !eddOnTip ? prHeadCheckRuns(deps.gh, slug, protectedBranches(gs)) : null,
+    prCheckRuns: statusChecksManaged(gs) && !eddOnTip ? prHeadCheckRuns(deps.gh, slug, protectedBranches(gs), judgeApp) : null,
+    judgeAppId: judgeApp,
     pullRequestTarget: repo === null ? null : pullRequestTargetVerdict(repo.visibility, readActionsPolicies(deps.gh, slug)),
     actions: deps.gh(`repos/${slug}/actions/permissions/workflow`) as ActionsWorkflowPermissions | null,
     orgActionsReadable: org ? deps.gh(`orgs/${org}/actions/permissions/workflow`) !== null : null,
@@ -996,7 +1003,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
 
   const host = readHostState(planned, deps.slug, deps);
   const pre = assessPreflight(planned, contexts, host);
-  const plan = derivePlan(planned, deps.slug, contexts, codeownersAfter, host, pre.integrationId, codeownerLines);
+  const plan = derivePlan(planned, deps.slug, contexts, codeownersAfter, host, pre.integrationId, codeownerLines, pre.judgeAppId);
   plan.loosenings.push(...declaredLoosening);
   for (const l of renderPlan(planned, plan, host)) { p(l); }
   p('');
@@ -1037,7 +1044,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
       p('Wrote .github/CODEOWNERS: commit and push it so GitHub enforces it.');
     }
     else {
-      const without = derivePlan(planned, deps.slug, contexts, false, host, pre.integrationId, []);
+      const without = derivePlan(planned, deps.slug, contexts, false, host, pre.integrationId, [], pre.judgeAppId);
       p('No CODEOWNERS file: require_code_owner_review stays off.');
       if (without.loosenings.length > 0) {
         for (const l of without.loosenings) { p(`  - ${l}`); }

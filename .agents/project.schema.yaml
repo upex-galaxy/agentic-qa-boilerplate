@@ -350,6 +350,13 @@ updater:
 # (scripts/edd.ts). `bun run git:policy` reads only the static[].id entries with `where` including
 # `ci`, as required check contexts beside `edd/evidence`. Not the same as board.evidence, which
 # lists hosts an evidence link may point at. Changing this block is a gate-key edit: it takes depth standard and the record marks it (touches_gate).
+# Two shapes, detected from the keys (no key names the shape): this template uses the depth preset
+# (agentic, depth, human), read as before with the same contract digest. The core shape declares
+# instead `tests: [{id, cmd, paths, envs?, tool?, allow_empty?, ci_env?}]`, optional `app: [{id, kind, tool?,
+# envs?, paths, cmd?, ci_env?}]` and `gate_paths`, plus include, static (where defaults to [pre-push, ci]),
+# review, record and github_environments: each test or app check is asked at standard, with a separate
+# tester, when the change touches its paths. Mixing the shapes, or core with promote, is a contract
+# error. Keys and extras: .agents/skills/edd/references/contract.md.
 evidence:
   # Skills whose `.agents/skills/<skill>/evidence.yaml` fragment adds checks. Fragments merge in this
   # order, then this block's own lists; duplicates by `id` resolve to this block.
@@ -358,10 +365,10 @@ evidence:
   static:
     - { id: format, cmd: bun run format:check, where: [pre-push, ci] }
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [ci] }
+    - { id: unit, cmd: bun test, where: [ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty, ci_env}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
@@ -371,6 +378,8 @@ evidence:
   # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
   # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
   # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].
+  # ci_env: optional, one of the check's envs other than local: EDD Run executes the check against that
+  # deployed env, at every depth, with the secrets of its GitHub environment (edd-run.yml names which).
   agentic:
     - id: board-screens
       kind: screenshots
@@ -411,6 +420,7 @@ evidence:
       kind: test-run
       tool: playwright
       envs: [local, staging]
+      ci_env: staging
       min_depth: standard
       cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
       paths: ['tests/**', 'api/**', 'playwright.config.ts']

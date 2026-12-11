@@ -43,6 +43,7 @@ import {
   actionsPolicyStep,
   actionsSettingsPatch,
   apply,
+  applyJudgeApp,
   approvedFromReviews,
   assessBypass,
   baseStrategy,
@@ -64,6 +65,12 @@ import {
   headChecksVerdict,
   hostRequiresApproval,
   hostRulesetOf,
+  JUDGE_APP_VARIABLE,
+  JUDGE_WORKFLOW,
+  judgeAppId,
+  judgeAppSource,
+  judgeVariablesFinding,
+  judgeVariablesSet,
   lineDiff,
   MANAGED_RULE_TYPES,
   mapLoosening,
@@ -91,6 +98,7 @@ import {
   refLoosening,
   repoSettingsPatch,
   requiredCheckContexts,
+  requiredChecksFinding,
   resolveIntegrationId,
   RULESET_NAME,
   rulesetBody,
@@ -1154,7 +1162,7 @@ describe('the apply guard on a repository whose pull requests land on an integra
   };
 
   test('a successful edd/evidence on a pull request into staging and an Actions run on staging clear the guard', () => {
-    expect(evidenceGuard(s1, [EDD_CHECK, 'lint'], host(S1_HOST), 'o/r')).toEqual({ integrationId: 15368, error: null });
+    expect(evidenceGuard(s1, [EDD_CHECK, 'lint'], host(S1_HOST), 'o/r')).toEqual({ integrationId: 15368, eddIntegrationId: 15368, error: null });
   });
 
   test('with no pull request into either branch the refusal names both branches it looked at', () => {
@@ -1177,7 +1185,7 @@ describe('the apply guard on a repository whose pull requests land on an integra
       return path === 'repos/o/r/commits/main/check-runs?per_page=100' ? { check_runs: [{ name: 'lint', ...ACTIONS }] } : path.startsWith('repos/o/r/pulls') ? [] : null;
     };
     const g = evidenceGuard(solo, [EDD_CHECK, 'lint'], read, 'o/r');
-    expect(g.error).toBe(`${EDD_CHECK} has not reported on any of the latest pull requests into main. It runs only on pull requests (pull_request_target), never on main itself, so the first one has to be a pull request into main opened after .github/workflows/evidence.yml is on main (a draft is enough, it is never merged for this); its run reports ${EDD_CHECK} on the PR head. Then re-run.`);
+    expect(g.error).toBe(`${EDD_CHECK} has not reported on any of the latest pull requests into main. The judge (.github/workflows/edd-judge.yml) posts it only on pull request heads, never on main itself, so the first one has to be a pull request into main opened after .github/workflows/edd-judge.yml is on the default branch (a draft is enough, it is never merged for this); its EDD Run wakes the judge, which reports ${EDD_CHECK} on the PR head. Then re-run.`);
     expect(calls.every(c => !c.includes('staging'))).toBe(true);
     expect(evidenceGuard(solo, [EDD_CHECK, 'lint'], () => null, 'o/r').error).toBe('No GitHub Actions check run exists yet on main to read the GitHub Actions app id (integration_id) from. Run any GitHub Actions workflow on main once, then re-run apply.');
   });
@@ -1203,9 +1211,110 @@ describe('verify with no git_strategy block reads an inherited forbidden policy'
 });
 
 describe('verify warns when nothing posts edd/evidence', () => {
-  test('a project without .github/workflows/evidence.yml gets the warning, this repo does not', () => {
+  test('a project without the judge workflow gets the warning, this repo does not', () => {
     expect(evidenceWorkflowWarning(join(import.meta.dir, '..'))).toBeNull();
-    expect(evidenceWorkflowWarning(join(import.meta.dir, 'no-such-project'))).toContain('evidence.yml is missing');
+    expect(evidenceWorkflowWarning(join(import.meta.dir, 'no-such-project'))).toContain(`${JUDGE_WORKFLOW} is missing`);
+  });
+});
+
+describe('edd/evidence is expected from the judge\'s GitHub App', () => {
+  const JUDGE_APP = 6133680;
+  const judgeRun = (conclusion: string, id = JUDGE_APP, slug = 'upex-edd-judge'): Record<string, unknown> => ({ name: EDD_CHECK, app: { id, slug }, conclusion, status: 'completed', started_at: '2026-12-09T10:00:00Z' });
+
+  test('the id comes from the environment variable first, then the repository variable, never from code', () => {
+    const reads: string[] = [];
+    const read = (path: string): unknown => {
+      reads.push(path);
+      return path === `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}` ? { name: JUDGE_APP_VARIABLE, value: ` ${JUDGE_APP} ` } : null;
+    };
+    expect(judgeAppId(read, 'o/r', { [JUDGE_APP_VARIABLE]: '42' })).toBe(42);
+    expect(reads).toEqual([]);
+    expect(judgeAppId(read, 'o/r', {})).toBe(JUDGE_APP);
+    expect(reads).toEqual([`repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}`]);
+    expect(judgeAppId(() => null, 'o/r', {})).toBeNull();
+    expect(judgeAppId(() => ({ value: 'abc' }), 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toBeNull();
+    expect(judgeAppId(read, null, {})).toBeNull();
+  });
+
+  test('exactly one of EDD_APP_CLIENT_ID and EDD_APP_ID set is reported as drift; both or neither, or unknown, is not', () => {
+    const list = (vars: Record<string, string>): ((path: string) => unknown) => (path: string): unknown => (path === 'repos/o/r/actions/variables?per_page=100' ? { variables: Object.entries(vars).map(([name, value]) => ({ name, value })) } : null);
+    const clientOnly = judgeVariablesFinding(judgeVariablesSet(list({ EDD_APP_CLIENT_ID: 'Iv1.x' }), 'o/r', {}));
+    expect(clientOnly).toMatchObject({ severity: 'drift', field: 'judge_app.variables' });
+    expect(clientOnly?.enforced).toContain(`set ${JUDGE_APP_VARIABLE}`);
+    const appOnly = judgeVariablesFinding(judgeVariablesSet(() => null, 'o/r', { EDD_APP_CLIENT_ID: '', [JUDGE_APP_VARIABLE]: '7' }));
+    expect(appOnly?.enforced).toContain('never counts');
+    expect(judgeVariablesFinding(judgeVariablesSet(list({ EDD_APP_CLIENT_ID: 'Iv1.x', [JUDGE_APP_VARIABLE]: '7' }), 'o/r', {}))).toBeNull();
+    expect(judgeVariablesFinding(judgeVariablesSet(list({}), 'o/r', {}))).toBeNull();
+    expect(judgeVariablesSet(() => null, 'o/r', {})).toEqual({ clientId: null, appId: null });
+    expect(judgeVariablesFinding(judgeVariablesSet(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: '7' }))).toBeNull();
+  });
+
+  test('apply takes the id from the repository variable, says so, and refuses an environment value that differs from it', () => {
+    const read = (path: string): unknown => (path === `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}` ? { value: ` ${JUDGE_APP} ` } : null);
+    expect(applyJudgeApp(read, 'o/r', {})).toEqual({ id: JUDGE_APP, source: `the repository variable ${JUDGE_APP_VARIABLE}` });
+    expect(applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: String(JUDGE_APP) })).toMatchObject({ id: JUDGE_APP, source: expect.stringContaining('the environment value agrees') });
+    expect(applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toMatchObject({ id: JUDGE_APP });
+    const differs = applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: '7' });
+    expect('problem' in differs ? differs.problem : '').toContain(`${JUDGE_APP_VARIABLE}=7`);
+    expect('problem' in differs ? differs.problem : '').toContain('Bun loads .env');
+    expect(applyJudgeApp(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: '7' })).toHaveProperty('problem');
+    expect(applyJudgeApp(() => null, 'o/r', {})).toEqual({ id: null, source: expect.stringContaining('not set or not readable') });
+  });
+
+  test('precedence is explicit: an env value (how CI passes vars.EDD_APP_ID) wins, then the repository variable', () => {
+    const read = (path: string): unknown => (path === `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}` ? { value: String(JUDGE_APP) } : null);
+    expect(judgeAppSource(read, 'o/r', { [JUDGE_APP_VARIABLE]: '7' })).toEqual({ id: 7, from: 'env' });
+    expect(judgeAppSource(read, 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toEqual({ id: JUDGE_APP, from: 'variable' });
+    expect(judgeAppSource(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: String(JUDGE_APP) })).toEqual({ id: JUDGE_APP, from: 'env' });
+    expect(judgeAppSource(() => null, 'o/r', {})).toEqual({ id: null, from: null });
+  });
+
+  test('with the judge app known, only its successful edd/evidence counts, never the GitHub Actions app', () => {
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [judgeRun('success')] }, JUDGE_APP)).toEqual([]);
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [judgeRun('success', 15368, 'github-actions')] }, JUDGE_APP)).toEqual([EDD_CHECK]);
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [judgeRun('failure')] }, JUDGE_APP)).toEqual([EDD_CHECK]);
+    expect(missingCheckRuns([EDD_CHECK], { check_runs: [judgeRun('success')] })).toEqual([EDD_CHECK]);
+  });
+
+  test('buildRules binds edd/evidence to the judge app, over a host binding to the Actions app, and the rest to the Actions app', () => {
+    const current = [checksRule([{ context: EDD_CHECK, integration_id: 15368 }, { context: 'lint', integration_id: 15368 }])];
+    const rules = buildRules(strategy({ merge_mode: 'auto' }), false, current, [EDD_CHECK, 'lint'], 15368, JUDGE_APP);
+    const checks = (rules.find(r => r.type === 'required_status_checks')?.parameters as { required_status_checks: unknown[] }).required_status_checks;
+    expect(checks).toEqual([{ context: EDD_CHECK, integration_id: JUDGE_APP }, { context: 'lint', integration_id: 15368 }]);
+    const unchanged = buildRules(strategy({ merge_mode: 'auto' }), false, current, [EDD_CHECK, 'lint'], 15368);
+    expect((unchanged.find(r => r.type === 'required_status_checks')?.parameters as { required_status_checks: unknown[] }).required_status_checks).toEqual([{ context: EDD_CHECK, integration_id: 15368 }, { context: 'lint', integration_id: 15368 }]);
+  });
+
+  test('verify reports drift when edd/evidence is bound to another app than the configured judge app', () => {
+    const actions = [{ context: EDD_CHECK, integration_id: 15368 }, { context: 'lint', integration_id: 15368 }];
+    const drift = requiredChecksFinding('main', [EDD_CHECK, 'lint'], actions, JUDGE_APP);
+    expect(drift).toMatchObject({ severity: 'drift', field: 'main.required_checks' });
+    expect(drift?.enforced).toContain(`bound to integration_id 15368, not the judge's GitHub App (${JUDGE_APP})`);
+    expect(drift?.declared).toContain(`integration_id ${JUDGE_APP}`);
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], [{ context: EDD_CHECK, integration_id: JUDGE_APP }, { context: 'lint', integration_id: 15368 }], JUDGE_APP)).toBeNull();
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], actions, null)).toBeNull();
+    expect(requiredChecksFinding('main', [EDD_CHECK], [{ context: EDD_CHECK }], JUDGE_APP)?.enforced).toContain('has no integration_id');
+    expect(requiredChecksFinding('main', [EDD_CHECK, 'lint'], [{ context: EDD_CHECK, integration_id: JUDGE_APP }], JUDGE_APP)?.enforced).toContain('missing: lint');
+  });
+
+  test('mergeGuard refuses a binding to any app but the judge\'s once the judge app is known', () => {
+    const actions = [checksRule([{ context: EDD_CHECK, integration_id: 15368 }])];
+    expect(mergeGuard(actions).ok).toBe(true);
+    const refused = mergeGuard(actions, JUDGE_APP);
+    expect(refused.ok).toBe(false);
+    expect(refused.reason).toContain(`not from the judge's GitHub App (${JUDGE_APP})`);
+    expect(mergeGuard([checksRule([{ context: EDD_CHECK, integration_id: JUDGE_APP }])], JUDGE_APP).ok).toBe(true);
+  });
+
+  test('the head verdict reads edd/evidence from the judge app and the static checks from GitHub Actions', () => {
+    const lint = { name: 'lint', app: { id: 15368, slug: 'github-actions' }, conclusion: 'success', status: 'completed', started_at: '2026-12-09T10:00:00Z' };
+    expect(headChecksVerdict([EDD_CHECK, 'lint'], { check_runs: [judgeRun('success'), lint] }, JUDGE_APP)).toEqual({ green: [EDD_CHECK, 'lint'], notGreen: [] });
+    expect(headChecksVerdict([EDD_CHECK], { check_runs: [judgeRun('success', 15368, 'github-actions')] }, JUDGE_APP).notGreen).toEqual([`${EDD_CHECK} (never ran)`]);
+  });
+
+  test('the guard hands apply the judge app id for edd/evidence', () => {
+    const read = (path: string): unknown => path.includes('/commits/main/check-runs') ? { check_runs: [{ name: 'lint', app: { id: 15368, slug: 'github-actions' } }, judgeRun('success')] } : null;
+    expect(evidenceGuard(strategy({ merge_mode: 'auto' }), [EDD_CHECK, 'lint'], read, 'o/r', JUDGE_APP)).toEqual({ integrationId: 15368, eddIntegrationId: JUDGE_APP, error: null });
   });
 });
 

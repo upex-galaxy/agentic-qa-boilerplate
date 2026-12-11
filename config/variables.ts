@@ -93,6 +93,8 @@ export const env = {
 // ENV DATA Mapping (hardcoded - not secrets because these are not sensitive data like credentials)
 // ============================================
 
+const { STAGING_BASE_URL, STAGING_API_URL } = process.env;
+
 const envDataMap: Record<
   Environment,
   { base: string, api: string, user: { email: string, password: string } }
@@ -103,8 +105,8 @@ const envDataMap: Record<
     user: userCredentialsMap.local,
   },
   staging: {
-    base: 'https://dojo.upexgalaxy.com',
-    api: 'https://dojo.upexgalaxy.com/api',
+    base: STAGING_BASE_URL || 'https://dojo.upexgalaxy.com',
+    api: STAGING_API_URL || 'https://dojo.upexgalaxy.com/api',
     user: userCredentialsMap.staging,
   },
 };

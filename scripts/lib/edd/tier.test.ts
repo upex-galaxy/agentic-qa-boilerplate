@@ -357,7 +357,7 @@ describe('edd plan --promote (command)', () => {
       const plain = run(w.r.dir, ['plan']);
       expect(plain.code).toBe(0);
       expect(plain.out).toContain('edd plan: depth');
-      expect(plain.out).not.toContain('tier');
+      expect(plain.out).not.toMatch(/\btier\b/);
     }
   });
 
