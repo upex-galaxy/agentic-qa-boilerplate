@@ -162,11 +162,7 @@ If any row of the table fails, or its evidence cannot be cited (refined ACs no l
 
 ### 0.1 Veto table
 
-**SKIP TESTING (Code Review only):** backend-only code with no UI, infra / DevOps, static copy edits, pure CSS, documentation, tech-debt refactor with no behavior change, DB setup with no business logic.
-
-**REQUIRE TESTING (force Full regardless of score):** money / billing, data integrity on core entities, auth / authorization, external integrations, bug fix in a critical module, calculations / formulas.
-
-On SKIP, verify the fix in code, comment on the ticket and stop: no ATP. On REQUIRE, skip to 0.3.
+Run the veto of `agentic-qa-core/references/triage-veto.md`: its §2 REQUIRE list first, then its §3 SKIP list. The Story outcomes are in its §4: on SKIP, verify the fix in code, comment on the ticket and stop (no ATP); on REQUIRE, skip to 0.3.
 
 ### 0.2 Risk score (only if no veto)
 

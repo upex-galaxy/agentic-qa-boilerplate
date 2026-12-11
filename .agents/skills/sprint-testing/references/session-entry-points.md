@@ -519,30 +519,7 @@ Goal: decide Full Retesting, Code-Review-only or Skip. Philosophy: test where it
 
 #### Step 1.2 — Veto table (bypasses risk score)
 
-**VETO: SKIP retesting** (recommend Code Review only):
-
-| Condition | Indicators |
-|-----------|------------|
-| Pure text / label fix | typo, label, text, copy, spelling, tooltip + hardcoded in frontend |
-| Pure visual / CSS | color, style, spacing, font, alignment, responsive, UI polish |
-| Documentation | README, docs, comments, swagger, help text |
-| Config / infrastructure | config, env, pipeline, deployment, CI/CD |
-| Tech debt cleanup | refactor, cleanup, rename + no functional change |
-
-How to verify "Pure text": if the text comes from the API or DB it is not pure text (it needs retesting); text hardcoded in the frontend is pure text (skip).
-
-**VETO: REQUIRE retesting** (regardless of score):
-
-| Condition | Examples |
-|-----------|----------|
-| Money / billing | invoices, payments, pricing, fees, commissions, caps |
-| Data integrity | CRUD, import/export, data sync, calculations |
-| Auth / authorization | login, permissions, roles, security, tokens |
-| External integrations | third-party APIs, webhooks, email, payment gateways |
-| State machine bugs | workflow transitions, status changes, multi-step processes |
-| Calculations / formulas | numeric calculations users depend on |
-
-If a veto applies, skip to Step 1.4 with the veto result.
+Run the veto of `agentic-qa-core/references/triage-veto.md`: its §2 REQUIRE list first, then its §3 SKIP list. If a veto applies, skip to Step 1.4 with the veto result.
 
 #### Step 1.3 — Risk score (only if no veto)
 

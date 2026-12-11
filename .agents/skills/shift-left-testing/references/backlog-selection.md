@@ -82,30 +82,7 @@ This step prevents double work and gives the user explicit control over re-refin
 
 ## Step 3: veto table (beats risk score)
 
-Apply the vetoes before scoring. The table is adapted from `acceptance-test-planning.md` §0.1 for pre-sprint Stories and is authoritative for shift-left selection.
-
-### SKIP REFINEMENT (drop from refinement set, log reason)
-
-| Condition | Why |
-|-----------|-----|
-| Backend-only with no UI surface AND no API contract change | No user-observable behavior to refine |
-| Pure CSS / styling | No AC complexity to refine |
-| Static copy / documentation | No business logic |
-| Tech-debt refactor with zero behavior change | No AC change |
-| DB-only setup with no business logic | No external surface |
-
-### FORCE FULL REFINEMENT (override score)
-
-| Condition | Why |
-|-----------|-----|
-| Money, billing, payment, refund, currency conversion | Calculation correctness + audit trail |
-| Data integrity on core entities (user, account, order, transaction) | Persistent state corruption risk |
-| Authentication / authorization / session / RBAC | Security perimeter |
-| External integrations (Stripe, Auth0, Salesforce, partner APIs) | Contract drift risk |
-| State machines (order lifecycle, subscription, dispute, kyc) | Transition validity matters |
-| Calculations / formulas (tax, discount, accrual, interest) | Precision matters |
-
-When a veto fires, write the reason into the candidate row and skip Step 4.
+Apply the vetoes before scoring, from `agentic-qa-core/references/triage-veto.md`: its §2 REQUIRE list first, then its §3 SKIP list. The shift-left outcomes are in its §4. When a veto fires, write the reason into the candidate row and skip Step 4.
 
 ---
 
