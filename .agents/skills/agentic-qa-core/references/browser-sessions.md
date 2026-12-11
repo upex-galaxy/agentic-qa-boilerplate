@@ -106,7 +106,7 @@ What stays allowed, and why it is different:
 | Situation | Rule |
 |---|---|
 | Seeding TEST DATA (rows, fixtures, an order to look at) through the API or the database | Allowed: it shapes the scenario, not the identity running it (`db-testing-doctrine.md`). |
-| The story under test IS the auth flow (magic link, password reset, invite, email verification) | Run it end to end: trigger it from the app and open the link from a real inbox with `/resend-cli` (the "Email (`resend`)" row of `preflight-gate.md`). Generating the link server-side skips exactly what the story asks you to test. |
+| The story under test IS the auth flow (magic link, password reset, invite, email verification) | Run it end to end: trigger it from the app and open the link from a real inbox with `/resend-cli` (the "Email (`resend`)" row of `preflight-gate.md`). Generating the link server-side skips exactly what the story asks you to test. A role account that is only a means to the test, not the story, is minted per `test-accounts.md`. |
 | `production` | Only a dedicated synthetic QA account per role, provisioned for testing. Never a real customer's account, a staff account or the owner's own login (`preflight-gate.md`, "User roles" row). |
 | The KATA suite's setup minting sessions for speed | A per-project test-architecture decision, recorded as an ADR (`adr-doctrine.md`). This section binds agentic sessions and neither grants nor refuses it. |
 
