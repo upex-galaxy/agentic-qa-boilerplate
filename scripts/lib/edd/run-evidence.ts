@@ -18,13 +18,12 @@ export const RUN_SCHEMA = 'edd-run/1';
 export const RUN_WORKFLOW = '.github/workflows/edd-run.yml';
 export const RUN_MANIFEST = 'run-manifest.json';
 export const RUN_CHECKS_DIR = 'checks';
-export const RUNNER_FILES = [RUN_WORKFLOW, 'scripts/edd.ts', 'scripts/lib/edd/**', '**/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '**/tsconfig*.json'];
+export const RUNNER_FILES = [RUN_WORKFLOW, '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', 'scripts/edd.ts', 'scripts/git-policy.ts', 'scripts/lib/edd/**', '**/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', '**/tsconfig*.json'];
 export const JUDGE = 'edd-judge';
 export const CI_CHECK = 'edd/evidence';
 export const CI_PUSH_CHECK = 'edd/evidence (push)';
 export const ADVISORY_CHECK = 'edd/evidence (advisory)';
 export const LEGACY_CHECK = 'edd/evidence (legacy)';
-export const LEGACY_PUSH_CHECK = 'edd/evidence (legacy push)';
 export const JUDGE_TOKEN_ENV = 'EDD_CHECK_TOKEN';
 
 export function legacyComment(md: string): string {
@@ -441,6 +440,27 @@ export function everyJobSkipped(jobs: { conclusion?: string | null }[] | null): 
   return Array.isArray(jobs) && jobs.length > 0 && jobs.every(j => j?.conclusion === 'skipped');
 }
 
+export const INTERRUPTED_CONCLUSIONS = ['cancelled', 'timed_out'];
+
+export function editOnlyRun(conclusion: string | null | undefined, jobs: { conclusion?: string | null }[] | null): boolean {
+  return !(typeof conclusion === 'string' && INTERRUPTED_CONCLUSIONS.includes(conclusion)) && everyJobSkipped(jobs);
+}
+
+export interface RunState { status?: string | null, conclusion?: string | null }
+export interface JudgeRun { id?: number, status?: string | null }
+
+export function judgesNothingVia(runAttempt: (runId: string, attempt: number) => RunState | null, runJobs: (runId: string, attempt: number) => { conclusion?: string | null }[] | null): (k: RunKey) => boolean {
+  return (k) => {
+    const state = runAttempt(String(k.id), k.attempt);
+    return state !== null && editOnlyRun(state.conclusion, runJobs(String(k.id), k.attempt));
+  };
+}
+
+export function runAndJudgeFinished(attempt: RunState | null, judges: JudgeRun[] | null, ownJudge: number | null): boolean | null {
+  if (attempt === null || judges === null) { return null; }
+  return attempt.status === 'completed' && judges.every(j => (ownJudge !== null && j.id === ownJudge) || j.status === 'completed');
+}
+
 export interface PushActivity { before?: string, after?: string, ref?: string, activity_type?: string }
 
 export function pushBase(cwd: string, head: string, branch: string, activity: PushActivity[] | null, defaultTip: string): { base: string, why: string } | { problem: string } {
@@ -461,16 +481,18 @@ export function pushBase(cwd: string, head: string, branch: string, activity: Pu
 
 export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
 export type PostResult = { posted: PostedCheck } | { problem: string };
-export interface ListedCheckRun { external_id?: string | null, app?: { id?: number, slug?: string } | null, status?: string | null, conclusion?: string | null, output?: { title?: string | null, summary?: string | null, text?: string | null } | null }
+export interface ListedCheckRun { id?: number | null, external_id?: string | null, app?: { id?: number, slug?: string } | null, status?: string | null, conclusion?: string | null, output?: { title?: string | null, summary?: string | null, text?: string | null } | null }
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
   pushActivity: (branch: string) => PushActivity[] | null
-  runJobs: (runId: string) => { conclusion?: string | null }[] | null
+  runJobs: (runId: string, attempt: number) => { conclusion?: string | null }[] | null
+  runAttempt: (runId: string, attempt: number) => RunState | null
+  judgeRuns: (runId: string) => JudgeRun[] | null
   checkRuns: (sha: string, name: string) => ListedCheckRun[] | null
   postCheck: (check: CheckRunPost) => PostResult
 }
 
-interface RunKey { id: number, attempt: number }
+export interface RunKey { id: number, attempt: number }
 
 function runKey(c: ListedCheckRun): RunKey | null {
   const m = /^edd-run:(\d+):(\d+)$/.exec(c?.external_id ?? '');
@@ -483,16 +505,41 @@ function isMine(c: ListedCheckRun, identity: JudgeIdentity, appId: number | null
 }
 
 const later = (a: RunKey, b: RunKey): boolean => a.id > b.id || (a.id === b.id && a.attempt > b.attempt);
+const same = (a: RunKey, b: RunKey): boolean => a.id === b.id && a.attempt === b.attempt;
 const completed = (c: ListedCheckRun): boolean => c.status === undefined || c.status === null || c.status === 'completed';
 
-export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null): string | null {
-  const self = { id: Number(run.id), attempt: run.attempt };
-  for (const c of runs) {
+interface MineCheck { c: ListedCheckRun, k: RunKey }
+
+function mineOf(runs: ListedCheckRun[], identity: JudgeIdentity, appId: number | null): MineCheck[] {
+  return runs.flatMap((c) => {
     const k = runKey(c);
-    if (!k || !isMine(c, identity, appId) || !completed(c)) { continue; }
-    if (later(k, self)) { return `EDD Run ${k.id} attempt ${k.attempt}`; }
-  }
-  return null;
+    return k !== null && isMine(c, identity, appId) ? [{ c, k }] : [];
+  });
+}
+
+function latestMark(mine: MineCheck[]): MineCheck | undefined {
+  return mine.filter(x => typeof x.c.id === 'number').sort((x, y) => (y.c.id ?? 0) - (x.c.id ?? 0))[0];
+}
+
+function newerMark(mine: MineCheck[], self: RunKey, judgesNothing: (k: RunKey) => boolean = () => false): { k: RunKey, done: boolean } | null {
+  const done = mine.find(x => completed(x.c) && later(x.k, self));
+  const latest = latestMark(mine);
+  const found = done ? { k: done.k, done: true } : latest && !completed(latest.c) && later(latest.k, self) ? { k: latest.k, done: false } : null;
+  if (found === null || !judgesNothing(found.k)) { return found; }
+  return newerMark(mine.filter(x => !same(x.k, found.k)), self, judgesNothing);
+}
+
+export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null, judgesNothing?: (k: RunKey) => boolean): string | null {
+  const newer = newerMark(mineOf(runs, identity, appId), { id: Number(run.id), attempt: run.attempt }, judgesNothing);
+  if (newer === null) { return null; }
+  return newer.done ? `EDD Run ${newer.k.id} attempt ${newer.k.attempt} already judged this head` : `EDD Run ${newer.k.id} attempt ${newer.k.attempt} marked this head in progress after this run`;
+}
+
+export function repostProblem(runs: ListedCheckRun[], self: RunKey, of: RunKey, identity: JudgeIdentity, appId: number | null): string | null {
+  const latest = latestMark(mineOf(runs, identity, appId));
+  if (latest !== undefined && !completed(latest.c) && (same(latest.k, self) || same(latest.k, of))) { return null; }
+  const now = latest === undefined ? 'none of the judge\'s' : `EDD Run ${latest.k.id} attempt ${latest.k.attempt} (${completed(latest.c) ? latest.c.conclusion ?? 'completed' : 'in progress'})`;
+  return `the latest mark on this head is ${now}, no longer the in-progress mark of EDD Run ${self.id} attempt ${self.attempt} or of EDD Run ${of.id} attempt ${of.attempt}, so the mark of EDD Run ${of.id} attempt ${of.attempt} is not posted again`;
 }
 
 export function judgedBase(c: ListedCheckRun): string | null {
@@ -500,32 +547,45 @@ export function judgedBase(c: ListedCheckRun): string | null {
   return m ? m[1] : null;
 }
 
-export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string };
+export function judgedRef(c: ListedCheckRun): string | null {
+  const m = /^- base ref: (\S+)$/m.exec(c.output?.summary ?? '');
+  return m ? m[1] : null;
+}
 
-export function noVerdictAction(input: { name: string, head: string, run: RunMeta, reason: string, listed: ListedCheckRun[] | null, identity: JudgeIdentity, appId: number | null, bases: BaseTip[] }): NoVerdictAction {
+export const NOT_FORGERY_PROOF = 'posted with the workflow\'s GITHUB_TOKEN (the GitHub Actions app) because the judge\'s GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request\'s own workflow can post a check of the same name';
+
+export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string, repost?: RunKey };
+
+export function noVerdictAction(input: { name: string, head: string, run: RunMeta, reason: string, listed: ListedCheckRun[] | null, identity: JudgeIdentity, appId: number | null, bases: BaseTip[], editOnly?: boolean, finished?: (k: RunKey) => boolean | null, judgesNothing?: (k: RunKey) => boolean }): NoVerdictAction {
   const { name, head, run, reason, identity } = input;
   const fail = (why: string): NoVerdictAction => ({ kind: 'post', why, body: refusalPayload({ name, head, run, problems: [reason, why], identity }) });
   if (input.listed === null) { return fail(`the earlier ${name} checks on this head could not be read, so no earlier verdict can be restored: re-run EDD Run`); }
   const self = { id: Number(run.id), attempt: run.attempt };
-  const mine = input.listed.flatMap((c) => {
-    const k = runKey(c);
-    return k !== null && isMine(c, identity, input.appId) ? [{ c, k }] : [];
-  });
-  const newer = mine.find(x => completed(x.c) && later(x.k, self));
-  if (newer) { return { kind: 'none', why: `EDD Run ${newer.k.id} attempt ${newer.k.attempt} already judged this head, so this run posts nothing` }; }
-  const pending = mine.find(x => !completed(x.c) && later(self, x.k) && !mine.some(y => completed(y.c) && y.k.id === x.k.id && y.k.attempt === x.k.attempt));
-  if (pending) { return { kind: 'none', why: `EDD Run ${pending.k.id} attempt ${pending.k.attempt} is still being judged on this head, and its judge posts the verdict` }; }
+  const mine = mineOf(input.listed, identity, input.appId);
+  const newer = newerMark(mine, self, input.judgesNothing);
+  if (newer) { return { kind: 'none', why: `EDD Run ${newer.k.id} attempt ${newer.k.attempt} ${newer.done ? 'already judged this head' : 'is judging this head after this run'}, so this run posts nothing` }; }
+  const pending = mine.find(x => !completed(x.c) && later(self, x.k) && !mine.some(y => completed(y.c) && same(y.k, x.k)) && (input.finished === undefined || input.finished(x.k) === false));
+  if (pending) {
+    const why = `EDD Run ${pending.k.id} attempt ${pending.k.attempt} is still being judged on this head, and its judge posts the verdict; its in-progress mark is posted again so that the mark of this run does not hold that verdict back`;
+    return { kind: 'post', why, repost: pending.k, body: inProgressPayload({ name, head, run: { ...run, id: String(pending.k.id), attempt: pending.k.attempt } }) };
+  }
   if (input.bases.length !== 1) { return fail(`${input.bases.length === 0 ? 'no pull request with this head targets a protected branch' : `pull requests with this head target ${input.bases.length} protected branches (${input.bases.map(b => b.ref).join(', ')})`}, so no earlier verdict can be restored: re-run EDD Run`); }
+  if (identity === 'app' && input.appId === null) { return fail(`the variable ${JUDGE_APP_ENV} is empty, so an earlier verdict of the judge's GitHub App cannot be told apart from another app's check and none is restored: set ${JUDGE_APP_ENV} and re-run EDD Run`); }
   const [b] = input.bases;
-  if (b.tip === null) { return fail(`the current tip of ${b.ref} is not in the checkout, so no earlier verdict can be restored: re-run EDD Run`); }
+  const editOnly = input.editOnly === true;
+  if (!editOnly && b.tip === null) { return fail(`the current tip of ${b.ref} is not in the checkout, so no earlier verdict can be restored: re-run EDD Run`); }
   const prior = mine
     .filter(x => completed(x.c) && !(x.k.id === self.id && x.k.attempt === self.attempt) && (x.c.conclusion === 'success' || x.c.conclusion === 'failure'))
     .sort((x, y) => (later(x.k, y.k) ? -1 : later(y.k, x.k) ? 1 : 0))[0];
   if (!prior) { return fail('no earlier verdict on this head can be restored: re-run EDD Run'); }
+  const ref = judgedRef(prior.c);
+  if (ref !== b.ref) { return fail(`the latest earlier verdict, from EDD Run ${prior.k.id} attempt ${prior.k.attempt}, was judged for ${ref === null ? 'a base branch it does not name' : ref}, not for ${b.ref}, so it does not stand: re-run EDD Run`); }
   const base = judgedBase(prior.c);
-  if (base !== b.tip) { return fail(`the latest earlier verdict, from EDD Run ${prior.k.id} attempt ${prior.k.attempt}, was judged against ${base === null ? 'a base it does not name' : base.slice(0, 12)}, and ${b.ref} is now at ${b.tip.slice(0, 12)}, so it does not stand: re-run EDD Run`); }
-  const why = `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged against ${b.tip.slice(0, 12)}, still the tip of ${b.ref}`;
-  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.`;
+  if (!editOnly && base !== b.tip) { return fail(`the latest earlier verdict, from EDD Run ${prior.k.id} attempt ${prior.k.attempt}, was judged against ${base === null ? 'a base it does not name' : base.slice(0, 12)}, and ${b.ref} is now at ${(b.tip ?? '').slice(0, 12)}, so it does not stand: re-run EDD Run`); }
+  const why = editOnly
+    ? `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged for ${b.ref}: this run was a pull request edit that kept the base, so it judges nothing and the verdict stands as it would on a pull request nobody edited`
+    : `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged against ${(b.tip ?? '').slice(0, 12)}, still the tip of ${b.ref}`;
+  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.${identity === 'actions' ? ` Not forgery-proof: ${NOT_FORGERY_PROOF}; the restored verdict is a check of the GitHub Actions app, no more trustworthy than any check of this name.` : ''}`;
   return {
     kind: 'post',
     why,
@@ -547,8 +607,6 @@ export type JudgeIdentity = 'app' | 'actions';
 export function judgeIdentity(env: Record<string, string | undefined>): JudgeIdentity {
   return env[JUDGE_IDENTITY_ENV] === 'actions' ? 'actions' : 'app';
 }
-
-export const NOT_FORGERY_PROOF = 'posted with the workflow\'s GITHUB_TOKEN (the GitHub Actions app) because the judge\'s GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request\'s own workflow can post a check of the same name';
 
 export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null, identity: JudgeIdentity = 'app'): (check: CheckRunPost) => PostResult {
   return (check) => {
@@ -611,13 +669,14 @@ export function refusalPayload(input: { name: string, head: string, run: RunMeta
   };
 }
 
-export function checkRunPayload(input: { name: string, head: string, base: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[], identity?: JudgeIdentity }): CheckRunPost {
+export function checkRunPayload(input: { name: string, head: string, base: string, baseRef: string, verdict: RunVerdict, digest: string, contractFrom: string, recordSha256: string, notes: string[], identity?: JudgeIdentity }): CheckRunPost {
   const v = input.verdict;
   const pass = v.ok && v.problems.length === 0;
   const lines = [
     `Result: ${pass ? 'PASS' : 'FAIL'} for ${input.head}, judged by the default branch's ${JUDGE} from EDD Run ${v.run.id} attempt ${v.run.attempt}${v.source === 'ci-run+evidence-commit' ? ` and the signed evidence commit ${v.evidenceCommit ?? 'none'} for the checks CI cannot run` : ''}.`,
     '',
     `- base: ${input.base}`,
+    `- base ref: ${input.baseRef}`,
     `- depth: ${v.depth}`,
     `- required: ${v.required.length > 0 ? v.required.join(', ') : 'none'}`,
     `- patch id: ${v.patchId}`,

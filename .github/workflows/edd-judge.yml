@@ -15,7 +15,11 @@
 # post a check the ruleset accepts from that app; the workflow's GITHUB_TOKEN
 # only reads. When it is not set (a project without the app), `Judge without
 # app` posts the same names with the workflow's GITHUB_TOKEN (the GitHub
-# Actions app), and the check output says that this is not forgery-proof. Only
+# Actions app), and the check output says that this is not forgery-proof. In
+# that mode a restore may re-post an earlier check of the GitHub Actions app,
+# which a same-repository pull request's workflow could have forged; that adds
+# nothing, since such a workflow can post the check directly as the latest,
+# and the restored output says it is not forgery-proof. Only
 # the app job names the environment, so a project without the app never gets
 # an unprotected `edd-judge` environment created by a run.
 #
@@ -24,19 +28,26 @@
 # with that head targets a protected branch, so an earlier success stops
 # counting before the run can be cancelled or merged around. On `completed` it
 # posts the verdict; every refusal posts failure with its reason; and if the
-# job fails or is cancelled before the judge finished, its last step posts
-# failure. A run that ends without a verdict (cancelled, timed out, every job
-# skipped) posts failure, unless a newer run of the head already judged it or
-# an older run is still being judged. The one exception is the guard for a
-# duplicate pull request into an unprotected base: when exactly one protected
-# base is involved and the latest earlier verdict on the head was judged
-# against that base's current tip, the judge restores that verdict instead,
-# so such a run never wipes a protected pull request's pass that still holds.
-# The same restore covers a run planned against the unprotected base. Each run
-# of EDD Run gets its own judge (the concurrency group is the run id and
-# attempt), so its `requested` and `completed` judges run in that order, no
-# newer judge cancels a queued one, and the judge of an older run posts
-# nothing once a newer run of the same head has completed its check.
+# job of either wake fails or is cancelled before the judge finished, its last
+# step posts failure. A run that ends without a verdict (cancelled, timed out)
+# posts failure, unless a newer run of the head already judged it or an older
+# run is still being judged. A pull request edit that kept the base (every job
+# skipped) judges nothing: it restores the latest earlier verdict judged for
+# the same base branch, as if nobody had edited the pull request. The other
+# exception is the guard for a duplicate pull request into an unprotected
+# base: when exactly one protected base is involved and the latest earlier
+# verdict on the head was judged for that base branch at its current tip, the
+# judge restores that verdict instead, so such a run never wipes a protected
+# pull request's pass that still holds. The same restore covers a run planned
+# against the unprotected base. Each run of EDD Run gets its own judge (the
+# concurrency group is the run id and attempt), so its `requested` and
+# `completed` judges run in that order, no newer judge cancels a queued one,
+# and the judge of an older run posts nothing once a newer run of the same
+# head has completed its check or is the latest to mark it in progress,
+# unless that newer run is a pull request edit that judges nothing. A run
+# that ends without a verdict posts an older run's in-progress mark again
+# only while that older run or its judge is still running, and only while
+# its own mark or that older mark is still the latest on the head.
 #
 # SECURITY. `workflow_run` runs this file and every checkout without a `ref`
 # from the DEFAULT branch, with the app token above. No step here may
@@ -139,17 +150,19 @@ jobs:
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
 
       - name: Fail the check when the judge did not finish
-        if: ${{ (failure() || cancelled()) && github.event.action == 'completed' }}
+        if: ${{ failure() || cancelled() }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
+          JUDGE_ACTION: ${{ github.event.action }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           DONE: ${{ runner.temp }}/edd-judge-done
         run: |
           if [ -e "$DONE" ]; then echo "the judge finished and posted or decided itself"; exit 0; fi
+          if [ "$JUDGE_ACTION" = requested ] && [ "$RUN_EVENT" != pull_request ]; then echo "a $RUN_EVENT run is marked only when it completes"; exit 0; fi
           case "$RUN_EVENT" in
             pull_request) name='edd/evidence' ;;
             push) name='edd/evidence (push)' ;;
@@ -237,17 +250,19 @@ jobs:
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
 
       - name: Fail the check when the judge did not finish
-        if: ${{ (failure() || cancelled()) && github.event.action == 'completed' }}
+        if: ${{ failure() || cancelled() }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
+          JUDGE_ACTION: ${{ github.event.action }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           DONE: ${{ runner.temp }}/edd-judge-done
         run: |
           if [ -e "$DONE" ]; then echo "the judge finished and posted or decided itself"; exit 0; fi
+          if [ "$JUDGE_ACTION" = requested ] && [ "$RUN_EVENT" != pull_request ]; then echo "a $RUN_EVENT run is marked only when it completes"; exit 0; fi
           case "$RUN_EVENT" in
             pull_request) name='edd/evidence' ;;
             push) name='edd/evidence (push)' ;;

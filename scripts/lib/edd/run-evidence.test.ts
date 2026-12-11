@@ -1,6 +1,6 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { BaseTip, ListedCheckRun, PullRef, RunManifestCheck, RunMeta, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
 import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgeIdentity, judgeRange, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, LEGACY_PUSH_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -233,7 +233,7 @@ describe('verifyRunEvidence', () => {
     expect(v.ok).toBe(true);
     expect(v.review).toContain('the change edits the CI runner\'s own files (scripts/edd.ts)');
     expect(v.problems.join('\n')).not.toContain('edd/review');
-    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [] });
+    const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [] });
     expect(body.conclusion).toBe('success');
     expect(body.output.summary).toContain('- review: required by the delivery skill before merge');
   });
@@ -339,7 +339,7 @@ describe('split coverage with a check CI cannot run', () => {
     expect(cover).toEqual(['screens/local']);
     expect(v.problems).toEqual([]);
     expect(v).toMatchObject({ ok: true, source: 'ci-run+evidence-commit', fromCi: [], fromSigned: ['screens/local'], evidenceCommit: head });
-    const text = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'x', notes: [] }).output.summary;
+    const text = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'x', notes: [] }).output.summary;
     expect(text).toContain('- from CI: none');
     expect(text).toContain('- from the signed evidence commit: screens/local');
   });
@@ -582,8 +582,8 @@ describe('pushBase', () => {
 });
 
 describe('runnerFilesChanged', () => {
-  test('covers the runner, bunfig, the root package.json, lockfiles and every tsconfig', () => {
-    const files = ['scripts/edd.ts', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
+  test('covers the runner, the judge and ready workflows, git-policy, bunfig, the root package.json, lockfiles and every tsconfig', () => {
+    const files = ['scripts/edd.ts', 'scripts/git-policy.ts', '.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
     expect(runnerFilesChanged(files)).toEqual(files.filter(f => f !== 'cli/package.json' && f !== 'src/app.ts'));
   });
 });
@@ -768,29 +768,53 @@ describe('everyJobSkipped', () => {
     expect(everyJobSkipped([])).toBe(false);
     expect(everyJobSkipped(null)).toBe(false);
   });
+
+  test('a run is edit-only only when it was not cancelled or timed out, even with every job skipped', () => {
+    const skipped = [{ conclusion: 'skipped' }];
+    expect(editOnlyRun('cancelled', skipped)).toBe(false);
+    expect(editOnlyRun('timed_out', skipped)).toBe(false);
+    expect(editOnlyRun('skipped', skipped)).toBe(true);
+    expect(editOnlyRun(null, skipped)).toBe(true);
+    expect(editOnlyRun('skipped', [{ conclusion: 'success' }, { conclusion: 'skipped' }])).toBe(false);
+    expect(editOnlyRun('skipped', null)).toBe(false);
+  });
+
+  test('the judge reads edit-only from the run attempt GitHub reports: skipped with every job skipped, never cancelled or timed out', () => {
+    const skipped = [{ conclusion: 'skipped' }];
+    const states: Record<string, RunState> = { 50: { status: 'completed', conclusion: 'skipped' }, 51: { status: 'in_progress', conclusion: null }, 52: { status: 'completed', conclusion: 'cancelled' }, 53: { status: 'completed', conclusion: 'timed_out' } };
+    const nothing = judgesNothingVia(id => states[id] ?? null, () => skipped);
+    expect(nothing({ id: 50, attempt: 1 })).toBe(true);
+    expect(nothing({ id: 51, attempt: 1 })).toBe(true);
+    expect(nothing({ id: 52, attempt: 1 })).toBe(false);
+    expect(nothing({ id: 53, attempt: 1 })).toBe(false);
+    expect(nothing({ id: 54, attempt: 1 })).toBe(false);
+    expect(judgesNothingVia(id => states[id] ?? null, () => null)({ id: 50, attempt: 1 })).toBe(false);
+  });
 });
 
 describe('checkRunPayload', () => {
-  test('the judge posts the real names, the old workflows the legacy ones', () => {
-    expect([CI_CHECK, CI_PUSH_CHECK, LEGACY_CHECK, LEGACY_PUSH_CHECK]).toEqual(['edd/evidence', 'edd/evidence (push)', 'edd/evidence (legacy)', 'edd/evidence (legacy push)']);
+  test('the judge posts the real names, the old workflows the legacy one', () => {
+    expect([CI_CHECK, CI_PUSH_CHECK, LEGACY_CHECK]).toEqual(['edd/evidence', 'edd/evidence (push)', 'edd/evidence (legacy)']);
   });
 
   test('posts edd/evidence on the head with the run, patch id and problems in the output', () => {
     const { r, base, head, loaded } = change();
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
-    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: ['push base: x'] });
+    const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: ['push base: x'] });
     expect(body).toMatchObject({ name: 'edd/evidence', head_sha: head, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
     expect(body.output.summary).toContain(`patch id: ${v.patchId}`);
     expect(body.output.summary).toContain('run: 42 attempt 1');
     expect(body.output.summary).toContain('left no artifact');
     expect(body.output.text).toContain('push base: x');
     expect(body.output.summary).toContain('identity: posted by the judge\'s GitHub App');
+    expect(judgedBase(body)).toBe(base);
+    expect(judgedRef(body)).toBe('main');
   });
 
   test('posted without the app, the output says it is not forgery-proof', () => {
     const { r, base, head, loaded } = change();
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
-    const body = checkRunPayload({ name: CI_CHECK, head, base, verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [], identity: 'actions' });
+    const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [], identity: 'actions' });
     expect(body.name).toBe(CI_CHECK);
     expect(body.output.summary).toContain(NOT_FORGERY_PROOF);
     expect(body.output.text).toContain('Not forgery-proof');
@@ -885,8 +909,8 @@ describe('no stale pass: every judgement path ends the check, never leaving an e
   });
 
   test('the judge of an older run posts nothing once a newer run of the head has posted, by run id then attempt', () => {
-    expect(newerJudgement([{ external_id: 'edd-run:43:1', app: APP }], RUN, 'app', 99)).toBe('EDD Run 43 attempt 1');
-    expect(newerJudgement([{ external_id: 'edd-run:42:3', app: APP }], RUN, 'app', 99)).toBe('EDD Run 42 attempt 3');
+    expect(newerJudgement([{ external_id: 'edd-run:43:1', app: APP }], RUN, 'app', 99)).toBe('EDD Run 43 attempt 1 already judged this head');
+    expect(newerJudgement([{ external_id: 'edd-run:42:3', app: APP }], RUN, 'app', 99)).toBe('EDD Run 42 attempt 3 already judged this head');
     expect(newerJudgement([{ external_id: 'edd-run:42:2', app: APP }, { external_id: 'edd-run:41:9', app: APP }], RUN, 'app', 99)).toBeNull();
   });
 
@@ -894,7 +918,7 @@ describe('no stale pass: every judgement path ends the check, never leaving an e
     expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 7, slug: 'other' } }], RUN, 'app', 99)).toBeNull();
     expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 15368, slug: 'github-actions' } }], RUN, 'app', null)).toBeNull();
     expect(newerJudgement([{ external_id: 'edd-run:50:x', app: APP }, { external_id: null, app: APP }], RUN, 'app', 99)).toBeNull();
-    expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 15368, slug: 'github-actions' } }], RUN, 'actions', null)).toBe('EDD Run 50 attempt 1');
+    expect(newerJudgement([{ external_id: 'edd-run:50:1', app: { id: 15368, slug: 'github-actions' } }], RUN, 'actions', null)).toBe('EDD Run 50 attempt 1 already judged this head');
   });
 
   function judgeEvent(r: Repo, wr: WorkflowRun, dir: string, trusted: string): { out: string, code: number } {
@@ -904,9 +928,15 @@ describe('no stale pass: every judgement path ends the check, never leaving an e
     return { out: `${p.stdout.toString()}${p.stderr.toString()}`, code: p.exitCode ?? 1 };
   }
 
-  test('an in-progress check of a newer run does not make an older run stale: only a completed judgement does', () => {
-    expect(newerJudgement([{ external_id: 'edd-run:43:1', app: APP, status: 'in_progress' }], RUN, 'app', 99)).toBeNull();
-    expect(newerJudgement([{ external_id: 'edd-run:43:1', app: APP, status: 'completed', conclusion: 'failure' }], RUN, 'app', 99)).toBe('EDD Run 43 attempt 1');
+  test('a newer run\'s in-progress mark, when it is the latest mark on the head, makes an older run stale: a slow attempt never posts over it', () => {
+    expect(newerJudgement([{ id: 1, external_id: 'edd-run:42:2', app: APP, status: 'in_progress' }, { id: 2, external_id: 'edd-run:42:3', app: APP, status: 'in_progress' }], RUN, 'app', 99)).toBe('EDD Run 42 attempt 3 marked this head in progress after this run');
+    expect(newerJudgement([{ id: 5, external_id: 'edd-run:43:1', app: APP, status: 'in_progress' }], RUN, 'app', 99)).toContain('EDD Run 43 attempt 1');
+    expect(newerJudgement([{ id: 5, external_id: 'edd-run:43:1', app: APP, status: 'completed', conclusion: 'failure' }], RUN, 'app', 99)).toBe('EDD Run 43 attempt 1 already judged this head');
+  });
+
+  test('a newer in-progress mark that is no longer the latest mark does not hold the older verdict back', () => {
+    expect(newerJudgement([{ id: 5, external_id: 'edd-run:43:1', app: APP, status: 'in_progress' }, { id: 6, external_id: 'edd-run:42:2', app: APP, status: 'in_progress' }], RUN, 'app', 99)).toBeNull();
+    expect(newerJudgement([{ id: 5, external_id: 'edd-run:43:1', app: { id: 7, slug: 'other' }, status: 'in_progress' }], RUN, 'app', 99)).toBeNull();
   });
 
   test('a run the judge refuses to map to its pull requests posts failure', () => {
@@ -938,9 +968,9 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
   const RUN: RunMeta = { id: '50', attempt: 1, path: RUN_WORKFLOW, event: 'pull_request', headSha: SHA };
   const APP = { id: 99, slug: 'upex-edd-judge' };
   const TIP = 'c'.repeat(40);
-  const summary = (base: string): string => `Result: PASS for ${SHA}\n\n- base: ${base}\n- depth: standard`;
-  const judged = (id: number, conclusion: 'success' | 'failure', base: string): ListedCheckRun => ({ external_id: `edd-run:${id}:1`, app: APP, status: 'completed', conclusion, output: { title: `${conclusion === 'success' ? 'PASS' : 'FAIL'}: depth standard`, summary: summary(base), text: 'Checks:' } });
-  const action = (listed: ListedCheckRun[] | null, bases: BaseTip[] = [{ ref: 'main', tip: TIP }]): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: 99, bases });
+  const summary = (base: string, ref = 'main'): string => `Result: PASS for ${SHA}\n\n- base: ${base}\n- base ref: ${ref}\n- depth: standard`;
+  const judged = (id: number, conclusion: 'success' | 'failure', base: string, ref = 'main'): ListedCheckRun => ({ id, external_id: `edd-run:${id}:1`, app: APP, status: 'completed', conclusion, output: { title: `${conclusion === 'success' ? 'PASS' : 'FAIL'}: depth standard`, summary: summary(base, ref), text: 'Checks:' } });
+  const action = (listed: ListedCheckRun[] | null, bases: BaseTip[] = [{ ref: 'main', tip: TIP }], extra: { editOnly?: boolean, appId?: number | null, finished?: (k: RunKey) => boolean | null, judgesNothing?: (k: RunKey) => boolean } = {}): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'EDD Run 50 attempt 1 ended cancelled without a verdict', listed, identity: 'app', appId: extra.appId === undefined ? 99 : extra.appId, bases, editOnly: extra.editOnly, finished: extra.finished, judgesNothing: extra.judgesNothing });
 
   test('a cancelled run with an old success judged against another base posts failure: the pass does not stand for the new base', () => {
     const a = action([judged(40, 'success', 'd'.repeat(40))]);
@@ -961,13 +991,151 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
     expect(action([judged(60, 'success', TIP)])).toMatchObject({ kind: 'none', why: expect.stringContaining('EDD Run 60 attempt 1 already judged') });
   });
 
-  test('an older run still being judged posts the verdict itself, so this run posts nothing', () => {
-    expect(action([{ external_id: 'edd-run:45:1', app: APP, status: 'in_progress' }])).toMatchObject({ kind: 'none', why: expect.stringContaining('EDD Run 45 attempt 1 is still being judged') });
+  test('an older run still being judged posts the verdict itself: this run marks the head in progress for that run again, so its own mark does not hold that verdict back', () => {
+    const a = action([{ id: 1, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' }, { id: 2, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' }]);
+    expect(a).toMatchObject({ kind: 'post', why: expect.stringContaining('EDD Run 45 attempt 1 is still being judged') });
+    if (a.kind === 'post') {
+      expect(a.body).toMatchObject({ name: CI_CHECK, head_sha: SHA, status: 'in_progress', external_id: 'edd-run:45:1' });
+      expect(a.body.conclusion).toBeUndefined();
+      const after = [{ id: 1, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' }, { id: 2, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' }, { id: 3, ...a.body, app: APP }];
+      expect(newerJudgement(after, { ...RUN, id: '45' }, 'app', 99)).toBeNull();
+    }
     expect(action([{ external_id: 'edd-run:45:1', app: APP, status: 'in_progress' }, judged(45, 'success', 'd'.repeat(40))]).kind).toBe('post');
   });
 
+  describe('pending deadlock: push run 45 is judging, then the edit-only run 50 marks the head in progress', () => {
+    const RUN45: RunMeta = { ...RUN, id: '45' };
+    const marks: ListedCheckRun[] = [
+      { id: 1, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' },
+      { id: 2, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' },
+      { id: 3, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' },
+    ];
+    const runs: Record<string, { state: RunState, jobs: { conclusion: string | null }[] }> = {
+      45: { state: { status: 'in_progress', conclusion: null }, jobs: [{ conclusion: 'success' }, { conclusion: null }] },
+      50: { state: { status: 'completed', conclusion: 'skipped' }, jobs: [{ conclusion: 'skipped' }, { conclusion: 'skipped' }] },
+    };
+    const editRun = judgesNothingVia(id => runs[id]?.state ?? null, id => runs[id]?.jobs ?? null);
+    const cancelledEdit = judgesNothingVia(id => (id === '50' ? { status: 'completed', conclusion: 'cancelled' } : runs[id]?.state ?? null), id => runs[id]?.jobs ?? null);
+    const timedOutEdit = judgesNothingVia(id => (id === '50' ? { status: 'completed', conclusion: 'timed_out' } : runs[id]?.state ?? null), id => runs[id]?.jobs ?? null);
+    const verdict45: ListedCheckRun = { ...judged(45, 'success', TIP), id: 4 };
+
+    test('the completed judge of 45 posts its verdict: the mark of a newer run that judges nothing does not make it stale', () => {
+      expect(newerJudgement(marks, RUN45, 'app', 99)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement(marks, RUN45, 'app', 99, editRun)).toBeNull();
+      expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:50:1', app: APP, status: 'completed', conclusion: 'failure' }], RUN45, 'app', 99, editRun)).toBeNull();
+      expect(newerJudgement([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
+    });
+
+    test('50 concluded skipped before the judge of 45 posts: 45 still posts its verdict, whatever 50 left on the head', () => {
+      expect(runs[50].state.conclusion).toBe('skipped');
+      const reposted: ListedCheckRun = { id: 5, external_id: 'edd-run:45:1', app: APP, status: 'in_progress' };
+      const failed50: ListedCheckRun = { id: 5, external_id: 'edd-run:50:1', app: APP, status: 'completed', conclusion: 'failure', output: { title: 'FAIL', summary: 'ended without a verdict', text: '' } };
+      const restored40: ListedCheckRun = { ...judged(40, 'success', 'd'.repeat(40)), id: 5 };
+      for (const left of [[], [reposted], [failed50], [restored40], [reposted, { ...failed50, id: 6 }]]) {
+        expect(newerJudgement([...marks, ...left], RUN45, 'app', 99, editRun)).toBeNull();
+      }
+      expect(newerJudgement(marks, RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement([...marks, failed50], RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 already judged this head');
+      expect(newerJudgement([...marks, reposted, { id: 6, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], RUN45, 'app', 99, editRun)).toBe('EDD Run 60 attempt 1 marked this head in progress after this run');
+    });
+
+    test('a newer run cancelled or timed out with every job skipped is not edit-only: its mark still makes the older verdict stale', () => {
+      expect(editRun({ id: 50, attempt: 1 })).toBe(true);
+      expect(editRun({ id: 45, attempt: 1 })).toBe(false);
+      expect(newerJudgement(marks, RUN45, 'app', 99, cancelledEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+      expect(newerJudgement(marks, RUN45, 'app', 99, timedOutEdit)).toBe('EDD Run 50 attempt 1 marked this head in progress after this run');
+    });
+
+    test('after 45 posted, the judge of 50 restores the verdict of 45', () => {
+      const a = action([...marks, verdict45], [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => true });
+      expect(a.kind === 'post' ? a.body : null).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:45:1' });
+    });
+
+    test('while the judge of 45 still runs, 50 re-posts the mark of 45, and 45 then posts over it', () => {
+      const a = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => false });
+      expect(a).toMatchObject({ kind: 'post', repost: { id: 45, attempt: 1 } });
+      if (a.kind === 'post') {
+        expect(a.body).toMatchObject({ status: 'in_progress', external_id: 'edd-run:45:1' });
+        expect(newerJudgement([...marks, { id: 5, ...a.body, app: APP }], RUN45, 'app', 99)).toBeNull();
+      }
+    });
+
+    test('when run 45 and its judge already finished without a verdict, 50 never re-posts its mark: it restores or fails instead', () => {
+      const restored = action([...marks, judged(40, 'success', 'd'.repeat(40))], [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: k => k.id === 45 });
+      expect(restored.kind === 'post' ? restored : null).toMatchObject({ body: { status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' } });
+      expect(restored.kind === 'post' ? restored.repost : 'none').toBeUndefined();
+      const failed = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: k => k.id === 45 });
+      expect(failed.kind === 'post' ? failed.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
+      const unknown = action(marks, [{ ref: 'main', tip: TIP }], { editOnly: true, judgesNothing: editRun, finished: () => null });
+      expect(unknown.kind === 'post' ? unknown.body : null).toMatchObject({ status: 'completed', conclusion: 'failure', external_id: 'edd-run:50:1' });
+    });
+
+    test('re-post race: the mark of 45 is posted again only while the mark of 50 or of 45 is still the latest', () => {
+      const self: RunKey = { id: 50, attempt: 1 };
+      const of: RunKey = { id: 45, attempt: 1 };
+      expect(repostProblem(marks, self, of, 'app', 99)).toBeNull();
+      expect(repostProblem(marks.slice(0, 2), self, of, 'app', 99)).toBeNull();
+      const newer = repostProblem([...marks, { id: 5, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }], self, of, 'app', 99);
+      expect(newer).toContain('EDD Run 60 attempt 1 (in progress)');
+      expect(newer).toContain('is not posted again');
+      expect(repostProblem([...marks, verdict45], self, of, 'app', 99)).toContain('EDD Run 45 attempt 1 (success)');
+      expect(repostProblem([...marks, { id: 5, external_id: 'edd-run:60:1', app: { id: 7, slug: 'other' }, status: 'in_progress' }], self, of, 'app', 99)).toBeNull();
+      expect(repostProblem([], self, of, 'app', 99)).toContain('none of the judge\'s');
+    });
+
+    test('a run and its judge finished only when the run attempt completed and no other judge of it is still queued or running', () => {
+      expect(runAndJudgeFinished(null, [], null)).toBeNull();
+      expect(runAndJudgeFinished({ status: 'completed' }, null, null)).toBeNull();
+      expect(runAndJudgeFinished({ status: 'in_progress' }, [], null)).toBe(false);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 1, status: 'completed' }], null)).toBe(true);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 1, status: 'completed' }, { id: 2, status: 'queued' }], null)).toBe(false);
+      expect(runAndJudgeFinished({ status: 'completed' }, [{ id: 2, status: 'in_progress' }], 2)).toBe(true);
+    });
+  });
+
+  test('a newer run\'s in-progress mark, the latest on the head, means this run posts nothing', () => {
+    expect(action([judged(40, 'success', TIP), { id: 70, external_id: 'edd-run:60:1', app: APP, status: 'in_progress' }])).toMatchObject({ kind: 'none', why: expect.stringContaining('EDD Run 60 attempt 1 is judging this head after this run') });
+  });
+
+  test('an edit-only run restores the latest earlier verdict for the same base branch even after the base moved, as on a pull request nobody edited', () => {
+    const old = 'd'.repeat(40);
+    const a = action([judged(40, 'success', old), { id: 41, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' }], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(a.kind).toBe('post');
+    if (a.kind === 'post') {
+      expect(a.body).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' });
+      expect(a.why).toContain('a pull request edit that kept the base');
+    }
+    const failed = action([judged(40, 'failure', old)], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(failed.kind === 'post' ? failed.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:40:1' });
+    const noTip = action([judged(40, 'success', old)], [{ ref: 'main', tip: null }], { editOnly: true });
+    expect(noTip.kind === 'post' ? noTip.body.conclusion : null).toBe('success');
+  });
+
+  test('an edit-only run never restores a verdict judged for another base branch, or one that names none', () => {
+    const other = action([judged(40, 'success', TIP, 'staging')], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(other.kind === 'post' ? other.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    const unnamed: ListedCheckRun = { ...judged(40, 'success', TIP), output: { title: 'PASS', summary: `- base: ${TIP}`, text: '' } };
+    const none = action([unnamed], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(none.kind === 'post' ? none.body.output.summary : '').toContain('a base branch it does not name');
+  });
+
+  test('restore needs the base branch and its tip to match: a pass judged into staging at tip T never restores on a pull request into main at tip T', () => {
+    const a = action([judged(40, 'success', TIP, 'staging')], [{ ref: 'main', tip: TIP }]);
+    expect(a.kind === 'post' ? a.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    expect(a.kind === 'post' ? a.body.output.summary : '').toContain('was judged for staging, not for main');
+  });
+
+  test('with the judge app but no EDD_APP_ID, no earlier verdict is restored, since another app\'s check cannot be told apart', () => {
+    const foreign = { ...judged(40, 'success', TIP), app: { id: 7, slug: 'other-app' } };
+    const a = action([foreign], [{ ref: 'main', tip: TIP }], { appId: null });
+    expect(a.kind === 'post' ? a.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    expect(a.kind === 'post' ? a.body.output.summary : '').toContain(`${JUDGE_APP_ENV} is empty`);
+    const edit = action([foreign], [{ ref: 'main', tip: TIP }], { appId: null, editOnly: true });
+    expect(edit.kind === 'post' ? edit.body.conclusion : null).toBe('failure');
+  });
+
   test('the duplicate guard: the latest earlier verdict, judged against the current tip of the one protected base, is restored as it was', () => {
-    const a = action([judged(30, 'failure', 'e'.repeat(40)), judged(40, 'success', TIP), { external_id: 'edd-run:50:1', app: APP, status: 'in_progress' }]);
+    const a = action([judged(30, 'failure', 'e'.repeat(40)), judged(40, 'success', TIP), { id: 50, external_id: 'edd-run:50:1', app: APP, status: 'in_progress' }]);
     expect(a.kind).toBe('post');
     if (a.kind === 'post') {
       expect(a.body).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' });
@@ -975,6 +1143,21 @@ describe('a run that ends without a verdict never leaves a stale pass', () => {
       expect(a.body.output.text).toContain('Restored by the judge of EDD Run 50 attempt 1');
       expect(a.why).toContain('restored the verdict of EDD Run 40 attempt 1');
     }
+  });
+
+  test('without the app, a check of the GitHub Actions app named edd-run:N:1 with base ref main is restored, marked not forgery-proof, and a check of any other app never is', () => {
+    const ACTIONS = { id: 15368, slug: 'github-actions' };
+    const forged: ListedCheckRun = { ...judged(40, 'success', TIP), app: ACTIONS };
+    const without = (listed: ListedCheckRun[]): ReturnType<typeof noVerdictAction> => noVerdictAction({ name: CI_CHECK, head: SHA, run: RUN, reason: 'an edit', listed, identity: 'actions', appId: null, bases: [{ ref: 'main', tip: TIP }], editOnly: true });
+    const a = without([forged]);
+    expect(a.kind === 'post' ? a.body : null).toMatchObject({ status: 'completed', conclusion: 'success', external_id: 'edd-run:40:1' });
+    expect(a.kind === 'post' ? a.body.output.text : '').toContain(NOT_FORGERY_PROOF);
+    const other = without([{ ...forged, app: { id: 7, slug: 'other-app' } }]);
+    expect(other.kind === 'post' ? other.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    const withApp = action([forged], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(withApp.kind === 'post' ? withApp.body : null).toMatchObject({ conclusion: 'failure', external_id: 'edd-run:50:1' });
+    const restoredByApp = action([judged(40, 'success', TIP)], [{ ref: 'main', tip: TIP }], { editOnly: true });
+    expect(restoredByApp.kind === 'post' ? restoredByApp.body.output.text : NOT_FORGERY_PROOF).not.toContain(NOT_FORGERY_PROOF);
   });
 
   test('another app\'s or the Actions app\'s success is never restored', () => {
@@ -1281,7 +1464,7 @@ describe('the run and judge workflows', () => {
     expect(conc?.['cancel-in-progress']).toBe(false);
   });
 
-  test('the app token is minted first, and a judge that fails or is cancelled before it finished marks the check failed, in both jobs', () => {
+  test('the app token is minted first, and a judge of either wake that fails or is cancelled before it finished marks the check failed, in both jobs', () => {
     expect(judge.jobs?.Judge?.steps?.[0]?.uses).toMatch(/^actions\/create-github-app-token@/);
     for (const job of ['Judge', 'JudgeWithoutApp']) {
       const all = judge.jobs?.[job]?.steps ?? [];
@@ -1290,7 +1473,8 @@ describe('the run and judge workflows', () => {
       expect(judgeStep.env?.[JUDGE_DONE_ENV]).toBe(`${ghx('runner.temp')}/edd-judge-done`);
       expect(judgeStep['timeout-minutes']).toBeLessThan(10);
       const last = all[judgeAt + 1] as Step & { if?: string, env?: Record<string, string> };
-      expect(last.if).toBe(ghx('(failure() || cancelled()) && github.event.action == \'completed\''));
+      expect(last.if).toBe(ghx('failure() || cancelled()'));
+      expect(last.env?.JUDGE_ACTION).toBe(ghx('github.event.action'));
       expect(last.env?.DONE).toBe(`${ghx('runner.temp')}/edd-judge-done`);
       expect(last.env?.GH_TOKEN).toBe(ghx('steps.app.outputs.token || github.token'));
     }
@@ -1309,6 +1493,11 @@ describe('the run and judge workflows', () => {
     expect(JSON.parse(readFileSync(sent, 'utf8'))).toMatchObject({ name: CI_CHECK, head_sha: SHA, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
     expect(runStep({ RUN_EVENT: 'push', DONE: done })).toBe(0);
     expect(JSON.parse(readFileSync(sent, 'utf8'))).toMatchObject({ name: CI_PUSH_CHECK });
+    writeFileSync(sent, 'untouched');
+    expect(runStep({ RUN_EVENT: 'push', DONE: done, JUDGE_ACTION: 'requested' })).toBe(0);
+    expect(readFileSync(sent, 'utf8')).toBe('untouched');
+    expect(runStep({ RUN_EVENT: 'pull_request', DONE: done, JUDGE_ACTION: 'requested' })).toBe(0);
+    expect(JSON.parse(readFileSync(sent, 'utf8'))).toMatchObject({ name: CI_CHECK, status: 'completed', conclusion: 'failure', external_id: 'edd-run:42:1' });
     writeFileSync(sent, 'untouched');
     writeFileSync(done, '1\n');
     expect(runStep({ RUN_EVENT: 'pull_request', DONE: done })).toBe(0);
