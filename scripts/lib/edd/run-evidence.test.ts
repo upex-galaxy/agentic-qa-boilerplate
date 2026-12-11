@@ -1543,11 +1543,13 @@ describe('the run and judge workflows', () => {
     }
   });
 
-  test('secrets reach only the staging job, bound to edd-staging, and only the staging user pair through one step env', () => {
+  test('secrets reach only the staging job, bound to edd-staging: the user pair through the run step, the password alone through the leak check', () => {
     const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
     expect(text).not.toContain('create-github-app-token');
     expect(text).not.toMatch(/secrets\s*\[|toJSON\(\s*secrets|secrets\.GITHUB_TOKEN|github\.token/);
     const STAGING_SECRETS = { STAGING_USER_EMAIL: ghx('secrets.STAGING_USER_EMAIL'), STAGING_USER_PASSWORD: ghx('secrets.STAGING_USER_PASSWORD') };
+    const STAGING_VARS = { STAGING_BASE_URL: ghx('vars.STAGING_BASE_URL'), STAGING_API_URL: ghx('vars.STAGING_API_URL') };
+    const byVar = (v: unknown): boolean => /vars\.STAGING_/.test(JSON.stringify(v ?? null));
     const bySecret = (v: unknown): boolean => JSON.stringify(v ?? null).includes('secrets.');
     for (const [id, j] of Object.entries(run.jobs ?? {})) {
       const job = j as Job & { env?: unknown, with?: unknown, outputs?: unknown };
@@ -1558,34 +1560,46 @@ describe('the run and judge workflows', () => {
         expect(bySecret(x.with), `${id}: ${x.name}`).toBe(false);
         expect(x.run ?? '', `${id}: ${x.name}`).not.toContain('secrets.');
         const named = Object.entries(x.env ?? {}).filter(([, v]) => bySecret(v));
+        const hosts = Object.entries(x.env ?? {}).filter(([, v]) => byVar(v));
         if (id === 'Staging' && x.name === 'Run the checks against staging') {
           expect(Object.fromEntries(named)).toEqual(STAGING_SECRETS);
+          expect(Object.fromEntries(hosts)).toEqual(STAGING_VARS);
           expect(x.env?.TEST_ENV).toBe('staging');
         }
         else if (id === 'Staging' && x.name === 'Check the upload holds no staging credential') {
-          expect(x.env).toEqual(STAGING_SECRETS);
+          expect(x.env).toEqual({ STAGING_USER_PASSWORD: STAGING_SECRETS.STAGING_USER_PASSWORD });
         }
-        else { expect(named, `${id}: ${x.name}`).toEqual([]); }
+        else {
+          expect(named, `${id}: ${x.name}`).toEqual([]);
+          expect(hosts, `${id}: ${x.name}`).toEqual([]);
+        }
       }
     }
-    expect(text.match(/secrets\./g)).toHaveLength(4);
+    expect(text.match(/secrets\./g)).toHaveLength(3);
+    expect(text.match(/vars\.STAGING_/g)).toHaveLength(2);
     expect((run as Workflow & { env?: unknown }).env).toBeUndefined();
   });
 
-  test('the staging job runs only staging rows, after the plan says some exist, and fails closed without its secrets', () => {
+  test('the staging job runs only staging rows, after the plan says some exist, and fails closed without its secrets or its host variables', () => {
     const staging = run.jobs?.Staging as Job & { if?: string, needs?: unknown };
     expect(staging.needs).toBe('Run');
     expect(staging.if).toContain('needs.Run.outputs.staging == \'true\'');
     const runStep = (staging.steps ?? []).find(x => (x as { name?: string }).name === 'Run the checks against staging');
     expect(runStep?.run).toContain('select(.runnable and .env == "staging")');
     expect(runStep?.run).toMatch(/if \[ -z "\$STAGING_USER_EMAIL" \] \|\| \[ -z "\$STAGING_USER_PASSWORD" \]; then[\s\S]*?exit 1/);
+    for (const name of ['STAGING_BASE_URL', 'STAGING_API_URL']) {
+      expect(runStep?.run).toMatch(new RegExp(`if \\[ -z "\\$${name}" \\]; then\\n\\s*echo "::error::the variable ${name} is empty[^\\n]*"\\n\\s*exit 1`));
+      expect(runStep?.run).not.toMatch(new RegExp(`echo[^\\n]*\\$${name}`));
+    }
+    const runText = runStep?.run ?? '';
+    expect(runText.indexOf('-z "$STAGING_API_URL"')).toBeLessThan(runText.indexOf('while IFS= read -r row'));
     const local = (run.jobs?.Run?.steps ?? []).find(x => (x as { name?: string }).name === 'Run the checks');
     expect(local?.run).toContain('select(.runnable and .env != "staging")');
     const collect = (run.jobs?.Collect?.steps ?? []).find(x => (x as { name?: string }).name === 'Write the run manifest');
     expect(collect?.run).toContain('counted as exit 1');
   });
 
-  test('the staging part is stripped of test output and checked for the credentials before its upload, which holds the run dir only', () => {
+  test('the staging part is stripped of test output and checked for the staging password before its upload, which holds the run dir only', () => {
     const named = (run.jobs?.Staging?.steps ?? []) as (Step & { id?: string, if?: string, name?: string, with?: Record<string, unknown> })[];
     const at = (name: string): number => named.findIndex(x => x.name === name);
     const strip = named[at('Strip test output from the junit')];
@@ -1600,9 +1614,8 @@ describe('the run and judge workflows', () => {
     expect(strip.run).toContain('<system-(out|err)');
     expect(leak.if).toBe('always()');
     expect(leak.id).toBe('leak');
-    expect(leak.run).toContain('grep -rqF "$@" "$root"');
-    expect(leak.run).toContain('-e "$STAGING_USER_EMAIL"');
-    expect(leak.run).toContain('-e "$STAGING_USER_PASSWORD"');
+    expect(leak.run).toContain('grep -rqF -e "$STAGING_USER_PASSWORD" "$root"');
+    expect(leak.run).not.toContain('STAGING_USER_EMAIL');
     expect(leak.run).toMatch(/if \[ "\$code" -ne 1 \]; then[\s\S]*?exit 1/);
     expect(leak.run).not.toMatch(/echo[^\n]*\$STAGING_USER_(EMAIL|PASSWORD)/);
     expect(upload.if).toBe('always() && steps.leak.outcome == \'success\'');

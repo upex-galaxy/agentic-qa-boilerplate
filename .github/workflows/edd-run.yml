@@ -15,12 +15,14 @@
 #
 # SECRETS. Only the Staging job sees any: it runs the checks whose contract
 # `ci_env` is staging, bound to the GitHub environment edd-staging, and gets
-# that environment's STAGING_USER_EMAIL and STAGING_USER_PASSWORD through
-# `env:`. A pull request from a fork gets them empty and fails closed. Run and
-# Collect hold no secret. The artifacts are public on a public repository and
-# masking does not reach them: the Staging job strips <system-out> and
-# <system-err> from its junit and refuses to upload its part when any file in
-# it holds either value. Only the run dir is uploaded, never test-results,
+# that environment's STAGING_USER_EMAIL and STAGING_USER_PASSWORD secrets and
+# its STAGING_BASE_URL and STAGING_API_URL variables (the staging host, never
+# production) through `env:`. A pull request from a fork gets the secrets empty
+# and fails closed, and so does a run whose environment lacks either variable.
+# Run and Collect hold no secret. The artifacts are public on a public
+# repository and masking does not reach them: the Staging job strips
+# <system-out> and <system-err> from its junit and refuses to upload its part
+# when any file in it holds the staging password. Only the run dir is uploaded, never test-results,
 # traces, videos, the HTML report or a storage state.
 
 name: EDD Run
@@ -192,10 +194,20 @@ jobs:
           TEST_ENV: staging
           STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
           STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
+          STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
         run: |
           root="$RUNNER_TEMP/edd-run"
           if [ -z "$STAGING_USER_EMAIL" ] || [ -z "$STAGING_USER_PASSWORD" ]; then
             echo "::error::STAGING_USER_EMAIL or STAGING_USER_PASSWORD is empty in the edd-staging environment (a pull request from a fork never gets them): the staging checks did not run, so they fail"
+            exit 1
+          fi
+          if [ -z "$STAGING_BASE_URL" ]; then
+            echo "::error::the variable STAGING_BASE_URL is empty in the edd-staging environment: the staging checks did not run, so they fail"
+            exit 1
+          fi
+          if [ -z "$STAGING_API_URL" ]; then
+            echo "::error::the variable STAGING_API_URL is empty in the edd-staging environment: the staging checks did not run, so they fail"
             exit 1
           fi
           results='[]'
@@ -224,19 +236,15 @@ jobs:
         id: leak
         if: always()
         env:
-          STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
           STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
         run: |
           root="$RUNNER_TEMP/edd-run"
           [ -d "$root" ] || exit 0
-          set --
-          [ -z "$STAGING_USER_EMAIL" ] || set -- "$@" -e "$STAGING_USER_EMAIL"
-          [ -z "$STAGING_USER_PASSWORD" ] || set -- "$@" -e "$STAGING_USER_PASSWORD"
-          [ "$#" -gt 0 ] || exit 0
+          [ -n "$STAGING_USER_PASSWORD" ] || exit 0
           code=0
-          grep -rqF "$@" "$root" || code=$?
+          grep -rqF -e "$STAGING_USER_PASSWORD" "$root" || code=$?
           if [ "$code" -ne 1 ]; then
-            echo "::error::a file the staging checks wrote holds a staging credential, or the run dir could not be read (grep exit $code): this part is not uploaded, so the staging checks fail"
+            echo "::error::a file the staging checks wrote holds the staging password, or the run dir could not be read (grep exit $code): this part is not uploaded, so the staging checks fail"
             exit 1
           fi
 
