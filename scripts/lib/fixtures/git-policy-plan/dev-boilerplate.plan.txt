@@ -83,5 +83,5 @@
     },
     "skipped_when": "an active policy of the repository, or one it inherits, already allows pull_request_target for .github/workflows/evidence.yml"
   },
-  "integration_id": "resolved by apply from the latest edd/evidence check run"
+  "integration_id": "edd/evidence: the id of the GitHub App of the judge, read from the EDD_APP_ID variable; every other check: the GitHub Actions app id, resolved by apply from the latest check run"
 }

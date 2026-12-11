@@ -38,7 +38,7 @@ PR base: `main`, when PRs are used at all (solo-main often skips them).
 
 Protected branches: `main`. A direct push follows `git_strategy.policy.direct_push_to_protected` (SKILL.md 3.3).
 
-Release model: continuous; every push is a release.
+Release model: continuous; every push is a release. Under `direct_push_to_protected: evidence`, a direct push carries only changes the base contract asks no agentic check for (docs, skills, depth `none`); a change that needs one goes through a PR that auto-merges once CI posts a green `edd/evidence`.
 
 Trade-offs:
 

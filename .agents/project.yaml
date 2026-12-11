@@ -91,20 +91,25 @@ git_strategy:
   strategy: solo-main
   description: >
     Single long-lived branch (main); single maintainer (this repo is the boilerplate
-    template itself). Work is committed and pushed DIRECTLY to main once the pre-push
-    evidence gate (`bun run edd gate`) passes: never via a PR, and without asking the user
-    to confirm each push. A failed gate means no push and no question: fix forward and
-    retry. Every push to main is effectively a release of the template. No integration
-    branch, no promotion path, no hotfix ceremony.
-    Operational note for the AI: the GitHub ruleset "ProtectPublic" (require-PR, required
-    status checks and required-signatures on main/staging/dev) is bypassed AUTOMATICALLY on `git push`
+    template itself). Work is committed in the main checkout and pushed DIRECTLY to main:
+    never via a PR, no extra worktrees, and without asking the user to confirm each push.
+    The pre-push hook runs only light checks (format and lint); no test suite runs on a
+    person's machine. CI runs its checks (format, lint, types, unit, repo gates) after the
+    push; a red result means fix forward with a new commit. Under `allowed` the CI judge
+    posts no `edd/evidence (push)` verdict for a direct push.
+    Every push to main is effectively a release of the template. No integration branch,
+    no promotion path, no hotfix ceremony. Projects installed from this template do not
+    inherit this: the installer reseeds their project.yaml from the schema, whose
+    default is a pull request judged by the CI judge.
+    Operational note for the AI: the GitHub ruleset "ProtectPublic" (require-PR +
+    required-signatures on main/staging/dev) is bypassed AUTOMATICALLY on `git push`
     because the push credential is a repo/org admin — there is NO explicit bypass flag to
     add; a plain `git push origin main` already applies it. The remote line
     "Bypassed rule violations ... Changes must be made through a pull request" is EXPECTED
     and harmless, and so is the line "... required status checks are expected" beside it:
     the ruleset requires the status checks `bun run git:policy verify` lists, and a
-    bypassed direct push does not wait for them (CI runs them after the push). Do NOT open a PR, do NOT try to satisfy the rule, do NOT ask to confirm:
-    commit, let the evidence gate pass, and push.
+    bypassed direct push does not wait for them (CI runs them after the push). Do NOT open
+    a PR, do NOT try to satisfy the rule, do NOT ask to confirm: commit and push.
   branches:
     production: main
     integration: null
@@ -115,18 +120,19 @@ git_strategy:
     feature_merge: n/a
     hotfix_policy: n/a
   policy:
-    direct_push_to_protected: evidence
+    direct_push_to_protected: allowed
     merge_mode: auto
     admin_bypass: true
     require_pr_reviews: 1
     accepted_divergences:
       - field: main.direct_push_to_protected
         enforced: blocked (pull_request rule)
-        accepted: 2026-11-28
+        accepted: 2026-12-11
         reason: >
           The ProtectPublic ruleset requires a PR so non-bypass contributors cannot push
           main directly; this repo's admin credential is on the bypass list and pushes
-          directly once the pre-push evidence gate passes (see description). `evidence`
+          directly with only light local checks (owner decision 2026-12-11), while CI checks
+          every push to main after it lands (see description). `allowed`
           describes how work actually lands here; the host rule keeps protecting everyone
           else. Both sides are correct on purpose.
   branch_prefixes:
@@ -170,8 +176,8 @@ evidence:
   static:
     - { id: format, cmd: bun run format:check, where: [pre-push, ci] }
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [ci] }
+    - { id: unit, cmd: bun test, where: [ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
   agentic:
     - id: board-screens
@@ -213,6 +219,7 @@ evidence:
       kind: test-run
       tool: playwright
       envs: [local, staging]
+      ci_env: staging
       min_depth: standard
       cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
       paths: ['tests/**', 'api/**', 'playwright.config.ts']

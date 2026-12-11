@@ -2,13 +2,48 @@
 
 The contract says which checks a delivery needs, how deep the agentic part goes and where each check runs. It lives in the `evidence:` block of `.agents/project.yaml`, next to the push and merge policy in `git_strategy.policy`. Values live only in that file; the keys are documented in the project's schema file beside it. On a pull request, the CI verifier (`bun run edd verify --ci`, running code from the default branch under `pull_request_target`) decides whether `pull_request.base.ref` is protected from the trusted default-branch contract: when protected there, it reads the contract and `.agents/edd/allowed_signers` from `pull_request.base.sha`, so a PR targeting an integration branch uses that branch's contract and cannot weaken the contract that judges it; when not protected there, it judges the PR by the default-branch contract and `allowed_signers`. `bun run edd plan`, `attest`, local `verify` and `render` measure the change against the branch it targets (the base of its open pull request, else its upstream, else `git_strategy.branches.integration`, else production; `--base` overrides, and `edd plan` prints the base it used) and follow the same protected-base rule. On a push (`edd gate` and CI push), protection is decided from the default-branch contract and a protected branch with a known previous tip is judged by its own previous tip (else the default branch). On a promotion (`verify --promote`, `plan --promote`, `promote`, and CI promotion), range topology and branch policy come from the default-branch contract, while each verified hop is judged by the contract and `allowed_signers` at its own base commit so a contract change that landed on integration with separate-tester evidence can be promoted.
 
+## Core contract and the depth preset
+
+A contract has one of two shapes, and the reader detects which from the keys the `evidence:` block declares; there is no key that names the shape.
+
+- **Core**: the block declares `tests` (or `app`, `gate_paths`). Each test is a `test-run` check asked at depth `standard`, with a tester other than the author, when the change touches its `paths`. A change that touches no test or app path needs the static checks only, so `bun run edd doctor` warns about source files no path covers (`core-coverage`). A change to a gate path that no test covers asks every test. The gate keys are the fixed list in the gate script; core has no key that adds one.
+- **Depth preset**: the block declares the older keys `agentic`, `depth` or `human`. It reads them exactly as before, levels `none < light < standard < deep` included, so the contract's digest does not change. Everything under "Keys" and "Depth" below describes this shape.
+
+A block that mixes core keys with depth preset keys, a core block with `promote` or any key outside the table below, and an empty block are contract errors. A block with neither (only `static`, say) reads as the depth preset, as it always has.
+
+| Core key | Holds | Notes |
+|---|---|---|
+| `evidence.include`, `evidence.record`, `evidence.review` | as in "Keys" below | under core, a fragment may add `static`, `tests` and `app`; one that carries `agentic`, `depth` or `human` is a contract error |
+| `evidence.static` | `{id, cmd, where}` rows | `where` missing means `pre-push` and `ci` (the depth preset keeps an empty list there) |
+| `evidence.tests` | `{id, cmd, paths, envs, tool, allow_empty, ci_env}` rows | at least one; `cmd` and `paths` required; `envs` defaults to `[local]`; `allow_empty` and `ci_env` as for an agentic check; `kind`, `min_depth` and `stage` are depth preset keys and an error here |
+| `evidence.app` | `{id, kind, tool, envs, paths, cmd, ci_env}` rows | evidence a test run cannot give (`screenshots`, `api-calls`); asked at `standard` when the change touches `paths` (required); never `test-run` (declare it under `tests`) and no `allow_empty`. A test file that a test routes still asks that test instead (gotcha 7) |
+| `evidence.gate_paths` | the gate paths | absent: the gate script's defaults. A change to one is marked in the record and, when no test covers it, asks every test |
+| `evidence.github_environments` | as in "Keys" below | turns on the `deployments` extra |
+
+Extras are off until their key is declared. `bun run edd plan` and `bun run edd doctor` (`contract-shape`) print the shape and the extras it turns on:
+
+| Extra | Turned on by | Adds |
+|---|---|---|
+| `depth` | the depth preset keys | the four depth levels, `min_depth`, `depth.rules`, custom `human.keys` |
+| `app-evidence` | `evidence.app`, or a non-`test-run` kind in `agentic` | screenshots, api-calls, smoke and review kinds |
+| `promote-tiers` | `evidence.promote` (depth preset only) | bounded and critical tiers, `stage`, regression and smoke checks |
+| `deployments` | `evidence.github_environments` | the env to GitHub environment map for promotion checks |
+| `review-bot` | a non-null `evidence.review.bot` | bot review rounds up to `max_rounds` |
+| `branch-policy` | `git_strategy.branch_policy` | per-branch push, merge and promotion policy |
+| `delivery` | `git_strategy.delivery` | the delivery preset record |
+| `host-divergences` | `git_strategy.policy.accepted_divergences` or `admin_bypass: true` | accepted drift between the contract and the host |
+
+The shape and the extras are read beside the contract, never inside it: they are not part of `contract_digest`, and the record carries the shape as `contract.shape`.
+
 ## Keys
+
+The depth preset's keys, and the keys both shapes share:
 
 | Key | Holds | Notes |
 |---|---|---|
 | `evidence.include` | skills whose `evidence.yaml` fragment adds checks | merged in list order, then the project's own lists; the same `id` twice keeps the project's |
-| `evidence.static` | `{id, cmd, where}` rows | `where` is `pre-push`, `ci` or both. Commands come from `package.json`, never invented. The gate runs the `pre-push` ones side by side, so no check may need another check's output |
-| `evidence.agentic` | `{id, kind, tool, envs, min_depth, paths, cmd, stage, allow_empty}` rows | `kind` names the artifact the check must leave (`screenshots`, `exploratory`, `test-run`, `api-calls`). `paths` (optional globs) makes the check required only when the change touches one. A `test-run` check leaves a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing. `allow_empty` (optional, `test-run` only, default `false`): when `true`, a report with zero tests and none failing is an explicit result, and `bun run edd attest --verdict pass` records it as `no tests found by <cmd>`; set it only on a check that may rightly find nothing, since it lets that check pass with no test run. `cmd` (optional) is the command the tester runs, so two testers run the same thing; `bun run edd plan` prints it with `{out}` (the check's artifact folder), `{env}` and `{changed}` (the changed test files under `paths` that no depth rule puts at `none`) filled. A `test-run` check without one leaves the suite to the tester. `stage` (optional) lists where the check can be required: `change` (the default: a change's own evidence), `promote` (on the exact candidate of a promotion), `post-deploy` (on the deployment after a promotion merge); a check whose stage leaves out `change` never counts for a change, nor covers a depth. `envs` names the environment a check runs against, not the machine. `local` means the localhost of the session where the branch lives. When that session is a cloud session or VM, `local` checks run there. See `SKILL.md` for where they run |
+| `evidence.static` | `{id, cmd, where}` rows | `where` is `pre-push`, `ci` or both. Commands come from `package.json`, never invented. The gate runs the `pre-push` ones side by side, so no check may need another check's output. Keep `pre-push` for light checks (format, lint): no heavy check (a test suite, a type check of the whole repo) runs on a person's machine, so those take `where: [ci]`, as the shipped defaults do |
+| `evidence.agentic` | `{id, kind, tool, envs, min_depth, paths, cmd, stage, allow_empty, ci_env}` rows | `kind` names the artifact the check must leave (`screenshots`, `exploratory`, `test-run`, `api-calls`). `paths` (optional globs) makes the check required only when the change touches one. A `test-run` check leaves a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing. `allow_empty` (optional, `test-run` only, default `false`): when `true`, a report with zero tests and none failing is an explicit result, and `bun run edd attest --verdict pass` records it as `no tests found by <cmd>`; set it only on a check that may rightly find nothing, since it lets that check pass with no test run. `cmd` (optional) is the command the tester runs, so two testers run the same thing; `bun run edd plan` prints it with `{out}` (the check's artifact folder), `{env}` and `{changed}` (the changed test files under `paths` that no depth rule puts at `none`) filled. A `test-run` check without one leaves the suite to the tester. `stage` (optional) lists where the check can be required: `change` (the default: a change's own evidence), `promote` (on the exact candidate of a promotion), `post-deploy` (on the deployment after a promotion merge); a check whose stage leaves out `change` never counts for a change, nor covers a depth. `envs` names the environment a check runs against, not the machine. `local` means the localhost of the session where the branch lives. When that session is a cloud session or VM, `local` checks run there. See `SKILL.md` for where they run. `ci_env` (optional) names one of the check's `envs` other than `local`: EDD Run then executes the check in CI against that deployed environment, at every depth, and never against `local`. Without it a check is CI-runnable on `local` only, and a deployed env needs a signed evidence commit. The deployed envs CI reaches, the GitHub environment each binds and the secret names it passes are set in `.github/workflows/edd-run.yml` (its Staging job) and mirrored by `CI_DEPLOYED_ENVS` in `scripts/lib/edd/run-evidence.ts`; the secret values live only in that GitHub environment. A pull request from a fork gets no secrets, so its run of such a check fails closed. A project that keeps `ci_env` must create that GitHub environment with those secrets before its first PR touching the check's `paths` (`INSTALLER.md`, Git strategy and GitHub configuration); a project that will not removes `ci_env` from the check. The artifacts of a public repository are public and masking does not reach them: the Staging job strips `<system-out>` and `<system-err>` from its junit and refuses to upload a part in which any file holds a secret value it received |
 | `evidence.promote` | `{regression_at, unmatched, labels, regression, smoke}` | optional; absent, no risk tier is computed and nothing else changes. `bun run edd plan --promote <source> <target>` prints the tier of the range target..candidate: `critical` when its depth reaches `regression_at` (default `deep`), when a file no depth rule matches is in it under `unmatched: regression` (the default; `default` gives such a file `depth.default`), when a pull request whose merge or head commit is in it carries one of `labels` (read from the repository's pull request list, not the search index, and matched without regard to case; a pull request counts when its merge commit, its head or one of its commits is in the range; a list of 1000 or more, more than 50 labelled pull requests or one with 250 commits or more counts as unreadable; a candidate inside a rebase-merged pull request is not recognised), or when those labels cannot be read; else `bounded`. Before the merge, on the candidate (a check that names an env other than `local` runs only against a successful GitHub deployment of the candidate in that env, see Promotion checks in CI): the required checks, the composed evidence (`verify --promote`), the pertinent checks (stage `promote` only, at the range's depth and paths: a `change` check such as screenshots stays on the pull request into the source branch) and, when critical, the `regression` checks (`test-run`, stage `promote`). After the deploy: the `smoke` checks (stage `post-deploy`). Both lists must name at least one check. `--deployment <sha>` checks that a deployment runs the candidate |
 | `evidence.github_environments` | `{<env>: <GitHub environment>}` | optional; maps a contract env name to the GitHub Deployments environment a promotion check looks in. An env it does not name keeps its own name; names match exactly, case included. `local` cannot be mapped; a key no agentic check names is a warning |
 | `evidence.depth.default` | depth of a file no rule matches | |
@@ -40,7 +75,7 @@ The paths in `evidence.human.paths` (the gate itself) need a rule of their own p
 
 A depth above `none` must ask for at least one agentic check. In a declared contract, every glob of a rule at `light` or deeper needs a check whose `min_depth` is at most that depth and whose `paths` are absent, name the same glob, or hold a `<dir>/**` glob whose directory contains it (`tests/**` covers `tests/fixtures/**`, `api/*` does not cover `api/**`), and a default above `none` needs such a check with no `paths`. A contract that breaks this is a contract error: `bun run edd check` reports it and the gate refuses, so a path cannot take a depth and still pass with no evidence. Give the path a check of its own or set its depth to `none`.
 
-Run `bun run edd doctor` to check a contract before delivering: `tests-found` catches `test-run` commands that find zero tests without `allow_empty`, `app-paths-tests` warns when non-`test-run` `paths` match test files, `tests-outside-ci` warns when test files are missed by `ci` static checks, and `pr-flow` reports explicit `evidence` as the declared solo-main exception and fails on `allowed`. For `tests-outside-ci`, "runs in CI" means a `push` or `pull_request` workflow or `ci` static check reaches those tests (ignoring `if:`, `continue-on-error` and path filters), not that the check is required.
+Run `bun run edd doctor` to check a contract before delivering: `tests-found` catches `test-run` commands that find zero tests without `allow_empty`, `test-files-uncovered` warns when a non-`test-run` check (one with `paths` that match, or one with no `paths`) would still be asked for test files that no `test-run` check routes, at a depth that asks it, and names the paths to add with each file's own suffix, `contract-shape` names the shape and its extras, `core-coverage` (core only) warns about source files no test or app path covers, `tests-outside-ci` warns when test files are missed by `ci` static checks, and `pr-flow` reports explicit `evidence` as the declared solo-main exception and fails on `allowed`. For `tests-outside-ci`, "runs in CI" means a `push` or `pull_request` workflow or `ci` static check reaches those tests (ignoring `if:`, `continue-on-error` and path filters), not that the check is required.
 
 ## What counts as a change to the gate
 
@@ -68,20 +103,30 @@ The agent may raise depth for one delivery with `--depth` when it judges the cha
 
 ## Skill fragments
 
-A workflow skill that knows its own risk ships an `evidence.yaml` with the same `static`, `agentic` and `depth.rules` shape. The project opts in by naming the skill in `evidence.include`. A fragment can only add checks or rules; the project's own list wins on a clash.
+A workflow skill that knows its own risk ships an `evidence.yaml` with the same `static`, `agentic` and `depth.rules` shape (under a core contract: `static`, `tests` and `app`). The project opts in by naming the skill in `evidence.include`. A fragment can only add checks or rules; the project's own list wins on a clash.
 
 ## Two shapes of contract
 
 These are examples of shape, not this project's values. A repository of application code and a repository of test code differ in what their agentic checks exercise, not in how the contract works.
 
 ```yaml
+# A core contract
+evidence:
+  static:
+    - { id: lint, cmd: bun run lint:check }
+    - { id: unit, cmd: bun run test }
+  tests:
+    - { id: unit-run, cmd: 'bun test ./src ./tests --reporter=junit --reporter-outfile={out}/junit.xml', paths: ['src/**', 'tests/**'] }
+  app:
+    - { id: app-screens, kind: screenshots, tool: playwright-cli, paths: ['src/app/**', '**/*.css'] }
+
 # A web application
 evidence:
   include: [<the repo's development skill>]
   static:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [ci] }
+    - { id: unit, cmd: bun run test, where: [ci] }
   agentic:
     - { id: app-screens, kind: screenshots, tool: playwright-cli, envs: [local], min_depth: light }
     - { id: api-contract, kind: api-calls, tool: openapi, envs: [local], min_depth: standard }
@@ -98,7 +143,7 @@ evidence:
   include: [<the repo's test-writing skill>, <the repo's manual-testing skill>]
   static:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: unit, cmd: bun test, where: [ci] }
   agentic:
     - { id: changed-specs, kind: test-run, tool: playwright, envs: [local, staging], min_depth: standard }
   depth:
