@@ -60,6 +60,16 @@ testing:
   # `.agents/skills/sprint-testing/SKILL.md` §"Which stage creates the TCs".
   # Read as {{TC_CREATION_STAGE}}; unset or unrecognized is treated as `auto`.
   tc_creation_stage: auto
+  # Disposable test accounts of the system under test, minted by the agent on an
+  # inbound email domain (Resend). Opt-in: `inbox_domain: null` means off and every
+  # skill falls back to the human-provisioned `<ENV>_<ROLE>_EMAIL` / `_PASSWORD` pairs.
+  # Read directly by skills (not a {{VAR}} token). Canon:
+  # .agents/skills/agentic-qa-core/references/test-accounts.md
+  test_accounts:
+    inbox_domain: null # TODO: Inbound domain that receives test-account mail (e.g. myproject.resend.app); null = feature off
+    address_pattern: '<tag>@<inbox_domain>' # Local part `<tag>` is built from `naming`; any local part lands in the inbox
+    inbox_cli: resend # CLI that reads the inbound inbox (`resend emails receiving list|get`)
+    naming: '<project>-auto-<role>-<6hex>' # Account tag: project key, fixed `auto` marker, role, 6 random hex characters
   # Agentic browser sessions (`/playwright-cli`). Canon:
   # .agents/skills/agentic-qa-core/references/browser-sessions.md
   browser:

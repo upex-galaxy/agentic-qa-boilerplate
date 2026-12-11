@@ -292,9 +292,22 @@ Both `/sprint-testing` and `/test-documentation` resolve it at their modality ga
 
 Because it is a scalar leaf of a top-level section, `bun run vars:check` validates `{{TC_CREATION_STAGE}}` like any other flat project variable.
 
+### Test accounts
+
+`testing.test_accounts` turns on agent-minted, disposable role accounts on an inbound Resend domain. Skills read it directly; no variable token reads it. It is opt-in: `inbox_domain: null` (the shipped value) leaves every role on the human-provisioned `<ENV>_<ROLE>_EMAIL` / `_PASSWORD` pairs.
+
+| Key | Meaning |
+|---|---|
+| `inbox_domain` | Inbound domain, for example `<inbox>.resend.app`. The one value a project fills in. |
+| `address_pattern` | Address shape, shipped `<tag>@<inbox_domain>`. |
+| `inbox_cli` | CLI that reads the inbox, shipped `resend`. |
+| `naming` | Account tag, shipped `<project>-auto-<role>-<6hex>`. |
+
+The lifecycle, the signup recipe, role invites, the generated-password rule and teardown are in `.agents/skills/agentic-qa-core/references/test-accounts.md`.
+
 ### Browser pair mode
 
-`testing.browser.pair_mode` decides whether agentic browser sessions run in the AI's own browser or as **Agentic Pair Testing**, where the human and the AI test together in the human's own running Chrome (`playwright-cli attach`). Skills read it directly; it is not a `{{VAR}}` token.
+`testing.browser.pair_mode` decides whether agentic browser sessions run in the AI's own browser or as **Agentic Pair Testing**, where the human and the AI test together in the human's own running Chrome (`playwright-cli attach`). Skills read it directly; no variable token reads it.
 
 | Value | Meaning |
 |---|---|

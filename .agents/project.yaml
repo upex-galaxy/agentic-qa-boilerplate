@@ -27,6 +27,11 @@ testing:
   default_env: staging
   tms_cli: bun xray
   tc_creation_stage: auto
+  test_accounts:
+    inbox_domain: null
+    address_pattern: '<tag>@<inbox_domain>'
+    inbox_cli: resend
+    naming: '<project>-auto-<role>-<6hex>'
   browser:
     pair_mode: null
 
