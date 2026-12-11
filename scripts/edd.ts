@@ -111,6 +111,10 @@ const USAGE = `Usage: bun run edd <command>
            Run one static check of the contract whose where includes ci.
   check --list
            Print the ids of the contract's ci checks as a JSON array.
+  contract
+           Load the evidence contract from the working tree's .agents/project.yaml and
+           print the first rule it breaks. Exit 0 valid, 1 rejected. The updater runs
+           it after a sync, because a tightened loader can reject a frozen project.yaml.
   doctor [--json] [--offline] [--fix] [--list-tests]
            Check the repository's EDD contract, test discovery, signers, branches,
            and host setup. Exits 0 when clean, 1 on any error or warning, 2 when
@@ -1403,6 +1407,16 @@ function doctor(): number {
   return doctorExitCode(findings);
 }
 
+function contractCmd(): number {
+  const tried = tryLoad(treeReader(CWD), 'working tree');
+  if (typeof tried === 'string') {
+    say(`edd contract: ${tried}`);
+    return 1;
+  }
+  say(`edd contract: ok (${tried.contract.static.length} static, ${tried.contract.agentic.length} agentic checks)`);
+  return 0;
+}
+
 async function main(): Promise<number> {
   if (has('--help') || has('-h')) {
     console.log(USAGE);
@@ -1417,6 +1431,7 @@ async function main(): Promise<number> {
     case 'render': return render();
     case 'prune': return prune();
     case 'check': return check();
+    case 'contract': return contractCmd();
     case 'doctor': return doctor();
     case 'deployment': return deployment();
     case 'signers': {

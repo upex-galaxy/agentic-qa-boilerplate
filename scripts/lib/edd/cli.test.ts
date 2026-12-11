@@ -2140,3 +2140,29 @@ ${projectYaml(`evidence:
     expect(readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8')).toBe(before);
   });
 });
+
+describe('edd contract', () => {
+  test('a valid working-tree contract exits 0', () => {
+    const { r } = fixture('evidence');
+    const res = run(r.dir, ['contract']);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('edd contract: ok');
+  });
+
+  test('a contract the loader rejects exits 1 and names the rule, with no origin ref needed', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const rejected = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+  depth:
+    default: none
+    rules:
+      - { paths: ['api/**'], depth: standard }
+`;
+    r.commit('chore: base', { '.agents/project.yaml': projectYaml(rejected) });
+    const res = run(r.dir, ['contract']);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('evidence.depth.rules[0] gives api/** depth standard');
+  });
+});
