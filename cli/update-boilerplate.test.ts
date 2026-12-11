@@ -85,8 +85,8 @@ describe('component registry', () => {
     expect(covered.filter(p => p === '.agents' || p.startsWith('.agents/edd'))).toEqual([]);
   });
 
-  test('the three EDD workflows ship once (bootstrap-only): the required edd/evidence and the promotion check ids get a poster, a project copy is never overwritten', () => {
-    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['evidence.yml', 'evidence-push.yml', 'edd-promotion.yml'], bootstrapOnly: true });
+  test('the four EDD workflows ship once (bootstrap-only): the run and its judge post the required check, the promotion check ids get a poster, a project copy is never overwritten', () => {
+    expect(COMPONENTS.find(c => c.name === 'edd-workflows')).toMatchObject({ type: 'file-list', paths: ['.github/workflows'], files: ['edd-run.yml', 'edd-judge.yml', 'evidence.yml', 'edd-promotion.yml'], bootstrapOnly: true });
     const applied = ['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml', '.github/workflows/unit-tests.yml', 'scripts/edd.ts'].map(path => ({ entry: { path } }));
     expect(eddWorkflowsDelivered({ applied } as unknown as Parameters<typeof eddWorkflowsDelivered>[0])).toEqual(['.github/workflows/evidence.yml', '.github/workflows/edd-promotion.yml']);
   });

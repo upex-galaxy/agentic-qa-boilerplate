@@ -14,8 +14,37 @@ export const NOTICE_FIRST_LINE = 'Automatic EDD notice: release';
 
 export class HostError extends Error {}
 
+export const JUDGE_APP_VARIABLE = 'EDD_APP_ID';
+
+export type PromoteJudgeApp = { id: number | null, from: string } | { problem: string };
+
+function positiveInt(v: unknown): number | null {
+  if (typeof v !== 'string' && typeof v !== 'number') { return null; }
+  const n = Number(typeof v === 'string' ? v.trim() : v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export function promoteJudgeApp(read: (path: string) => unknown | null, slug: string | null, target: string, env: Record<string, string | undefined>): PromoteJudgeApp {
+  const fromEnv = positiveInt(env[JUDGE_APP_VARIABLE] ?? '');
+  if (fromEnv !== null) { return { id: fromEnv, from: `the environment variable ${JUDGE_APP_VARIABLE}` }; }
+  const unknown = `so the app that posts ${EDD_CHECK} is unknown and the promotion would wait for a check that never counts: set ${JUDGE_APP_VARIABLE} in the environment (a workflow passes \${{ vars.${JUDGE_APP_VARIABLE} }})`;
+  if (slug === null) { return { id: null, from: 'nowhere: origin is not a GitHub repository, so no host is read and no check can be waited for' }; }
+  const variable = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
+  const fromVariable = positiveInt(variable?.value);
+  if (fromVariable !== null) { return { id: fromVariable, from: `the repository variable ${JUDGE_APP_VARIABLE}` }; }
+  const rules = read(`repos/${slug}/rules/branches/${encodeURIComponent(target)}?per_page=100`);
+  if (!Array.isArray(rules)) { return { problem: `${JUDGE_APP_VARIABLE} is not in the environment, the repository variable is not set or not readable with this token (a CI or non-admin token cannot read it), and the rules of ${target} could not be read, ${unknown}` }; }
+  const bound = (rules as { type?: unknown, parameters?: { required_status_checks?: unknown } }[])
+    .flatMap(r => (r?.type === 'required_status_checks' && Array.isArray(r.parameters?.required_status_checks) ? r.parameters.required_status_checks as { context?: unknown, integration_id?: unknown }[] : []))
+    .find(c => c?.context === EDD_CHECK);
+  const id = positiveInt(bound?.integration_id);
+  return id !== null
+    ? { id, from: `the rules of ${target}, which require ${EDD_CHECK} from app ${id}` }
+    : { id: null, from: `the rules of ${target}, which bind ${EDD_CHECK} to no app, so it is expected from the GitHub Actions app` };
+}
+
 export interface PromotionPr { number: number, url: string, state: 'OPEN' | 'MERGED' | 'CLOSED', headRef: string, baseRef: string, headSha: string, mergeCommit: string | null, title: string, body: string }
-export interface CheckRunRead { name: string, status: string, conclusion: string | null, app: string | null, startedAt: string | null }
+export interface CheckRunRead { name: string, status: string, conclusion: string | null, app: string | null, appId?: number | null, startedAt: string | null }
 export interface MergeRequest { method: 'merge', matchHeadCommit: string }
 
 export interface PromoteHost {
@@ -66,6 +95,7 @@ export interface PromoteRun {
   mergeMode: string | null
   method: string
   requiredChecks: string[]
+  judgeApp?: number | null
   verify: () => PromoteVerdict
   tier: () => TierResult | null
   host: PromoteHost
@@ -167,12 +197,12 @@ export function noticeBody(s: PromoteState, prUrl: string, smoke: string[]): str
 
 interface Verdict { green: string[], pending: string[], failed: string[] }
 
-export function readChecks(required: string[], runs: CheckRunRead[]): Verdict {
+export function readChecks(required: string[], runs: CheckRunRead[], judgeApp: number | null = null): Verdict {
   const v: Verdict = { green: [], pending: [], failed: [] };
-  const mine = runs.filter(r => r.app === 'github-actions');
+  const fromItsApp = (r: CheckRunRead): boolean => (r.name === EDD_CHECK && judgeApp !== null ? r.appId === judgeApp : r.app === 'github-actions');
   const at = (r: CheckRunRead): number => Date.parse(r.startedAt ?? '');
   for (const name of required) {
-    const all = mine.filter(r => r.name === name);
+    const all = runs.filter(r => r.name === name && fromItsApp(r));
     const newest = Math.max(...all.map(at).filter(t => !Number.isNaN(t)));
     const latest = all.filter(r => Number.isNaN(at(r)) || at(r) === newest);
     const open = latest.find(r => r.status !== 'completed');
@@ -264,7 +294,7 @@ export function runPromotion(run: PromoteRun): number {
       if (now.headSha !== candidate) {
         return block(`the head of pull request #${pr.number} is ${short(now.headSha)}, not the candidate: a newer candidate replaced it; run edd promote again`, base);
       }
-      const v = readChecks(checks, host.checkRuns(candidate));
+      const v = readChecks(checks, host.checkRuns(candidate), run.judgeApp ?? null);
       if (v.failed.length > 0) { return block(`required checks failed on the candidate: ${v.failed.join(', ')}`, base); }
       if (v.pending.length === 0) { break; }
       const left = deadline - run.clock.now();
@@ -404,10 +434,10 @@ export function ghHost(slug: string | null, cwd: string, labeledPrs: (labels: st
     viewPr,
     checkRuns: (sha) => {
       const body = json(['api', `repos/${slug ?? ''}/commits/${sha}/check-runs?per_page=100`]) as { total_count?: unknown, check_runs?: unknown } | null;
-      const runs = Array.isArray(body?.check_runs) ? body.check_runs as { name?: unknown, status?: unknown, conclusion?: unknown, app?: { slug?: unknown } | null, started_at?: unknown }[] : null;
+      const runs = Array.isArray(body?.check_runs) ? body.check_runs as { name?: unknown, status?: unknown, conclusion?: unknown, app?: { slug?: unknown, id?: unknown } | null, started_at?: unknown }[] : null;
       if (runs === null) { throw new HostError(`the check runs of ${sha} are unreadable`); }
       if (typeof body?.total_count === 'number' && body.total_count > runs.length) { throw new HostError(`${sha} has ${body.total_count} check runs, more than one page: read them by hand`); }
-      return runs.map(r => ({ name: String(r.name ?? ''), status: String(r.status ?? ''), conclusion: typeof r.conclusion === 'string' ? r.conclusion : null, app: typeof r.app?.slug === 'string' ? r.app.slug : null, startedAt: typeof r.started_at === 'string' ? r.started_at : null }));
+      return runs.map(r => ({ name: String(r.name ?? ''), status: String(r.status ?? ''), conclusion: typeof r.conclusion === 'string' ? r.conclusion : null, app: typeof r.app?.slug === 'string' ? r.app.slug : null, appId: typeof r.app?.id === 'number' ? r.app.id : null, startedAt: typeof r.started_at === 'string' ? r.started_at : null }));
     },
     verifyMerge: (base, sha) => {
       const p = Bun.spawnSync(['bun', join(cwd, 'scripts', 'git-policy.ts'), 'verify', '--merge', base, '--head', sha], { cwd, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NO_COLOR: '1' }, timeout: 120_000 });

@@ -97,7 +97,7 @@ Every thread gets a verdict reply before it is resolved.
 
 Two things say whether a PR is ready, and they do different jobs.
 
-- **The machine status** is the record's `Ready:` line (`scripts/lib/edd/record.ts`): open threads, the bot review, the assignee, the tracker link, and whether the title is conventional and under 70 characters. It is a snapshot of the run that wrote the record and changes no verdict; the ruleset enforces thread resolution. Read it in the CI verifier's PR comment, or in the body's rendered block (`pr-templating.md`).
+- **The machine status** is the record's `Ready:` line (`scripts/lib/edd/record.ts`): open threads, the bot review, the assignee, the tracker link, and whether the title is conventional and under 70 characters. It is a snapshot of the run that wrote the record and changes no verdict; the ruleset enforces thread resolution. Read it in the sticky PR comment the "EDD Ready" workflow keeps fresh, or in the body's rendered block (`pr-templating.md`).
 - **The ready block** is the agent's checklist: the preconditions the agent makes true before it announces the PR as ready. It sits in the `## Evidence` section of the PR body, under the pasted record when the body has one. Its heading is "Ready for approval" under `human-approves` and "Ready to merge" under `auto` and `manual`. Regenerate it whenever a precondition changes, with `gh pr edit <n> --body-file <file>`; when the body cannot be edited, keep it in one PR comment you update in place.
 
 ```markdown

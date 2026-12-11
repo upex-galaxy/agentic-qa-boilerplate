@@ -114,7 +114,7 @@ export function junitCounts(text: string): JunitCounts | null {
   return { tests: n(/<testcase\b/g), failures: n(/<failure\b/g), errors: n(/<error\b/g), skipped: n(/<skipped\b/g) };
 }
 
-type Planned = { claim: string } | { problem: string };
+export type Planned = { claim: string } | { problem: string };
 
 function testRunClaim(c: AgenticCheck, envDir: string): Planned {
   const junit = join(envDir, JUNIT_FILE);
@@ -150,7 +150,7 @@ function screenshotsClaim(c: AgenticCheck, env: string, envDir: string): Planned
   return { claim: `screenshots of ${c.id} in ${env}: ${manifest}` };
 }
 
-function claimFor(c: AgenticCheck, env: string, envDir: string): Planned {
+export function claimFor(c: AgenticCheck, env: string, envDir: string): Planned {
   if (c.kind === 'test-run') { return testRunClaim(c, envDir); }
   if (c.kind === 'screenshots') { return screenshotsClaim(c, env, envDir); }
   return { problem: `--verdict covers test-run and screenshots checks only; this ${c.kind} check needs its own ${VERDICT_FILE}` };

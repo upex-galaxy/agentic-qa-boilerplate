@@ -1,5 +1,5 @@
 import type { AttestedCheck } from './attest.ts';
-import type { Depth } from './contract.ts';
+import type { ContractShape, Depth } from './contract.ts';
 
 import type { Signature } from './verify.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -14,9 +14,9 @@ export interface EvidenceRecord {
   schema: string
   subject: { sha: string, tree: string, patch_id: string, base: string, branch: string | null, repo: string | null }
   push: { remote_ref: string | null, flow: 'direct' | 'pr' | 'chain', where: 'pre-push' | 'ci' }
-  contract: { digest: string, read_from: string, declared: boolean, depth: Depth, depth_reasons: string[], warnings: string[] }
+  contract: { digest: string, read_from: string, declared: boolean, shape?: ContractShape, depth: Depth, depth_reasons: string[], warnings: string[] }
   static: StaticResult[]
-  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[] }
+  agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[], source?: 'ci-run' | 'ci-run+evidence-commit' | 'evidence-commit', run?: { id: string, attempt: number, workflow: string, event: string } }
   ready: ReadyState | null
   touches_gate: { touched: boolean, paths: string[], keys: string[] }
   problems: string[]
@@ -67,6 +67,14 @@ function cell(s: string): string {
   return s.replace(/[\r\n]+/g, ' ').replace(/[\\`*_[\]()!@#|<>~]/g, ch => `&#${ch.charCodeAt(0)};`).slice(0, 200);
 }
 
+export function readyLine(r: ReadyState): string {
+  return `Ready: threads open ${r.threads_open ?? 'unknown'}, bot review ${r.bot_review}, assignee ${r.assignee ? 'yes' : 'no'}, tracker link ${r.tracker_link ? 'yes' : 'no'}, title ${r.title_ok ? 'ok' : 'not conventional or too long'}. A snapshot of this run, informational only: it changes no verdict, and the ruleset enforces thread resolution.`;
+}
+
+export function renderReady(r: ReadyState, check: string): string {
+  return [RENDER_MARKER, '## Ready', '', readyLine(r), '', `> The required \`${check}\` comes from the judge (EDD Run, then edd-judge.yml) and is read in the checks list; this comment only keeps the ready snapshot of the pull request fresh.`, ''].join('\n');
+}
+
 export function renderMarkdown(rec: EvidenceRecord): string {
   const short = (s: string | null): string => (s ? `\`${s.slice(0, 12)}\`` : '-');
   const lines = [
@@ -75,9 +83,11 @@ export function renderMarkdown(rec: EvidenceRecord): string {
     '',
     `**Result: ${rec.result.toUpperCase()}** for ${short(rec.subject.sha)} (${rec.push.where}, ${rec.push.flow}), depth \`${rec.contract.depth}\`, contract \`${rec.contract.digest.slice(0, 19)}\` read from ${cell(rec.contract.read_from)}.`,
     '',
-    rec.agentic.signature === 'valid'
-      ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
-      : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
+    rec.agentic.source === 'ci-run' || rec.agentic.source === 'ci-run+evidence-commit'
+      ? `What this proves: CI ran the checks the base contract requires on this head that CI can run, and the default branch's code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.${rec.agentic.source === 'ci-run+evidence-commit' ? ' The checks CI cannot run yet come from a signed evidence commit bound to this diff by patch id.' : ''}`
+      : rec.agentic.signature === 'valid'
+        ? 'What this proves: the declared checks ran and the agentic evidence is bound to this exact diff and signed by an allowed key. It catches mistakes and drift; it does not stop an agent that deliberately forges a check or its artifacts.'
+        : 'What this proves: only the rows below. No evidence commit with a valid signature is bound to this diff, so nothing here shows that an agentic check ran.',
     '',
     `Touches gate files: ${rec.touches_gate.touched ? `yes (${cell([...rec.touches_gate.paths, ...rec.touches_gate.keys.map(k => `key ${k}`)].join(', '))})` : 'no'}. Informational only: it changes no verdict.`,
     '',
@@ -90,8 +100,9 @@ export function renderMarkdown(rec: EvidenceRecord): string {
     lines.push('');
   }
   if (rec.agentic.required.length > 0 || rec.agentic.evidence_commit) {
-    lines.push(`Agentic evidence: commit ${short(rec.agentic.evidence_commit)}, signature \`${rec.agentic.signature}\`${rec.agentic.signer ? ` (${cell(rec.agentic.signer)})` : ''}.`, '');
-    if (rec.agentic.checks.length > 0 && rec.agentic.signature === 'valid') {
+    const run = rec.agentic.source === 'ci-run' ? rec.agentic.run : undefined;
+    lines.push(run ? `Agentic evidence: CI run ${cell(run.id)} attempt ${run.attempt} (${cell(run.workflow)}, ${cell(run.event)}), judged by the default branch.` : `Agentic evidence: commit ${short(rec.agentic.evidence_commit)}, signature \`${rec.agentic.signature}\`${rec.agentic.signer ? ` (${cell(rec.agentic.signer)})` : ''}.`, '');
+    if (rec.agentic.checks.length > 0 && (rec.agentic.signature === 'valid' || run)) {
       lines.push('| Agentic check | Env | Verdict | By | Artifacts |', '|---|---|---|---|---|');
       for (const c of rec.agentic.checks) {
         lines.push(`| ${cell(c.id)} | ${cell(c.env)} | ${cell(c.verdict)} | ${cell(c.verdict_by)} | ${c.artifacts.length} |`);
@@ -99,10 +110,7 @@ export function renderMarkdown(rec: EvidenceRecord): string {
       lines.push('');
     }
   }
-  if (rec.ready) {
-    const r = rec.ready;
-    lines.push(`Ready: threads open ${r.threads_open ?? 'unknown'}, bot review ${r.bot_review}, assignee ${r.assignee ? 'yes' : 'no'}, tracker link ${r.tracker_link ? 'yes' : 'no'}, title ${r.title_ok ? 'ok' : 'not conventional or too long'}. A snapshot of this run, informational only: it changes no verdict, and the ruleset enforces thread resolution.`, '');
-  }
+  if (rec.ready) { lines.push(readyLine(rec.ready), ''); }
   if (rec.problems.length > 0) {
     lines.push('Problems:', '', ...rec.problems.map(p => `- ${cell(p)}`), '');
   }

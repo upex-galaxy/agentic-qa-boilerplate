@@ -1,0 +1,164 @@
+evidence:
+  include: [sprint-development]
+  github_environments: { staging: Preview }
+  static:
+    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
+    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
+  agentic:
+    - id: app-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths:
+        [
+          'app/**',
+          'src/**',
+          'components/**',
+          'lib/**',
+          'middleware.ts',
+          'supabase/migrations/**',
+          '**/*.css',
+          '**/*.scss',
+          'styles/**',
+          'DESIGN.md',
+        ]
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test --pass-with-no-tests cli/ scripts/ src/ --reporter=junit --reporter-outfile={out}/junit.xml && bun test --pass-with-no-tests --cwd .agents/skills/acli/scripts --reporter=junit --reporter-outfile={out}/junit-acli.xml
+      paths:
+        [
+          '.github/workflows/**',
+          '.husky/**',
+          'scripts/edd.ts',
+          'scripts/lib/edd/**',
+          'scripts/git-policy.ts',
+          '.agents/edd/**',
+          'CODEOWNERS',
+          '.agents/skills/*/evidence.yaml',
+          '**/eslint.config*',
+          '*-eslint-plugin.js',
+          '**/tsconfig*.json',
+          '**/.prettierrc*',
+          '**/prettier.config.*',
+          '**/.prettierignore',
+          '**/.editorconfig',
+          '**/bunfig.toml',
+          '**/.oxlintrc*.json',
+          'supabase/migrations/**',
+          '.agents/project.yaml',
+          '**/package.json',
+          '**/package.yaml',
+        ]
+    - id: data-and-api
+      kind: api-calls
+      tool: db-mcp
+      envs: [local]
+      min_depth: deep
+    - id: changed-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml
+      paths: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**']
+    - {
+        id: promote-regression,
+        kind: test-run,
+        tool: bun,
+        envs: [staging],
+        min_depth: deep,
+        stage: [promote],
+        cmd: 'bun run test',
+      }
+    - { id: promote-smoke, kind: smoke, envs: [production], min_depth: light, stage: [post-deploy] }
+  depth:
+    default: none
+    rules:
+      - {
+          paths:
+            [
+              'supabase/migrations/**',
+              'middleware.ts',
+              'src/middleware.ts',
+              'app/api/auth/**',
+              'src/app/api/auth/**',
+            ],
+          depth: deep,
+        }
+      - {
+          paths:
+            [
+              '.github/workflows/**',
+              '.husky/**',
+              'scripts/edd.ts',
+              'scripts/lib/edd/**',
+              'scripts/git-policy.ts',
+              '.agents/edd/**',
+              'CODEOWNERS',
+              '.agents/skills/*/evidence.yaml',
+              '**/eslint.config*',
+              '*-eslint-plugin.js',
+              '**/tsconfig*.json',
+              '**/.prettierrc*',
+              '**/prettier.config.*',
+              '**/.prettierignore',
+              '**/.editorconfig',
+              '**/bunfig.toml',
+              '**/.oxlintrc*.json',
+            ],
+          depth: standard,
+        }
+      - { paths: ['**/*.css', '**/*.scss', 'styles/**', 'DESIGN.md'], depth: light }
+      - {
+          paths: ['**/*.md', 'docs/**', '.agents/instructions/**', '.agents/skills/**'],
+          depth: none,
+        }
+      - { paths: ['app/**', 'src/**', 'components/**', 'lib/**', 'tests/**'], depth: standard }
+  human:
+    paths:
+      - '.github/workflows/**'
+      - '.husky/**'
+      - 'scripts/edd.ts'
+      - 'scripts/lib/edd/**'
+      - 'scripts/git-policy.ts'
+      - '.agents/edd/**'
+      - 'CODEOWNERS'
+      - '.agents/skills/*/evidence.yaml'
+      - '**/eslint.config*'
+      - '*-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
+      - 'supabase/migrations/**'
+    keys:
+      [
+        evidence,
+        git_strategy.strategy,
+        git_strategy.branches,
+        git_strategy.protected,
+        git_strategy.policy,
+        autonomous_delivery.migrations,
+      ]
+  review:
+    bot: null
+    max_rounds: 2
+  record:
+    artifact_retention_days: 30
+  promote:
+    {
+      regression_at: deep,
+      unmatched: regression,
+      labels: ['edd:regression'],
+      regression: [promote-regression],
+      smoke: [promote-smoke],
+    }
