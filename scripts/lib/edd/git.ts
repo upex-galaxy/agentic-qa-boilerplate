@@ -64,6 +64,14 @@ export function parentsOf(cwd: string, sha: string): string[] {
   return line.split(/\s+/).slice(1).filter(Boolean);
 }
 
+export function isCleanMerge(cwd: string, sha: string): boolean {
+  const parents = parentsOf(cwd, sha);
+  if (parents.length !== 2) { return false; }
+  const r = git(cwd, ['merge-tree', '--write-tree', '--no-messages', parents[0], parents[1]]);
+  if (r.code !== 0) { return false; }
+  return r.out.split('\n')[0].trim() === treeOf(cwd, sha);
+}
+
 export function commitMessage(cwd: string, sha: string): string {
   return git(cwd, ['log', '-1', '--format=%B', sha]).out;
 }
