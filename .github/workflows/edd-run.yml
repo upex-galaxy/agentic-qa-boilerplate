@@ -6,13 +6,22 @@
 # and upload what they wrote (junit, screenshots) with a run manifest as the
 # artifact edd-run-<head sha>. No person's machine runs these checks.
 #
-# TRUST. This job runs the pull request's code with a read-only token and no
-# secrets, so everything it uploads is data the PR could have forged. It
-# decides nothing: edd-judge.yml (workflow_run, default-branch code) downloads
-# this run's artifact by run id, recomputes the required checks, the patch id
-# and the junit counts from the base contract, and posts the check. Never add a
-# secret, a write permission or a `${{ }}` of a PR-controlled string inside
-# `run:` here.
+# TRUST. Every job runs the pull request's code with a read-only token, so
+# everything uploaded is data the PR could have forged. It decides nothing:
+# edd-judge.yml (workflow_run, default-branch code) downloads this run's
+# artifact by run id, recomputes the required checks, the patch id and the
+# junit counts from the base contract, and posts the check. Never add a write
+# permission or a `${{ }}` of a PR-controlled string inside `run:` here.
+#
+# SECRETS. Only the Staging job sees any: it runs the checks whose contract
+# `ci_env` is staging, bound to the GitHub environment edd-staging, and gets
+# that environment's STAGING_USER_EMAIL and STAGING_USER_PASSWORD through
+# `env:`. A pull request from a fork gets them empty and fails closed. Run and
+# Collect hold no secret. The artifacts are public on a public repository and
+# masking does not reach them: the Staging job strips <system-out> and
+# <system-err> from its junit and refuses to upload its part when any file in
+# it holds either value. Only the run dir is uploaded, never test-results,
+# traces, videos, the HTML report or a storage state.
 
 name: EDD Run
 run-name: ${{ github.actor }} triggered EDD Run on ${{ github.ref_name }}
@@ -38,6 +47,10 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      base: ${{ steps.plan.outputs.base }}
+      staging: ${{ steps.plan.outputs.staging }}
 
     steps:
       - name: Checkout the head
@@ -67,7 +80,6 @@ jobs:
         run: |
           root="$RUNNER_TEMP/edd-run"
           mkdir -p "$root/checks"
-          echo "root=$root" >> "$GITHUB_OUTPUT"
           if [ ! -f scripts/edd.ts ]; then
             echo "scripts/edd.ts is not in this checkout: nothing to run"
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -94,19 +106,20 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          base=$(jq -r .base "$root/plan.json")
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          if jq -e '[.checks[] | select(.runnable and .env == "staging")] | length > 0' "$root/plan.json" > /dev/null; then
+            echo "staging=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "staging=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "run=true" >> "$GITHUB_OUTPUT"
 
       - name: Run the checks
         if: steps.plan.outputs.run == 'true'
-        env:
-          ROOT: ${{ steps.plan.outputs.root }}
-          EVENT: ${{ github.event_name }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
+          root="$RUNNER_TEMP/edd-run"
           results='[]'
-          failed=0
           while IFS= read -r row; do
             id=$(jq -r .id <<< "$row")
             env=$(jq -r .env <<< "$row")
@@ -118,29 +131,197 @@ jobs:
             echo "::endgroup::"
             echo "$id ($env) exited $code in $(( $(date +%s) - start )) s"
             results=$(jq -c --arg id "$id" --arg env "$env" --arg cmd "$cmd" --argjson exit "$code" --argjson seconds "$(( $(date +%s) - start ))" '. + [{ id: $id, env: $env, cmd: $cmd, exit: $exit, seconds: $seconds }]' <<< "$results")
-            [ "$code" = 0 ] || failed=1
-          done < <(jq -c '.checks[] | select(.runnable)' "$ROOT/plan.json")
-          jq -n --slurpfile plan "$ROOT/plan.json" --argjson checks "$results" --arg event "$EVENT" --arg head "$HEAD_SHA" --arg run "$RUN_ID" --arg attempt "$RUN_ATTEMPT" \
-            '{ schema: "edd-run/1", head_sha: $head, base_sha: $plan[0].base, run_id: $run, run_attempt: $attempt, event: $event, plan: { patch_id: $plan[0].patch_id, contract_digest: $plan[0].contract_digest, depth: $plan[0].depth }, checks: $checks }' > "$ROOT/run-manifest.json"
-          jq . "$ROOT/run-manifest.json"
+          done < <(jq -c '.checks[] | select(.runnable and .env != "staging")' "$root/plan.json")
+          printf '%s\n' "$results" > "$root/results.json"
+
+      - name: Upload this job's part
+        if: always() && steps.plan.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-run-part-local-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/edd-run
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  Staging:
+    name: edd/run (staging)
+    needs: Run
+    if: ${{ needs.Run.outputs.run == 'true' && needs.Run.outputs.staging == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: edd-staging
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout the head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Plan against the same base
+        env:
+          BASE: ${{ needs.Run.outputs.base }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          mkdir -p "$root/checks"
+          bun scripts/edd.ts plan --json --base "$BASE" --out "$root/checks" > "$root/plan.json"
+          jq '[.checks[] | select(.runnable and .env == "staging")]' "$root/plan.json"
+
+      - name: Install the Playwright browser
+        run: |
+          if [ -x node_modules/.bin/playwright ]; then
+            bunx playwright install --with-deps chromium
+          else
+            echo "playwright is not a dependency of this checkout: no browser to install"
+          fi
+
+      - name: Run the checks against staging
+        env:
+          TEST_ENV: staging
+          STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
+          STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          if [ -z "$STAGING_USER_EMAIL" ] || [ -z "$STAGING_USER_PASSWORD" ]; then
+            echo "::error::STAGING_USER_EMAIL or STAGING_USER_PASSWORD is empty in the edd-staging environment (a pull request from a fork never gets them): the staging checks did not run, so they fail"
+            exit 1
+          fi
+          results='[]'
+          while IFS= read -r row; do
+            id=$(jq -r .id <<< "$row")
+            env=$(jq -r .env <<< "$row")
+            cmd=$(jq -r .run <<< "$row")
+            echo "::group::$id ($env)"
+            start=$(date +%s)
+            code=0
+            bash -c "$cmd" < /dev/null || code=$?
+            echo "::endgroup::"
+            echo "$id ($env) exited $code in $(( $(date +%s) - start )) s"
+            results=$(jq -c --arg id "$id" --arg env "$env" --arg cmd "$cmd" --argjson exit "$code" --argjson seconds "$(( $(date +%s) - start ))" '. + [{ id: $id, env: $env, cmd: $cmd, exit: $exit, seconds: $seconds }]' <<< "$results")
+          done < <(jq -c '.checks[] | select(.runnable and .env == "staging")' "$root/plan.json")
+          printf '%s\n' "$results" > "$root/results.json"
+
+      - name: Strip test output from the junit
+        if: always()
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          [ -d "$root" ] || exit 0
+          find "$root" -type f -name '*.xml' -print0 | xargs -0 -r perl -0pi -e 's#<system-(out|err)\b[^>]*/>##g; s#<system-(out|err)\b[^>]*>.*?</system-\1>##gs'
+
+      - name: Check the upload holds no staging credential
+        id: leak
+        if: always()
+        env:
+          STAGING_USER_EMAIL: ${{ secrets.STAGING_USER_EMAIL }}
+          STAGING_USER_PASSWORD: ${{ secrets.STAGING_USER_PASSWORD }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          [ -d "$root" ] || exit 0
+          set --
+          [ -z "$STAGING_USER_EMAIL" ] || set -- "$@" -e "$STAGING_USER_EMAIL"
+          [ -z "$STAGING_USER_PASSWORD" ] || set -- "$@" -e "$STAGING_USER_PASSWORD"
+          [ "$#" -gt 0 ] || exit 0
+          code=0
+          grep -rqF "$@" "$root" || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "::error::a file the staging checks wrote holds a staging credential, or the run dir could not be read (grep exit $code): this part is not uploaded, so the staging checks fail"
+            exit 1
+          fi
+
+      - name: Upload this job's part
+        if: always() && steps.leak.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-run-part-staging-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/edd-run
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 1
+
+  Collect:
+    name: edd/run (collect)
+    needs: [Run, Staging]
+    if: ${{ !cancelled() && needs.Run.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download the local part
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: edd-run-part-local-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/edd-run
+
+      - name: Download the staging part
+        if: needs.Run.outputs.staging == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: edd-run-part-staging-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/edd-staging
+
+      - name: Write the run manifest
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          root="$RUNNER_TEMP/edd-run"
+          part="$RUNNER_TEMP/edd-staging"
+          results=$(cat "$root/results.json" 2>/dev/null || echo '[]')
+          rm -f "$root/results.json"
+          staged='[]'
+          if [ -f "$part/results.json" ]; then staged=$(cat "$part/results.json"); fi
+          while IFS= read -r row; do
+            id=$(jq -r .id <<< "$row")
+            env=$(jq -r .env <<< "$row")
+            if [ -d "$part/checks/$id/$env" ]; then
+              mkdir -p "$root/checks/$id/$env"
+              cp -R "$part/checks/$id/$env/." "$root/checks/$id/$env/"
+            fi
+            ran=$(jq -c --arg id "$id" --arg env "$env" '[.[] | select(.id == $id and .env == $env)][0] // empty' <<< "$staged")
+            if [ -z "$ran" ]; then
+              echo "::error::$id ($env) left no result in the staging part: counted as exit 1"
+              ran=$(jq -c --arg id "$id" --arg env "$env" --arg cmd "$(jq -r .run <<< "$row")" -n '{ id: $id, env: $env, cmd: $cmd, exit: 1, seconds: 0 }')
+            fi
+            results=$(jq -c --argjson r "$ran" '. + [$r]' <<< "$results")
+          done < <(jq -c '.checks[] | select(.runnable and .env == "staging")' "$root/plan.json")
+          jq -n --slurpfile plan "$root/plan.json" --argjson checks "$results" --arg event "$EVENT" --arg head "$HEAD_SHA" --arg run "$RUN_ID" --arg attempt "$RUN_ATTEMPT" \
+            '{ schema: "edd-run/1", head_sha: $head, base_sha: $plan[0].base, run_id: $run, run_attempt: $attempt, event: $event, plan: { patch_id: $plan[0].patch_id, contract_digest: $plan[0].contract_digest, depth: $plan[0].depth }, checks: $checks }' > "$root/run-manifest.json"
+          jq . "$root/run-manifest.json"
           {
             echo "## EDD Run"
             echo
-            echo "Data for edd-judge.yml, which decides. Depth \`$(jq -r .depth "$ROOT/plan.json")\`."
+            echo "Data for edd-judge.yml, which decides. Depth \`$(jq -r .depth "$root/plan.json")\`."
             echo
             echo "| Check | Env | Exit | Seconds |"
             echo "|---|---|---|---|"
             jq -r '.[] | "| \(.id) | \(.env) | \(.exit) | \(.seconds) |"' <<< "$results"
-            jq -r '.checks[] | select(.runnable | not) | "| \(.id) | \(.env) | not run: \(.why) | - |"' "$ROOT/plan.json"
+            jq -r '.checks[] | select(.runnable | not) | "| \(.id) | \(.env) | not run: \(.why) | - |"' "$root/plan.json"
           } >> "$GITHUB_STEP_SUMMARY"
-          exit "$failed"
+          if jq -e 'any(.[]; .exit != 0)' <<< "$results" > /dev/null; then exit 1; fi
 
       - name: Upload the run
-        if: always() && steps.plan.outputs.run == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: edd-run-${{ github.event.pull_request.head.sha || github.sha }}
-          path: ${{ steps.plan.outputs.root }}
+          path: ${{ runner.temp }}/edd-run
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 30

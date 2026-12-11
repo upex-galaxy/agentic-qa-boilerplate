@@ -13,7 +13,7 @@ import { loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -412,6 +412,30 @@ describe('notRunnable', () => {
     expect(notRunnable({ ...base, kind: 'test-run', envs: ['staging'], cmd: 'bun test' }, 'staging')).toContain('deployment');
     expect(notRunnable({ ...base, kind: 'api-calls', envs: ['local'] }, 'local')).toContain('not attestable by a tool');
     expect(notRunnable({ ...base, kind: 'screenshots', envs: ['local'] }, 'local')).toContain('no cmd');
+  });
+
+  test('a deployed env is CI-runnable only where the check names it as ci_env and the run workflow serves it', () => {
+    const base = { id: 'x', tool: null, min_depth: 'standard' as const, kind: 'test-run', cmd: 'bun test' };
+    expect(CI_DEPLOYED_ENVS).toEqual(['staging']);
+    expect(notRunnable({ ...base, envs: ['local', 'staging'], ci_env: 'staging' }, 'staging')).toBeNull();
+    expect(notRunnable({ ...base, envs: ['local', 'staging'] }, 'staging')).toContain('does not reach yet');
+    expect(notRunnable({ ...base, envs: ['local', 'production'], ci_env: 'production' }, 'production')).toContain('runs checks against staging only');
+    expect(notRunnable({ ...base, kind: 'api-calls', envs: ['staging'], ci_env: 'staging' }, 'staging')).toContain('not attestable by a tool');
+  });
+});
+
+describe('ciEnvs', () => {
+  const base = { id: 'x', tool: null, min_depth: 'standard' as const, kind: 'test-run', cmd: 'bun test' };
+
+  test('without ci_env the CI run picks local when the check names it, every env at deep', () => {
+    expect(ciEnvs({ ...base, envs: ['local', 'staging'] }, false)).toEqual(['local']);
+    expect(ciEnvs({ ...base, envs: ['staging'] }, false)).toEqual(['staging']);
+    expect(ciEnvs({ ...base, envs: ['local', 'staging'] }, true)).toEqual(['local', 'staging']);
+  });
+
+  test('a ci_env is the one env the CI run executes, at every depth, so local stops being picked', () => {
+    expect(ciEnvs({ ...base, envs: ['local', 'staging'], ci_env: 'staging' }, false)).toEqual(['staging']);
+    expect(ciEnvs({ ...base, envs: ['local', 'staging'], ci_env: 'staging' }, true)).toEqual(['staging']);
   });
 });
 
@@ -1384,10 +1408,10 @@ describe('the run and judge workflows', () => {
     expect(group(sync)).toBe('edd-run-pull_request-7');
   });
 
-  test('the run job holds a read-only token and no secret', () => {
+  test('every run job holds a read-only token, and no step interpolates into run', () => {
     expect(run.permissions).toEqual({});
-    expect(jobs(run).map(j => j.permissions)).toEqual([{ contents: 'read' }]);
-    expect(readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8')).not.toContain('secrets.');
+    expect(Object.keys(run.jobs ?? {})).toEqual(['Run', 'Staging', 'Collect']);
+    expect(jobs(run).map(j => j.permissions)).toEqual([{ contents: 'read' }, { contents: 'read' }, { contents: 'read' }]);
     for (const s of steps(run)) { expect(s.run ?? '').not.toContain('${{'); }
   });
 
@@ -1519,11 +1543,76 @@ describe('the run and judge workflows', () => {
     }
   });
 
-  test('the run workflow names no secret and no environment', () => {
+  test('secrets reach only the staging job, bound to edd-staging, and only the staging user pair through one step env', () => {
     const text = readFileSync(join(WORKFLOWS, 'edd-run.yml'), 'utf8');
-    expect(text).not.toMatch(/secrets\./);
     expect(text).not.toContain('create-github-app-token');
-    for (const j of jobs(run)) { expect(j.environment).toBeUndefined(); }
+    expect(text).not.toMatch(/secrets\s*\[|toJSON\(\s*secrets|secrets\.GITHUB_TOKEN|github\.token/);
+    const STAGING_SECRETS = { STAGING_USER_EMAIL: ghx('secrets.STAGING_USER_EMAIL'), STAGING_USER_PASSWORD: ghx('secrets.STAGING_USER_PASSWORD') };
+    const bySecret = (v: unknown): boolean => JSON.stringify(v ?? null).includes('secrets.');
+    for (const [id, j] of Object.entries(run.jobs ?? {})) {
+      const job = j as Job & { env?: unknown, with?: unknown, outputs?: unknown };
+      expect(job.environment, id).toBe(id === 'Staging' ? 'edd-staging' : undefined);
+      expect(bySecret(job.env), id).toBe(false);
+      expect(bySecret(job.outputs), id).toBe(false);
+      for (const x of (job.steps ?? []) as (Step & { env?: Record<string, string>, name?: string })[]) {
+        expect(bySecret(x.with), `${id}: ${x.name}`).toBe(false);
+        expect(x.run ?? '', `${id}: ${x.name}`).not.toContain('secrets.');
+        const named = Object.entries(x.env ?? {}).filter(([, v]) => bySecret(v));
+        if (id === 'Staging' && x.name === 'Run the checks against staging') {
+          expect(Object.fromEntries(named)).toEqual(STAGING_SECRETS);
+          expect(x.env?.TEST_ENV).toBe('staging');
+        }
+        else if (id === 'Staging' && x.name === 'Check the upload holds no staging credential') {
+          expect(x.env).toEqual(STAGING_SECRETS);
+        }
+        else { expect(named, `${id}: ${x.name}`).toEqual([]); }
+      }
+    }
+    expect(text.match(/secrets\./g)).toHaveLength(4);
+    expect((run as Workflow & { env?: unknown }).env).toBeUndefined();
+  });
+
+  test('the staging job runs only staging rows, after the plan says some exist, and fails closed without its secrets', () => {
+    const staging = run.jobs?.Staging as Job & { if?: string, needs?: unknown };
+    expect(staging.needs).toBe('Run');
+    expect(staging.if).toContain('needs.Run.outputs.staging == \'true\'');
+    const runStep = (staging.steps ?? []).find(x => (x as { name?: string }).name === 'Run the checks against staging');
+    expect(runStep?.run).toContain('select(.runnable and .env == "staging")');
+    expect(runStep?.run).toMatch(/if \[ -z "\$STAGING_USER_EMAIL" \] \|\| \[ -z "\$STAGING_USER_PASSWORD" \]; then[\s\S]*?exit 1/);
+    const local = (run.jobs?.Run?.steps ?? []).find(x => (x as { name?: string }).name === 'Run the checks');
+    expect(local?.run).toContain('select(.runnable and .env != "staging")');
+    const collect = (run.jobs?.Collect?.steps ?? []).find(x => (x as { name?: string }).name === 'Write the run manifest');
+    expect(collect?.run).toContain('counted as exit 1');
+  });
+
+  test('the staging part is stripped of test output and checked for the credentials before its upload, which holds the run dir only', () => {
+    const named = (run.jobs?.Staging?.steps ?? []) as (Step & { id?: string, if?: string, name?: string, with?: Record<string, unknown> })[];
+    const at = (name: string): number => named.findIndex(x => x.name === name);
+    const strip = named[at('Strip test output from the junit')];
+    const leak = named[at('Check the upload holds no staging credential')];
+    const uploads = named.filter(x => x.uses?.startsWith('actions/upload-artifact@'));
+    expect(uploads).toHaveLength(1);
+    const upload = uploads[0];
+    expect(at('Run the checks against staging')).toBeLessThan(at('Strip test output from the junit'));
+    expect(at('Strip test output from the junit')).toBeLessThan(at('Check the upload holds no staging credential'));
+    expect(at('Check the upload holds no staging credential')).toBeLessThan(named.indexOf(upload));
+    expect(strip.if).toBe('always()');
+    expect(strip.run).toContain('<system-(out|err)');
+    expect(leak.if).toBe('always()');
+    expect(leak.id).toBe('leak');
+    expect(leak.run).toContain('grep -rqF "$@" "$root"');
+    expect(leak.run).toContain('-e "$STAGING_USER_EMAIL"');
+    expect(leak.run).toContain('-e "$STAGING_USER_PASSWORD"');
+    expect(leak.run).toMatch(/if \[ "\$code" -ne 1 \]; then[\s\S]*?exit 1/);
+    expect(leak.run).not.toMatch(/echo[^\n]*\$STAGING_USER_(EMAIL|PASSWORD)/);
+    expect(upload.if).toBe('always() && steps.leak.outcome == \'success\'');
+    expect(upload.with?.path).toBe(`${ghx('runner.temp')}/edd-run`);
+    for (const job of Object.values(run.jobs ?? {})) {
+      for (const x of (job.steps ?? []) as (Step & { with?: Record<string, unknown> })[]) {
+        if (!x.uses?.startsWith('actions/upload-artifact@')) { continue; }
+        expect(x.with?.path).toBe(`${ghx('runner.temp')}/edd-run`);
+      }
+    }
   });
 
   test('every action is pinned to a full commit sha', () => {

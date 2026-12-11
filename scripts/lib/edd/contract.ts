@@ -17,14 +17,14 @@ const PROMOTE_KEYS = ['regression_at', 'unmatched', 'labels', 'regression', 'smo
 export const DEPTH_KEYS = ['agentic', 'depth', 'human'];
 const CORE_ONLY_KEYS = ['tests', 'gate_paths', 'app'];
 export const CORE_KEYS = ['include', 'static', ...CORE_ONLY_KEYS, 'review', 'record', 'github_environments'];
-const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty'];
-const APP_KEYS = ['id', 'kind', 'tool', 'envs', 'paths', 'cmd'];
+const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty', 'ci_env'];
+const APP_KEYS = ['id', 'kind', 'tool', 'envs', 'paths', 'cmd', 'ci_env'];
 export type ContractShape = 'undeclared' | 'core' | 'depth';
 export const EXTRAS = ['depth', 'app-evidence', 'promote-tiers', 'deployments', 'review-bot', 'branch-policy', 'delivery', 'host-divergences'] as const;
 export type Extra = typeof EXTRAS[number];
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
-export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean }
+export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean, ci_env?: string }
 export interface PromoteBlock { regression_at: Depth, unmatched: typeof UNMATCHED[number], labels: string[], regression: string[], smoke: string[] }
 export interface DepthRule { paths: string[], depth: Depth }
 export interface Contract {
@@ -116,6 +116,13 @@ function staticList(v: unknown, what: string, defaultWhere: string[] = []): Stat
   });
 }
 
+function ciEnvOf(v: unknown, envs: string[], at: string): { ci_env?: string } {
+  if (v === undefined || v === null) { return {}; }
+  if (typeof v !== 'string' || !envs.includes(v)) { throw new ContractError(`${at}.ci_env must name one of its envs (${envs.join(', ')}), got ${JSON.stringify(v)}`); }
+  if (v === 'local') { throw new ContractError(`${at}.ci_env: local is where the CI run executes a check by default; ci_env names a deployed env the CI run reaches instead`); }
+  return { ci_env: v };
+}
+
 function agenticList(v: unknown, what: string): AgenticCheck[] {
   if (v === undefined || v === null) { return []; }
   if (!Array.isArray(v)) { throw new ContractError(`${what} must be a list`); }
@@ -129,7 +136,7 @@ function agenticList(v: unknown, what: string): AgenticCheck[] {
     if (e.allow_empty === true && e.kind !== 'test-run') { throw new ContractError(`${what}[${i}].allow_empty applies to test-run checks only, not ${e.kind}`); }
     const stage = e.stage === undefined || e.stage === null ? null : strings(e.stage, `${what}[${i}].stage`);
     if (stage !== null && (stage.length === 0 || stage.some(s => !(STAGES as readonly string[]).includes(s)))) { throw new ContractError(`${what}[${i}].stage must list one or more of ${STAGES.join(', ')}, got ${JSON.stringify(e.stage)}`); }
-    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}), ...(e.allow_empty === true ? { allow_empty: true } : {}) };
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}), ...(e.allow_empty === true ? { allow_empty: true } : {}), ...ciEnvOf(e.ci_env, envs, `${what}[${i}]`) };
   });
 }
 
@@ -146,7 +153,7 @@ export function testList(v: unknown, what: string): AgenticCheck[] {
     const envs = e.envs === undefined || e.envs === null ? ['local'] : strings(e.envs, `${at}.envs`);
     if (envs.length === 0) { throw new ContractError(`${at}.envs must name at least one environment`); }
     if (e.allow_empty !== undefined && e.allow_empty !== null && typeof e.allow_empty !== 'boolean') { throw new ContractError(`${at}.allow_empty must be true or false`); }
-    return { id: e.id, kind: 'test-run', tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, cmd: e.cmd, ...(e.allow_empty === true ? { allow_empty: true } : {}) };
+    return { id: e.id, kind: 'test-run', tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, cmd: e.cmd, ...(e.allow_empty === true ? { allow_empty: true } : {}), ...ciEnvOf(e.ci_env, envs, at) };
   });
 }
 
@@ -165,7 +172,7 @@ export function appList(v: unknown, what: string): AgenticCheck[] {
     const envs = e.envs === undefined || e.envs === null ? ['local'] : strings(e.envs, `${at}.envs`);
     if (envs.length === 0) { throw new ContractError(`${at}.envs must name at least one environment`); }
     if (e.cmd !== undefined && e.cmd !== null && (typeof e.cmd !== 'string' || !e.cmd.trim())) { throw new ContractError(`${at}.cmd must be a non-empty string`); }
-    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}) };
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: 'standard', paths, ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...ciEnvOf(e.ci_env, envs, at) };
   });
 }
 

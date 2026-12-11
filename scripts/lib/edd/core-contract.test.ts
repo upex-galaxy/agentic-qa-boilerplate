@@ -111,6 +111,12 @@ describe('the core reader', () => {
     expect(() => load('evidence:\n  tests:\n    - { id: unit, cmd: x, paths: [\'src/**\'], allow_empty: \'yes\' }\n')).toThrow('allow_empty must be true or false');
   });
 
+  test('ci_env is kept on a test or an app check when it names one of its deployed envs', () => {
+    expect(load('evidence:\n  tests:\n    - { id: e2e, cmd: x, paths: [\'e2e/**\'], envs: [local, staging], ci_env: staging }\n').contract.agentic[0].ci_env).toBe('staging');
+    expect(load('evidence:\n  tests:\n    - { id: unit, cmd: x, paths: [\'src/**\'] }\n  app:\n    - { id: shots, kind: screenshots, paths: [\'src/**\'], envs: [staging], ci_env: staging }\n').contract.agentic[1].ci_env).toBe('staging');
+    expect(() => load('evidence:\n  tests:\n    - { id: unit, cmd: x, paths: [\'src/**\'], ci_env: staging }\n')).toThrow('ci_env must name one of its envs');
+  });
+
   test('a fragment adds static and tests under core, and its depth preset keys are a contract error', () => {
     const frag = 'static:\n  - { id: fmt, cmd: bun run format:check }\ntests:\n  - { id: skill-unit, cmd: bun test x, paths: [\'skill/**\'] }\n';
     const { contract } = load(`evidence:\n  include: [s]\n${CORE.slice('evidence:\n'.length)}`, { '.agents/skills/s/evidence.yaml': frag });
