@@ -15,7 +15,7 @@ test.describe('UPEX-100: User Session API', { tag: ['@critical'] }, () => {
     expect(typeof userData.user.name).toBe('string');
   });
 
-  test('UPEX-100: should fail without token', async ({ api }) => {
+  test('UPEX-100: should return 401 when no token is sent', async ({ api }) => {
     api.clearAuthToken();
 
     const [response] = await api.auth.getCurrentUser();
