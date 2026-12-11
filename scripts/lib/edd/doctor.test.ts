@@ -176,6 +176,34 @@ describe('D2 test-files-uncovered', () => {
     expect(run(r).filter(f => f.id === 'test-files-uncovered')).toEqual([]);
   });
 
+  test('a pathless non-test check warns for the test files no test-run check routes, at the depth it is asked', () => {
+    const pathless = `evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts ./tools ./other', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['scripts/**'], cmd: 'bun test --pass-with-no-tests ./scripts --reporter=junit --reporter-outfile={out}/junit.xml' }
+    - { id: explore, kind: exploratory, envs: [local], min_depth: standard }
+  depth:
+    default: none
+    rules:
+      - { paths: ['scripts/**', 'tools/**'], depth: standard }
+`;
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(pathless, 'forbidden')}`, files: { 'tools/x_test.ts': 'export {};\n', 'other/y.test.ts': 'export {};\n' } });
+    const findings = run(r).filter(f => f.id === 'test-files-uncovered');
+    expect(findings).toHaveLength(1);
+    expect(findings[0].message).toContain('test files under any path match explore (exploratory, no paths)');
+    expect(findings[0].message).toContain('(tools/x_test.ts)');
+    expect(findings[0].fix).toContain('tools/**/*_test.ts');
+    expect(findings[0].fix).not.toContain('other/');
+  });
+
+  test('the suggested glob keeps the real suffix of the test file', () => {
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(appOnly, 'forbidden')}`, files: { 'src/a_test.ts': 'export {};\n', 'src/ui/b.spec.tsx': 'export {};\n' } });
+    const [f] = run(r).filter(x => x.id === 'test-files-uncovered');
+    expect(f.fix).toContain('src/**/*_test.ts, src/ui/**/*.spec.tsx');
+    expect(f.fix).not.toContain('*.test.ts');
+  });
+
   test('passes when non-test-run paths match no test files', () => {
     const { r } = cleanRepo({
       yaml: `harnesses: [codex]\n${projectYaml(appOnly.replaceAll('src/**', 'app/**'), 'forbidden')}`,
@@ -637,9 +665,48 @@ describe('D11 pr-flow', () => {
     const findings = run(r);
     const report = doctorReport(findings);
     expect(report.schema).toBe('edd-doctor/1');
-    expect(report.counts).toEqual({ error: 0, warn: 0, info: 1 });
-    expect(formatDoctor(findings)).toContain('edd doctor: 0 error(s), 0 warning(s), 1 info');
+    expect(report.counts).toEqual({ error: 0, warn: 0, info: 2 });
+    expect(formatDoctor(findings)).toContain('edd doctor: 0 error(s), 0 warning(s), 2 info');
     applyFixes(findings, { cwd: r.dir, primary: r.dir });
     expect(readFileSync(join(r.dir, ALLOWED_SIGNERS), 'utf8')).toBe(signersBefore);
+  });
+});
+
+const CORE_CONTRACT = `evidence:
+  static:
+    - { id: unit, cmd: 'bun test ./scripts ./src', where: [ci] }
+  tests:
+    - { id: changed-tests, cmd: 'bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml', paths: ['scripts/**', 'src/**'] }
+`;
+
+describe('D12 contract-shape', () => {
+  test('reports the depth preset and the extras it turns on', () => {
+    const { r } = cleanRepo();
+    const findings = run(r).filter(f => f.id === 'contract-shape');
+    expect(findings).toHaveLength(1);
+    expect(findings[0].severity).toBe('info');
+    expect(findings[0].message).toBe('contract shape: depth preset (evidence.agentic, depth, human); extras on: depth');
+  });
+
+  test('reports a core contract with no extras', () => {
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(CORE_CONTRACT, 'forbidden')}`, files: { 'src/a.ts': 'export {};\n' } });
+    expect(run(r).filter(f => f.id === 'contract-shape').map(f => f.message)).toEqual(['contract shape: core (evidence.tests); extras on: none']);
+  });
+});
+
+describe('D13 core-coverage', () => {
+  test('warns on tracked source files no test or app check covers, only for a core contract', () => {
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(CORE_CONTRACT, 'forbidden')}`, files: { 'src/a.ts': 'export {};\n', 'lib/b.ts': 'export {};\n', 'lib/c.tsx': 'export {};\n', 'docs/x.md': '# x\n', '.github/workflows/ci.yml': 'on: push\n' } });
+    const findings = run(r).filter(f => f.id === 'core-coverage');
+    expect(findings).toHaveLength(1);
+    expect(findings[0].severity).toBe('warn');
+    expect(findings[0].message).toBe('2 tracked source files under lib/ match no evidence.tests or evidence.app paths, so a change there needs the static checks only');
+  });
+
+  test('passes when every source file is covered or a gate path, and never runs for the depth preset', () => {
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(CORE_CONTRACT, 'forbidden')}`, files: { 'src/a.ts': 'export {};\n', 'eslint.config.js': 'export default [];\n' } });
+    expect(run(r).filter(f => f.id === 'core-coverage')).toEqual([]);
+    const { r: old } = cleanRepo({ files: { 'lib/b.ts': 'export {};\n' } });
+    expect(run(old).filter(f => f.id === 'core-coverage')).toEqual([]);
   });
 });

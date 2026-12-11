@@ -63,7 +63,7 @@ describe('edd gate', () => {
     const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
     expect(res.code).toBe(1);
     const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
-    expect(rec).toMatchObject({ schema: 'edd-evidence/1', result: 'fail', push: { where: 'pre-push', flow: 'direct' }, contract: { read_from: base } });
+    expect(rec).toMatchObject({ schema: 'edd-evidence/1', result: 'fail', push: { where: 'pre-push', flow: 'direct' }, contract: { read_from: base, shape: 'depth' } });
     expect(rec.static.map((s: { id: string, exit: number }) => [s.id, s.exit])).toEqual([['lint', 1]]);
   });
 
@@ -1103,6 +1103,19 @@ describe('edd plan', () => {
     expect(res.out).toContain('lint');
     expect(res.out).not.toContain('never');
     expect(res.out).toContain('no tester and no attest');
+    expect(res.out).toContain('  contract shape depth; extras on: depth');
+  });
+
+  test('a core contract: names its shape and asks the test that covers the change', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml('evidence:\n  static:\n    - { id: lint, cmd: \'true\' }\n  tests:\n    - { id: unit, cmd: \'bun test ./src --reporter=junit --reporter-outfile={out}/junit.xml\', paths: [\'src/**\'] }\n') });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('feat: x', { 'src/a.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('edd plan: depth standard');
+    expect(res.out).toContain('  contract shape core; extras on: none');
+    expect(res.out).toContain('check unit (test-run, local): bun test ./src --reporter=junit');
   });
 
   test('before the first commit it counts the uncommitted and untracked files', () => {

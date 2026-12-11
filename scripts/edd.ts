@@ -231,7 +231,7 @@ function record(parts: {
     schema: RECORD_SCHEMA,
     subject: { sha: parts.sha, tree: treeOf(CWD, parts.sha), patch_id: v.patchId, base: parts.base, branch: parts.branch, repo: parts.repo },
     push: { remote_ref: parts.remoteRef, flow: parts.flow, where: parts.where },
-    contract: { digest: parts.loaded.digest, read_from: parts.loaded.source, declared: parts.loaded.declared, depth: v.depth, depth_reasons: v.depthReasons, warnings: parts.loaded.warnings },
+    contract: { digest: parts.loaded.digest, read_from: parts.loaded.source, declared: parts.loaded.declared, shape: parts.loaded.shape, depth: v.depth, depth_reasons: v.depthReasons, warnings: parts.loaded.warnings },
     static: parts.statics,
     agentic: { required: v.required, evidence_commit: v.evidenceCommit, signature: v.signature, signer: v.signer, checks: v.checks },
     ready: parts.ready,
@@ -512,6 +512,7 @@ function plan(): number {
   const statics = loaded.contract.static.filter(s => s.where.includes('pre-push')).map(s => s.id);
   say(`edd plan: depth ${depth} for ${files.length} changed file(s) against ${baseRef}${pending.length > 0 ? `, ${pending.length} not committed yet` : ''}`);
   say(`  base: ${baseRef}, ${target.why}; contract from ${contractLabel}`);
+  say(`  contract shape ${loaded.shape}; extras on: ${loaded.extras.length > 0 ? loaded.extras.join(', ') : 'none'}`);
   if (containsHead(base, head)) { say(`  warning: ${baseRef} already contains HEAD: the change has landed there or the base is not the branch it targets; pass --base <the branch the change targets>`); }
   for (const r of reasons) { say(`  why: ${r}`); }
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';

@@ -2,7 +2,42 @@
 
 The contract says which checks a delivery needs, how deep the agentic part goes and where each check runs. It lives in the `evidence:` block of `.agents/project.yaml`, next to the push and merge policy in `git_strategy.policy`. Values live only in that file; the keys are documented in the project's schema file beside it. On a pull request, the CI verifier (`bun run edd verify --ci`, running code from the default branch under `pull_request_target`) decides whether `pull_request.base.ref` is protected from the trusted default-branch contract: when protected there, it reads the contract and `.agents/edd/allowed_signers` from `pull_request.base.sha`, so a PR targeting an integration branch uses that branch's contract and cannot weaken the contract that judges it; when not protected there, it judges the PR by the default-branch contract and `allowed_signers`. `bun run edd plan`, `attest`, local `verify` and `render` measure the change against the branch it targets (the base of its open pull request, else its upstream, else `git_strategy.branches.integration`, else production; `--base` overrides, and `edd plan` prints the base it used) and follow the same protected-base rule. On a push (`edd gate` and CI push), protection is decided from the default-branch contract and a protected branch with a known previous tip is judged by its own previous tip (else the default branch). On a promotion (`verify --promote`, `plan --promote`, `promote`, and CI promotion), range topology and branch policy come from the default-branch contract, while each verified hop is judged by the contract and `allowed_signers` at its own base commit so a contract change that landed on integration with separate-tester evidence can be promoted.
 
+## Core contract and the depth preset
+
+A contract has one of two shapes, and the reader detects which from the keys the `evidence:` block declares; there is no key that names the shape.
+
+- **Core**: the block declares `tests` (or `app`, `gate_paths`). Each test is a `test-run` check asked at depth `standard`, with a tester other than the author, when the change touches its `paths`. A change that touches no test or app path needs the static checks only, so `bun run edd doctor` warns about source files no path covers (`core-coverage`). A change to a gate path that no test covers asks every test. The gate keys are the fixed list in the gate script; core has no key that adds one.
+- **Depth preset**: the block declares the older keys `agentic`, `depth` or `human`. It reads them exactly as before, levels `none < light < standard < deep` included, so the contract's digest does not change. Everything under "Keys" and "Depth" below describes this shape.
+
+A block that mixes core keys with depth preset keys, a core block with `promote` or any key outside the table below, and an empty block are contract errors. A block with neither (only `static`, say) reads as the depth preset, as it always has.
+
+| Core key | Holds | Notes |
+|---|---|---|
+| `evidence.include`, `evidence.record`, `evidence.review` | as in "Keys" below | under core, a fragment may add `static`, `tests` and `app`; one that carries `agentic`, `depth` or `human` is a contract error |
+| `evidence.static` | `{id, cmd, where}` rows | `where` missing means `pre-push` and `ci` (the depth preset keeps an empty list there) |
+| `evidence.tests` | `{id, cmd, paths, envs, tool, allow_empty}` rows | at least one; `cmd` and `paths` required; `envs` defaults to `[local]`; `allow_empty` as for an agentic `test-run`; `kind`, `min_depth` and `stage` are depth preset keys and an error here |
+| `evidence.app` | `{id, kind, tool, envs, paths, cmd}` rows | evidence a test run cannot give (`screenshots`, `api-calls`); asked at `standard` when the change touches `paths` (required); never `test-run` (declare it under `tests`) and no `allow_empty`. A test file that a test routes still asks that test instead (gotcha 7) |
+| `evidence.gate_paths` | the gate paths | absent: the gate script's defaults. A change to one is marked in the record and, when no test covers it, asks every test |
+| `evidence.github_environments` | as in "Keys" below | turns on the `deployments` extra |
+
+Extras are off until their key is declared. `bun run edd plan` and `bun run edd doctor` (`contract-shape`) print the shape and the extras it turns on:
+
+| Extra | Turned on by | Adds |
+|---|---|---|
+| `depth` | the depth preset keys | the four depth levels, `min_depth`, `depth.rules`, custom `human.keys` |
+| `app-evidence` | `evidence.app`, or a non-`test-run` kind in `agentic` | screenshots, api-calls, smoke and review kinds |
+| `promote-tiers` | `evidence.promote` (depth preset only) | bounded and critical tiers, `stage`, regression and smoke checks |
+| `deployments` | `evidence.github_environments` | the env to GitHub environment map for promotion checks |
+| `review-bot` | a non-null `evidence.review.bot` | bot review rounds up to `max_rounds` |
+| `branch-policy` | `git_strategy.branch_policy` | per-branch push, merge and promotion policy |
+| `delivery` | `git_strategy.delivery` | the delivery preset record |
+| `host-divergences` | `git_strategy.policy.accepted_divergences` or `admin_bypass: true` | accepted drift between the contract and the host |
+
+The shape and the extras are read beside the contract, never inside it: they are not part of `contract_digest`, and the record carries the shape as `contract.shape`.
+
 ## Keys
+
+The depth preset's keys, and the keys both shapes share:
 
 | Key | Holds | Notes |
 |---|---|---|
@@ -40,7 +75,7 @@ The paths in `evidence.human.paths` (the gate itself) need a rule of their own p
 
 A depth above `none` must ask for at least one agentic check. In a declared contract, every glob of a rule at `light` or deeper needs a check whose `min_depth` is at most that depth and whose `paths` are absent, name the same glob, or hold a `<dir>/**` glob whose directory contains it (`tests/**` covers `tests/fixtures/**`, `api/*` does not cover `api/**`), and a default above `none` needs such a check with no `paths`. A contract that breaks this is a contract error: `bun run edd check` reports it and the gate refuses, so a path cannot take a depth and still pass with no evidence. Give the path a check of its own or set its depth to `none`.
 
-Run `bun run edd doctor` to check a contract before delivering: `tests-found` catches `test-run` commands that find zero tests without `allow_empty`, `test-files-uncovered` warns when non-`test-run` `paths` match test files that no `test-run` check routes, and names the paths to add, `tests-outside-ci` warns when test files are missed by `ci` static checks, and `pr-flow` reports explicit `evidence` as the declared solo-main exception and fails on `allowed`. For `tests-outside-ci`, "runs in CI" means a `push` or `pull_request` workflow or `ci` static check reaches those tests (ignoring `if:`, `continue-on-error` and path filters), not that the check is required.
+Run `bun run edd doctor` to check a contract before delivering: `tests-found` catches `test-run` commands that find zero tests without `allow_empty`, `test-files-uncovered` warns when a non-`test-run` check (one with `paths` that match, or one with no `paths`) would still be asked for test files that no `test-run` check routes, at a depth that asks it, and names the paths to add with each file's own suffix, `contract-shape` names the shape and its extras, `core-coverage` (core only) warns about source files no test or app path covers, `tests-outside-ci` warns when test files are missed by `ci` static checks, and `pr-flow` reports explicit `evidence` as the declared solo-main exception and fails on `allowed`. For `tests-outside-ci`, "runs in CI" means a `push` or `pull_request` workflow or `ci` static check reaches those tests (ignoring `if:`, `continue-on-error` and path filters), not that the check is required.
 
 ## What counts as a change to the gate
 
@@ -68,13 +103,23 @@ The agent may raise depth for one delivery with `--depth` when it judges the cha
 
 ## Skill fragments
 
-A workflow skill that knows its own risk ships an `evidence.yaml` with the same `static`, `agentic` and `depth.rules` shape. The project opts in by naming the skill in `evidence.include`. A fragment can only add checks or rules; the project's own list wins on a clash.
+A workflow skill that knows its own risk ships an `evidence.yaml` with the same `static`, `agentic` and `depth.rules` shape (under a core contract: `static`, `tests` and `app`). The project opts in by naming the skill in `evidence.include`. A fragment can only add checks or rules; the project's own list wins on a clash.
 
 ## Two shapes of contract
 
 These are examples of shape, not this project's values. A repository of application code and a repository of test code differ in what their agentic checks exercise, not in how the contract works.
 
 ```yaml
+# A core contract
+evidence:
+  static:
+    - { id: lint, cmd: bun run lint:check }
+    - { id: unit, cmd: bun run test }
+  tests:
+    - { id: unit-run, cmd: 'bun test ./src ./tests --reporter=junit --reporter-outfile={out}/junit.xml', paths: ['src/**', 'tests/**'] }
+  app:
+    - { id: app-screens, kind: screenshots, tool: playwright-cli, paths: ['src/app/**', '**/*.css'] }
+
 # A web application
 evidence:
   include: [<the repo's development skill>]

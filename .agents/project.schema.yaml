@@ -350,6 +350,13 @@ updater:
 # (scripts/edd.ts). `bun run git:policy` reads only the static[].id entries with `where` including
 # `ci`, as required check contexts beside `edd/evidence`. Not the same as board.evidence, which
 # lists hosts an evidence link may point at. Changing this block is a gate-key edit: it takes depth standard and the record marks it (touches_gate).
+# Two shapes, detected from the keys (no key names the shape): this template uses the depth preset
+# (agentic, depth, human), read as before with the same contract digest. The core shape declares
+# instead `tests: [{id, cmd, paths, envs?, tool?, allow_empty?}]`, optional `app: [{id, kind, tool?,
+# envs?, paths, cmd?}]` and `gate_paths`, plus include, static (where defaults to [pre-push, ci]),
+# review, record and github_environments: each test or app check is asked at standard, with a separate
+# tester, when the change touches its paths. Mixing the shapes, or core with promote, is a contract
+# error. Keys and extras: .agents/skills/edd/references/contract.md.
 evidence:
   # Skills whose `.agents/skills/<skill>/evidence.yaml` fragment adds checks. Fragments merge in this
   # order, then this block's own lists; duplicates by `id` resolve to this block.

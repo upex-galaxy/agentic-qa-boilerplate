@@ -18,7 +18,7 @@ The schema is `edd-evidence/1`. Its sections, in order:
 |---|---|
 | `subject` | the code commit, its tree, the patch-id of `base...sha`, the merge base, branch and repository |
 | `push` | the remote ref, the flow (`direct`, `pr`, `chain`) and where the gate ran (`pre-push`, `ci`) |
-| `contract` | digest of the merged contract, the ref it was read from, the computed depth and why |
+| `contract` | digest of the merged contract, the ref it was read from, its shape (`core`, `depth` or `undeclared`, outside the digest), the computed depth and why |
 | `static` | per check: command, exit code, duration, hash of the output |
 | `agentic` | the evidence commit, its signature status and signer, and per check the verdict, who gave it, the environment, each artifact's hash and size, and the tester's free-text claim, marked as a claim |
 | `ready` | CI only: open review threads, review-bot state, assignee, tracker link, title |

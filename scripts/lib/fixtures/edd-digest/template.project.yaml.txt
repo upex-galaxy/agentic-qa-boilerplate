@@ -1,0 +1,171 @@
+evidence:
+  # Skills whose `.agents/skills/<skill>/evidence.yaml` fragment adds checks. Fragments merge in this
+  # order, then this block's own lists; duplicates by `id` resolve to this block.
+  include: [sprint-development]
+  # Commands the gate re-runs. Each entry: {id, cmd, where}. `where` is a list of pre-push | ci.
+  static:
+    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
+    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty}.
+  # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
+  # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
+  # paths: optional globs; the check is required only when the change touches one. A test-run check
+  # attests a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing.
+  # allow_empty: optional, test-run only, default false; true makes zero tests and none failing an explicit
+  # result (`edd attest --verdict pass` records "no tests found by <cmd>"). Set it only where finding nothing is right.
+  # cmd: optional, the command the tester runs, so two testers run the same thing; `bun run edd plan`
+  # prints it with {out} (the check's artifact folder), {env} and {changed} (the changed test files) filled.
+  # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].
+  agentic:
+    - id: app-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths:
+        [
+          'app/**',
+          'src/**',
+          'components/**',
+          'lib/**',
+          'middleware.ts',
+          'supabase/migrations/**',
+          '**/*.css',
+          '**/*.scss',
+          'styles/**',
+          'DESIGN.md',
+        ]
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
+      paths:
+        [
+          '.github/workflows/**',
+          '.husky/**',
+          'scripts/edd.ts',
+          'scripts/lib/edd/**',
+          'scripts/git-policy.ts',
+          '.agents/edd/**',
+          'CODEOWNERS',
+          '.agents/skills/*/evidence.yaml',
+          '**/eslint.config*',
+          '*-eslint-plugin.js',
+          '**/tsconfig*.json',
+          '**/.prettierrc*',
+          '**/prettier.config.*',
+          '**/.prettierignore',
+          '**/.editorconfig',
+          '**/bunfig.toml',
+          '**/.oxlintrc*.json',
+          'supabase/migrations/**',
+          '.agents/project.yaml',
+          '**/package.json',
+          '**/package.yaml',
+        ]
+    - id: data-and-api
+      kind: api-calls
+      tool: db-mcp
+      envs: [local]
+      min_depth: deep
+    - id: changed-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test {changed} --reporter=junit --reporter-outfile={out}/junit.xml
+      paths: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx', 'tests/**']
+  # Proportional depth. Order: none < light < standard < deep. The agent may raise depth for a run,
+  # never lower it; lowering means editing this block, a gate-key edit the record marks.
+  depth:
+    default: none # depth for a file no rule matches
+    # Each rule: {paths: [glob], depth}. A file takes the first matching rule; the change takes the highest depth over its files.
+    rules:
+      - {
+          paths:
+            [
+              'supabase/migrations/**',
+              'middleware.ts',
+              'src/middleware.ts',
+              'app/api/auth/**',
+              'src/app/api/auth/**',
+            ],
+          depth: deep,
+        }
+      - {
+          paths:
+            [
+              '.github/workflows/**',
+              '.husky/**',
+              'scripts/edd.ts',
+              'scripts/lib/edd/**',
+              'scripts/git-policy.ts',
+              '.agents/edd/**',
+              'CODEOWNERS',
+              '.agents/skills/*/evidence.yaml',
+              '**/eslint.config*',
+              '*-eslint-plugin.js',
+              '**/tsconfig*.json',
+              '**/.prettierrc*',
+              '**/prettier.config.*',
+              '**/.prettierignore',
+              '**/.editorconfig',
+              '**/bunfig.toml',
+              '**/.oxlintrc*.json',
+            ],
+          depth: standard,
+        }
+      - { paths: ['**/*.css', '**/*.scss', 'styles/**', 'DESIGN.md'], depth: light }
+      - {
+          paths: ['**/*.md', 'docs/**', '.agents/instructions/**', '.agents/skills/**'],
+          depth: none,
+        }
+      - { paths: ['app/**', 'src/**', 'components/**', 'lib/**', 'tests/**'], depth: standard }
+  # Optional promotion block (absent: no risk tier). `bun run edd plan --promote <source> <target>` reads it:
+  # promote:
+  #   regression_at: deep         # a range at this depth or higher is critical and runs the regression
+  #   unmatched: regression       # a file no depth rule matches: regression | default
+  #   labels: [edd:regression]    # a merged PR in the range with one of these labels is critical
+  #   regression: [e2e-regression] # ids of test-run checks with stage [promote], run on the exact candidate
+  #   smoke: [prod-smoke]         # ids of checks with stage [post-deploy], run on the deployment of the merge
+  # Optional: the GitHub Deployments environment a promotion check of an env looks in (absent: the env's own name, exact case).
+  # github_environments: { staging: Preview, production: Production } # Vercel's names; local cannot be mapped
+  # Gate paths and gate keys: the record marks a change to them; nothing stops on them.
+  human:
+    paths: # gate paths: the record and the PR block mark a change touching any of them (touches_gate); no verdict depends on it, and a depth rule gives them standard
+      - '.github/workflows/**'
+      - '.husky/**'
+      - 'scripts/edd.ts'
+      - 'scripts/lib/edd/**'
+      - 'scripts/git-policy.ts'
+      - '.agents/edd/**'
+      - 'CODEOWNERS'
+      - '.agents/skills/*/evidence.yaml'
+      - '**/eslint.config*'
+      - '*-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
+      - 'supabase/migrations/**'
+    keys: # keys of .agents/project.yaml that are gate keys; the four git_strategy keys, evidence, git_strategy.branch_policy, git_strategy.delivery and git_strategy.decisions.promote_method are gate keys whatever this list says
+      [
+        evidence,
+        git_strategy.strategy,
+        git_strategy.branches,
+        git_strategy.protected,
+        git_strategy.policy,
+        autonomous_delivery.migrations,
+      ]
+  review:
+    bot: null # login of a review bot whose findings must be resolved before merge, or null
+    max_rounds: 2 # cap on review-bot loop rounds
+  record:
+    artifact_retention_days: 30 # days a run's artifacts are kept; pruning never deletes records

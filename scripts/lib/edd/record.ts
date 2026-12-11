@@ -1,5 +1,5 @@
 import type { AttestedCheck } from './attest.ts';
-import type { Depth } from './contract.ts';
+import type { ContractShape, Depth } from './contract.ts';
 
 import type { Signature } from './verify.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ export interface EvidenceRecord {
   schema: string
   subject: { sha: string, tree: string, patch_id: string, base: string, branch: string | null, repo: string | null }
   push: { remote_ref: string | null, flow: 'direct' | 'pr' | 'chain', where: 'pre-push' | 'ci' }
-  contract: { digest: string, read_from: string, declared: boolean, depth: Depth, depth_reasons: string[], warnings: string[] }
+  contract: { digest: string, read_from: string, declared: boolean, shape?: ContractShape, depth: Depth, depth_reasons: string[], warnings: string[] }
   static: StaticResult[]
   agentic: { required: string[], evidence_commit: string | null, signature: Signature, signer: string | null, checks: AttestedCheck[] }
   ready: ReadyState | null

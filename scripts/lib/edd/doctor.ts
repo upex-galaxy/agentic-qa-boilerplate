@@ -17,7 +17,7 @@ import { declaredHarnesses } from '../../../cli/lib/harness-selection.ts';
 import { pullRequestTargetFix, pullRequestTargetVerdict, readActionsPolicies } from '../../git-policy.ts';
 import { canonical, contractDigest, ContractError, inStage, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { deployedEnvs, githubEnv } from './deployment.ts';
-import { globMatch, routedTestFiles } from './depth.ts';
+import { depthRank, fileDepth, globMatch, routedTestFiles } from './depth.ts';
 import { changedFiles, cleanEnv, git, rangeCount, remoteSlug, resolveCommit } from './git.ts';
 import { evidenceDir } from './record.ts';
 import {
@@ -176,29 +176,65 @@ function checkTestsFound(cwd: string, loaded: LoadedContract, files: string[], s
 
 function suggestedTestPath(file: string): string {
   const slash = file.lastIndexOf('/');
-  const suffix = bunTestFilePattern.exec(file)?.[0].slice(1) ?? 'test.ts';
-  return `${slash < 0 ? '' : `${file.slice(0, slash)}/**/`}*.${suffix}`;
+  const suffix = bunTestFilePattern.exec(file)?.[0] ?? '.test.ts';
+  return `${slash < 0 ? '' : `${file.slice(0, slash)}/**/`}*${suffix}`;
 }
 
 function checkTestFilesUncovered(loaded: LoadedContract, files: string[]): DoctorFinding[] {
   const out: DoctorFinding[] = [];
   const change = loaded.contract.agentic.filter(c => inStage(c, ['change']));
   const routed = new Set(routedTestFiles(files, change));
+  const reaches = (c: typeof change[number], f: string): boolean => depthRank(fileDepth(f, loaded.contract.depth).depth) >= depthRank(c.min_depth);
   for (const c of change) {
-    if (c.kind === 'test-run' || !c.paths || c.paths.length === 0) { continue; }
-    const matched = files.filter(f => !routed.has(f) && c.paths!.some(p => globMatch(p, f)));
+    if (c.kind === 'test-run') { continue; }
+    const pathless = !c.paths || c.paths.length === 0;
+    const matched = files.filter(f => !routed.has(f) && (pathless || c.paths!.some(p => globMatch(p, f))) && reaches(c, f));
     if (matched.length === 0) { continue; }
-    const globs = c.paths.filter(p => matched.some(f => globMatch(p, f)));
+    const where = pathless ? 'any path' : c.paths!.filter(p => matched.some(f => globMatch(p, f))).join(', ');
     const listed = matched.slice(0, 5).join(', ') + (matched.length > 5 ? ` (+${matched.length - 5} more)` : '');
     const add = [...new Set(matched.map(suggestedTestPath))];
     out.push(finding(
       'test-files-uncovered',
       'warn',
-      `test files under ${globs.join(', ')} match ${c.id} (${c.kind}) and no test-run check routes them, so a test-only change still asks ${c.id} (${listed})`,
+      `test files under ${where} match ${c.id} (${c.kind}${pathless ? ', no paths' : ''}) and no test-run check routes them, so a test-only change still asks ${c.id} (${listed})`,
       `add these paths to a test-run check (or declare one): ${add.join(', ')}; never add !glob exclusions to ${c.id}, they loosen required evidence`,
     ));
   }
   return out;
+}
+
+const SHAPE_LABEL: Record<LoadedContract['shape'], string> = {
+  core: 'core (evidence.tests)',
+  depth: 'depth preset (evidence.agentic, depth, human)',
+  undeclared: 'undeclared (no evidence block: the defaults apply)',
+};
+
+function checkContractShape(loaded: LoadedContract): DoctorFinding[] {
+  const extras = loaded.extras.length > 0 ? loaded.extras.join(', ') : 'none';
+  const shape = SHAPE_LABEL[loaded.shape];
+  return [finding('contract-shape', 'info', `contract shape: ${shape}; extras on: ${extras}`)];
+}
+
+const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql)$/;
+
+function checkCoreCoverage(cwd: string, loaded: LoadedContract): DoctorFinding[] {
+  if (loaded.shape !== 'core') { return []; }
+  const r = git(cwd, ['ls-files', '-co', '--exclude-standard']);
+  if (r.code !== 0) { return []; }
+  const globs = loaded.contract.agentic.flatMap(c => c.paths ?? []);
+  const uncovered = r.out
+    .split('\n')
+    .map(f => f.trim().replace(/\\/g, '/'))
+    .filter(f => f !== '' && SOURCE_FILE.test(f))
+    .filter(f => !loaded.contract.human.paths.some(p => globMatch(p, f)) && !globs.some(p => globMatch(p, f)));
+  if (uncovered.length === 0) { return []; }
+  const dirs = [...new Set(uncovered.map(f => (f.includes('/') ? `${f.split('/')[0]}/` : '.')))].sort();
+  return [finding(
+    'core-coverage',
+    'warn',
+    `${uncovered.length} tracked source files under ${dirs.join(', ')} match no evidence.tests or evidence.app paths, so a change there needs the static checks only`,
+    'add those paths to a test in evidence.tests (or to evidence.gate_paths if every test should run on them)',
+  )];
 }
 
 function workflowTriggersCi(onField: unknown): boolean {
@@ -611,6 +647,8 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
   return [
     ...checkTestsFound(cwd, loaded, files, scripts, listTests, listPlaywright),
     ...checkTestFilesUncovered(loaded, files),
+    ...checkContractShape(loaded),
+    ...checkCoreCoverage(cwd, loaded),
     ...checkTestsOutsideCi(cwd, loaded, files, scripts),
     ...checkContractDrift(cwd, loaded),
     ...checkEnvMapping(loaded, host, slug),
