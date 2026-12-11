@@ -567,6 +567,24 @@ export function judgeAppSource(read: (path: string) => unknown | null, slug: str
   return Number.isInteger(n) && n > 0 ? { id: n, from: 'variable' } : { id: null, from: null };
 }
 
+export type ApplyJudgeApp = { id: number | null, source: string } | { problem: string };
+
+export function applyJudgeApp(read: (path: string) => unknown | null, slug: string, env: Record<string, string | undefined> = process.env): ApplyJudgeApp {
+  const given = (env[JUDGE_APP_VARIABLE] ?? '').trim();
+  const v = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
+  const n = Number(typeof v?.value === 'string' ? v.value.trim() : Number.NaN);
+  const variable = Number.isInteger(n) && n > 0 ? n : null;
+  if (given !== '') {
+    if (variable === null || Number(given) !== variable) {
+      return { problem: `the environment sets ${JUDGE_APP_VARIABLE}=${given} (Bun loads .env from the current folder on its own), and the repository variable ${JUDGE_APP_VARIABLE} is ${variable ?? 'not set or not readable with this token'}: apply binds ${EDD_CHECK} only to the app the repository variable names, so it refuses. Unset ${JUDGE_APP_VARIABLE} in the environment (and in any .env here), or set the repository variable` };
+    }
+    return { id: variable, source: `the repository variable ${JUDGE_APP_VARIABLE} (the environment value agrees)` };
+  }
+  return variable !== null
+    ? { id: variable, source: `the repository variable ${JUDGE_APP_VARIABLE}` }
+    : { id: null, source: `nowhere: the repository variable ${JUDGE_APP_VARIABLE} is not set or not readable with this token` };
+}
+
 export function judgeVariablesSet(read: (path: string) => unknown | null, slug: string | null, env: Record<string, string | undefined> = process.env): { clientId: boolean | null, appId: boolean | null } {
   const fromEnv = (name: string): boolean | null => (env[name] === undefined ? null : (env[name] ?? '').trim() !== '');
   let clientId = fromEnv(JUDGE_CLIENT_ENV);
@@ -2011,7 +2029,13 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
   let integrationId: number | null = null;
   let eddIntegrationId: number | null = null;
   if (effs.some(e => statusChecksManaged(e))) {
-    const judgeApp = judgeAppId(p => host.read(p), slug);
+    const app = applyJudgeApp(p => host.read(p), slug);
+    if ('problem' in app) {
+      log.err(app.problem);
+      return 1;
+    }
+    log.info(`judge's GitHub App id: ${app.id ?? 'none'}, from ${app.source}`);
+    const judgeApp = app.id;
     if (judgeApp === null) { log.warn(noJudgeAppNote()); }
     const guard = evidenceGuard(gs, contexts, p => host.read(p), slug, judgeApp);
     if (guard.error !== null) {

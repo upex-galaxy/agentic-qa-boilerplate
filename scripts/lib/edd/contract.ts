@@ -69,11 +69,11 @@ export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_stra
 export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
 export const DEFAULT_PUSH_POLICY = 'forbidden';
 
-const DEFAULT_STATIC: { id: string, keys: string[] }[] = [
-  { id: 'format', keys: ['format:check'] },
-  { id: 'lint', keys: ['lint:check'] },
-  { id: 'types', keys: ['types:check'] },
-  { id: 'unit', keys: ['test:unit', 'unit'] },
+const DEFAULT_STATIC: { id: string, keys: string[], where: string[] }[] = [
+  { id: 'format', keys: ['format:check'], where: ['pre-push', 'ci'] },
+  { id: 'lint', keys: ['lint:check'], where: ['pre-push', 'ci'] },
+  { id: 'types', keys: ['types:check'], where: ['ci'] },
+  { id: 'unit', keys: ['test:unit', 'unit'], where: ['ci'] },
 ];
 
 export class ContractError extends Error {}
@@ -227,9 +227,9 @@ function defaultStatic(read: Reader): StaticCheck[] {
     if (isObject(pkg?.scripts)) { scripts = pkg.scripts; }
   }
   catch { scripts = {}; }
-  return DEFAULT_STATIC.flatMap(({ id, keys }) => {
+  return DEFAULT_STATIC.flatMap(({ id, keys, where }) => {
     const key = keys.find(k => typeof scripts[k] === 'string');
-    return key ? [{ id, cmd: `bun run ${key}`, where: ['pre-push', 'ci'] }] : [];
+    return key ? [{ id, cmd: `bun run ${key}`, where }] : [];
   });
 }
 

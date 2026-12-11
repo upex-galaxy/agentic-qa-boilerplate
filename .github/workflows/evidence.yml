@@ -1,28 +1,24 @@
 # ============================================
-# EDD - Legacy evidence verifier (edd/evidence (legacy))
+# EDD - Ready snapshot of a pull request (edd/ready)
 # ============================================
-# Purpose: verify a signed evidence commit and keep the sticky evidence
-# comment and its ready section fresh; the comment is headed as a legacy check
-# that is not required, so its result is never read as the gate. It posts
-# `edd/evidence (legacy)`, which no ruleset requires: the required
-# `edd/evidence` comes from edd-judge.yml alone, posted by the judge's GitHub
-# App.
+# Purpose: keep the sticky comment of a pull request fresh with its ready
+# snapshot (open threads, bot review, assignee, tracker link, title) when the
+# pull request is opened, edited, assigned or pushed. It judges nothing and
+# posts no edd/evidence check: the required `edd/evidence` comes from
+# edd-judge.yml alone, posted by the judge's GitHub App from the EDD Run of
+# the head.
 #
 # SECURITY (spec R11). `pull_request_target` runs this file and every
 # checkout without a `ref` from the DEFAULT branch, with a token that can
-# write. So no step here may run code from the pull request: the PR head is
-# fetched as git objects only and read as data by the default branch's own
-# `scripts/edd.ts verify --ci`, which reads the contract and
-# .agents/edd/allowed_signers from the PR's base commit when the default-branch
-# contract protects that base branch (else from the default branch). Never add a
+# write. So no step here may run code from the pull request: nothing of the
+# pull request is fetched, and the default branch's own `scripts/edd.ts
+# verify --ci --ready` reads only the event and the GitHub API. Never add a
 # `ref:` to the checkout, a `bun install` with scripts, a `bun run` of a
 # package.json key, or a `${{ }}` of a PR-controlled string inside `run:`.
-#
-# The push side lives in evidence-push.yml. No job of either file may carry
-# the name `edd/evidence` or `edd/evidence (push)`: those belong to the judge.
+# No job here may take a name that starts with `edd/evidence`.
 
-name: EDD Evidence
-run-name: ${{ github.actor }} triggered EDD Evidence on ${{ github.ref_name }}
+name: EDD Ready
+run-name: ${{ github.actor }} triggered EDD Ready on ${{ github.ref_name }}
 
 on:
   pull_request_target:
@@ -31,12 +27,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: edd-evidence-${{ github.event.pull_request.number }}
+  group: edd-ready-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  Evidence:
-    name: edd/evidence (legacy)
+  Ready:
+    name: edd/ready
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -47,17 +43,8 @@ jobs:
       - name: Checkout the trusted code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
-
-      - name: Fetch the pull request as data
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-          echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/${PR_NUMBER}/head"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -67,16 +54,7 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile --ignore-scripts --production
 
-      - name: Verify the evidence
+      - name: Refresh the ready snapshot
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun scripts/edd.ts verify --ci
-
-      - name: Upload the record
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: edd-evidence-${{ github.run_id }}
-          path: .session/evidence/*.json
-          include-hidden-files: true
-          if-no-files-found: ignore
+        run: bun scripts/edd.ts verify --ci --ready

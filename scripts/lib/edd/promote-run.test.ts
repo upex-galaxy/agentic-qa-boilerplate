@@ -11,7 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { makeRepo } from './fixture.ts';
 import { gitOk } from './git.ts';
-import { EXIT, HostError, promotionChecks, readChecks, runPromotion } from './promote-run.ts';
+import { EDD_CHECK, EXIT, HostError, JUDGE_APP_VARIABLE, promoteJudgeApp, promotionChecks, readChecks, runPromotion } from './promote-run.ts';
 
 interface World {
   heads: Map<string, string>
@@ -522,6 +522,49 @@ describe('edd promote on the auto path (fake host)', () => {
     expect(r.code).toBe(EXIT.refused);
     expect(w.comments.get(100) ?? []).toHaveLength(0);
     expect(r.out.join('\n')).toContain('tree');
+  });
+});
+
+describe('promoteJudgeApp: which app edd/evidence must come from, readable in CI', () => {
+  const VAR = `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}`;
+  const RULES = 'repos/o/r/rules/branches/main?per_page=100';
+  const rules = (integration?: number): unknown[] => [{ type: 'pull_request' }, { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'lint', integration_id: 15368 }, { context: EDD_CHECK, ...(integration === undefined ? {} : { integration_id: integration }) }] } }];
+  const reader = (answers: Record<string, unknown>, reads: string[] = []) => (path: string): unknown => {
+    reads.push(path);
+    return path in answers ? answers[path] : null;
+  };
+
+  test('the environment value wins and reads nothing, the way a workflow passes vars.EDD_APP_ID', () => {
+    const reads: string[] = [];
+    expect(promoteJudgeApp(reader({}, reads), 'o/r', 'main', { [JUDGE_APP_VARIABLE]: ' 77 ' })).toEqual({ id: 77, from: `the environment variable ${JUDGE_APP_VARIABLE}` });
+    expect(reads).toEqual([]);
+  });
+
+  test('then the repository variable, for an admin token that can read it', () => {
+    expect(promoteJudgeApp(reader({ [VAR]: { value: '6133680' } }), 'o/r', 'main', {})).toMatchObject({ id: 6133680 });
+  });
+
+  test('a token that cannot read the variable (CI, non-admin) gets the id from the rules the host enforces on the target', () => {
+    const reads: string[] = [];
+    expect(promoteJudgeApp(reader({ [RULES]: rules(6133680) }, reads), 'o/r', 'main', {})).toMatchObject({ id: 6133680, from: expect.stringContaining('the rules of main') });
+    expect(reads).toEqual([VAR, RULES]);
+  });
+
+  test('rules that bind edd/evidence to no app mean the GitHub Actions app, the setup without the judge\'s app', () => {
+    expect(promoteJudgeApp(reader({ [RULES]: rules() }), 'o/r', 'main', {})).toMatchObject({ id: null });
+    expect(promoteJudgeApp(reader({ [RULES]: [] }), 'o/r', 'main', {})).toMatchObject({ id: null });
+  });
+
+  test('nothing readable fails closed: a problem that says to pass the variable, never a silent wait for the Actions app', () => {
+    const res = promoteJudgeApp(reader({}), 'o/r', 'main', {});
+    expect('problem' in res ? res.problem : '').toContain(`set ${JUDGE_APP_VARIABLE} in the environment`);
+    expect(promoteJudgeApp(reader({ [RULES]: { message: 'Not Found' } }), 'o/r', 'main', { [JUDGE_APP_VARIABLE]: 'x' })).toHaveProperty('problem');
+  });
+
+  test('with origin not on GitHub nothing is read and no app is expected', () => {
+    const reads: string[] = [];
+    expect(promoteJudgeApp(reader({}, reads), null, 'main', {})).toMatchObject({ id: null });
+    expect(reads).toEqual([]);
   });
 });
 

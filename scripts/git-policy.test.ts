@@ -43,6 +43,7 @@ import {
   actionsPolicyStep,
   actionsSettingsPatch,
   apply,
+  applyJudgeApp,
   approvedFromReviews,
   assessBypass,
   baseStrategy,
@@ -1246,6 +1247,18 @@ describe('edd/evidence is expected from the judge\'s GitHub App', () => {
     expect(judgeVariablesFinding(judgeVariablesSet(list({}), 'o/r', {}))).toBeNull();
     expect(judgeVariablesSet(() => null, 'o/r', {})).toEqual({ clientId: null, appId: null });
     expect(judgeVariablesFinding(judgeVariablesSet(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: '7' }))).toBeNull();
+  });
+
+  test('apply takes the id from the repository variable, says so, and refuses an environment value that differs from it', () => {
+    const read = (path: string): unknown => (path === `repos/o/r/actions/variables/${JUDGE_APP_VARIABLE}` ? { value: ` ${JUDGE_APP} ` } : null);
+    expect(applyJudgeApp(read, 'o/r', {})).toEqual({ id: JUDGE_APP, source: `the repository variable ${JUDGE_APP_VARIABLE}` });
+    expect(applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: String(JUDGE_APP) })).toMatchObject({ id: JUDGE_APP, source: expect.stringContaining('the environment value agrees') });
+    expect(applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: '' })).toMatchObject({ id: JUDGE_APP });
+    const differs = applyJudgeApp(read, 'o/r', { [JUDGE_APP_VARIABLE]: '7' });
+    expect('problem' in differs ? differs.problem : '').toContain(`${JUDGE_APP_VARIABLE}=7`);
+    expect('problem' in differs ? differs.problem : '').toContain('Bun loads .env');
+    expect(applyJudgeApp(() => null, 'o/r', { [JUDGE_APP_VARIABLE]: '7' })).toHaveProperty('problem');
+    expect(applyJudgeApp(() => null, 'o/r', {})).toEqual({ id: null, source: expect.stringContaining('not set or not readable') });
   });
 
   test('precedence is explicit: an env value (how CI passes vars.EDD_APP_ID) wins, then the repository variable', () => {

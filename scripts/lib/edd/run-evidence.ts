@@ -39,6 +39,7 @@ export const NO_CHANGED_TESTS = 'its cmd takes {changed} and nothing under its p
 export const FULL_RUN = 'its cmd runs in full, without {changed}';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
 const MAX_MANIFEST_BYTES = 1024 * 1024;
+const MAX_OUTPUT = 60_000;
 export interface ArtifactLimits { fileBytes: number, totalBytes: number, files: number }
 export const ARTIFACT_LIMITS: ArtifactLimits = { fileBytes: 25 * 1024 * 1024, totalBytes: 250 * 1024 * 1024, files: 2000 };
 
@@ -362,10 +363,12 @@ export interface WorkflowRun {
   run_started_at?: string
   pull_requests?: PullRef[]
 }
-export interface WorkflowRunEvent { workflow_run?: WorkflowRun, repository?: { id?: number, full_name?: string, default_branch?: string } }
+export interface WorkflowRunEvent { action?: string, workflow_run?: WorkflowRun, repository?: { id?: number, full_name?: string, default_branch?: string } }
 
-export interface PullContext { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, prs: PullRef[], note: string | null }
-export interface PushContext { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null }
+export const NO_VERDICT_CONCLUSIONS = ['cancelled', 'timed_out', 'skipped'];
+
+export interface PullContext { kind: 'judge', event: 'pull_request', run: RunMeta, head: string, prs: PullRef[], note: string | null, ended: string | null }
+export interface PushContext { kind: 'judge', event: 'push', run: RunMeta, head: string, branch: string | null, note: null, ended: string | null }
 export type RunContext = PullContext | PushContext | { kind: 'skip', reason: string } | { kind: 'refuse', problem: string };
 
 export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) => PullRef[] | null) | null): RunContext {
@@ -373,8 +376,8 @@ export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) =>
   if (!wr || typeof wr.id !== 'number' || typeof wr.head_sha !== 'string' || !/^[0-9a-f]{40}$/.test(wr.head_sha)) { return { kind: 'refuse', problem: 'the event carries no workflow_run with a numeric id and a full head_sha' }; }
   const run: RunMeta = { id: String(wr.id), attempt: typeof wr.run_attempt === 'number' ? wr.run_attempt : 1, path: wr.path ?? '', event: wr.event ?? '', headSha: wr.head_sha };
   if (!isRunWorkflow(run.path)) { return { kind: 'refuse', problem: `workflow_run ${run.id} came from ${run.path || 'an unnamed workflow'}, not ${RUN_WORKFLOW}: a workflow of the same name elsewhere is never judged` }; }
-  if (wr.conclusion === 'cancelled' || wr.conclusion === 'skipped') { return { kind: 'skip', reason: `run ${run.id} was ${wr.conclusion}: a newer run of the head is judged instead` }; }
-  if (run.event === 'push') { return { kind: 'judge', event: 'push', run, head: run.headSha, branch: wr.head_branch ?? null, note: null }; }
+  const ended = typeof wr.conclusion === 'string' && NO_VERDICT_CONCLUSIONS.includes(wr.conclusion) ? `EDD Run ${run.id} attempt ${run.attempt} ended ${wr.conclusion} without a verdict` : null;
+  if (run.event === 'push') { return { kind: 'judge', event: 'push', run, head: run.headSha, branch: wr.head_branch ?? null, note: null, ended }; }
   if (run.event !== 'pull_request') { return { kind: 'skip', reason: `EDD Run ran on ${run.event || 'no event'}; the judge handles pull_request and push runs` }; }
   const own = (wr.pull_requests ?? []).filter(p => p.head?.sha === run.headSha);
   const found = pullsForHead ? pullsForHead(run.headSha) : null;
@@ -385,7 +388,13 @@ export function runContext(ev: WorkflowRunEvent, pullsForHead: ((sha: string) =>
   const prs = [...byNumber.values()].sort((a, b) => a.number - b.number);
   if (prs.length === 0) { return { kind: 'skip', reason: `no open pull request has head ${run.headSha.slice(0, 12)} any more` }; }
   const note = own.length === 0 ? `pull request(s) ${prs.map(p => `#${p.number}`).join(', ')} found through the pulls API (workflow_run.pull_requests was empty, as for a fork)` : null;
-  return { kind: 'judge', event: 'pull_request', run, head: run.headSha, prs, note };
+  return { kind: 'judge', event: 'pull_request', run, head: run.headSha, prs, note, ended };
+}
+
+export interface BaseTip { ref: string, tip: string | null }
+
+export function protectedBaseTips(prs: PullRef[], protectedBranches: string[], tipOf: (ref: string) => string | null): BaseTip[] {
+  return [...new Set(prs.filter(p => protectedBranches.includes(p.base.ref)).map(p => p.base.ref))].map(ref => ({ ref, tip: tipOf(ref) }));
 }
 
 export interface PullGroup { ref: string, tip: string, prs: PullRef[] }
@@ -452,7 +461,7 @@ export function pushBase(cwd: string, head: string, branch: string, activity: Pu
 
 export interface PostedCheck { id: number | null, url: string | null, appId: number | null, appSlug: string | null }
 export type PostResult = { posted: PostedCheck } | { problem: string };
-export interface ListedCheckRun { external_id?: string | null, app?: { id?: number, slug?: string } | null }
+export interface ListedCheckRun { external_id?: string | null, app?: { id?: number, slug?: string } | null, status?: string | null, conclusion?: string | null, output?: { title?: string | null, summary?: string | null, text?: string | null } | null }
 export interface JudgeHost {
   pullsForHead: (sha: string) => PullRef[] | null
   pushActivity: (branch: string) => PushActivity[] | null
@@ -461,19 +470,74 @@ export interface JudgeHost {
   postCheck: (check: CheckRunPost) => PostResult
 }
 
+interface RunKey { id: number, attempt: number }
+
+function runKey(c: ListedCheckRun): RunKey | null {
+  const m = /^edd-run:(\d+):(\d+)$/.exec(c?.external_id ?? '');
+  return m ? { id: Number(m[1]), attempt: Number(m[2]) } : null;
+}
+
+function isMine(c: ListedCheckRun, identity: JudgeIdentity, appId: number | null): boolean {
+  if (identity === 'actions') { return c.app?.slug === 'github-actions'; }
+  return appId !== null ? c.app?.id === appId : c.app?.slug !== 'github-actions';
+}
+
+const later = (a: RunKey, b: RunKey): boolean => a.id > b.id || (a.id === b.id && a.attempt > b.attempt);
+const completed = (c: ListedCheckRun): boolean => c.status === undefined || c.status === null || c.status === 'completed';
+
 export function newerJudgement(runs: ListedCheckRun[], run: RunMeta, identity: JudgeIdentity, appId: number | null): string | null {
-  const mine = (c: ListedCheckRun): boolean => {
-    if (identity === 'actions') { return c.app?.slug === 'github-actions'; }
-    return appId !== null ? c.app?.id === appId : c.app?.slug !== 'github-actions';
-  };
-  const id = Number(run.id);
+  const self = { id: Number(run.id), attempt: run.attempt };
   for (const c of runs) {
-    const m = /^edd-run:(\d+):(\d+)$/.exec(c?.external_id ?? '');
-    if (!m || !mine(c)) { continue; }
-    const [otherId, otherAttempt] = [Number(m[1]), Number(m[2])];
-    if (otherId > id || (otherId === id && otherAttempt > run.attempt)) { return `EDD Run ${otherId} attempt ${otherAttempt}`; }
+    const k = runKey(c);
+    if (!k || !isMine(c, identity, appId) || !completed(c)) { continue; }
+    if (later(k, self)) { return `EDD Run ${k.id} attempt ${k.attempt}`; }
   }
   return null;
+}
+
+export function judgedBase(c: ListedCheckRun): string | null {
+  const m = /^- base: ([0-9a-f]{40})$/m.exec(c.output?.summary ?? '');
+  return m ? m[1] : null;
+}
+
+export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string };
+
+export function noVerdictAction(input: { name: string, head: string, run: RunMeta, reason: string, listed: ListedCheckRun[] | null, identity: JudgeIdentity, appId: number | null, bases: BaseTip[] }): NoVerdictAction {
+  const { name, head, run, reason, identity } = input;
+  const fail = (why: string): NoVerdictAction => ({ kind: 'post', why, body: refusalPayload({ name, head, run, problems: [reason, why], identity }) });
+  if (input.listed === null) { return fail(`the earlier ${name} checks on this head could not be read, so no earlier verdict can be restored: re-run EDD Run`); }
+  const self = { id: Number(run.id), attempt: run.attempt };
+  const mine = input.listed.flatMap((c) => {
+    const k = runKey(c);
+    return k !== null && isMine(c, identity, input.appId) ? [{ c, k }] : [];
+  });
+  const newer = mine.find(x => completed(x.c) && later(x.k, self));
+  if (newer) { return { kind: 'none', why: `EDD Run ${newer.k.id} attempt ${newer.k.attempt} already judged this head, so this run posts nothing` }; }
+  const pending = mine.find(x => !completed(x.c) && later(self, x.k) && !mine.some(y => completed(y.c) && y.k.id === x.k.id && y.k.attempt === x.k.attempt));
+  if (pending) { return { kind: 'none', why: `EDD Run ${pending.k.id} attempt ${pending.k.attempt} is still being judged on this head, and its judge posts the verdict` }; }
+  if (input.bases.length !== 1) { return fail(`${input.bases.length === 0 ? 'no pull request with this head targets a protected branch' : `pull requests with this head target ${input.bases.length} protected branches (${input.bases.map(b => b.ref).join(', ')})`}, so no earlier verdict can be restored: re-run EDD Run`); }
+  const [b] = input.bases;
+  if (b.tip === null) { return fail(`the current tip of ${b.ref} is not in the checkout, so no earlier verdict can be restored: re-run EDD Run`); }
+  const prior = mine
+    .filter(x => completed(x.c) && !(x.k.id === self.id && x.k.attempt === self.attempt) && (x.c.conclusion === 'success' || x.c.conclusion === 'failure'))
+    .sort((x, y) => (later(x.k, y.k) ? -1 : later(y.k, x.k) ? 1 : 0))[0];
+  if (!prior) { return fail('no earlier verdict on this head can be restored: re-run EDD Run'); }
+  const base = judgedBase(prior.c);
+  if (base !== b.tip) { return fail(`the latest earlier verdict, from EDD Run ${prior.k.id} attempt ${prior.k.attempt}, was judged against ${base === null ? 'a base it does not name' : base.slice(0, 12)}, and ${b.ref} is now at ${b.tip.slice(0, 12)}, so it does not stand: re-run EDD Run`); }
+  const why = `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged against ${b.tip.slice(0, 12)}, still the tip of ${b.ref}`;
+  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.`;
+  return {
+    kind: 'post',
+    why,
+    body: {
+      name,
+      head_sha: head,
+      status: 'completed',
+      conclusion: prior.c.conclusion === 'success' ? 'success' : 'failure',
+      external_id: prior.c.external_id ?? `edd-run:${prior.k.id}:${prior.k.attempt}`,
+      output: { title: prior.c.output?.title ?? 'Restored', summary: (prior.c.output?.summary ?? '').slice(0, MAX_OUTPUT), text: `${note}\n\n${prior.c.output?.text ?? ''}`.slice(0, MAX_OUTPUT) },
+    },
+  };
 }
 
 export type CheckSender = (path: string, body: string, token: string) => unknown;
@@ -524,8 +588,6 @@ export interface CheckRunPost {
   external_id: string
   output: { title: string, summary: string, text: string }
 }
-
-const MAX_OUTPUT = 60_000;
 
 export function inProgressPayload(input: { name: string, head: string, run: RunMeta }): CheckRunPost {
   const summary = `The default branch's ${JUDGE} is judging EDD Run ${input.run.id} attempt ${input.run.attempt} of ${input.head}. Any earlier result on this head no longer stands: this check ends as success or failure, or the judge job's last step marks it failed.`;

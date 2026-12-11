@@ -862,9 +862,9 @@ describe('the contract digest of the boilerplates stays the same', () => {
   const reader = (files: Record<string, string>) => (p: string): string | null => (p in files ? readFileSync(join(dir, files[p]), 'utf8') : null);
 
   test.each([
-    ['dev', { [PROJECT_YAML]: 'dev.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
+    ['dev', { [PROJECT_YAML]: 'dev.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:996af655ec062575b38851b7e9eeaa3706ff4ad6fcf3222d4ad994400861f7e1'],
     ['qa', { [PROJECT_YAML]: 'qa.project.yaml.txt' }, 'sha256:07157d24f97dde0b41e6c0e2ee734018c9d79936f2341f98a99b86b86ef6e104'],
-    ['template', { [PROJECT_YAML]: 'template.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
+    ['template', { [PROJECT_YAML]: 'template.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:996af655ec062575b38851b7e9eeaa3706ff4ad6fcf3222d4ad994400861f7e1'],
     ['content-pulse b50c0fc', { [PROJECT_YAML]: 'content-pulse.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:7ba6ab221a25e81a198b2cec00168846c1525dfe7ab750c76dc50fa6782b61e1'],
   ] as const)('%s', (_, files, digest) => {
     const loaded = loadContract(reader(files), 'fixture');

@@ -3,7 +3,7 @@ import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticC
 import type { DoctorHost } from './lib/edd/doctor.ts';
 import type { PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
-import type { CheckRunPost, JudgeHost, ListedCheckRun, PlanEntry, PullGroup, PullRef, PushActivity, RunMeta, RunVerdict, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
+import type { BaseTip, CheckRunPost, JudgeHost, ListedCheckRun, PlanEntry, PullGroup, PullRef, PushActivity, RunMeta, RunVerdict, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
 import type { AgenticVerdict } from './lib/edd/verify.ts';
 
@@ -11,7 +11,6 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { judgeAppId } from './git-policy.ts';
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, plannedVerdicts } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
 import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
@@ -20,10 +19,10 @@ import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './lib/edd/doctor.ts';
 import { changedFiles, cleanEnv, commitTime, EMPTY_TREE, git, isCommit, isZeroOid, mergeBase, primaryRoot, remoteSlug, repoRoot, resolveCommit, treeOf } from './lib/edd/git.ts';
 import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
-import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
+import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
-import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, pagedList, PLAN_SCHEMA, plannedBase, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
+import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, refusalPayload, RUN_WORKFLOW, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -89,15 +88,21 @@ const USAGE = `Usage: bun run edd <command>
            The contract comes from the default branch. Exit 0 verified or nothing to
            promote, 1 refused, 2 no branch_policy map (no promotion chain).
   verify --ci
-           CI verifier: reads the GitHub event as data, writes the record, the job
+           Legacy CI verifier of a signed evidence commit, which no shipped workflow
+           runs any more: reads the GitHub event as data, writes the record, the job
            summary and the PR comment.
+  verify --ci --ready
+           For evidence.yml (pull_request_target): refresh the pull request's ready
+           snapshot (threads, bot review, assignee, tracker link, title) in the
+           sticky comment. Judges nothing and posts no check. Exit 0.
   verify --ci --run <dir>
            CI judge (edd-judge.yml, workflow_run of EDD Run): reads the run named by
            the event and its downloaded artifact <dir> as data, judges it against
            the base contract (verifyRunEvidence; a signed evidence commit in the
            range is judged the legacy way), writes the record and the job summary,
-           and posts the shadow check through the Checks API on the head. Exit 0
-           pass, 1 fail or refused.
+           and posts edd/evidence (or edd/evidence (push)) through the Checks API on
+           the head. On the requested event it only marks edd/evidence in progress.
+           Exit 0 pass, 1 fail or refused.
   render [--pr] [<sha>]
            Print the record of <sha> (default HEAD) as the PR's ## Evidence block.
   prune [--days <n>] [--dry-run]
@@ -217,6 +222,14 @@ function touches(files: string[], loaded: LoadedContract, base: string, head: st
   const paths = gatePathsTouched(files, loaded.contract.human.paths);
   const keys = gateKeysChanged(CWD, base, head, loaded);
   return { touched: paths.length > 0 || keys.length > 0, paths, keys };
+}
+
+function directPushVerdict(v: AgenticVerdict, branch: string): AgenticVerdict {
+  const kept = v.evidenceCommit === null ? v.problems : [];
+  const problems = v.required.length === 0
+    ? kept
+    : [...kept, `depth ${v.depth} requires agentic evidence (${v.required.join(', ')}), which CI produces on a pull request: git_strategy.policy.direct_push_to_protected evidence lets a direct push to ${branch} through only when the base contract requires no agentic check, so push a branch and open a pull request into ${branch} that auto-merges once edd/evidence is green`];
+  return { ...v, ok: problems.length === 0, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems };
 }
 
 function emptyAgentic(depth: Depth, reasons: string[], pid: string): AgenticVerdict {
@@ -432,10 +445,12 @@ async function gate(): Promise<number> {
       }
     }
     const files = changedFiles(CWD, base, r.localSha);
+    let ciRequired: string[] = [];
     const agentic = isProtected
-      ? verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, trustedAt), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, trustedAt, originSlug()) })
+      ? directPushVerdict(verifyAgentic({ cwd: CWD, base, head: r.localSha, loaded, allowedSigners: base === EMPTY_TREE ? null : signersAt(CWD, trustedAt), untouchedCopy: base !== EMPTY_TREE && untouchedCopy(CWD, trustedAt, originSlug()), cover: [] }), branch)
       : (() => {
           const d = changeDepthWithKeys(CWD, base, files, r.localSha, loaded);
+          ciRequired = d.required.map(c => c.id);
           try { return emptyAgentic(d.depth, d.reasons, patchId(CWD, base, r.localSha)); }
           catch (e) {
             if (!(e instanceof DiffTooLarge)) { throw e; }
@@ -446,9 +461,13 @@ async function gate(): Promise<number> {
     const path = writeRecord(PRIMARY, rec);
     say(`edd gate: ${rec.result.toUpperCase()} ${r.localSha.slice(0, 12)} -> ${r.remoteRef} (depth ${rec.contract.depth}). Record: ${path}`);
     for (const p of rec.problems) { say(`  - ${p}`); }
+    const forCi = isProtected ? rec.agentic.required : ciRequired;
+    say(forCi.length > 0
+      ? `  CI runs ${forCi.join(', ')} (the agentic checks the base contract requires) in EDD Run on the pull request, and the judge posts edd/evidence; the gate runs none of them here`
+      : '  the base contract requires no agentic check for this range: CI runs only its static checks');
     for (const s of rec.static.filter(x => x.exit !== 0 && !x.skipped)) { say(`  - ${s.id} exited ${s.exit}: ${s.cmd}`); }
     if (rec.touches_gate.touched) { say(`  touches gate files (informational): ${[...rec.touches_gate.paths, ...rec.touches_gate.keys].join(', ')}`); }
-    if (rec.result === 'fail' && !loaded.declared) { say('  .agents/project.yaml declares no evidence: block, so the gate ran the shipped default (format:check, lint:check, types:check, test:unit or unit where package.json has them). Declare evidence.static (and depth, agentic) to choose the checks.'); }
+    if (rec.result === 'fail' && !loaded.declared) { say('  .agents/project.yaml declares no evidence: block, so the gate ran the shipped default (format:check and lint:check where package.json has them; types:check and test:unit or unit run in CI only). Declare evidence.static (and depth, agentic) to choose the checks.'); }
     if (rec.result === 'fail') { failed = true; }
   }
   if (process.env.EDD_PASSED) { writeFileSync(process.env.EDD_PASSED, passed.join('')); }
@@ -548,21 +567,22 @@ function plan(): number {
   const first = pending.length > 0 ? 'commit, then ' : '';
   const into = baseRef.startsWith('origin/') ? baseRef.slice('origin/'.length) : loaded.facts.production;
   const policy = pushPolicyOf(wt.facts, into) === 'evidence' || pushPolicyOf(loaded.facts, into) === 'evidence' ? 'evidence' : pushPolicyOf(loaded.facts, into);
+  const ciCannot = required.flatMap(c => ciEnvs(c, depth === 'deep').filter(env => notRunnable(c, env) !== null).map(env => `${c.id}/${env}`));
+  const signedPart = ciCannot.length > 0 ? ` CI cannot run ${ciCannot.join(', ')} yet: a tester other than this session covers only those with a signed evidence commit (bun run edd attest --tester <label>).` : '';
   if (policy !== 'evidence') {
     const pr = required.length === 0
       ? 'no tester and no attest'
-      : `a pull request into ${into} still needs ${depth === 'light' ? 'each check above run' : 'a tester other than this session to run each check above'} and bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}, verified by the edd/evidence check`;
+      : `a pull request into ${into} gets edd/evidence from CI: EDD Run runs each check above and the judge posts it`;
     const direct = policy === 'forbidden'
       ? `push a branch and open a pull request into ${into}, never a direct push`
       : `git push${policy === 'confirm' ? ' once the person confirms it' : ''}`;
-    say(`  next: ${first}${direct}. Policy ${policy}: no evidence gate runs on a direct push, so it needs no tester and no attest; ${pr}.`);
+    say(`  next: ${first}${direct}. Policy ${policy}: no evidence gate runs on a direct push, so it needs no tester and no attest; ${pr}.${required.length > 0 ? signedPart : ''}`);
   }
   else if (required.length === 0) {
     say(`  next: ${first}git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}; no tester and no attest at depth ${depth}.`);
   }
   else {
-    const who = depth === 'light' ? 'run each check above' : 'a tester other than this session (a subagent under its own label) runs each check above';
-    say(`  next: ${pending.length > 0 ? 'commit; ' : ''}${who} and leaves its report and verdict.json in the check's folder; then bun run edd attest${depth === 'light' ? '' : ' --tester <label>'}; then git push. The pre-push gate runs ${statics.join(', ') || 'no static check'}.`);
+    say(`  next: ${first}push a branch and open a pull request into ${into} that auto-merges on green: EDD Run runs each check above in CI and the judge posts edd/evidence. Policy evidence lets a direct push through only when the base contract requires no agentic check, so the pre-push gate refuses one at depth ${depth}.${signedPart}`);
   }
   if (pending.some(f => f === '.agents/project.yaml' || /(?:^|\/)package\.(?:json|yaml)$/.test(f))) {
     say('  note: a gate key or a package.json script counts only once committed: run edd plan again after the commit.');
@@ -740,6 +760,12 @@ function promote(): number {
   const host = ghHost(originSlug(), CWD, labeledPrs);
   const tier = (): TierResult | null => (loaded.contract.promote ? promotionTier({ cwd: CWD, targetTip, candidate, loaded, labeledPrs: host.labeledPrs }) : null);
   say(`edd promote: ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}; contract from ${def.label}`);
+  const app = promoteJudgeApp(path => ghJson([path]), originSlug(), target, process.env);
+  if ('problem' in app) {
+    say(`edd promote: REFUSED: ${app.problem}`);
+    return 1;
+  }
+  say(`edd promote: ${CI_CHECK} counts only from ${app.id === null ? 'the GitHub Actions app' : `app ${app.id}`}, read from ${app.from}`);
   return runPromotion({
     source,
     target,
@@ -748,7 +774,7 @@ function promote(): number {
     mergeMode,
     method,
     requiredChecks: promotionChecks(loaded.contract.static, null),
-    judgeApp: judgeAppId(path => ghJson([path]), originSlug()),
+    judgeApp: app.id,
     verify: () => verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) }),
     tier,
     host,
@@ -962,6 +988,23 @@ function verifyCi(): number {
   return rec.result === 'pass' ? 0 : 1;
 }
 
+function readyCi(): number {
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (!eventPath || process.env.GITHUB_EVENT_NAME !== 'pull_request_target') { return die('verify --ci --ready refreshes the ready snapshot of a pull_request_target event (run it in evidence.yml)'); }
+  const ev = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: PullRequestEvent, repository?: { full_name?: string } };
+  const pr = ev.pull_request;
+  const repo = ev.repository?.full_name ?? null;
+  if (!pr || repo === null) { return die('the event carries no pull request or repository'); }
+  const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD');
+  if (!trusted) { return die('the default branch commit of the checkout cannot be resolved'); }
+  const loaded = load(refReader(CWD, trusted), `default branch ${trusted}`);
+  const md = renderReady(readyState(pr, repo, loaded), CI_CHECK);
+  say(`edd ready: pull request #${pr.number}: ${md.split('\n').find(l => l.startsWith('Ready:')) ?? ''}`);
+  if (process.env.GITHUB_STEP_SUMMARY) { appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`); }
+  if (process.env.GH_TOKEN) { upsertComment(repo, pr.number, md); }
+  return 0;
+}
+
 function ghSend(args: string[], body: string, token?: string): unknown {
   const p = Bun.spawnSync(['gh', 'api', ...args, '--input', '-'], { cwd: CWD, stdin: Buffer.from(body), stdout: 'pipe', stderr: 'pipe', env: token === undefined ? process.env : { ...process.env, GH_TOKEN: token }, timeout: 60_000 });
   if (p.exitCode !== 0) {
@@ -1039,11 +1082,9 @@ function judgeCiRun(): number {
     if (identity === 'actions') { say(`edd judge: warning: ${NOT_FORGERY_PROOF}`); }
     return 'posted';
   };
-  say(`edd judge: workflow_run ${wr?.id ?? '?'} attempt ${wr?.run_attempt ?? '?'} of ${wr?.path ?? '?'} on ${wr?.event ?? '?'}, head ${wr?.head_sha ?? '?'}, conclusion ${wr?.conclusion ?? '?'}; run created ${wr?.created_at ?? '?'}, started ${wr?.run_started_at ?? '?'}, updated ${wr?.updated_at ?? '?'}; judge started ${new Date(t0).toISOString()}`);
-  if (host && typeof wr?.id === 'number' && everyJobSkipped(host.runJobs(String(wr.id)))) {
-    say(`edd judge: nothing to judge: every job of run ${wr.id} was skipped (a pull request edit that did not change the base)`);
-    return 0;
-  }
+  const requested = ev.action === 'requested';
+  say(`edd judge: workflow_run ${ev.action ?? 'completed'} ${wr?.id ?? '?'} attempt ${wr?.run_attempt ?? '?'} of ${wr?.path ?? '?'} on ${wr?.event ?? '?'}, head ${wr?.head_sha ?? '?'}, conclusion ${wr?.conclusion ?? '?'}; run created ${wr?.created_at ?? '?'}, started ${wr?.run_started_at ?? '?'}, updated ${wr?.updated_at ?? '?'}; judge started ${new Date(t0).toISOString()}`);
+  const allSkipped = !requested && host !== null && typeof wr?.id === 'number' && everyJobSkipped(host.runJobs(String(wr.id)));
   const ctx = runContext(ev, host ? host.pullsForHead : null);
   if (ctx.kind === 'skip') {
     say(`edd judge: nothing to judge: ${ctx.reason}`);
@@ -1061,17 +1102,46 @@ function judgeCiRun(): number {
   if (ctx.note) { say(`edd judge: ${ctx.note}`); }
   const head = ctx.head;
   const checkName = ctx.event === 'pull_request' ? CI_CHECK : CI_PUSH_CHECK;
+  const ended = ctx.ended ?? (allSkipped ? `every job of EDD Run ${ctx.run.id} attempt ${ctx.run.attempt} was skipped (a pull request edit that did not change the base), so it ended without a verdict` : null);
   const refuse = (name: string, problems: string[]): number => {
     for (const p of problems) { say(`edd judge: REFUSED: ${p}`); }
     deliver(refusalPayload({ name, head, run: ctx.run, problems, identity }), ctx.run, 'a refused judgement');
     return 1;
   };
+  const tipOf = (ref: string): string | null => resolveCommit(CWD, `refs/remotes/origin/${ref}`);
+  const noVerdict = (bases: BaseTip[], reason: string): number => {
+    const action = noVerdictAction({ name: CI_CHECK, head, run: ctx.run, reason, listed: host ? host.checkRuns(head, CI_CHECK) : null, identity, appId, bases });
+    say(`edd judge: ${reason}; ${action.why}`);
+    if (action.kind === 'none') { return 0; }
+    deliver(action.body, ctx.run, 'a run that ended without a verdict');
+    return action.body.conclusion === 'success' ? 0 : 1;
+  };
   try {
-    if (!isCommit(CWD, head)) { return refuse(checkName, [`the head ${head} is not fetched: fetch it as data first`]); }
-    const dir = existsSync(dirArg) ? dirArg : null;
     const trusted = resolveCommit(CWD, process.env.GITHUB_SHA ?? 'HEAD') ?? resolveCommit(CWD, 'HEAD');
     if (!trusted) { return refuse(checkName, ['the default branch commit of the checkout cannot be resolved']); }
     const defaultLoaded = load(refReader(CWD, trusted), `default branch ${trusted}`);
+    if (requested || ended !== null) {
+      if (ctx.event === 'push') {
+        const branch = ctx.branch;
+        if (requested || branch === null || !defaultLoaded.facts.protected.includes(branch) || pushPolicyOf(defaultLoaded.facts, branch) !== 'evidence') {
+          say(`edd judge: ${requested ? 'a push run is marked when it completes' : `${branch ?? 'the pushed ref'} is not a protected branch under direct_push_to_protected: evidence in the default-branch contract`}; nothing posted.`);
+          return 0;
+        }
+        return refuse(CI_PUSH_CHECK, [ended ?? 'the run ended without a verdict']);
+      }
+      const bases = protectedBaseTips(ctx.prs, defaultLoaded.facts.protected, tipOf);
+      if (bases.length === 0) {
+        say(`edd judge: no open pull request with this head targets a protected branch, so ${CI_CHECK} is not ${requested ? 'marked' : 'posted'}.`);
+        return 0;
+      }
+      if (requested) {
+        deliver(inProgressPayload({ name: CI_CHECK, head, run: ctx.run }), ctx.run, `pull request(s) ${ctx.prs.map(p => `#${p.number}`).join(', ')}, as soon as EDD Run was requested`);
+        return 0;
+      }
+      return noVerdict(bases, ended ?? 'the run ended without a verdict');
+    }
+    if (!isCommit(CWD, head)) { return refuse(checkName, [`the head ${head} is not fetched: fetch it as data first`]); }
+    const dir = existsSync(dirArg) ? dirArg : null;
     const judgeOne = (j: { base: string, branch: string, source: string, loaded: LoadedContract, flow: EvidenceRecord['push']['flow'], notes: string[] }): Judged => {
       const notes = [...j.notes, ...j.loaded.warnings.map(w => `warning: ${w}`)];
       const copy = repo !== null && untouchedCopy(CWD, j.source, repo, typeof ev.repository?.id === 'number' ? ev.repository.id : null);
@@ -1109,7 +1179,6 @@ function judgeCiRun(): number {
       deliver(inProgressPayload({ name, head, run: ctx.run }), ctx.run, what);
     };
     if (ctx.event === 'pull_request') {
-      const tipOf = (ref: string): string | null => resolveCommit(CWD, `refs/remotes/origin/${ref}`);
       const pulls = pullsToJudge(ctx.prs, defaultLoaded.facts.protected, plannedBase(dir), tipOf);
       for (const n of pulls.notes) { say(`edd judge: ${n}`); }
       for (const p of pulls.problems) { say(`edd judge: problem: ${p}`); }
@@ -1136,12 +1205,14 @@ function judgeCiRun(): number {
         ok = post(CI_CHECK, judged, extra, pulls.problems, `pull request(s) ${required.map(p => `#${p.number}`).join(', ') || 'into protected branches'}`);
       }
       else {
-        say(`edd judge: no open pull request with this head into a protected branch is judged by this run, so ${CI_CHECK} is not posted.`);
+        const bases = protectedBaseTips(ctx.prs, defaultLoaded.facts.protected, tipOf);
+        if (bases.length > 0) { ok = noVerdict(bases, `EDD Run ${ctx.run.id} attempt ${ctx.run.attempt} planned against the base of ${pulls.advisory.map(p => `#${p.number}`).join(', ') || 'a pull request'}, which the default-branch contract does not protect, so it judges no pull request into a protected branch`) === 0; }
+        else { say(`edd judge: no open pull request with this head into a protected branch is judged by this run, so ${CI_CHECK} is not posted.`); }
       }
       if (pulls.advisory.length > 0) {
         const done = pulls.advisory.map(judgeAdvisory).filter((x): x is Judged => x !== null);
         const advisoryOk = post(ADVISORY_CHECK, done, [`advisory only: these pull requests target branches the default-branch contract does not protect, so this result never counts as ${CI_CHECK}`], [], `pull request(s) ${pulls.advisory.map(p => `#${p.number}`).join(', ')}`);
-        if (pulls.groups.length === 0 && pulls.problems.length === 0) { ok = advisoryOk; }
+        if (pulls.groups.length === 0 && pulls.problems.length === 0) { ok = ok && advisoryOk; }
       }
       return ok ? 0 : 1;
     }
@@ -1318,7 +1389,7 @@ async function main(): Promise<number> {
     case 'attest': return attest();
     case 'gate': return gate();
     case 'plan': return has('--promote') ? planPromote() : has('--json') ? planJson() : plan();
-    case 'verify': return has('--ci') ? (has('--run') ? judgeCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
+    case 'verify': return has('--ci') ? (has('--run') ? judgeCi() : has('--ready') ? readyCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
     case 'promote': return promote();
     case 'render': return render();
     case 'prune': return prune();

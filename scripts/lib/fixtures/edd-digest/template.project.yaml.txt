@@ -5,8 +5,8 @@ evidence:
   # Commands the gate re-runs. Each entry: {id, cmd, where}. `where` is a list of pre-push | ci.
   static:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [ci] }
+    - { id: unit, cmd: bun run test, where: [ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
   # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.

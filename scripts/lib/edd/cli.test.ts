@@ -1126,7 +1126,19 @@ describe('edd plan', () => {
     expect(res.out).toContain('1 not committed yet');
     expect(res.out).toContain('check gate-tests (test-run, bun, local): bun test ./scripts --reporter=junit --reporter-outfile=');
     expect(res.out).toContain('<code-commit-sha>/gate-tests/local/junit.xml');
-    expect(res.out).toContain('bun run edd attest --tester <label>');
+    expect(res.out).toContain('next: commit, then push a branch and open a pull request into main that auto-merges on green: EDD Run runs each check above in CI');
+    expect(res.out).not.toContain('bun run edd attest');
+  });
+
+  test('a check CI cannot run yet is the only one a signed evidence commit still covers, and plan names it', () => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(PLAN.replace(/, cmd: '[^']*' \}/g, ' }')) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    r.commit('chore: x', { 'scripts/x.ts': '1\n' });
+    const res = run(r.dir, ['plan']);
+    expect(res.out).toContain('open a pull request into main');
+    expect(res.out).toContain('CI cannot run gate-tests/local yet: a tester other than this session covers only those with a signed evidence commit (bun run edd attest --tester <label>).');
   });
 
   test('after the commit it names the artifact folder of that commit, and fills {env} and {changed}', () => {
@@ -1152,7 +1164,7 @@ describe('edd plan', () => {
     r.commit('chore: x', { 'scripts/x.ts': '1\n' });
     const res = run(r.dir, ['plan']);
     expect(res.out).toContain('edd plan: depth standard');
-    expect(res.out).toContain('next: git push. Policy allowed: no evidence gate runs on a direct push, so it needs no tester and no attest; a pull request into main still needs');
+    expect(res.out).toContain('next: git push. Policy allowed: no evidence gate runs on a direct push, so it needs no tester and no attest; a pull request into main gets edd/evidence from CI: EDD Run runs each check above and the judge posts it.');
     expect(res.out).not.toContain('The pre-push gate runs');
   });
 
@@ -1586,8 +1598,8 @@ describe('verify --ci: PR base contract, separate-tester gate evidence, and merg
   });
 });
 
-describe('one branch with direct push behaves as before', () => {
-  test('plan, attest, the pre-push gate and the CI push verifier all measure against origin/main', () => {
+describe('one branch with direct push: the gate lets through only what needs no agentic check', () => {
+  test('plan routes a change that needs an agentic check to a pull request, and a signed evidence commit no longer opens a direct push', () => {
     const r = makeRepo();
     repos.push(r);
     const keyDir = join(r.dir, '..', 'key');
@@ -1602,7 +1614,7 @@ describe('one branch with direct push behaves as before', () => {
     const code = r.commit('feat: x\n\nSession: author', { 'app/a.ts': '1\n' });
     const plan = run(r.dir, ['plan']);
     expect(plan.out).toContain('edd plan: depth light for 1 changed file(s) against origin/main');
-    expect(plan.out).toContain('next: run each check above');
+    expect(plan.out).toContain('next: push a branch and open a pull request into main that auto-merges on green');
     const dir = join(r.dir, '.session', 'evidence', 'artifacts', code, 'screens', 'local');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'home.png'), 'png');
@@ -1610,11 +1622,86 @@ describe('one branch with direct push behaves as before', () => {
     expect(run(r.dir, ['attest']).code).toBe(0);
     const head = r.git('rev-parse', 'HEAD');
     const gate = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
-    expect(gate.out).toContain('edd gate: PASS');
-    expect(gate.code).toBe(0);
+    expect(gate.out).toContain('edd gate: FAIL');
+    expect(gate.out).toContain('open a pull request into main that auto-merges once edd/evidence is green');
+    expect(gate.code).toBe(1);
     const ci = ciPush(r, base, head);
     expect(ci.out).toContain('PASS');
     expect(ci.code).toBe(0);
+  });
+});
+
+describe('the light pre-push gate (owner decision O1, hybrid direct push)', () => {
+  const marker = (r: Repo): string => join(r.dir, '..', 'agentic-ran');
+  const yaml = (r: Repo, policy: string): string => projectYaml(`evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+    - { id: unit, cmd: 'touch ${join(r.dir, '..', 'unit-ran')}', where: [ci] }
+  agentic:
+    - { id: specs, kind: test-run, tool: bun, envs: [local], min_depth: standard, paths: ['app/**'], cmd: 'touch ${marker(r)} && bun test --reporter=junit --reporter-outfile={out}/junit.xml' }
+  depth:
+    default: none
+    rules:
+      - { paths: ['**/*.md', 'docs/**', '.agents/skills/**'], depth: none }
+      - { paths: ['app/**'], depth: standard }
+`, policy);
+
+  function o1(policy = 'evidence'): { r: Repo, base: string } {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': yaml(r, policy) });
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    return { r, base };
+  }
+
+  test('a docs-only or skills-only direct push needs no agentic check, so it goes through', () => {
+    const { r, base } = o1();
+    const head = r.commit('docs: a', { 'docs/a.md': 'a\n', '.agents/skills/x/SKILL.md': 'x\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('edd gate: PASS');
+    expect(res.out).toContain('the base contract requires no agentic check for this range');
+  });
+
+  test('a direct push whose range needs an agentic check is refused with the pull request route, and the gate runs none of the checks', () => {
+    const { r, base } = o1();
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('edd gate: FAIL');
+    expect(res.out).toContain('depth standard requires agentic evidence (specs), which CI produces on a pull request');
+    expect(res.out).toContain('push a branch and open a pull request into main that auto-merges once edd/evidence is green');
+    expect(res.out).toContain('CI runs specs');
+    expect(existsSync(marker(r))).toBe(false);
+  });
+
+  test('a feature branch push runs no agentic check and no ci-only static check: it says what CI will run', () => {
+    const { r } = o1();
+    r.git('checkout', '-q', '-b', 'feat');
+    const head = r.commit('feat: x', { 'app/a.ts': '1\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/feat ${head} refs/heads/feat ${'0'.repeat(40)}\n`);
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('CI runs specs');
+    expect(existsSync(marker(r))).toBe(false);
+    expect(existsSync(join(r.dir, '..', 'unit-ran'))).toBe(false);
+  });
+
+  test('pre-push runs only the statics whose where names pre-push', () => {
+    const { r, base } = o1();
+    const head = r.commit('docs: a', { 'docs/a.md': 'a\n' });
+    run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    const rec = JSON.parse(readFileSync(join(r.dir, '.session', 'evidence', `${head}.json`), 'utf8'));
+    expect(rec.static.map((x: { id: string }) => x.id)).toEqual(['lint']);
+    expect(existsSync(join(r.dir, '..', 'unit-ran'))).toBe(false);
+  });
+
+  test('under forbidden nothing changes: the direct push is refused before any check', () => {
+    const { r, base } = o1('forbidden');
+    const head = r.commit('docs: a', { 'docs/a.md': 'a\n' });
+    const res = run(r.dir, ['gate'], `refs/heads/main ${head} refs/heads/main ${base}\n`);
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('direct push to main is forbidden by git_strategy.policy.direct_push_to_protected: open a pull request, or declare the solo-main exception (evidence)');
+    expect(records(r.dir)).toEqual([]);
   });
 });
 

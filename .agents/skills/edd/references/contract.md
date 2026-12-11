@@ -42,7 +42,7 @@ The depth preset's keys, and the keys both shapes share:
 | Key | Holds | Notes |
 |---|---|---|
 | `evidence.include` | skills whose `evidence.yaml` fragment adds checks | merged in list order, then the project's own lists; the same `id` twice keeps the project's |
-| `evidence.static` | `{id, cmd, where}` rows | `where` is `pre-push`, `ci` or both. Commands come from `package.json`, never invented. The gate runs the `pre-push` ones side by side, so no check may need another check's output |
+| `evidence.static` | `{id, cmd, where}` rows | `where` is `pre-push`, `ci` or both. Commands come from `package.json`, never invented. The gate runs the `pre-push` ones side by side, so no check may need another check's output. Keep `pre-push` for light checks (format, lint): no heavy check (a test suite, a type check of the whole repo) runs on a person's machine, so those take `where: [ci]`, as the shipped defaults do |
 | `evidence.agentic` | `{id, kind, tool, envs, min_depth, paths, cmd, stage, allow_empty}` rows | `kind` names the artifact the check must leave (`screenshots`, `exploratory`, `test-run`, `api-calls`). `paths` (optional globs) makes the check required only when the change touches one. A `test-run` check leaves a JUnit XML or Playwright JSON report of the changed tests: at least one test, none failing. `allow_empty` (optional, `test-run` only, default `false`): when `true`, a report with zero tests and none failing is an explicit result, and `bun run edd attest --verdict pass` records it as `no tests found by <cmd>`; set it only on a check that may rightly find nothing, since it lets that check pass with no test run. `cmd` (optional) is the command the tester runs, so two testers run the same thing; `bun run edd plan` prints it with `{out}` (the check's artifact folder), `{env}` and `{changed}` (the changed test files under `paths` that no depth rule puts at `none`) filled. A `test-run` check without one leaves the suite to the tester. `stage` (optional) lists where the check can be required: `change` (the default: a change's own evidence), `promote` (on the exact candidate of a promotion), `post-deploy` (on the deployment after a promotion merge); a check whose stage leaves out `change` never counts for a change, nor covers a depth. `envs` names the environment a check runs against, not the machine. `local` means the localhost of the session where the branch lives. When that session is a cloud session or VM, `local` checks run there. See `SKILL.md` for where they run |
 | `evidence.promote` | `{regression_at, unmatched, labels, regression, smoke}` | optional; absent, no risk tier is computed and nothing else changes. `bun run edd plan --promote <source> <target>` prints the tier of the range target..candidate: `critical` when its depth reaches `regression_at` (default `deep`), when a file no depth rule matches is in it under `unmatched: regression` (the default; `default` gives such a file `depth.default`), when a pull request whose merge or head commit is in it carries one of `labels` (read from the repository's pull request list, not the search index, and matched without regard to case; a pull request counts when its merge commit, its head or one of its commits is in the range; a list of 1000 or more, more than 50 labelled pull requests or one with 250 commits or more counts as unreadable; a candidate inside a rebase-merged pull request is not recognised), or when those labels cannot be read; else `bounded`. Before the merge, on the candidate (a check that names an env other than `local` runs only against a successful GitHub deployment of the candidate in that env, see Promotion checks in CI): the required checks, the composed evidence (`verify --promote`), the pertinent checks (stage `promote` only, at the range's depth and paths: a `change` check such as screenshots stays on the pull request into the source branch) and, when critical, the `regression` checks (`test-run`, stage `promote`). After the deploy: the `smoke` checks (stage `post-deploy`). Both lists must name at least one check. `--deployment <sha>` checks that a deployment runs the candidate |
 | `evidence.github_environments` | `{<env>: <GitHub environment>}` | optional; maps a contract env name to the GitHub Deployments environment a promotion check looks in. An env it does not name keeps its own name; names match exactly, case included. `local` cannot be mapped; a key no agentic check names is a warning |
@@ -125,8 +125,8 @@ evidence:
   include: [<the repo's development skill>]
   static:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun run test, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [ci] }
+    - { id: unit, cmd: bun run test, where: [ci] }
   agentic:
     - { id: app-screens, kind: screenshots, tool: playwright-cli, envs: [local], min_depth: light }
     - { id: api-contract, kind: api-calls, tool: openapi, envs: [local], min_depth: standard }
@@ -143,7 +143,7 @@ evidence:
   include: [<the repo's test-writing skill>, <the repo's manual-testing skill>]
   static:
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
-    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: unit, cmd: bun test, where: [ci] }
   agentic:
     - { id: changed-specs, kind: test-run, tool: playwright, envs: [local, staging], min_depth: standard }
   depth:

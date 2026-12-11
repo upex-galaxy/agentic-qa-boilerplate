@@ -67,6 +67,14 @@ function cell(s: string): string {
   return s.replace(/[\r\n]+/g, ' ').replace(/[\\`*_[\]()!@#|<>~]/g, ch => `&#${ch.charCodeAt(0)};`).slice(0, 200);
 }
 
+export function readyLine(r: ReadyState): string {
+  return `Ready: threads open ${r.threads_open ?? 'unknown'}, bot review ${r.bot_review}, assignee ${r.assignee ? 'yes' : 'no'}, tracker link ${r.tracker_link ? 'yes' : 'no'}, title ${r.title_ok ? 'ok' : 'not conventional or too long'}. A snapshot of this run, informational only: it changes no verdict, and the ruleset enforces thread resolution.`;
+}
+
+export function renderReady(r: ReadyState, check: string): string {
+  return [RENDER_MARKER, '## Ready', '', readyLine(r), '', `> The required \`${check}\` comes from the judge (EDD Run, then edd-judge.yml) and is read in the checks list; this comment only keeps the ready snapshot of the pull request fresh.`, ''].join('\n');
+}
+
 export function renderMarkdown(rec: EvidenceRecord): string {
   const short = (s: string | null): string => (s ? `\`${s.slice(0, 12)}\`` : '-');
   const lines = [
@@ -102,10 +110,7 @@ export function renderMarkdown(rec: EvidenceRecord): string {
       lines.push('');
     }
   }
-  if (rec.ready) {
-    const r = rec.ready;
-    lines.push(`Ready: threads open ${r.threads_open ?? 'unknown'}, bot review ${r.bot_review}, assignee ${r.assignee ? 'yes' : 'no'}, tracker link ${r.tracker_link ? 'yes' : 'no'}, title ${r.title_ok ? 'ok' : 'not conventional or too long'}. A snapshot of this run, informational only: it changes no verdict, and the ruleset enforces thread resolution.`, '');
-  }
+  if (rec.ready) { lines.push(readyLine(rec.ready), ''); }
   if (rec.problems.length > 0) {
     lines.push('Problems:', '', ...rec.problems.map(p => `- ${cell(p)}`), '');
   }

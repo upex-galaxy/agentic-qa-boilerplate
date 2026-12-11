@@ -14,6 +14,35 @@ export const NOTICE_FIRST_LINE = 'Automatic EDD notice: release';
 
 export class HostError extends Error {}
 
+export const JUDGE_APP_VARIABLE = 'EDD_APP_ID';
+
+export type PromoteJudgeApp = { id: number | null, from: string } | { problem: string };
+
+function positiveInt(v: unknown): number | null {
+  if (typeof v !== 'string' && typeof v !== 'number') { return null; }
+  const n = Number(typeof v === 'string' ? v.trim() : v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export function promoteJudgeApp(read: (path: string) => unknown | null, slug: string | null, target: string, env: Record<string, string | undefined>): PromoteJudgeApp {
+  const fromEnv = positiveInt(env[JUDGE_APP_VARIABLE] ?? '');
+  if (fromEnv !== null) { return { id: fromEnv, from: `the environment variable ${JUDGE_APP_VARIABLE}` }; }
+  const unknown = `so the app that posts ${EDD_CHECK} is unknown and the promotion would wait for a check that never counts: set ${JUDGE_APP_VARIABLE} in the environment (a workflow passes \${{ vars.${JUDGE_APP_VARIABLE} }})`;
+  if (slug === null) { return { id: null, from: 'nowhere: origin is not a GitHub repository, so no host is read and no check can be waited for' }; }
+  const variable = read(`repos/${slug}/actions/variables/${JUDGE_APP_VARIABLE}`) as { value?: unknown } | null;
+  const fromVariable = positiveInt(variable?.value);
+  if (fromVariable !== null) { return { id: fromVariable, from: `the repository variable ${JUDGE_APP_VARIABLE}` }; }
+  const rules = read(`repos/${slug}/rules/branches/${encodeURIComponent(target)}?per_page=100`);
+  if (!Array.isArray(rules)) { return { problem: `${JUDGE_APP_VARIABLE} is not in the environment, the repository variable is not set or not readable with this token (a CI or non-admin token cannot read it), and the rules of ${target} could not be read, ${unknown}` }; }
+  const bound = (rules as { type?: unknown, parameters?: { required_status_checks?: unknown } }[])
+    .flatMap(r => (r?.type === 'required_status_checks' && Array.isArray(r.parameters?.required_status_checks) ? r.parameters.required_status_checks as { context?: unknown, integration_id?: unknown }[] : []))
+    .find(c => c?.context === EDD_CHECK);
+  const id = positiveInt(bound?.integration_id);
+  return id !== null
+    ? { id, from: `the rules of ${target}, which require ${EDD_CHECK} from app ${id}` }
+    : { id: null, from: `the rules of ${target}, which bind ${EDD_CHECK} to no app, so it is expected from the GitHub Actions app` };
+}
+
 export interface PromotionPr { number: number, url: string, state: 'OPEN' | 'MERGED' | 'CLOSED', headRef: string, baseRef: string, headSha: string, mergeCommit: string | null, title: string, body: string }
 export interface CheckRunRead { name: string, status: string, conclusion: string | null, app: string | null, appId?: number | null, startedAt: string | null }
 export interface MergeRequest { method: 'merge', matchHeadCommit: string }
