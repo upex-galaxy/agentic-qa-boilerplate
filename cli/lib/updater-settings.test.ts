@@ -376,7 +376,7 @@ function hook(command: string, extra: Record<string, unknown> = {}): Record<stri
  */
 function downstreamProject(hooks: Record<string, unknown> = {
   UserPromptSubmit: [{ hooks: [hook(CLAUDE_HOOK_COMMAND, { statusMessage: 'Loading output contract...' })] }],
-  SessionStart: [{ matcher: 'compact', hooks: [hook(CLAUDE_HOOK_COMMAND)] }, { matcher: 'clear', hooks: [hook(CLAUDE_HOOK_COMMAND)] }],
+  SessionStart: [{ matcher: 'startup', hooks: [hook(CLAUDE_HOOK_COMMAND)] }, { matcher: 'compact', hooks: [hook(CLAUDE_HOOK_COMMAND)] }, { matcher: 'clear', hooks: [hook(CLAUDE_HOOK_COMMAND)] }],
   PreToolUse: [PROJECT_HOOK],
 }): string {
   const root = temporaryRoot();
@@ -450,7 +450,8 @@ describe('the Claude hook groups merge additively', () => {
     expect(after.permissions).toEqual(before.permissions);
     expect(after.env).toEqual(before.env);
     expect(after.hooks.UserPromptSubmit).toEqual(before.hooks.UserPromptSubmit);
-    expect(after.hooks.SessionStart).toEqual(before.hooks.SessionStart);
+    expect(after.hooks.SessionStart.slice(0, before.hooks.SessionStart.length)).toEqual(before.hooks.SessionStart);
+    expect(after.hooks.SessionStart.slice(before.hooks.SessionStart.length).map((group: { matcher?: string }) => group.matcher)).toEqual(['startup']);
     // The project's group stays first and byte-equal; upstream's arrive after it.
     expect(after.hooks.PostToolUse[0]).toEqual(PROJECT_HOOK);
     expect(after.hooks.PostToolUse.slice(1).map((group: { matcher?: string }) => group.matcher)).toEqual([undefined, 'Edit|Write|MultiEdit']);

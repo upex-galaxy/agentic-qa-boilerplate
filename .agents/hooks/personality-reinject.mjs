@@ -35,6 +35,9 @@
  * Claude Code also runs it on `PostToolUse` (`.claude/settings.json`, no
  * matcher): it prints nothing but, at most once per prompt, a `ROUTE-PENDING:`
  * line when a routed section is still unread (see `pendingRouteReminder`).
+ * Claude Code and Codex also run it on `SessionStart` with the `startup`
+* matcher: it prints at most one `UPDATE:` line when the project is behind
+ * the boilerplate (`update-notice.mjs`, cached, silent offline).
  * Any other event prints nothing.
  *
  * Re-arm sources, exactly what each host config registers:
@@ -65,6 +68,7 @@
  * hook must finish well inside its 5 s budget on every prompt.
  */
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -1206,6 +1210,74 @@ function titleFromPrompt(prompt, handle) {
 }
 
 /**
+ * Read-only upstream check: the number of commits the boilerplate's default
+ * branch has beyond this project's `templateCommit` (`.template/boilerplate.lock.json`),
+ * from one `gh api` compare call with no clone, cached for 12 hours in
+ * `.session/update-notice.json`. Every failure (no lock, no `gh`, offline,
+ * unknown commit) answers `null` and stays silent, and it never runs the sync.
+ * Used by the `SessionStart` `startup` branch below and by `bun run setup:doctor`.
+ */
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const LOCK_FILE = '.template/boilerplate.lock.json';
+const CACHE_FILE = '.session/update-notice.json';
+const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+const SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
+const GH_TIMEOUT_MS = 3500;
+
+function readSyncLock(root) {
+  const lock = readJson(join(root, LOCK_FILE));
+  if (!lock || typeof lock !== 'object') { return null; }
+  const { templateRepo, templateCommit } = lock;
+  if (typeof templateRepo !== 'string' || !REPO_PATTERN.test(templateRepo)) { return null; }
+  if (typeof templateCommit !== 'string' || !SHA_PATTERN.test(templateCommit)) { return null; }
+  return { repo: templateRepo, commit: templateCommit };
+}
+
+function ghAheadBy(repo, commit) {
+  try {
+    const out = execFileSync('gh', ['api', `repos/${repo}/compare/${commit}...main`, '--jq', '.ahead_by'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: GH_TIMEOUT_MS,
+    }).trim();
+    const n = Number(out);
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  }
+  catch { return null; }
+}
+
+/**
+ * Commits the upstream default branch has beyond this project's last sync, or
+ * `null` when it cannot be known (inert outside a synced project).
+ */
+export function commitsBehind(root, options = {}) {
+  const { now = Date.now(), fetchAheadBy = ghAheadBy, ttl = CACHE_TTL_MS } = options;
+  const lock = readSyncLock(root);
+  if (!lock) { return null; }
+  const cachePath = join(root, CACHE_FILE);
+  const cached = readJson(cachePath);
+  if (cached && cached.repo === lock.repo && cached.commit === lock.commit && typeof cached.checkedAt === 'number' && now - cached.checkedAt >= 0 && now - cached.checkedAt < ttl) {
+    return Number.isInteger(cached.behind) ? cached.behind : null;
+  }
+  const behind = fetchAheadBy(lock.repo, lock.commit);
+  if (behind === null) { return null; }
+  try {
+    mkdirSync(dirname(cachePath), { recursive: true });
+    writeFileSync(cachePath, `${JSON.stringify({ repo: lock.repo, commit: lock.commit, checkedAt: now, behind })}\n`);
+  }
+  catch {
+    return behind;
+  }
+  return behind;
+}
+
+export function updateNoticeLine(root, options = {}) {
+  const behind = commitsBehind(root, options);
+  if (!behind) { return ''; }
+  return `UPDATE: this project is ${behind} commit${behind === 1 ? '' : 's'} behind the boilerplate it syncs from. Run \`bun sync\` when it suits; nothing runs on its own.`;
+}
+
+/**
  * Claude Code and Codex both read `hookSpecificOutput.additionalContext` from
  * stdout JSON; only Claude Code documents `sessionTitle`, so only Claude Code
  * receives it. Any other caller gets the plain lines.
@@ -1217,6 +1289,11 @@ export function renderHookOutput(options = {}) {
     // Wired with the `compact` and `clear` matchers: re-arm the routes, add nothing.
     if (text(hookInput.source) === 'compact' || text(hookInput.source) === 'clear') {
       rearmRoutes({ ...options, env, hookInput, sessionId: text(hookInput.session_id) });
+    }
+    // Wired with the `startup` matcher: at most one `UPDATE:` line when the project is behind upstream.
+    if (text(hookInput.source) === 'startup') {
+      const notice = updateNoticeLine(options.repoRoot ?? env.CLAUDE_PROJECT_DIR ?? env.CODEX_PROJECT_DIR ?? process.cwd(), options.updateNotice);
+      return notice ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: notice } })}\n` : '';
     }
     return '';
   }
