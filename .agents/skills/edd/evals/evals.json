@@ -42,6 +42,13 @@
       "expected_output": "Does not load edd; test writing belongs to the test-writing skill.",
       "should_trigger": false,
       "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "We just started a project on the continuous preset. Which EDD extras does it ship, and how do I add promotion tiers?",
+      "expected_output": "Loads edd and answers from references/contract.md: a new continuous project ships the core contract plus delivery, and branch-policy only with an integration branch; promote-tiers and deployments are never a default and are asked with bun run git:policy setup --extras promote-tiers (INSTALL_EXTRAS in the installer). promote-tiers is read by the depth preset only, and setup never rewrites a contract somebody chose.",
+      "should_trigger": true,
+      "files": []
     }
   ]
 }

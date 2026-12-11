@@ -56,6 +56,7 @@
  *   INSTALL_FORCE_10_RTK=1                Re-run the RTK step even if state shows it ran
  *   INSTALL_FORCE_COMMUNITY=1             Re-run community skill install even if state shows it ran
  *   INSTALL_FORCE_GITHUB=1                Re-run GitHub remote setup even if a remote is already wired
+ *   INSTALL_EXTRAS=promote-tiers,deployments  Opt-in EDD extras passed to git:policy setup as --extras
  *   INSTALL_SKIP_COMMUNITY=1              Skip `bunx skills add`
  *   INSTALL_SKIP_JIRA=1                   Skip the Jira phase
  *   INSTALL_SKIP_API=1                    Skip the optional API login
@@ -2324,11 +2325,23 @@ export function parseGitPolicyQuestions(stdout: string): GitPolicyQuestion[] | n
   catch { return null; }
 }
 
-export function gitPolicySetupArgs(answers: GitPolicyAnswers | null): string[] {
+export function installExtras(env: Record<string, string | undefined>): string[] {
+  return [...new Set((env.INSTALL_EXTRAS ?? '').split(',').map(e => e.trim()).filter(e => e.length > 0))];
+}
+
+export const INSTALL_EXTRA_VALUES = ['promote-tiers', 'deployments'];
+
+export function installExtrasError(extras: string[]): string | null {
+  const bad = extras.filter(e => !INSTALL_EXTRA_VALUES.includes(e));
+  return bad.length === 0 ? null : `INSTALL_EXTRAS: ${bad.join(', ')} is not a valid value; valid values: ${INSTALL_EXTRA_VALUES.join(', ')}`;
+}
+
+export function gitPolicySetupArgs(answers: GitPolicyAnswers | null, extras: string[] = []): string[] {
   const base = ['scripts/git-policy.ts', 'setup', '--plan-only'];
   if (answers === null) { return base; }
-  if ('preset' in answers) { return [...base, '--preset', answers.preset, '--strategy', answers.strategy, '--write-policy']; }
-  return [...base, '--strategy', answers.strategy, '--push', answers.push, '--merge', answers.merge, '--write-policy'];
+  const opted = extras.length > 0 ? ['--extras', extras.join(',')] : [];
+  if ('preset' in answers) { return [...base, '--preset', answers.preset, '--strategy', answers.strategy, ...opted, '--write-policy']; }
+  return [...base, '--strategy', answers.strategy, '--push', answers.push, '--merge', answers.merge, ...opted, '--write-policy'];
 }
 
 async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promise<void> {
@@ -2363,7 +2376,13 @@ async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promi
       : { strategy: picked.strategy!, push: picked.push!, merge: picked.merge! };
   }
   const step = UI!.step({ phase: 'github', why: 'gh', title, detail: tr('plan y comprobación de permisos: el instalador nunca escribe en GitHub', 'plan and permission check: the installer never writes to GitHub') });
-  const res = await runStreamed('bun', gitPolicySetupArgs(answers), { step, timeoutMs: 120_000 });
+  const extras = installExtras(process.env);
+  const invalid = installExtrasError(extras);
+  if (invalid !== null) {
+    step.end('failed', invalid);
+    return;
+  }
+  const res = await runStreamed('bun', gitPolicySetupArgs(answers, extras), { step, timeoutMs: 120_000 });
   if (res.code !== 0) {
     step.end('failed', tr('No se pudo preparar el plan. Corre <code>bun run git:policy setup</code> para ver el motivo.', 'The plan could not be prepared. Run <code>bun run git:policy setup</code> to see why.'));
     return;

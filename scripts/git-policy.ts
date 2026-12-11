@@ -2446,6 +2446,15 @@ function setupDeps(slug: string | null): SetupDeps {
       writeFileSync(join(REPO_ROOT, '.github', 'CODEOWNERS'), text);
     },
     applyHost: write => (slug === null ? 1 : apply(readStrategy(), slug, write, false, false)),
+    readFile: (path) => {
+      const full = join(REPO_ROOT, path);
+      return existsSync(full) ? readFileSync(full, 'utf8') : null;
+    },
+    exists: path => existsSync(join(REPO_ROOT, path)),
+    listFiles: () => {
+      const p = Bun.spawnSync(['git', 'ls-files', '-co', '--exclude-standard'], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
+      return p.exitCode === 0 ? p.stdout.toString().split('\n').map(f => f.trim()).filter(f => f !== '') : null;
+    },
   };
 }
 
@@ -2540,7 +2549,9 @@ COMMANDS
                       preflight. An admin then sees the apply dry run and is asked
                       before anything is written to GitHub (default no); anyone
                       else gets a hand-off for an admin. Never loosens, never
-                      widens bypass actors.
+                      widens bypass actors. On a project whose strategy nobody
+                      chose yet, an evidence block nobody chose (none, or the
+                      template's) becomes the core contract; any other is kept.
   migrate             Print the migration verdict for git_strategy.policy and the
                       diff it would make. Dry-run unless --yes. A rewrite to
                       evidence is blocked until scripts/edd.ts and the edd
@@ -2567,7 +2578,10 @@ FLAGS
   --write-policy      (setup) write the answers to .agents/project.yaml without asking
   --preset <name>     (setup) fill push, merge and the delivery keys from a preset: continuous (the only one
                       selectable today); with more than one protected branch it also writes the
-                      branch_policy chain and a starter evidence.promote block
+                      branch_policy chain. A starter evidence.promote block only with --extras promote-tiers
+  --extras <a,b>      (setup) opt-in extras setup writes on request: promote-tiers (a starter
+                      evidence.promote block, depth preset with an integration branch only) and
+                      deployments (how to map evidence.github_environments; writes no mapping)
   --questions-json    (setup) print the questions with their defaults as JSON, and exit (a project whose
                       strategy is not chosen yet gets the delivery preset question first)
   --help              this text

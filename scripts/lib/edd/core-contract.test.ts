@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { contractShape, DEFAULT_GATE_KEYS, DEFAULT_GATE_PATHS, extrasOn, loadContract, PROJECT_YAML, refReader } from './contract.ts';
+import { contractShape, CORE_GATE_PATHS, DEFAULT_GATE_KEYS, DEFAULT_GATE_PATHS, DEPENDENCY_GATE_PATHS, extrasOn, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { changeDepth, requiredAgentic } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { changeDepthWithKeys } from './verify.ts';
@@ -77,7 +77,7 @@ describe('the core reader', () => {
       { id: 'e2e', kind: 'test-run', tool: 'playwright', envs: ['local', 'staging'], min_depth: 'standard', paths: ['e2e/**', 'src/app/**'], cmd: 'bun run e2e' },
     ]);
     expect(contract.depth).toEqual({ default: 'none', rules: [{ paths: ['src/**', 'e2e/**', 'src/app/**'], depth: 'standard' }] });
-    expect(contract.human).toEqual({ paths: DEFAULT_GATE_PATHS, keys: DEFAULT_GATE_KEYS });
+    expect(contract.human).toEqual({ paths: CORE_GATE_PATHS, keys: DEFAULT_GATE_KEYS });
     expect(contract.review).toEqual({ bot: null, max_rounds: 2 });
     expect(contract.record).toEqual({ artifact_retention_days: 30 });
     expect('promote' in contract).toBe(false);
@@ -90,6 +90,14 @@ describe('the core reader', () => {
     ]);
     const old = load('evidence:\n  static:\n    - { id: lint, cmd: x }\n  agentic:\n    - { id: any, kind: exploratory, envs: [local], min_depth: light }\n');
     expect(old.contract.static).toEqual([{ id: 'lint', cmd: 'x', where: [] }]);
+  });
+
+  test('core gate paths add the dependency manifests and lockfiles and both eslint plugins; the depth preset keeps the old defaults', () => {
+    expect(CORE_GATE_PATHS).toEqual([...DEFAULT_GATE_PATHS, ...DEPENDENCY_GATE_PATHS]);
+    expect(DEFAULT_GATE_PATHS).toEqual(expect.arrayContaining(['kata-eslint-plugin.js', 'guard-eslint-plugin.js']));
+    expect(DEFAULT_GATE_PATHS).not.toContain('**/package.json');
+    const old = load('evidence:\n  static:\n    - { id: lint, cmd: x }\n  agentic:\n    - { id: any, kind: exploratory, envs: [local], min_depth: light }\n');
+    expect(old.contract.human.paths).toEqual(DEFAULT_GATE_PATHS);
   });
 
   test('gate_paths replaces the default gate paths', () => {
@@ -124,6 +132,22 @@ describe('the core reader', () => {
     expect(contract.agentic.map(c => c.id)).toEqual(['skill-unit', 'unit', 'e2e']);
     expect(() => load(`evidence:\n  include: [s]\n${CORE.slice('evidence:\n'.length)}`, { '.agents/skills/s/evidence.yaml': 'agentic:\n  - { id: s, kind: screenshots, envs: [local], min_depth: light }\n' })).toThrow('.agents/skills/s/evidence.yaml carries agentic, which only the depth preset reads');
   });
+
+  test('under core, a fragment that carries gate_paths, promote or an unknown key is a contract error, like the main block', () => {
+    const main = `evidence:\n  include: [s]\n${CORE.slice('evidence:\n'.length)}`;
+    const frag = (text: string): Record<string, string> => ({ '.agents/skills/s/evidence.yaml': text });
+    expect(() => load(main, frag('gate_paths: [\'db/**\']\n'))).toThrow('.agents/skills/s/evidence.yaml carries gate_paths: not a fragment key; under a core contract a fragment adds static, tests, app');
+    expect(() => load(main, frag('promote: { regression: [unit], smoke: [unit] }\n'))).toThrow('.agents/skills/s/evidence.yaml carries promote, the promote-tiers extra');
+    expect(() => load(main, frag('extra_gate_keys: [x]\n'))).toThrow('carries extra_gate_keys: not a fragment key');
+  });
+
+  test('under the depth preset, a fragment that carries tests, app or gate_paths is a contract error instead of being dropped', () => {
+    const main = 'evidence:\n  include: [s]\n  agentic:\n    - { id: unit, kind: test-run, envs: [local], min_depth: standard }\n  depth:\n    default: standard\n';
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'tests:\n  - { id: skill-unit, cmd: bun test x, paths: [\'skill/**\'] }\n' })).toThrow('.agents/skills/s/evidence.yaml carries tests, which only a core contract reads');
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'tests: []\n' })).toThrow('move the main evidence block to core');
+    expect(() => load(main, { '.agents/skills/s/evidence.yaml': 'app: []\ngate_paths: []\n' })).toThrow('carries gate_paths, app, which only a core contract reads');
+    expect(load(main, { '.agents/skills/s/evidence.yaml': 'static:\n  - { id: fmt, cmd: x }\n' }).contract.static.map(c => c.id)).toEqual(['fmt']);
+  });
 });
 
 describe('core semantics', () => {
@@ -150,6 +174,37 @@ describe('core semantics', () => {
     const loaded = loadContract(refReader(r.dir, base), base);
     const d = changeDepthWithKeys(r.dir, base, ['.github/workflows/ci.yml'], head, loaded);
     expect(d.depth).toBe('standard');
+    expect(d.required.map(c => c.id)).toEqual(['unit', 'e2e']);
+  });
+
+  test.each([
+    ['package.json', '{"name":"x","dependencies":{"a":"2"}}\n'],
+    ['bun.lock', 'lock 2\n'],
+    ['packages/ui/package.json', '{"name":"ui","dependencies":{"a":"2"}}\n'],
+    ['pnpm-lock.yaml', 'lockfileVersion: 9\n'],
+    ['packages/ui/package.yaml', 'name: ui\n'],
+    ['pnpm-workspace.yaml', 'packages: [packages/*]\n'],
+    ['.npmrc', 'registry=https://registry.example.test/\n'],
+    ['.yarnrc.yml', 'nodeLinker: node-modules\n'],
+  ])('a dependency change to %s asks every test', (file, body) => {
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CORE), 'src/a.ts': '1\n' });
+    const head = r.commit('chore(deps): bump a', { [file]: body });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const d = changeDepthWithKeys(r.dir, base, [file], head, loaded);
+    expect(d.depth).toBe('standard');
+    expect(d.required.map(c => c.id)).toEqual(['unit', 'e2e']);
+  });
+
+  test('guard-eslint-plugin.js is a gate path, so a change to it no test covers asks every test', () => {
+    expect(contract.human.paths).toContain('guard-eslint-plugin.js');
+    const r = makeRepo();
+    repos.push(r);
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(CORE), 'src/a.ts': '1\n' });
+    const head = r.commit('chore: tighten the guard plugin', { 'guard-eslint-plugin.js': 'export default {};\n' });
+    const loaded = loadContract(refReader(r.dir, base), base);
+    const d = changeDepthWithKeys(r.dir, base, ['guard-eslint-plugin.js'], head, loaded);
     expect(d.required.map(c => c.id)).toEqual(['unit', 'e2e']);
   });
 });

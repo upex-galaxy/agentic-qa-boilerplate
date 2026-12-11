@@ -15,7 +15,7 @@ import {
 } from '../../../cli/lib/agent-compatibility.ts';
 import { declaredHarnesses } from '../../../cli/lib/harness-selection.ts';
 import { pullRequestTargetFix, pullRequestTargetVerdict, readActionsPolicies } from '../../git-policy.ts';
-import { canonical, contractDigest, ContractError, inStage, loadContract, PROJECT_YAML, refReader } from './contract.ts';
+import { canonical, contractDigest, ContractError, inStage, loadContract, PROJECT_YAML, refReader, SOURCE_FILE } from './contract.ts';
 import { deployedEnvs, githubEnv } from './deployment.ts';
 import { depthRank, fileDepth, globMatch, routedTestFiles } from './depth.ts';
 import { changedFiles, cleanEnv, git, rangeCount, remoteSlug, resolveCommit } from './git.ts';
@@ -214,8 +214,6 @@ function checkContractShape(loaded: LoadedContract): DoctorFinding[] {
   const shape = SHAPE_LABEL[loaded.shape];
   return [finding('contract-shape', 'info', `contract shape: ${shape}; extras on: ${extras}`)];
 }
-
-const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql)$/;
 
 function checkCoreCoverage(cwd: string, loaded: LoadedContract): DoctorFinding[] {
   if (loaded.shape !== 'core') { return []; }

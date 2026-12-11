@@ -377,9 +377,21 @@ bun setup</code></pre>
           muestra cuántos colaboradores tiene el repositorio en GitHub. Continuo responde solo las
           preguntas de push y merge: con una rama protegida escribe push <code>evidence</code> y
           merge <code>auto</code>; con una rama de integración encadena cada rama con la siguiente
-          hasta producción en <code>git_strategy.branch_policy</code> y agrega un bloque inicial
-          <code>evidence.promote</code>. <code>custom</code> deja las tres preguntas de siempre.
-          Semi-Continuo y Team Review aparecen como próximos y todavía no se pueden elegir.
+          hasta producción en <code>git_strategy.branch_policy</code>. <code>custom</code> deja las
+          tres preguntas de siempre. Semi-Continuo y Team Review aparecen como próximos y todavía no
+          se pueden elegir.
+        </p>
+        <p>
+          En un proyecto nuevo, Continuo escribe el contrato de evidencia core más el extra
+          <code>delivery</code>, y <code>branch-policy</code> solo si hay rama de integración;
+          <code>custom</code> escribe solo el core. El core reemplaza el bloque
+          <code>evidence</code> solo si nadie lo eligió (falta, o sigue igual al de la plantilla);
+          un contrato existente nunca se reescribe. Los demás extras son opcionales:
+          <code>INSTALL_EXTRAS=promote-tiers,deployments</code> llega a
+          <code>git:policy setup</code> como <code>--extras</code>, y otro valor detiene el paso con
+          los valores válidos. <code>promote-tiers</code> agrega un bloque inicial
+          <code>evidence.promote</code>, y <code>deployments</code> explica cómo mapear
+          <code>evidence.github_environments</code>.
         </p>
         <p>
           Antes de esas preguntas, el instalador escribe tu clave pública de firma en

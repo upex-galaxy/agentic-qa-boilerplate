@@ -7,22 +7,30 @@ import { describe, expect, test } from 'bun:test';
 import { format, resolveConfig } from 'prettier';
 import { parse as parseYaml } from 'yaml';
 
-import { parseGitPolicyQuestions } from '../../cli/install.ts';
+import { INSTALL_EXTRA_VALUES, parseGitPolicyQuestions } from '../../cli/install.ts';
 import { validateBranchPolicy } from './edd/branch-policy.ts';
-import { loadContract } from './edd/contract.ts';
+import { CORE_GATE_PATHS, defaultStatic, EXTRAS, loadContract } from './edd/contract.ts';
+import { globMatch } from './edd/depth.ts';
 
 import {
   assessPreflight,
   codeownersLines,
   CONTINUOUS_DEPLOYMENT_WARNING,
+  coreTestPaths,
+  DEPLOYMENTS_NOTE,
   derivePlan,
+  EXTRA_PRESETS,
+  gatePaths,
   missingCodeownersLines,
   normalizeOwner,
   parseSetupFlags,
+  PROMOTE_NEEDS_CHAIN,
   readHostState,
   renderHandoff,
   renderPlan,
+  ROOT_SOURCE_GLOB,
   runSetup,
+  SETUP_EXTRAS,
   setupDefaults,
   setupEdits,
   setupQuestions,
@@ -31,6 +39,8 @@ import {
 } from './git-policy-setup.ts';
 
 const SLUG = 'acme/widgets';
+const ROOT = ROOT_SOURCE_GLOB;
+const USUAL = [ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**'];
 
 function projectYaml(policy: { push?: string, merge?: string, source?: string, strategy?: string, featureMerge?: string, production?: string } = {}): string {
   return [
@@ -109,7 +119,7 @@ interface Harness {
   codeowners: string[]
 }
 
-function harness(opts: { text?: string, interactive?: boolean, answers?: (string | boolean | null)[], bodies?: Record<string, unknown>, slug?: string | null, gateReady?: boolean, scopes?: string[] | null, existingCodeowners?: string | null } = {}): Harness {
+function harness(opts: { text?: string, interactive?: boolean, answers?: (string | boolean | null)[], bodies?: Record<string, unknown>, slug?: string | null, gateReady?: boolean, scopes?: string[] | null, existingCodeowners?: string | null, files?: Record<string, string> } = {}): Harness {
   let project = opts.text ?? projectYaml();
   const answers = [...(opts.answers ?? [])];
   const bodies = opts.bodies ?? hostBodies();
@@ -139,6 +149,13 @@ function harness(opts: { text?: string, interactive?: boolean, answers?: (string
       h.applied.push(write);
       return 0;
     },
+    ...(opts.files
+      ? {
+          readFile: (path: string) => opts.files?.[path] ?? null,
+          exists: (path: string) => Object.keys(opts.files ?? {}).some(f => f === path || f.startsWith(`${path}/`)),
+          listFiles: () => Object.keys(opts.files ?? {}),
+        }
+      : {}),
   };
   return h;
 }
@@ -696,9 +713,21 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(h.printed.join('\n')).toContain('Answers: strategy solo-main, push forbidden, merge auto, preset continuous');
   });
 
-  test('S1, integration plus production: the map chains staging into main, the starter promote block validates', async () => {
+  test('S1 by default: the map chains staging into main and no starter promote block is written (promote-tiers is opt-in)', async () => {
     const h = harness({ text: S1_YAML, slug: null });
     expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { git_strategy: GitStrategy & { branch_policy?: Record<string, unknown> }, evidence: Record<string, unknown> };
+    expect(Object.keys(doc.git_strategy.branch_policy ?? {})).toEqual(['staging', 'main']);
+    expect(doc.evidence.promote).toBeUndefined();
+    expect(doc.evidence.agentic).toBeUndefined();
+    const out = h.printed.join('\n');
+    expect(out).toContain('Contract: kept as declared; extras: delivery, branch-policy');
+    expect(out).not.toContain(CONTINUOUS_DEPLOYMENT_WARNING);
+  });
+
+  test('S1 with --extras promote-tiers: the map chains staging into main, the starter promote block validates', async () => {
+    const h = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
     const text = h.written[0];
     expect(text).toContain('  delivery:\n    { preset: continuous, migrations: evidence, incidents: agentic, notify_on: [release, incident] }\n');
     expect(text).toContain('  branch_policy:\n    staging:\n      {\n        direct_push_to_protected: forbidden,\n        merge_mode: auto,\n        require_pr_reviews: 0,\n        feeds: main,\n        promote: continuous,\n      }\n    main:\n      { direct_push_to_protected: forbidden, merge_mode: auto, require_pr_reviews: 0, feeds: null }\n');
@@ -719,9 +748,9 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(text).toContain('# forbidden | confirm | allowed | evidence');
   });
 
-  test('Continuous warns that promotion waits for a GitHub deployment in staging, and how to map Vercel names; a custom answer does not', async () => {
+  test('a starter promote block warns that promotion waits for a GitHub deployment in staging, and how to map Vercel names; without one there is no warning', async () => {
     const h = harness({ text: S1_YAML, slug: null });
-    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration' })).toBe(0);
+    expect(await runSetup(h.deps, { ...PRESET_FLAGS, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
     const out = h.printed.join('\n');
     expect(out).toContain(CONTINUOUS_DEPLOYMENT_WARNING);
     expect(CONTINUOUS_DEPLOYMENT_WARNING).toContain('successful GitHub deployment');
@@ -926,5 +955,224 @@ describe('setup drops or refreshes the comments it made untrue (F3 item 4)', () 
     const out = h.written[0];
     expect(out).toContain('  strategy: github-flow # our release train ships weekly from here\n');
     expect(out).toContain('    direct_push_to_protected: forbidden # forbidden | confirm | allowed | evidence. DEFAULT was our decision; Ships confirm to staging\n');
+  });
+});
+
+describe('gate paths and extras for setup (EDD step 5, PR C)', () => {
+  test('gatePaths reads evidence.gate_paths first, then evidence.human.paths', () => {
+    expect(gatePaths({ evidence: { gate_paths: ['db/**'], tests: [] } })).toEqual(['db/**']);
+    expect(gatePaths({ evidence: { gate_paths: ['db/**'], human: { paths: ['x/**'] } } })).toEqual(['db/**']);
+    expect(gatePaths({ evidence: { human: { paths: ['.github/workflows/**', '', 3] } } })).toEqual(['.github/workflows/**']);
+  });
+
+  test('a core contract without gate_paths uses the default gate paths; the depth preset without human.paths and no block give none', () => {
+    expect(gatePaths({ evidence: { tests: [{ id: 'unit', cmd: 'bun test', paths: ['src/**'] }] } })).toEqual(CORE_GATE_PATHS);
+    expect(gatePaths({ evidence: { agentic: [] } })).toEqual([]);
+    expect(gatePaths({ evidence: { tests: [], agentic: [] } })).toEqual([]);
+    expect(gatePaths({})).toEqual([]);
+    expect(gatePaths(null)).toEqual([]);
+  });
+
+  test('EXTRA_PRESETS names every contract extra plus host-rulesets, and says how each turns on', () => {
+    expect(Object.keys(EXTRA_PRESETS)).toEqual([...EXTRAS, 'host-rulesets']);
+    expect(Object.values(EXTRA_PRESETS).every(how => how.length > 0)).toBe(true);
+    expect(SETUP_EXTRAS).toEqual(['promote-tiers', 'deployments']);
+  });
+});
+
+describe('--extras asks setup for an opt-in extra', () => {
+  const DEPTH = (o: Parameters<typeof projectYaml>[0] = {}): string => projectYaml(o).replace('  human:\n', '  depth:\n    default: none\n  human:\n');
+  const TWO = DEPTH({ strategy: 'main-integration' }).replace('  protected: [main]', '  protected: [main, staging]');
+  const CUSTOM: SetupFlags = { ...NO_FLAGS, strategy: 'main-integration', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true };
+  const reader = (text: string) => (p: string): string | null => (p === '.agents/project.yaml' ? text : null);
+
+  test('parsed as a comma list of the extras setup writes; others are refused with how they turn on', () => {
+    expect(parseSetupFlags(['--extras', 'promote-tiers,deployments'])).toMatchObject({ extras: ['promote-tiers', 'deployments'] });
+    expect(parseSetupFlags(['--extras', ' deployments , deployments'])).toMatchObject({ extras: ['deployments'] });
+    expect(parseSetupFlags(['--extras'])).toEqual({ error: '--extras needs a value: a comma list such as promote-tiers,deployments' });
+    expect(parseSetupFlags(['--extras', ','])).toEqual({ error: '--extras needs at least one extra name' });
+    expect((parseSetupFlags(['--extras', 'yolo']) as { error: string }).error).toContain('--extras: yolo is not an extra; extras: depth, app-evidence');
+    expect((parseSetupFlags(['--extras', 'delivery']) as { error: string }).error).toContain('--extras delivery: setup does not write it; a delivery preset writes git_strategy.delivery');
+    expect((parseSetupFlags(['--extras', 'host-rulesets']) as { error: string }).error).toContain('Setup writes: promote-tiers, deployments');
+  });
+
+  test('promote-tiers writes the starter promote block on a custom answer too, and the contract still validates', async () => {
+    const h = harness({ text: TWO, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['promote-tiers'] })).toBe(0);
+    const doc = parseYaml(h.written[0]) as { evidence: Record<string, unknown>, git_strategy: Record<string, unknown> };
+    expect(doc.evidence.promote).toEqual({ regression_at: 'deep', unmatched: 'regression', labels: ['edd:regression'], regression: ['promote-regression'], smoke: ['promote-smoke'] });
+    expect(doc.git_strategy.delivery).toBeUndefined();
+    expect(loadContract(reader(h.written[0]), 'test').contract.promote?.smoke).toEqual(['promote-smoke']);
+    expect(h.printed.join('\n')).toContain(CONTINUOUS_DEPLOYMENT_WARNING);
+  });
+
+  test('promote-tiers on one protected branch, or on a core contract, writes nothing and says why', async () => {
+    const one = harness({ text: DEPTH(), slug: null });
+    expect(await runSetup(one.deps, { ...CUSTOM, strategy: 'solo-main', extras: ['promote-tiers'] })).toBe(0);
+    expect(one.printed.join('\n')).toContain(PROMOTE_NEEDS_CHAIN);
+    expect(one.written[0]).not.toContain('promote:');
+    const core = TWO.replace(/\nevidence:\n[\s\S]*$/, '\nevidence:\n  tests:\n    - { id: unit, cmd: bun test, paths: [\'src/**\'] }\n');
+    const h = harness({ text: core, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['promote-tiers'] })).toBe(0);
+    expect(h.printed.join('\n')).toContain('promote-tiers is read by the depth preset only');
+    expect(h.written[0]).not.toContain('promote:');
+  });
+
+  test('the installer accepts as INSTALL_EXTRAS exactly the extras setup writes', () => {
+    expect(INSTALL_EXTRA_VALUES).toEqual(SETUP_EXTRAS);
+  });
+
+  test('deployments prints how to map GitHub environments and writes no mapping', async () => {
+    const h = harness({ text: TWO, slug: null });
+    expect(await runSetup(h.deps, { ...CUSTOM, extras: ['deployments'] })).toBe(0);
+    expect(h.printed.join('\n')).toContain(DEPLOYMENTS_NOTE);
+    expect(h.written[0]).not.toContain('github_environments');
+  });
+});
+
+describe('new projects get the core contract; a chosen contract is kept', () => {
+  const SCHEMA_EVIDENCE = 'evidence:\n  include: [sprint-development]\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  human:\n    paths: [\'.github/workflows/**\']\n';
+  const SCHEMA = `# template banner\n\nproject:\n  project_name: null # the name\n\n${SCHEMA_EVIDENCE}`;
+  const FRESH = projectYaml().replace('admin_bypass: true', 'admin_bypass: false').replace(/\nevidence:\n[\s\S]*$/, `\n${SCHEMA_EVIDENCE}\nchecks:\n  hooks: {}\n`);
+  const TWO = FRESH.replace('  protected: [main]', '  protected: [main, staging]');
+  const PKG = JSON.stringify({ scripts: { 'format:check': 'prettier --check .', 'lint:check': 'eslint .', 'types:check': 'tsc', 'test': 'bun test' } });
+  const FILES = { '.agents/project.schema.yaml': SCHEMA, 'package.json': PKG, 'src/index.ts': '', 'tests/a.test.ts': '' };
+  const reader = (text: string) => (p: string): string | null => (p === '.agents/project.yaml' ? text : null);
+  const PRESET: SetupFlags = { ...NO_FLAGS, preset: 'continuous', strategy: 'solo-main', planOnly: true, writePolicy: true };
+
+  test('continuous on one branch: the template block becomes core (the template statics, one test over the source dirs), extras delivery', async () => {
+    const h = harness({ text: FRESH, slug: null, files: FILES });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    const text = h.written[0];
+    expect(text).toContain('evidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n\nchecks:\n  hooks: {}\n');
+    const loaded = loadContract(reader(text), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual(['delivery']);
+    expect(loaded.contract.promote).toBeUndefined();
+    const config = await resolveConfig(join(import.meta.dir, '..', '..', '.agents', 'project.yaml'));
+    expect(await format(text, { ...config, parser: 'yaml' })).toBe(text);
+    expect(h.printed.join('\n')).toContain('Contract: core (a new evidence block: nobody chose the one in .agents/project.yaml); extras: delivery');
+  });
+
+  test('continuous with an integration branch adds branch-policy, never promote-tiers or deployments', async () => {
+    const h = harness({ text: TWO, slug: null, files: FILES });
+    expect(await runSetup(h.deps, { ...PRESET, strategy: 'main-integration' })).toBe(0);
+    const loaded = loadContract(reader(h.written[0]), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual(['branch-policy', 'delivery']);
+  });
+
+  test('custom ships core only', async () => {
+    const h = harness({ text: FRESH, slug: null, files: FILES });
+    expect(await runSetup(h.deps, { ...NO_FLAGS, strategy: 'solo-main', push: 'forbidden', merge: 'auto', planOnly: true, writePolicy: true })).toBe(0);
+    const loaded = loadContract(reader(h.written[0]), 'test');
+    expect(loaded.shape).toBe('core');
+    expect(loaded.extras).toEqual([]);
+  });
+
+  test('no source file yet: the test covers the root source files and every usual app dir; no evidence block at all gets core with the package.json statics', async () => {
+    const h = harness({ text: FRESH.replace(/\nevidence:\n[\s\S]*$/, '\n'), slug: null, files: { 'package.json': PKG } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    expect(h.written[0]).toContain('      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n');
+    expect(h.written[0]).toContain('    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [ci] }\n    - { id: unit, cmd: bun run test, where: [ci] }\n');
+    expect(loadContract(reader(h.written[0]), 'test').shape).toBe('core');
+  });
+
+  test('a contract somebody chose is kept: a chosen strategy, an edited block, or promote-tiers asked', async () => {
+    const chosen = harness({ text: FRESH.replace('strategy_source: inherited', 'strategy_source: chosen'), slug: null, files: FILES });
+    expect(await runSetup(chosen.deps, PRESET)).toBe(0);
+    expect(chosen.written[0]).toContain(SCHEMA_EVIDENCE);
+    const edited = harness({ text: FRESH.replace('bun run lint:check', 'bun run lint'), slug: null, files: FILES });
+    expect(await runSetup(edited.deps, PRESET)).toBe(0);
+    expect(edited.written[0]).toContain('cmd: bun run lint, where');
+    expect(edited.written[0]).not.toContain('tests:');
+    const tiers = harness({ text: TWO.replace('  human:\n', '  depth:\n    default: none\n  human:\n'), slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace('  human:\n', '  depth:\n    default: none\n  human:\n') } });
+    expect(await runSetup(tiers.deps, { ...PRESET, strategy: 'main-integration', extras: ['promote-tiers'] })).toBe(0);
+    const doc = parseYaml(tiers.written[0]) as { evidence: Record<string, unknown> };
+    expect(doc.evidence.human).toBeDefined();
+    expect(doc.evidence.promote).toBeDefined();
+  });
+
+  test('the core block keeps every static check of the template it replaces, with its where', async () => {
+    const statics = '  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: unit, cmd: bun run test, where: [pre-push, ci] }\n    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }\n';
+    const evidence = SCHEMA_EVIDENCE.replace(/ {2}static:\n.*\n/, statics);
+    const fresh = FRESH.replace(SCHEMA_EVIDENCE, evidence);
+    const h = harness({ text: fresh, slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace(SCHEMA_EVIDENCE, evidence) } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    expect(h.written[0]).toContain(`evidence:\n${statics}  tests:\n`);
+    expect(loadContract(reader(h.written[0]), 'test').contract.static).toEqual([
+      { id: 'lint', cmd: 'bun run lint:check', where: ['pre-push', 'ci'] },
+      { id: 'unit', cmd: 'bun run test', where: ['pre-push', 'ci'] },
+      { id: 'repo-gates', cmd: 'bun run repo:gates', where: ['ci'] },
+    ]);
+  });
+
+  test('a template playwright test-run check becomes a second core test; a bun-only template adds none', async () => {
+    const pw = `${SCHEMA_EVIDENCE}  depth:\n    default: none\n  agentic:\n    - { id: e2e, kind: test-run, tool: playwright, envs: [local], min_depth: standard, cmd: 'bunx playwright test {changed}', paths: ['tests/**'] }\n`;
+    const h = harness({ text: FRESH.replace(SCHEMA_EVIDENCE, pw), slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace(SCHEMA_EVIDENCE, pw) } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    const tests = loadContract(reader(h.written[0]), 'test').contract.agentic;
+    expect(tests.map(t => [t.id, t.tool, t.cmd, t.paths])).toEqual([
+      ['app-tests', 'bun', 'bun test --reporter=junit --reporter-outfile={out}/junit.xml', USUAL],
+      ['e2e', 'playwright', 'bunx playwright test {changed}', ['tests/**']],
+    ]);
+    const bunOnly = harness({ text: FRESH, slug: null, files: FILES });
+    expect(await runSetup(bunOnly.deps, PRESET)).toBe(0);
+    expect(loadContract(reader(bunOnly.written[0]), 'test').contract.agentic.map(t => t.id)).toEqual(['app-tests']);
+  });
+
+  test('a template playwright check keeps its ci_env and allow_empty in the core test', async () => {
+    const pw = `${SCHEMA_EVIDENCE}  depth:\n    default: none\n  agentic:\n    - { id: e2e, kind: test-run, tool: playwright, envs: [local, staging], ci_env: staging, allow_empty: true, min_depth: standard, cmd: 'bunx playwright test {changed}', paths: ['tests/**'] }\n`;
+    const h = harness({ text: FRESH.replace(SCHEMA_EVIDENCE, pw), slug: null, files: { ...FILES, '.agents/project.schema.yaml': SCHEMA.replace(SCHEMA_EVIDENCE, pw) } });
+    expect(await runSetup(h.deps, PRESET)).toBe(0);
+    const e2e = loadContract(reader(h.written[0]), 'test').contract.agentic.find(t => t.id === 'e2e');
+    expect(e2e?.envs).toEqual(['local', 'staging']);
+    expect(e2e?.ci_env).toBe('staging');
+    expect(e2e?.allow_empty).toBe(true);
+  });
+});
+
+describe('coreTestPaths: the core test covers every tracked source directory', () => {
+  test('adds the existing source dirs to the root source files and the usual app dirs, leaves gate-only dirs out, and always covers middleware.ts and supabase/migrations', () => {
+    const files = ['cli/install.ts', 'scripts/lib/edd/contract.ts', 'scripts/agents-setup.ts', 'kata-eslint-plugin.js', 'packages/ui/src/a.tsx', '.agents/hooks/route.ts', '.agents/skills/acli/scripts/x.test.ts', '.agents/project.yaml', '.husky/pre-push', '.github/workflows/ci.yml', 'eslint.config.js', 'docs/a.md', 'README.md', 'middleware.ts', 'guard-eslint-plugin.js'];
+    expect(coreTestPaths(files)).toEqual([ROOT, '.agents/hooks/**', '.agents/skills/**', 'app/**', 'cli/**', 'components/**', 'lib/**', 'packages/**', 'pages/**', 'scripts/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**']);
+    expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'])).toEqual([ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'supabase/**', 'tests/**']);
+  });
+
+  test('no source file at all still gets the root source files and every usual app dir', () => {
+    expect(coreTestPaths(['README.md'])).toEqual(USUAL);
+    expect(coreTestPaths(null)).toEqual(USUAL);
+  });
+
+  test('an app dir or root file created after setup on a copy without one is covered', () => {
+    const paths = coreTestPaths(['cli/install.ts', 'scripts/a.ts', 'packages/ui/src/a.tsx']);
+    for (const later of ['src/app/page.tsx', 'app/layout.tsx', 'components/button.tsx', 'lib/db.ts', 'pages/index.tsx', 'server/api.ts', 'tests/a.test.ts', 'next.config.ts', 'middleware.ts', 'supabase/migrations/2_x.sql']) {
+      expect(paths.some(p => globMatch(p, later))).toBe(true);
+    }
+  });
+});
+
+describe('defaultStatic: projects without a template block', () => {
+  const read = (scripts: Record<string, string>) => (p: string): string | null => (p === 'package.json' ? JSON.stringify({ scripts }) : null);
+
+  test('a test script maps to unit; test:unit and unit win over it', () => {
+    expect(defaultStatic(read({ test: 'bun test' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['ci'] }]);
+    expect(defaultStatic(read({ 'test': 'bun test', 'test:unit': 'bun test src' }))).toEqual([{ id: 'unit', cmd: 'bun run test:unit', where: ['ci'] }]);
+  });
+
+  test('a test script that runs playwright is not taken as unit', () => {
+    expect(defaultStatic(read({ test: 'bunx playwright test' }))).toEqual([]);
+  });
+
+  test('npm\'s placeholder test script is not taken as unit', () => {
+    expect(defaultStatic(read({ test: 'echo "Error: no test specified" && exit 1' }))).toEqual([]);
+  });
+
+  test('a test script that runs e2e or cypress, itself or through another script, is not taken as unit', () => {
+    expect(defaultStatic(read({ test: 'cypress run' }))).toEqual([]);
+    expect(defaultStatic(read({ 'test': 'bun run test:e2e', 'test:e2e': 'bunx playwright test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'npm run e2e', e2e: 'start-server-and-test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'npm run spec', spec: 'bunx playwright test' }))).toEqual([]);
+    expect(defaultStatic(read({ test: 'bun run spec', spec: 'vitest run' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['ci'] }]);
   });
 });

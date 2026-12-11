@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { gitPolicySetupArgs, parseGitPolicyQuestions } from './install.ts';
+import { gitPolicySetupArgs, installExtras, installExtrasError, parseGitPolicyQuestions } from './install.ts';
 
 describe('installer git policy step: plan and preflight only', () => {
   test('a non-interactive run asks nothing and passes no answer', () => {
@@ -43,5 +43,26 @@ describe('installer git policy step: the delivery preset', () => {
     const run = Bun.spawnSync(['bun', 'scripts/git-policy.ts', 'setup', '--questions-json'], { cwd: `${import.meta.dir}/..`, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
     expect(run.exitCode).toBe(0);
     expect(parseGitPolicyQuestions(run.stdout.toString())).not.toBeNull();
+  });
+});
+
+describe('installer git policy step: opt-in extras', () => {
+  test('INSTALL_EXTRAS becomes --extras on a run that writes answers, never on a plan-only run', () => {
+    const extras = installExtras({ INSTALL_EXTRAS: ' promote-tiers, deployments,,promote-tiers ' });
+    expect(extras).toEqual(['promote-tiers', 'deployments']);
+    expect(gitPolicySetupArgs({ preset: 'continuous', strategy: 'main-integration' }, extras)).toEqual(['scripts/git-policy.ts', 'setup', '--plan-only', '--preset', 'continuous', '--strategy', 'main-integration', '--extras', 'promote-tiers,deployments', '--write-policy']);
+    expect(gitPolicySetupArgs({ strategy: 'solo-main', push: 'forbidden', merge: 'auto' }, ['deployments'])).toContain('--extras');
+    expect(gitPolicySetupArgs(null, extras)).toEqual(['scripts/git-policy.ts', 'setup', '--plan-only']);
+  });
+
+  test('no INSTALL_EXTRAS passes no --extras', () => {
+    expect(installExtras({})).toEqual([]);
+    expect(gitPolicySetupArgs({ preset: 'continuous', strategy: 'solo-main' }, installExtras({}))).not.toContain('--extras');
+  });
+
+  test('an invalid INSTALL_EXTRAS value names the variable and the valid values', () => {
+    expect(installExtrasError(installExtras({ INSTALL_EXTRAS: 'deployments,promote-tier' }))).toBe('INSTALL_EXTRAS: promote-tier is not a valid value; valid values: promote-tiers, deployments');
+    expect(installExtrasError(installExtras({ INSTALL_EXTRAS: 'promote-tiers,deployments' }))).toBeNull();
+    expect(installExtrasError([])).toBeNull();
   });
 });

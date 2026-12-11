@@ -19,6 +19,7 @@ const CORE_ONLY_KEYS = ['tests', 'gate_paths', 'app'];
 export const CORE_KEYS = ['include', 'static', ...CORE_ONLY_KEYS, 'review', 'record', 'github_environments'];
 const TEST_KEYS = ['id', 'cmd', 'paths', 'envs', 'tool', 'allow_empty', 'ci_env'];
 const APP_KEYS = ['id', 'kind', 'tool', 'envs', 'paths', 'cmd', 'ci_env'];
+const CORE_FRAGMENT_KEYS = ['static', 'tests', 'app'];
 export type ContractShape = 'undeclared' | 'core' | 'depth';
 export const EXTRAS = ['depth', 'app-evidence', 'promote-tiers', 'deployments', 'review-bot', 'branch-policy', 'delivery', 'host-divergences'] as const;
 export type Extra = typeof EXTRAS[number];
@@ -64,7 +65,9 @@ export type Reader = (path: string) => string | null;
 export const PROJECT_YAML = '.agents/project.yaml';
 export const ALLOWED_SIGNERS = '.agents/edd/allowed_signers';
 
-export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
+export const DEFAULT_GATE_PATHS = ['.github/workflows/**', '.husky/**', 'scripts/edd.ts', 'scripts/lib/edd/**', 'scripts/git-policy.ts', '.agents/edd/**', 'CODEOWNERS', '.agents/skills/*/evidence.yaml', '**/eslint.config*', 'kata-eslint-plugin.js', 'guard-eslint-plugin.js', '**/tsconfig*.json', '**/.prettierrc*', '**/prettier.config.*', '**/.prettierignore', '**/.editorconfig', '**/bunfig.toml', '**/.oxlintrc*.json'];
+export const DEPENDENCY_GATE_PATHS = ['**/package.json', '**/package.yaml', '**/bun.lock', '**/bun.lockb', '**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', 'pnpm-workspace.yaml', '**/.npmrc', '**/.yarnrc.yml'];
+export const CORE_GATE_PATHS = [...DEFAULT_GATE_PATHS, ...DEPENDENCY_GATE_PATHS];
 export const DEFAULT_GATE_KEYS = ['evidence', 'git_strategy.strategy', 'git_strategy.branches', 'git_strategy.protected', 'git_strategy.policy'];
 export const ALWAYS_GATE_KEYS = [...DEFAULT_GATE_KEYS, 'git_strategy.branch_policy', 'git_strategy.delivery', 'git_strategy.decisions.promote_method'];
 export const DEFAULT_PUSH_POLICY = 'forbidden';
@@ -73,8 +76,10 @@ const DEFAULT_STATIC: { id: string, keys: string[], where: string[] }[] = [
   { id: 'format', keys: ['format:check'], where: ['pre-push', 'ci'] },
   { id: 'lint', keys: ['lint:check'], where: ['pre-push', 'ci'] },
   { id: 'types', keys: ['types:check'], where: ['ci'] },
-  { id: 'unit', keys: ['test:unit', 'unit'], where: ['ci'] },
+  { id: 'unit', keys: ['test:unit', 'unit', 'test'], where: ['ci'] },
 ];
+
+export const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|py|go|rs|rb|java|kt|swift|php|cs|sql|sh|css|scss|sass|less|html)$/;
 
 export class ContractError extends Error {}
 
@@ -226,7 +231,17 @@ function byId<T extends { id: string }>(lists: T[][]): T[] {
   return [...m.values()];
 }
 
-function defaultStatic(read: Reader): StaticCheck[] {
+const NOT_UNIT = /no test specified|playwright|cypress|\be2e\b/;
+
+function runsUnitTests(scripts: Record<string, unknown>, key: string, seen: Set<string> = new Set()): boolean {
+  const cmd = scripts[key];
+  if (typeof cmd !== 'string' || seen.has(key)) { return true; }
+  seen.add(key);
+  if (NOT_UNIT.test(cmd)) { return false; }
+  return [...cmd.matchAll(/\b(?:npm|bun|pnpm|yarn)\s+run\s+([\w:.-]+)/g)].every(m => runsUnitTests(scripts, m[1] ?? '', seen));
+}
+
+export function defaultStatic(read: Reader): StaticCheck[] {
   const raw = read('package.json');
   let scripts: Record<string, unknown> = {};
   try {
@@ -235,7 +250,7 @@ function defaultStatic(read: Reader): StaticCheck[] {
   }
   catch { scripts = {}; }
   return DEFAULT_STATIC.flatMap(({ id, keys, where }) => {
-    const key = keys.find(k => typeof scripts[k] === 'string');
+    const key = keys.find(k => typeof scripts[k] === 'string' && (k !== 'test' || runsUnitTests(scripts, k)));
     return key ? [{ id, cmd: `bun run ${key}`, where }] : [];
   });
 }
@@ -354,6 +369,9 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
   for (const { where, frag } of frags) {
     const old = DEPTH_KEYS.filter(k => Object.hasOwn(frag, k));
     if (old.length > 0) { throw new ContractError(`${where} carries ${old.join(', ')}, which only the depth preset reads: under a core contract a fragment adds static, tests and app`); }
+    if (Object.hasOwn(frag, 'promote')) { throw new ContractError(`${where} carries promote, the promote-tiers extra, which only the depth preset reads: a core contract refuses it in a fragment too`); }
+    const stray = Object.keys(frag).filter(k => !CORE_FRAGMENT_KEYS.includes(k));
+    if (stray.length > 0) { throw new ContractError(`${where} carries ${stray.join(', ')}: not a fragment key; under a core contract a fragment adds ${CORE_FRAGMENT_KEYS.join(', ')} (gate_paths and the other keys belong to the main evidence block)`); }
     fragStatic.push(staticList(frag.static, `${where} static`, [...WHERE]));
     fragTests.push(testList(frag.tests, `${where} tests`));
     fragApp.push(appList(frag.app, `${where} app`));
@@ -370,7 +388,7 @@ export function normalizeCore(ev: Record<string, unknown>, frags: { where: strin
     agentic: [...tests, ...app],
     depth: { default: 'none', rules: [{ paths: covered, depth: 'standard' }] },
     human: {
-      paths: ev.gate_paths === undefined || ev.gate_paths === null ? DEFAULT_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
+      paths: ev.gate_paths === undefined || ev.gate_paths === null ? CORE_GATE_PATHS : strings(ev.gate_paths, 'evidence.gate_paths'),
       keys: DEFAULT_GATE_KEYS,
     },
     review: reviewBlock(ev),
@@ -422,6 +440,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   const fragAgentic: AgenticCheck[][] = [];
   const fragRules: DepthRule[] = [];
   for (const { where, frag } of fragments(read, source, include, warnings)) {
+    const core = CORE_ONLY_KEYS.filter(k => Object.hasOwn(frag, k));
+    if (core.length > 0) { throw new ContractError(`${where} carries ${core.join(', ')}, which only a core contract reads: under the depth preset a fragment adds static, agentic and depth.rules, so use those keys, or move the main evidence block to core (evidence.tests)`); }
     fragStatic.push(staticList(frag.static, `${where} static`));
     fragAgentic.push(agenticList(frag.agentic, `${where} agentic`));
     fragRules.push(...ruleList(isObject(frag.depth) ? frag.depth.rules : undefined, `${where} depth.rules`));
