@@ -34,6 +34,7 @@ export const JUDGE_CLIENT_ENV = 'EDD_APP_CLIENT_ID';
 export const JUDGE_IDENTITY_ENV = 'EDD_JUDGE_IDENTITY';
 export const JUDGE_DONE_ENV = 'EDD_JUDGE_DONE';
 export const CI_ENV = 'local';
+export const CI_DEPLOYED_ENVS: readonly string[] = ['staging'];
 export const NO_CHANGED_TESTS = 'its cmd takes {changed} and nothing under its paths changed that could affect it';
 export const FULL_RUN = 'its cmd runs in full, without {changed}';
 const ATTESTABLE = new Set(['test-run', 'screenshots']);
@@ -45,7 +46,8 @@ export const ARTIFACT_LIMITS: ArtifactLimits = { fileBytes: 25 * 1024 * 1024, to
 export interface PlanEntry { id: string, kind: string, env: string, cmd: string | null, run: string | null, out: string, runnable: boolean, why: string | null }
 
 export function notRunnable(c: AgenticCheck, env: string): string | null {
-  if (env !== CI_ENV) { return `runs against the ${env} deployment, which the CI run does not reach yet`; }
+  if (env !== CI_ENV && env !== c.ci_env) { return `runs against the ${env} deployment, which the CI run does not reach yet`; }
+  if (env !== CI_ENV && !CI_DEPLOYED_ENVS.includes(env)) { return `its ci_env is ${env}, and ${RUN_WORKFLOW} runs checks against ${CI_DEPLOYED_ENVS.join(', ')} only`; }
   if (!ATTESTABLE.has(c.kind)) { return `a ${c.kind} check is not attestable by a tool`; }
   if (!c.cmd) { return 'the contract declares no cmd for it, so CI has nothing to run'; }
   return null;
@@ -95,6 +97,7 @@ export function ciSkipReason(c: AgenticCheck, env: string, scope: ChangedScope):
 }
 
 export function ciEnvs(c: AgenticCheck, deep: boolean): string[] {
+  if (c.ci_env !== undefined) { return [c.ci_env]; }
   if (deep) { return c.envs; }
   return [c.envs.includes(CI_ENV) ? CI_ENV : c.envs[0]].filter((e): e is string => typeof e === 'string');
 }

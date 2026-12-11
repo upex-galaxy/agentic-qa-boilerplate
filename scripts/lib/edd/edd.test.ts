@@ -818,6 +818,31 @@ describe('a gate path never resolves to no agentic check', () => {
   });
 });
 
+describe('an agentic check may declare the deployed env the CI run executes it against', () => {
+  const load = (extra: string): ReturnType<typeof loadContract> => {
+    const r = repo();
+    r.commit('chore: init', { '.agents/project.yaml': projectYaml(`evidence:
+  agentic:
+    - { id: specs, kind: test-run, tool: playwright, envs: [local, staging], min_depth: standard${extra} }
+  depth:
+    default: standard
+`) });
+    return loadContract(treeReader(r.dir), 'wt');
+  };
+
+  test('a ci_env that names one of its envs is kept; absent leaves the check, and so its digest, as before', () => {
+    expect(load(', ci_env: staging').contract.agentic[0].ci_env).toBe('staging');
+    expect('ci_env' in load('').contract.agentic[0]).toBe(false);
+    expect(load(', ci_env: staging').digest).not.toBe(load('').digest);
+  });
+
+  test('a ci_env outside its envs, local, or not a string is a contract error', () => {
+    expect(() => load(', ci_env: production')).toThrow('ci_env must name one of its envs');
+    expect(() => load(', ci_env: local')).toThrow('ci_env: local');
+    expect(() => load(', ci_env: 3')).toThrow(ContractError);
+  });
+});
+
 describe('an agentic check may declare the command its tester runs', () => {
   const load = (cmd: string): ReturnType<typeof loadContract> => {
     const r = repo();
