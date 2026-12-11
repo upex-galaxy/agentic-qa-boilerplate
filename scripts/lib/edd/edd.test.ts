@@ -11,7 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, parseEvidenceMessage, readEvidenceMessage, testRunProblems } from './attest.ts';
 import { reachedConfigs } from './configs.ts';
 import { contractDigest, ContractError, gateKeysTouched, loadContract, PROJECT_YAML, pushPolicyOf, readProjectDoc, refReader, sha256, treeReader } from './contract.ts';
-import { changeDepth, gatePathsTouched, globMatch, requiredAgentic } from './depth.ts';
+import { changeDepth, gatePathsTouched, globMatch, requiredAgentic, routedTestFiles } from './depth.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { primaryRoot } from './git.ts';
 import { patchId } from './patch-id.ts';
@@ -854,5 +854,84 @@ describe('an agentic check may declare the command its tester runs', () => {
     const r = repo();
     r.commit('chore: init', { '.agents/project.yaml': projectYaml('evidence:\n  agentic:\n    - { id: shots, kind: screenshots, envs: [local], min_depth: standard, allow_empty: true }\n  depth:\n    default: standard\n') });
     expect(() => loadContract(treeReader(r.dir), 'wt')).toThrow('allow_empty applies to test-run checks only');
+  });
+});
+
+describe('the contract digest of the boilerplates stays the same', () => {
+  const dir = join(import.meta.dir, '..', 'fixtures', 'edd-digest');
+  const reader = (files: Record<string, string>) => (p: string): string | null => (p in files ? readFileSync(join(dir, files[p]), 'utf8') : null);
+
+  test.each([
+    ['dev', { [PROJECT_YAML]: 'dev.project.yaml.txt', '.agents/skills/sprint-development/evidence.yaml': 'dev.sprint-development.evidence.yaml.txt' }, 'sha256:e99ab875d99d291c1f3ff6fb2737f0ff139cbf367edb0e0d9f13b341e5157a4f'],
+    ['qa', { [PROJECT_YAML]: 'qa.project.yaml.txt' }, 'sha256:07157d24f97dde0b41e6c0e2ee734018c9d79936f2341f98a99b86b86ef6e104'],
+  ] as const)('%s', (_, files, digest) => {
+    const loaded = loadContract(reader(files), 'fixture');
+    expect(loaded.digest).toBe(digest);
+    expect(contractDigest(loaded.contract)).toBe(digest);
+  });
+});
+
+describe('a test-only change asks for the test run that routes it, not for app evidence', () => {
+  const dir = join(import.meta.dir, '..', 'fixtures', 'edd-digest');
+  const qa = loadContract(p => (p === PROJECT_YAML ? readFileSync(join(dir, 'qa.project.yaml.txt'), 'utf8') : null), 'fixture').contract;
+  const cliUnit = { id: 'cli-unit', kind: 'test-run', tool: 'bun', envs: ['local'], min_depth: 'light' as const, cmd: 'bun test {changed}', paths: ['cli/**/*.test.ts'] };
+  const ids = (agentic: Parameters<typeof requiredAgentic>[0], files: string[], depth = changeDepth(files, qa.depth).depth): string[] => requiredAgentic(agentic, depth, files).map(c => c.id);
+
+  test('QA before a cli-unit check: an unrouted test file keeps its screenshots (fail closed)', () => {
+    expect(changeDepth(['cli/evidence-page/index.test.ts'], qa.depth).depth).toBe('light');
+    expect(ids(qa.agentic, ['cli/evidence-page/index.test.ts'])).toEqual(['evidence-page-screens']);
+  });
+
+  test('QA after a cli-unit check: the test edit asks cli-unit, the app edit still asks screenshots', () => {
+    const agentic = [...qa.agentic, cliUnit];
+    expect(ids(agentic, ['cli/evidence-page/index.test.ts'])).toEqual(['cli-unit']);
+    expect(ids(agentic, ['cli/evidence-page/index.ts'])).toEqual(['evidence-page-screens']);
+    expect(ids(agentic, ['cli/evidence-page/index.ts', 'cli/evidence-page/index.test.ts'])).toEqual(['evidence-page-screens', 'cli-unit']);
+  });
+
+  const appScreens = { id: 'app-screens', kind: 'screenshots', tool: 'playwright-cli', envs: ['local'], min_depth: 'light' as const, paths: ['src/**'] };
+  const changedTests = { id: 'changed-tests', kind: 'test-run', tool: 'bun', envs: ['local'], min_depth: 'standard' as const, cmd: 'bun test {changed}', paths: ['**/*.test.ts'] };
+
+  test('content-pulse: a test under src asks changed-tests, even below its min_depth, and drops app-screens', () => {
+    const file = 'src/adapters/mock-data/prng.test.ts';
+    expect(requiredAgentic([appScreens, changedTests], 'standard', [file]).map(c => c.id)).toEqual(['changed-tests']);
+    expect(requiredAgentic([appScreens, changedTests], 'light', [file]).map(c => c.id)).toEqual(['changed-tests']);
+  });
+
+  test('a mixed change keeps the app evidence and adds the test run', () => {
+    expect(requiredAgentic([appScreens, changedTests], 'standard', ['src/a.ts', 'src/a.test.ts']).map(c => c.id)).toEqual(['app-screens', 'changed-tests']);
+    expect(requiredAgentic([appScreens, changedTests], 'light', ['src/a.css', 'src/a.test.ts']).map(c => c.id)).toEqual(['app-screens', 'changed-tests']);
+  });
+
+  test('a pathless app check drops only when every changed file is a routed test file', () => {
+    const screens = { id: 'screens', kind: 'screenshots', tool: 'playwright-cli', envs: ['local'], min_depth: 'light' as const };
+    const specs = { id: 'specs', kind: 'test-run', tool: 'playwright', envs: ['staging'], min_depth: 'standard' as const, paths: ['tests/**'] };
+    expect(requiredAgentic([screens, specs], 'standard', ['tests/x.spec.ts']).map(c => c.id)).toEqual(['specs']);
+    expect(requiredAgentic([screens, specs], 'standard', ['tests/x.spec.ts', 'app/a.ts']).map(c => c.id)).toEqual(['screens', 'specs']);
+    expect(requiredAgentic([screens, specs], 'standard', ['tests/helper.ts']).map(c => c.id)).toEqual(['screens', 'specs']);
+    expect(requiredAgentic([screens, specs], 'light', ['tests/x.spec.ts']).map(c => c.id)).toEqual(['specs']);
+    expect(requiredAgentic([screens, specs], 'standard', null).map(c => c.id)).toEqual(['screens', 'specs']);
+  });
+
+  test('an app check the depth does not reach swaps nothing in', () => {
+    const deepOnly = { ...appScreens, min_depth: 'deep' as const };
+    expect(requiredAgentic([deepOnly, changedTests], 'light', ['src/a.test.ts'])).toEqual([]);
+  });
+
+  test('depth none still requires nothing', () => {
+    expect(requiredAgentic([appScreens, changedTests], 'none', ['src/a.test.ts'])).toEqual([]);
+    expect(requiredAgentic([...qa.agentic, cliUnit], 'none', ['cli/evidence-page/index.test.ts'])).toEqual([]);
+  });
+
+  test('routedTestFiles keeps only test files a test-run check routes', () => {
+    expect(routedTestFiles(['src/a.test.ts', 'src/a.ts', 'cli/b.test.ts'], [appScreens, changedTests])).toEqual(['src/a.test.ts', 'cli/b.test.ts']);
+    expect(routedTestFiles(['src/a.test.ts'], [appScreens])).toEqual([]);
+  });
+
+  test('a file named *.test.ts that runs zero tests is refused by the test run', () => {
+    const r = repo();
+    const p = join(r.dir, 'junit.xml');
+    writeFileSync(p, '<testsuites><testsuite name="prng" tests="0" failures="0" errors="0"></testsuite></testsuites>');
+    expect(testRunProblems([p])).toEqual(['the test-run report ran no test']);
   });
 });

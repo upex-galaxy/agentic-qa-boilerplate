@@ -144,12 +144,8 @@ describe('D1 tests-found', () => {
   });
 });
 
-describe('D2 app-paths-tests', () => {
-  test('warns when a non-test-run agentic check paths match test files, listing up to 5', () => {
-    const extra: Record<string, string> = {};
-    for (let i = 1; i <= 6; i++) { extra[`src/f${i}.test.ts`] = 'export {};\n'; }
-    const { r } = cleanRepo({
-      yaml: `harnesses: [codex]\n${projectYaml(`evidence:
+describe('D2 test-files-uncovered', () => {
+  const appOnly = `evidence:
   static:
     - { id: unit, cmd: 'bun test ./scripts ./src', where: [ci] }
   agentic:
@@ -158,32 +154,34 @@ describe('D2 app-paths-tests', () => {
     default: none
     rules:
       - { paths: ['src/**'], depth: light }
-`, 'forbidden')}`,
-      files: extra,
-    });
-    const findings = run(r).filter(f => f.id === 'app-paths-tests');
+`;
+
+  test('warns when test files match a non-test-run check and no test-run check routes them, naming the paths to add', () => {
+    const extra: Record<string, string> = {};
+    for (let i = 1; i <= 6; i++) { extra[`src/f${i}.test.ts`] = 'export {};\n'; }
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(appOnly, 'forbidden')}`, files: extra });
+    const findings = run(r).filter(f => f.id === 'test-files-uncovered');
     expect(findings).toHaveLength(1);
     expect(findings[0].severity).toBe('warn');
     expect(findings[0].message).toContain('src/**');
     expect(findings[0].message).toContain('app-screens (screenshots)');
     expect(findings[0].message).toContain('(+1 more)');
+    expect(findings[0].fix).toContain('src/**/*.test.ts');
+    expect(run(r).some(f => f.id === 'app-paths-tests')).toBe(false);
+  });
+
+  test('passes when a test-run check routes the test files under app paths', () => {
+    const routed = appOnly.replace('  depth:', '    - { id: changed-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, cmd: \'bun test {changed}\', paths: [\'src/**/*.test.ts\'] }\n  depth:');
+    const { r } = cleanRepo({ yaml: `harnesses: [codex]\n${projectYaml(routed, 'forbidden')}`, files: { 'src/f1.test.ts': 'export {};\n' } });
+    expect(run(r).filter(f => f.id === 'test-files-uncovered')).toEqual([]);
   });
 
   test('passes when non-test-run paths match no test files', () => {
     const { r } = cleanRepo({
-      yaml: `harnesses: [codex]\n${projectYaml(`evidence:
-  static:
-    - { id: unit, cmd: 'bun test ./scripts', where: [ci] }
-  agentic:
-    - { id: app-screens, kind: screenshots, tool: playwright-cli, envs: [local], min_depth: light, paths: ['app/**'] }
-  depth:
-    default: none
-    rules:
-      - { paths: ['app/**'], depth: light }
-`, 'forbidden')}`,
+      yaml: `harnesses: [codex]\n${projectYaml(appOnly.replaceAll('src/**', 'app/**'), 'forbidden')}`,
       files: { 'app/page.tsx': 'export default function Page() { return null; }\n' },
     });
-    expect(run(r).filter(f => f.id === 'app-paths-tests')).toEqual([]);
+    expect(run(r).filter(f => f.id === 'test-files-uncovered')).toEqual([]);
   });
 });
 

@@ -22,6 +22,7 @@ import { fileState, ghHost, gitDeps, incidentPause, promotionChecks, runPromotio
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, scrubLine, writeRecord } from './lib/edd/record.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
+import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
 import { authorSessions, changeDepthWithKeys, coverageProblems, gateKeysChanged, isEvidenceCommit, testerProblems, untouchedCopy, verifyAgentic } from './lib/edd/verify.ts';
 
@@ -497,8 +498,6 @@ function shellQuote(s: string): string {
   return `'${s.replaceAll('\'', '\'\\\'\'')}'`;
 }
 
-const TEST_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
-
 function plan(): number {
   const wt = load(treeReader(CWD), 'working tree');
   const { target, loaded, contractLabel } = measured(wt.facts.production, true);
@@ -518,7 +517,7 @@ function plan(): number {
   const subject = pending.length === 0 && head !== base && !isEvidenceCommit(CWD, head) ? head : '<code-commit-sha>';
   const realSubject = subject !== '<code-commit-sha>';
   for (const c of required) {
-    const changed = files.filter(f => TEST_FILE.test(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
+    const changed = files.filter(f => isTestFile(f) && fileDepth(f, loaded.contract.depth).depth !== 'none' && (!c.paths || c.paths.some(p => globMatch(p, f))));
     for (const env of c.envs) {
       const out = join(artifactsRoot(PRIMARY, subject), c.id, env);
       if (realSubject) { mkdirSync(out, { recursive: true }); }

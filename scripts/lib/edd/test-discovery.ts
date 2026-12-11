@@ -6,6 +6,10 @@ import { git } from './git.ts';
 
 export const bunTestFilePattern = /[._](?:test|spec)\.[cm]?[jt]sx?$/;
 
+export function isTestFile(path: string): boolean {
+  return bunTestFilePattern.test(path);
+}
+
 export interface ParsedTestCmd {
   runner: 'bun' | 'playwright' | 'unknown'
   cwd: string | null
@@ -107,7 +111,7 @@ export function testFiles(cwd: string): string[] {
   return r.out
     .split('\n')
     .map(s => s.trim().replace(/\\/g, '/'))
-    .filter(f => f !== '' && bunTestFilePattern.test(f))
+    .filter(f => f !== '' && isTestFile(f))
     .filter((f) => {
       if (cfg.root !== null && f !== cfg.root && !f.startsWith(`${cfg.root}/`)) { return false; }
       if (cfg.ignore.some(pat => globMatch(pat, f) || f.startsWith(`${normalizeDir(pat)}/`))) { return false; }

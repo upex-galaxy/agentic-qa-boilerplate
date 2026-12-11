@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { makeRepo } from './fixture.ts';
-import { bunTestFilePattern, covered, parseTestCmd, parseTestSegments, readPackageScripts, testFiles } from './test-discovery.ts';
+import { bunTestFilePattern, covered, isTestFile, parseTestCmd, parseTestSegments, readPackageScripts, testFiles } from './test-discovery.ts';
 
 const repos: Repo[] = [];
 afterEach(() => {
@@ -18,6 +18,15 @@ describe('bunTestFilePattern', () => {
     }
     for (const f of ['a.ts', 'test.ts', 'contest.ts', 'specs.ts', 'README.md', 'a.test.json']) {
       expect(bunTestFilePattern.test(f), f).toBe(false);
+    }
+  });
+
+  test('isTestFile is the one test-file rule, built on bunTestFilePattern', () => {
+    for (const f of ['src/a.test.ts', 'tests/e2e/login.spec.ts', 'cli/x_test.tsx', 'src/page.test.tsx']) {
+      expect(isTestFile(f), f).toBe(true);
+    }
+    for (const f of ['src/a.ts', 'tests/fixtures/x.ts', 'src/test-utils.ts', 'docs/a.test.md']) {
+      expect(isTestFile(f), f).toBe(false);
     }
   });
 });

@@ -15,9 +15,9 @@ import {
 } from '../../../cli/lib/agent-compatibility.ts';
 import { declaredHarnesses } from '../../../cli/lib/harness-selection.ts';
 import { pullRequestTargetFix, pullRequestTargetVerdict, readActionsPolicies } from '../../git-policy.ts';
-import { canonical, contractDigest, ContractError, loadContract, PROJECT_YAML, refReader } from './contract.ts';
+import { canonical, contractDigest, ContractError, inStage, loadContract, PROJECT_YAML, refReader } from './contract.ts';
 import { deployedEnvs, githubEnv } from './deployment.ts';
-import { globMatch } from './depth.ts';
+import { globMatch, routedTestFiles } from './depth.ts';
 import { changedFiles, cleanEnv, git, rangeCount, remoteSlug, resolveCommit } from './git.ts';
 import { evidenceDir } from './record.ts';
 import {
@@ -29,7 +29,7 @@ import {
   signingKey,
   SYMLINK_REFUSED,
 } from './signers.ts';
-import { covered, parseTestSegments, readPackageScripts, testFiles } from './test-discovery.ts';
+import { bunTestFilePattern, covered, parseTestSegments, readPackageScripts, testFiles } from './test-discovery.ts';
 import { reachedScripts, untouchedCopy } from './verify.ts';
 
 export const DOCTOR_SCHEMA = 'edd-doctor/1';
@@ -174,19 +174,28 @@ function checkTestsFound(cwd: string, loaded: LoadedContract, files: string[], s
   return out;
 }
 
-function checkAppPathsTests(loaded: LoadedContract, files: string[]): DoctorFinding[] {
+function suggestedTestPath(file: string): string {
+  const slash = file.lastIndexOf('/');
+  const suffix = bunTestFilePattern.exec(file)?.[0].slice(1) ?? 'test.ts';
+  return `${slash < 0 ? '' : `${file.slice(0, slash)}/**/`}*.${suffix}`;
+}
+
+function checkTestFilesUncovered(loaded: LoadedContract, files: string[]): DoctorFinding[] {
   const out: DoctorFinding[] = [];
-  for (const c of loaded.contract.agentic) {
+  const change = loaded.contract.agentic.filter(c => inStage(c, ['change']));
+  const routed = new Set(routedTestFiles(files, change));
+  for (const c of change) {
     if (c.kind === 'test-run' || !c.paths || c.paths.length === 0) { continue; }
-    const matched = files.filter(f => c.paths!.some(p => globMatch(p, f)));
+    const matched = files.filter(f => !routed.has(f) && c.paths!.some(p => globMatch(p, f)));
     if (matched.length === 0) { continue; }
     const globs = c.paths.filter(p => matched.some(f => globMatch(p, f)));
     const listed = matched.slice(0, 5).join(', ') + (matched.length > 5 ? ` (+${matched.length - 5} more)` : '');
+    const add = [...new Set(matched.map(suggestedTestPath))];
     out.push(finding(
-      'app-paths-tests',
+      'test-files-uncovered',
       'warn',
-      `a test-only change under ${globs.join(', ')} asks ${c.id} (${c.kind}), which attest cannot produce from a test run (${listed})`,
-      'keep tests outside app paths or wait for core-vs-extras scoping (do not add !glob exclusions that loosen required evidence)',
+      `test files under ${globs.join(', ')} match ${c.id} (${c.kind}) and no test-run check routes them, so a test-only change still asks ${c.id} (${listed})`,
+      `add these paths to a test-run check (or declare one): ${add.join(', ')}; never add !glob exclusions to ${c.id}, they loosen required evidence`,
     ));
   }
   return out;
@@ -601,7 +610,7 @@ export function runDoctor(input: DoctorInput): DoctorFinding[] {
   const slug = remoteSlug(cwd);
   return [
     ...checkTestsFound(cwd, loaded, files, scripts, listTests, listPlaywright),
-    ...checkAppPathsTests(loaded, files),
+    ...checkTestFilesUncovered(loaded, files),
     ...checkTestsOutsideCi(cwd, loaded, files, scripts),
     ...checkContractDrift(cwd, loaded),
     ...checkEnvMapping(loaded, host, slug),

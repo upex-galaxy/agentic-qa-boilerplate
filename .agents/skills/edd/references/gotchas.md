@@ -8,6 +8,7 @@
 | 4 | A preset variable named like an engine variable overwrites it | the upstream `pr-review` preset never ignored its own login, because the engine's `SELF` held the script path | the engine's path variable is `WATCH_SCRIPT`, and the preset's optional skip is `IGNORE`, empty by default because the agent often shares the owner's account | 2026-11-28 | the watcher's fixture test (own comment ignored) |
 | 5 | `gh pr merge --auto` merges at once a PR GitHub already considers mergeable | an "auto-merge" that merged red | `git:policy verify --merge <base>` before `--auto` (`flows.md`) | 2026-11-27 | gh source `pkg/cmd/pr/merge/merge.go` |
 | 6 | `bun test` with no path skips dot directories | the watcher test passes locally only when named | run it by path: `bun test` followed by the test file's path with a leading `./` | 2026-11-28 | `bun test` discovery on this checkout |
+| 7 | A test file under app paths matches a non-`test-run` check (screenshots, app screens) | a test-only change asks for screenshots that a test run cannot produce | add the test files to a `test-run` check's `paths`: the change then asks for that test run instead, even below its `min_depth`, never for nothing. A test file no `test-run` check routes still asks for the app evidence, and `bun run edd doctor` names the paths to add (`test-files-uncovered`). Never add `!glob` exclusions to the app check | 2026-12-07 | `requiredAgentic` and the doctor tests in `scripts/lib/edd/` |
 
 ## No longer true
 
