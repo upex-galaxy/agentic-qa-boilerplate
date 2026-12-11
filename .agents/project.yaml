@@ -96,7 +96,7 @@ git_strategy:
     The pre-push hook runs only light checks (format and lint); no test suite runs on a
     person's machine. CI runs its checks (format, lint, types, unit, repo gates) after the
     push; a red result means fix forward with a new commit. Under `allowed` the CI judge
-    posts no `edd/evidence (push)` verdict for a direct push.
+    posts `edd/evidence (push)` on main after the push; a red verdict means fix forward.
     Every push to main is effectively a release of the template. No integration branch,
     no promotion path, no hotfix ceremony. Projects installed from this template do not
     inherit this: the installer reseeds their project.yaml from the schema, whose
