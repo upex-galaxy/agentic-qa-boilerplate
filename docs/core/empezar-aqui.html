@@ -375,11 +375,12 @@ bun setup</code></pre>
           Si nadie eligió todavía la estrategia del proyecto, antes aparece la pregunta del preset
           de entrega. Continuo (<code>continuous</code>) viene preseleccionado, y la pregunta
           muestra cuántos colaboradores tiene el repositorio en GitHub. Continuo responde solo las
-          preguntas de push y merge: con una rama protegida escribe push <code>evidence</code> y
-          merge <code>auto</code>; con una rama de integración encadena cada rama con la siguiente
-          hasta producción en <code>git_strategy.branch_policy</code>. <code>custom</code> deja las
-          tres preguntas de siempre. Semi-Continuo y Team Review aparecen como próximos y todavía no
-          se pueden elegir.
+          preguntas de push y merge: cada rama protegida recibe push <code>forbidden</code> (el
+          flujo de PR), merge <code>auto</code> y ninguna aprobación, también en un repositorio de
+          una sola rama; con una rama de integración encadena cada rama con la siguiente hasta
+          producción en <code>git_strategy.branch_policy</code>. <code>custom</code> deja las tres
+          preguntas de siempre. Semi-Continuo y Team Review aparecen como próximos y todavía no se
+          pueden elegir.
         </p>
         <p>
           En un proyecto nuevo, Continuo escribe el contrato de evidencia core más el extra
