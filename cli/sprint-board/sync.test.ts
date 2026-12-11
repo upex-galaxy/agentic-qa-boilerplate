@@ -23,21 +23,29 @@ const { createJiraNativeSource } = await import('../lib/sprint-source/jira-nativ
 const NOW = new Date('2026-01-14T16:00:00Z');
 
 /**
- * `bun test` runs every file in one process and the store fixes its directory when it is first
- * loaded. When another file loaded it first, this file reruns itself in a child process, so a sync
- * never writes outside its own throwaway directory.
+ * A serial `bun test` runs every file in one process and the store fixes its directory when it is
+ * first loaded. When another file loaded it first, this file reruns itself in a child process, so a
+ * sync never writes outside its own throwaway directory. `--parallel` isolates each file, so the
+ * same test then checks the store took this file's directory, and both runs count the same tests.
  */
 const ISOLATED = BOARD_DIR === DIR;
 const suite = ISOLATED ? describe : describe.skip;
 if (!ISOLATED) {
   delete process.env.SPRINT_BOARD_DIR;
   delete process.env.SPRINT_BOARD_PROJECT_YAML;
-  test('sync runs in its own process (the store directory was already fixed)', () => {
-    const r = Bun.spawnSync(['bun', 'test', import.meta.path], { env: { ...process.env }, timeout: 60_000 });
-    if (r.exitCode !== 0) { throw new Error(`${r.stdout.toString()}${r.stderr.toString()}`); }
-    expect(r.exitCode).toBe(0);
-  }, 60_000);
 }
+test('sync writes only to its own store directory', () => {
+  if (ISOLATED) {
+    expect(BOARD_DIR).toBe(DIR);
+    return;
+  }
+  const env: Record<string, string | undefined> = { ...process.env };
+  delete env.JEST_WORKER_ID;
+  delete env.BUN_TEST_WORKER_ID;
+  const r = Bun.spawnSync(['bun', 'test', import.meta.path], { env, timeout: 60_000 });
+  if (r.exitCode !== 0) { throw new Error(`${r.stdout.toString()}${r.stderr.toString()}`); }
+  expect(r.exitCode).toBe(0);
+}, 60_000);
 
 /** Awaits a promise expected to reject and hands `toThrow` a function rethrowing its reason. */
 async function rejection(promise: Promise<unknown>): Promise<() => never> {

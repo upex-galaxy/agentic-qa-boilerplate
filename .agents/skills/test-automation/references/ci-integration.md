@@ -261,6 +261,7 @@ Project-level sharding in CI pipelines is out of scope here. This section covers
   bun run test -- --workers=8 --repeat-each=5
   ```
   A test that passes serially but fails here has shared state: fix it before any config-level parallelism change.
+- **Per-worker data isolation before a workers bump**: E2E and integration suites share one environment, so each Playwright worker needs its own data. Give each worker its own account or storage state (keyed by `testInfo.parallelIndex`), give created data unique names, and never let two tests write the same row. The unit suite is another matter: `bun test --parallel` already isolates each file, and `BUN_TEST_WORKER_ID` matters only for a unit test that touches a shared resource (a port, a temp path, a database name).
 
 ### 6.2 Sharding while authoring
 

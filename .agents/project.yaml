@@ -177,7 +177,7 @@ evidence:
     - { id: format, cmd: bun run format:check, where: [pre-push, ci] }
     - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
     - { id: types, cmd: bun run types:check, where: [ci] }
-    - { id: unit, cmd: bun test, where: [ci] }
+    - { id: unit, cmd: bun test --parallel, where: [ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
   agentic:
     - id: board-screens
@@ -191,7 +191,7 @@ evidence:
       tool: bun
       envs: [local]
       min_depth: standard
-      cmd: bun test --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
+      cmd: bun test --parallel --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
       paths:
         [
           '.github/workflows/**',
