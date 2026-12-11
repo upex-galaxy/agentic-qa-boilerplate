@@ -1,16 +1,25 @@
 # Tester recipe
 
-The one recipe a separate tester session follows at depth `standard` or deeper. In EDD the evidence approves, not who approves: each session acts as one independent human, and the tester is a subagent or another session under a label that differs from the author's `Session:` trailer. The author hands it the change and the contract, nothing else. Contract and gate changes (data or executable) follow the same recipe as any other change: they pass only with normal signed evidence from a separate tester session bound to the diff by patch id, with no approval label or extra account (`bun run edd plan` reads the contract from the target base when the default-branch contract protects it, else from the default branch). Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
+CI evidence posted by the judge's GitHub App is the default. On every pull request and push, EDD Run executes on the head the agentic checks the base contract requires (`bun run edd plan` lists them), and the judge, running the default branch's code, posts `edd/evidence` from that run. A delivery needs no local tester run and no signed commit. Contract and gate changes take the same path. Two jobs are left for a session other than the author: the review, which the delivery skill requires, and the signed evidence commit for the required checks CI cannot run yet. Delivery presets place the human (`continuous`: evidence only, agent merges; `semi-continuous`: stop before production for the owner's OK, then the agent merges; `team-review`: other humans approve each pull request on GitHub).
 
-## Steps
+## Review (required by the skill, not by a status)
 
-1. Read the diff of the change (`git diff <base>...HEAD`) and the contract block it falls under.
-2. Run `bun run edd plan` and copy each agentic check's command exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
-3. A check that fails on a lone timeout (a 5 s limit under machine load) is rerun once, as the whole check. A second failure is a result: report it.
-4. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
-5. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
-6. Push or open the PR as `git_strategy.policy` says (`references/flows.md`).
-7. On a fresh clone, run `bun run edd doctor --fix` before the push. It checks EDD readiness and creates the `.claude/skills` alias and `.session/evidence/artifacts/` folder.
+At depth `standard` or deeper, and whenever the change edits the CI runner's files, the judge's `edd/evidence` output says `review: required`. A reviewer session, a subagent or another session under a label that differs from the author's `Session:` trailer, then:
+
+1. Reads the diff of the change (`git diff <base>...HEAD`) and the contract block it falls under. The author hands it the change and the contract, nothing else.
+2. Reads the judge's `edd/evidence` output on the head: the depth, the required and skipped checks, the runner files changed.
+3. Reports each finding with a pass or fail verdict to the author, who fixes or refutes it before the merge. Done when the verdict is pass. No commit status records it, and none gates the merge.
+
+## A signed evidence commit for the checks CI cannot run
+
+Only when the judge's output lists required checks under `from the signed evidence commit` (no `cmd`, a deployed environment, a kind no tool attests) and the launcher asks for it. Those checks need it until they get a CI runner (phase 2 of the CI evidence plan). The commit covers exactly those checks: whatever else it attests is ignored, and it never stands in for a check CI can run.
+
+1. Run `bun run edd plan` and copy the command of each check CI cannot run exactly as it prints. Run it unchanged, so the runner writes the report into the check's artifact folder. Done when every required check has a folder with its artifacts.
+2. A check that fails on a lone timeout (a 5 s limit under machine load) is rerun once, as the whole check. A second failure is a result: report it.
+3. Attest with `bun run edd attest --tester <label> --verdict pass`, where `<label>` is `<author label>/tester`. For a `test-run` check the script writes `verdict.json` from the check's `junit.xml` (zero tests pass only where the check sets `allow_empty`). For a `screenshots` check it writes `verdict.json` with a manifest of the images the tool produced and their hashes. For any other kind (exploratory, api-calls), keep the real artifacts the tool produced, write no `verdict.json`, and report the check to the launcher as one the tool cannot attest yet, which decides. Done when attest creates the evidence commit, or the launcher has the report.
+4. Run `bun run edd verify`, then `bun run edd gate`. Done when the gate exits 0.
+5. Push or open the PR as `git_strategy.policy` says (`references/flows.md`).
+6. On a fresh clone, run `bun run edd doctor --fix` before the push. It checks EDD readiness and creates the `.claude/skills` alias and `.session/evidence/artifacts/` folder.
 
 ## Never
 

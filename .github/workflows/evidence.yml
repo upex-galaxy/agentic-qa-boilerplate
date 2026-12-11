@@ -1,8 +1,12 @@
 # ============================================
-# EDD - Evidence verifier (edd/evidence)
+# EDD - Legacy evidence verifier (edd/evidence (legacy))
 # ============================================
-# Purpose: post the `edd/evidence` check that the evidence contract
-# (`evidence:` in .agents/project.yaml) makes a merge depend on.
+# Purpose: verify a signed evidence commit and keep the sticky evidence
+# comment and its ready section fresh; the comment is headed as a legacy check
+# that is not required, so its result is never read as the gate. It posts
+# `edd/evidence (legacy)`, which no ruleset requires: the required
+# `edd/evidence` comes from edd-judge.yml alone, posted by the judge's GitHub
+# App.
 #
 # SECURITY (spec R11). `pull_request_target` runs this file and every
 # checkout without a `ref` from the DEFAULT branch, with a token that can
@@ -14,18 +18,8 @@
 # `ref:` to the checkout, a `bun install` with scripts, a `bun run` of a
 # package.json key, or a `${{ }}` of a PR-controlled string inside `run:`.
 #
-# The push side (detection after a direct push, spec 5.2) lives in
-# evidence-push.yml: a job skipped by `if:` still posts its check as skipped,
-# which a required check reads as success, so no push run may carry a job
-# named `edd/evidence`. Making `edd/evidence` a required check is a host write
-# the owner authorizes separately (`bun run git:policy apply`).
-#
-# WHAT THE CHECK PROVES. A required check pinned to the GitHub Actions app
-# cannot tell this job from any other Actions run: a branch can add its own
-# workflow with a job named `edd/evidence` and post a green check. So this
-# check catches mistakes and drift; it does not stop an agent that
-# deliberately forges a check (accepted residual risk, spec-corrections item
-# 19; the upgrade path is a dedicated GitHub App as the check source).
+# The push side lives in evidence-push.yml. No job of either file may carry
+# the name `edd/evidence` or `edd/evidence (push)`: those belong to the judge.
 
 name: EDD Evidence
 run-name: ${{ github.actor }} triggered EDD Evidence on ${{ github.ref_name }}
@@ -42,7 +36,7 @@ concurrency:
 
 jobs:
   Evidence:
-    name: edd/evidence
+    name: edd/evidence (legacy)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -45,21 +45,22 @@ bun run edd plan -> code commits -> depth >= light? --yes--> agentic run (tester
 | push | author | the pre-push gate re-runs the `pre-push` static checks side by side (it trusts no cached result) and verifies the evidence commit when depth asks for one; a hook check with the same command on the same commit does not run a second time | push refused |
 | after the push | CI | the push workflow | fix forward; pushed history is never rewritten |
 
-The host must allow the direct push: no PR rule on that branch, or a declared bypass.
+The host must allow the direct push: no PR rule on that branch, or a declared bypass. After the push, EDD Run executes the required agentic checks on the pushed head and the judge posts `edd/evidence (push)` for the whole pushed range, with the judge's GitHub App; it detects after the fact and never gates.
 
 ## Flow 2: feature branch and PR
 
-The `edd/evidence` verifier runs on `pull_request_target` so it judges a PR with the default branch's code, and GitHub runs that trigger in a public repository only where an Actions event policy allows it: `bun run git:policy apply --yes` creates that policy for `.github/workflows/evidence.yml` on a public repository (never on a private one), and `bun run git:policy verify` reports its absence as drift.
+The required `edd/evidence` comes from the judge (`edd-judge.yml`, woken by `workflow_run` of EDD Run), which judges the PR with the default branch's code and posts the check with the judge's GitHub App. The legacy verifier `evidence.yml` still runs on `pull_request_target` for signed evidence commits and the sticky comment, and posts `edd/evidence (legacy)`; GitHub runs that trigger in a public repository only where an Actions event policy allows it: `bun run git:policy apply --yes` creates that policy for `.github/workflows/evidence.yml` on a public repository (never on a private one), and `bun run git:policy verify` reports its absence as drift.
 
 ```
-branch -> commits -> agentic run -> attest -> push branch -> gh pr create
+branch -> commits -> push branch -> gh pr create   (EDD Run executes the agentic checks; the judge posts edd/evidence)
   -> bun run git:policy verify --merge <base>
        --host requires the checks--> gh pr merge --auto --<method>   (auto, human-approves)
        --nothing required, all green--> gh pr merge --<method> --match-head-commit <sha>, now
        --red or pending--> wait (watcher), fix, run it again
   -> arm the PR watcher (waiting.md)
-  -> CI: static jobs + edd/evidence (required on the host only under the `forbidden` preset) --red--> wake: fix, re-attest if the diff changed, push
-  -> [human-approves] review --changes requested--> wake: address, push, re-attest
+  -> CI: static jobs + edd/evidence from the judge (required on the host only under the `forbidden` preset) --red--> wake: fix, push
+  -> review agent pass, at depth standard or deeper or when the runner's files change (skill rule, no status)
+  -> [human-approves] review --changes requested--> wake: address, push
   -> merged (GitHub under `forbidden`, the agent otherwise) -> wake: WATCH ENDED (MERGED) -> confirm the merge commit is on the base
 ```
 
@@ -73,7 +74,7 @@ branch -> commits -> agentic run -> attest -> push branch -> gh pr create
 | merge | GitHub under `forbidden` (the ruleset and host auto-merge); the author where nothing on the host requires the checks (the row above) | the ruleset, where the host requires the checks | |
 | close-out | author | `git fetch`, then `git merge-base --is-ancestor <merge-commit> origin/<base>` | report the discrepancy |
 
-**CI evidence in shadow.** Beside `edd/evidence`, EDD Run executes the base contract's runnable agentic checks on the PR head and EDD Judge posts `edd/evidence (ci)` from that run (`record-and-signature.md`, CI run evidence). No ruleset requires it yet, so it adds information and blocks nothing.
+**CI evidence is the default.** EDD Run executes the base contract's runnable agentic checks on the PR head and the judge posts `edd/evidence` from that run with the judge's GitHub App (`record-and-signature.md`, CI run evidence). A signed evidence commit (`bun run edd attest`) covers only the checks CI cannot run yet (screenshots with no `cmd`, deployed environments) until they get a CI runner, and never a check CI can run. The review agent's pass is required by the delivery skill at depth `standard` or deeper and whenever the change edits the runner's files; the judge marks both in its check output, and no commit status gates them.
 
 **The auto-merge trap.** `gh pr merge --auto` on a PR that GitHub already considers mergeable merges it at once. On a base that requires no check, "auto-merge" means "merge now, red or not". That is why `verify --merge` comes first. A base that requires no check (the declared `evidence` solo-main exception, a stacked PR on another feature branch, an unprotected trunk) never gets `--auto`: the author waits through the watcher until `verify --merge` reads every contract check green on the head, then runs `gh pr merge --<method>`.
 
@@ -113,7 +114,7 @@ git fetch -> contract from the default branch (refused when the contract does no
 
 | Event | Act |
 |---|---|
-| a required check fails | fix commit; re-attest if the patch-id changed; push |
-| the branch falls behind or conflicts | merge the base in (never rebase a pushed branch); re-attest only if the patch-id changed |
+| a required check fails | fix commit; push; EDD Run and the judge run again on the new head |
+| the branch falls behind or conflicts | merge the base in (never rebase a pushed branch); EDD Run and the judge run again on the new head |
 | auto-merge was disabled | run `verify --merge` again and merge the way it says |
 | someone else pushed | read what they pushed before acting; their commit needs its own evidence |

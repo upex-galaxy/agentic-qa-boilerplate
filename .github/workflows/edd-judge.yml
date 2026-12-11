@@ -1,14 +1,34 @@
 # ============================================
-# EDD - Judge of the CI run (posts edd/evidence (ci))
+# EDD - Judge of the CI run (posts edd/evidence)
 # ============================================
 # Purpose: when an EDD Run (edd-run.yml) completes, judge its output and post
-# the result as a check run on the run's head commit: `edd/evidence (ci)` for
-# a pull request, `edd/evidence (ci push)` for a push to a protected branch.
-# These are shadow names: no ruleset requires them while the switch to
-# `edd/evidence` waits on measurements.
+# the result as a check run on the run's head commit: `edd/evidence` for a
+# pull request (the required check), `edd/evidence (push)` for a push to a
+# protected branch (detection after the push, never a gate). This judge is the
+# only producer of both names; evidence.yml and evidence-push.yml post theirs
+# as `edd/evidence (legacy)` and `edd/evidence (legacy push)`.
+#
+# IDENTITY. Two jobs, exactly one runs, chosen by the repository variable
+# EDD_APP_CLIENT_ID. When it is set, `Judge` posts with a token of the judge's
+# GitHub App, minted in the `edd-judge` environment, which only the default
+# branch may use. A pull request's own workflow cannot mint it, so it cannot
+# post a check the ruleset accepts from that app; the workflow's GITHUB_TOKEN
+# only reads. When it is not set (a project without the app), `Judge without
+# app` posts the same names with the workflow's GITHUB_TOKEN (the GitHub
+# Actions app), and the check output says that this is not forgery-proof. Only
+# the app job names the environment, so a project without the app never gets
+# an unprotected `edd-judge` environment created by a run.
+#
+# NO STALE PASS. A judgement first posts the check as in_progress on the head,
+# so an earlier success (another base, an older run) stops counting at once;
+# every refusal posts failure with its reason; and if the job fails or is
+# cancelled before the judge finished, its last step posts failure. Each run
+# of EDD Run gets its own judge (the concurrency group is the run id and
+# attempt), so no newer judge cancels a queued one, and the judge of an older
+# run posts nothing once a newer run of the same head has posted the check.
 #
 # SECURITY. `workflow_run` runs this file and every checkout without a `ref`
-# from the DEFAULT branch, with a token that can write checks. No step here may
+# from the DEFAULT branch, with the app token above. No step here may
 # run code from the pull request or the run: the head is fetched as git objects
 # only, the artifact of the exact run that woke this job is downloaded by run id
 # and read as data by the default branch's own `scripts/edd.ts verify --ci
@@ -30,20 +50,124 @@ on:
 permissions: {}
 
 concurrency:
-  group: edd-judge-${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.event }}
+  group: edd-judge-${{ github.event.workflow_run.id }}-${{ github.event.workflow_run.run_attempt }}
   cancel-in-progress: false
 
 jobs:
   Judge:
     name: edd/judge
+    if: ${{ vars.EDD_APP_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: edd-judge
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+
+    steps:
+      - name: Mint the judge's GitHub App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.EDD_APP_CLIENT_ID }}
+          private-key: ${{ secrets.EDD_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-checks: write
+
+      - name: Checkout the trusted code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the head as data
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags origin "$HEAD_SHA"
+
+      - name: Download the run artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          dir="$RUNNER_TEMP/edd-run"
+          part="$RUNNER_TEMP/edd-run.part-$RUN_ID"
+          start=$(date +%s)
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$part" && [ ! -e "$dir" ] && mv "$part" "$dir"; then
+            echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
+          else
+            echo "run $RUN_ID left no complete artifact edd-run-$HEAD_SHA (whatever a failed download wrote stays in $part, which the judge never reads); the judge decides whether one was needed"
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile --ignore-scripts --production
+
+      - name: Judge the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDD_CHECK_TOKEN: ${{ steps.app.outputs.token }}
+          EDD_APP_ID: ${{ vars.EDD_APP_ID }}
+          EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
+          EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
+        timeout-minutes: 7
+        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+
+      - name: Fail the check when the judge did not finish
+        if: ${{ failure() || cancelled() }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          DONE: ${{ runner.temp }}/edd-judge-done
+        run: |
+          if [ -e "$DONE" ]; then echo "the judge finished and posted or decided itself"; exit 0; fi
+          case "$RUN_EVENT" in
+            pull_request) name='edd/evidence' ;;
+            push) name='edd/evidence (push)' ;;
+            *) echo "EDD Run ran on $RUN_EVENT: no check to mark"; exit 0 ;;
+          esac
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          jq -n --arg name "$name" --arg sha "$HEAD_SHA" --arg ext "edd-run:$RUN_ID:$RUN_ATTEMPT" \
+            '{ name: $name, head_sha: $sha, status: "completed", conclusion: "failure", external_id: $ext, output: { title: "FAIL: the judge did not finish", summary: "The edd-judge job of the default branch failed or was cancelled before it posted a verdict, so no earlier result on this head stands. Re-run EDD Run." } }' \
+            | gh api -X POST "repos/$REPO/check-runs" --input - > /dev/null \
+            && echo "posted $name = failure on $HEAD_SHA" \
+            || { echo "::error::could not post $name = failure on $HEAD_SHA"; exit 1; }
+
+      - name: Upload the record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edd-judge-${{ github.run_id }}
+          path: .session/evidence/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  JudgeWithoutApp:
+    name: edd/judge (without app)
+    if: ${{ vars.EDD_APP_CLIENT_ID == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       actions: read
-      checks: write
       pull-requests: read
-      statuses: read
+      checks: write
 
     steps:
       - name: Checkout the trusted code
@@ -70,11 +194,12 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           dir="$RUNNER_TEMP/edd-run"
+          part="$RUNNER_TEMP/edd-run.part-$RUN_ID"
           start=$(date +%s)
-          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$dir"; then
+          if gh run download "$RUN_ID" --repo "$REPO" --name "edd-run-$HEAD_SHA" --dir "$part" && [ ! -e "$dir" ] && mv "$part" "$dir"; then
             echo "downloaded edd-run-$HEAD_SHA of run $RUN_ID in $(( $(date +%s) - start )) s"
           else
-            echo "run $RUN_ID has no artifact edd-run-$HEAD_SHA; the judge decides whether one was needed"
+            echo "run $RUN_ID left no complete artifact edd-run-$HEAD_SHA (whatever a failed download wrote stays in $part, which the judge never reads); the judge decides whether one was needed"
           fi
 
       - name: Setup Bun
@@ -88,7 +213,37 @@ jobs:
       - name: Judge the run
         env:
           GH_TOKEN: ${{ github.token }}
+          EDD_CHECK_TOKEN: ${{ github.token }}
+          EDD_JUDGE_IDENTITY: actions
+          EDD_APP_ID: ${{ vars.EDD_APP_ID }}
+          EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
+          EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
+        timeout-minutes: 7
         run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+
+      - name: Fail the check when the judge did not finish
+        if: ${{ failure() || cancelled() }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          DONE: ${{ runner.temp }}/edd-judge-done
+        run: |
+          if [ -e "$DONE" ]; then echo "the judge finished and posted or decided itself"; exit 0; fi
+          case "$RUN_EVENT" in
+            pull_request) name='edd/evidence' ;;
+            push) name='edd/evidence (push)' ;;
+            *) echo "EDD Run ran on $RUN_EVENT: no check to mark"; exit 0 ;;
+          esac
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          jq -n --arg name "$name" --arg sha "$HEAD_SHA" --arg ext "edd-run:$RUN_ID:$RUN_ATTEMPT" \
+            '{ name: $name, head_sha: $sha, status: "completed", conclusion: "failure", external_id: $ext, output: { title: "FAIL: the judge did not finish", summary: "The edd-judge job of the default branch failed or was cancelled before it posted a verdict, so no earlier result on this head stands. Re-run EDD Run." } }' \
+            | gh api -X POST "repos/$REPO/check-runs" --input - > /dev/null \
+            && echo "posted $name = failure on $HEAD_SHA" \
+            || { echo "::error::could not post $name = failure on $HEAD_SHA"; exit 1; }
 
       - name: Upload the record
         if: always()

@@ -41,6 +41,24 @@ export interface VerifyInput {
   untouchedCopy?: boolean
   signatureOf?: (sha: string) => { signature: Signature, signer: string | null }
   limits?: { commits?: number, diffBytes?: number }
+  cover?: CheckEnv[]
+}
+
+export interface CheckEnv { check: AgenticCheck, env: string }
+
+export function pairKey(p: { id: string, env: string } | CheckEnv): string {
+  return 'check' in p ? `${p.check.id}/${p.env}` : `${p.id}/${p.env}`;
+}
+
+export function pairCoverage(pairs: CheckEnv[], checks: AttestedCheck[], depth: Depth, by: string): string[] {
+  const out: string[] = [];
+  for (const p of pairs) {
+    const mine = checks.find(c => c.id === p.check.id && c.env === p.env);
+    if (!mine) { out.push(`${pairKey(p)}: required at depth ${depth}, not attested by ${by}`); continue; }
+    if (mine.verdict !== 'pass') { out.push(`${pairKey(p)}: verdict ${mine.verdict}`); }
+    if (!Array.isArray(mine.artifacts) || mine.artifacts.length === 0) { out.push(`${pairKey(p)}: no artifacts listed`); }
+  }
+  return out;
 }
 
 function docAt(cwd: string, ref: string): Record<string, unknown> | null {
@@ -212,7 +230,7 @@ function keyFile(key: string): string {
   return own ? own[1] : PROJECT_YAML;
 }
 
-export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[] }
+export interface Requirement { depth: Depth, reasons: string[], files: string[], required: AgenticCheck[], escalated: string | null }
 
 export function changeDepthWithKeys(cwd: string, base: string, files: string[], head: string, loaded: LoadedContract, raise: Depth | null = null, stages: readonly string[] = ['change']): Requirement {
   const reach = withReachedConfigs(cwd, base, head, files);
@@ -225,18 +243,20 @@ export function changeDepthWithKeys(cwd: string, base: string, files: string[], 
   let required = requiredAgentic(agentic, depth, reach.files, stages);
   const gateFiles = [...new Set([...gatePaths, ...keys.map(keyFile)])];
   const uncovered = gateFiles.filter(f => !required.some(c => !c.paths || c.paths.some(p => globMatch(p, f))));
+  let escalated: string | null = null;
   if (uncovered.length > 0) {
     if (depthRank(depth) < depthRank('standard')) { depth = 'standard'; }
     if (agentic.length > 0) {
       required = [...required, ...agentic.filter(c => !required.includes(c))];
-      reasons.push(`no agentic check of the base contract covers the gate change (${uncovered.slice(0, 5).join(', ')}), so every agentic check it declares applies`);
+      escalated = `no agentic check of the base contract covers the gate change (${uncovered.slice(0, 5).join(', ')}), so every agentic check it declares applies`;
+      reasons.push(escalated);
     }
     else {
       required = [GATE_REVIEW];
       reasons.push(`the base contract declares no agentic check, so the gate change (${uncovered.slice(0, 5).join(', ')}) needs the built-in ${GATE_REVIEW.id} check: a tester's verdict on the change itself`);
     }
   }
-  return { depth, reasons, files: reach.files, required };
+  return { depth, reasons, files: reach.files, required, escalated };
 }
 
 export function isEvidenceCommit(cwd: string, sha: string): boolean {
@@ -347,7 +367,7 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   const verdict: AgenticVerdict = { ok: true, required: required.map(r => r.id), depth, depthReasons: reasons, patchId: pid, evidenceCommit: null, signature: 'absent', signer: null, checks: [], problems: [] };
   if (files.includes(ALLOWED_SIGNERS) && signersEntry(cwd, head) === 'symlink') { verdict.problems.push(SYMLINK_REFUSED); verdict.ok = false; }
   const evidence = findEvidenceCommit(cwd, base, head);
-  if (required.length === 0 && evidence === null) { return verdict; }
+  if ((input.cover ? input.cover.length : required.length) === 0 && evidence === null) { return verdict; }
   if (!verdict.ok) { return verdict; }
   const problems = verdict.problems;
   if (evidence === null) {
@@ -360,7 +380,10 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   if (!read.ok) { problems.push(`${evidence.slice(0, 12)}: ${read.problem}`); verdict.ok = false; return verdict; }
   const parsed = read.evidence;
   const { payload } = parsed;
-  verdict.checks = payload.checks;
+  const cover = input.cover ? new Set(input.cover.map(pairKey)) : null;
+  verdict.checks = cover ? payload.checks.filter(c => cover.has(pairKey(c))) : payload.checks;
+  const ignored = cover ? payload.checks.filter(c => !cover.has(pairKey(c))).map(pairKey) : [];
+  if (ignored.length > 0) { verdict.depthReasons = [...verdict.depthReasons, `the signed evidence commit also attests ${ignored.join(', ')}: ignored, CI runs ${ignored.length === 1 ? 'that check' : 'those checks'} and a signed commit never stands in for a check CI can run`]; }
   const parents = parentsOf(cwd, evidence);
   if (parents.length !== 1) { problems.push('the evidence commit must have exactly one parent'); }
   else if (treeOf(cwd, evidence) !== treeOf(cwd, parents[0])) { problems.push('the evidence commit is not empty: it changes the tree'); }
@@ -376,8 +399,8 @@ export function verifyAgentic(input: VerifyInput): AgenticVerdict {
   if (sig.signature !== 'valid') { problems.push(`evidence commit signature is ${sig.signature} against the allowed signers read from the base${baseHasSigner ? '' : `; the base lists no valid signer line, so seat one first: run bun run edd signers and push ${ALLOWED_SIGNERS} in a change of its own`}`); }
   if (payload.contract_digest !== loaded.digest) { problems.push(`the evidence was attested against contract ${payload.contract_digest}; the base contract is ${loaded.digest}: re-attest`); }
   if (!(DEPTHS as readonly string[]).includes(payload.depth) || depthRank(payload.depth) < depthRank(depth)) { problems.push(`attested depth ${payload.depth} is below the change's depth ${depth}`); }
-  problems.push(...coverageProblems(required, payload.checks, depth));
-  problems.push(...testerProblems(payload.checks, authorSessions(cwd, base, parents[0] ?? head), depth));
+  problems.push(...(input.cover ? pairCoverage(input.cover, verdict.checks, depth, `the signed evidence commit ${evidence.slice(0, 12)}`) : coverageProblems(required, payload.checks, depth)));
+  problems.push(...testerProblems(verdict.checks, authorSessions(cwd, base, parents[0] ?? head), depth));
   verdict.ok = problems.length === 0;
   return verdict;
 }

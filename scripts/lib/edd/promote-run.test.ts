@@ -653,6 +653,16 @@ describe('fixes after the first tester run', () => {
     expect(readChecks(['lint'], [green('lint', 'success', '2026-11-30T10:00:00Z'), { name: 'lint', status: 'completed', conclusion: 'failure', app: 'github-actions', startedAt: null }]).failed).toHaveLength(1);
   });
 
+  test('with the judge\'s GitHub App configured, edd/evidence counts only from that app, as git:policy reads it', () => {
+    const judge = (conclusion: string, appId: number, app = 'upex-edd-judge'): CheckRunRead => ({ name: 'edd/evidence', status: 'completed', conclusion, app, appId, startedAt: '2026-11-30T10:00:00Z' });
+    expect(readChecks(['edd/evidence'], [judge('success', 6133680)], 6133680).green).toEqual(['edd/evidence']);
+    expect(readChecks(['edd/evidence'], [green('edd/evidence')], 6133680).pending).toEqual(['edd/evidence (never reported)']);
+    expect(readChecks(['edd/evidence'], [judge('success', 99, 'other-app')], 6133680).pending).toHaveLength(1);
+    expect(readChecks(['edd/evidence', 'lint'], [judge('success', 6133680), green('lint')], 6133680).green).toEqual(['edd/evidence', 'lint']);
+    expect(readChecks(['edd/evidence'], [green('edd/evidence')]).green).toEqual(['edd/evidence']);
+    expect(readChecks(['edd/evidence'], [judge('success', 6133680)]).pending).toHaveLength(1);
+  });
+
   test('a blocked candidate fast-forwarded into the target outside edd promote is reported', () => {
     const w = world();
     w.runs.set('C1', [green('edd/evidence'), green('lint', 'failure')]);
