@@ -102,6 +102,7 @@ git fetch -> contract from the default branch (refused when the contract does no
 
 | Step | Rule |
 |---|---|
+| evidence per hop | a merged pull request in the range counts with a valid signed evidence commit (an older hop) or with the latest `edd/evidence` check run of the judge's GitHub App on its head: success, and its output names the branch the hop merges into as its base ref, the hop's patch id and the digest of the contract at the hop's base. Anything else refuses the hop: another app, another base ref, patch id or digest, a failed or pending check, no check, check runs that cannot be read, or an unknown app id. The PR body lists each hop with its evidence commit or check run id |
 | required checks | `edd/evidence`, every static check whose `where` includes `ci`, and the tier's pertinent and regression checks, each by its id as a GitHub Actions check run on C; the latest run of each name counts. A run on another commit never counts. A check that names an env other than `local` fails unless a GitHub deployment of C in that env reads `success` (`bun run edd deployment`) |
 | blocked | a refused range, a failed check, a check not green within `--timeout` (30 minutes), a moved head or target, or `verify --merge` exit 1 blocks this candidate. It never asks a person for an approval: fix forward on `<source>`, which makes the next candidate, or run the command again |
 | newer candidate | the same PR: its body is re-rendered for the new C and the wait starts over on C |

@@ -25,7 +25,7 @@ export const EXTRAS = ['depth', 'app-evidence', 'promote-tiers', 'deployments', 
 export type Extra = typeof EXTRAS[number];
 
 export interface StaticCheck { id: string, cmd: string, where: string[] }
-export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean, ci_env?: string }
+export interface AgenticCheck { id: string, kind: string, tool: string | null, envs: string[], min_depth: Depth, paths?: string[], cmd?: string, stage?: Stage[], allow_empty?: boolean, ci_env?: string, from_static?: string }
 export interface PromoteBlock { regression_at: Depth, unmatched: typeof UNMATCHED[number], labels: string[], regression: string[], smoke: string[] }
 export interface DepthRule { paths: string[], depth: Depth }
 export interface Contract {
@@ -128,6 +128,31 @@ function ciEnvOf(v: unknown, envs: string[], at: string): { ci_env?: string } {
   return { ci_env: v };
 }
 
+function fromStaticOf(e: Record<string, unknown>, envs: string[], at: string): { from_static?: string } {
+  const v = e.from_static;
+  if (v === undefined || v === null) { return {}; }
+  if (typeof v !== 'string' || !/^[\w.-]+$/.test(v)) { throw new ContractError(`${at}.from_static must name a static check id, got ${JSON.stringify(v)}`); }
+  if (e.kind !== 'test-run') { throw new ContractError(`${at}.from_static applies to test-run checks only, not ${String(e.kind)}: the judge reads the static check's junit`); }
+  if (envs.length !== 1 || envs[0] !== 'local' || (e.ci_env !== undefined && e.ci_env !== null)) { throw new ContractError(`${at}.from_static needs envs [local] and no ci_env: a static check runs on the CI runner only`); }
+  if (typeof e.cmd === 'string' && e.cmd.includes('{changed}')) { throw new ContractError(`${at}.from_static cannot take {changed}: the static check runs its whole suite`); }
+  return { from_static: v };
+}
+
+export function fromStaticProblems(contract: Pick<Contract, 'static' | 'agentic'>): string[] {
+  return contract.agentic.flatMap((c) => {
+    if (c.from_static === undefined) { return []; }
+    const s = contract.static.find(x => x.id === c.from_static);
+    if (!s) { return [`${c.id}.from_static names ${c.from_static}, which is not a static check of the contract`]; }
+    if (!s.where.includes('ci')) { return [`${c.id}.from_static names ${c.from_static}, which does not run in ci (where: ${s.where.join(', ') || 'none'}), so no CI job writes its junit`]; }
+    if (!s.cmd.includes('{out}')) { return [`${c.id}.from_static names ${c.from_static}, whose cmd writes nothing to {out}: give it a junit.xml under {out}, or drop from_static`]; }
+    return [];
+  });
+}
+
+export function fromStaticIds(contract: Pick<Contract, 'agentic'>): string[] {
+  return [...new Set(contract.agentic.flatMap(c => (c.from_static === undefined ? [] : [c.from_static])))];
+}
+
 function agenticList(v: unknown, what: string): AgenticCheck[] {
   if (v === undefined || v === null) { return []; }
   if (!Array.isArray(v)) { throw new ContractError(`${what} must be a list`); }
@@ -141,7 +166,7 @@ function agenticList(v: unknown, what: string): AgenticCheck[] {
     if (e.allow_empty === true && e.kind !== 'test-run') { throw new ContractError(`${what}[${i}].allow_empty applies to test-run checks only, not ${e.kind}`); }
     const stage = e.stage === undefined || e.stage === null ? null : strings(e.stage, `${what}[${i}].stage`);
     if (stage !== null && (stage.length === 0 || stage.some(s => !(STAGES as readonly string[]).includes(s)))) { throw new ContractError(`${what}[${i}].stage must list one or more of ${STAGES.join(', ')}, got ${JSON.stringify(e.stage)}`); }
-    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}), ...(e.allow_empty === true ? { allow_empty: true } : {}), ...ciEnvOf(e.ci_env, envs, `${what}[${i}]`) };
+    return { id: e.id, kind: e.kind, tool: typeof e.tool === 'string' ? e.tool : null, envs, min_depth: depthOf(e.min_depth ?? 'standard', `${what}[${i}].min_depth`), ...(paths.length > 0 ? { paths } : {}), ...(typeof e.cmd === 'string' ? { cmd: e.cmd } : {}), ...(stage !== null ? { stage: stage as Stage[] } : {}), ...(e.allow_empty === true ? { allow_empty: true } : {}), ...ciEnvOf(e.ci_env, envs, `${what}[${i}]`), ...fromStaticOf(e, envs, `${what}[${i}]`) };
   });
 }
 
@@ -472,6 +497,8 @@ export function loadContract(read: Reader, source: string): LoadedContract {
   if (policyErrors.length > 0) { throw new ContractError(policyErrors.join('; ')); }
   const uncovered = declared ? uncoveredDepths(contract) : [];
   if (uncovered.length > 0) { throw new ContractError(`a depth above none must ask for at least one agentic check: ${uncovered.join('; ')}`); }
+  const unread = fromStaticProblems(contract);
+  if (unread.length > 0) { throw new ContractError(unread.join('; ')); }
   return { contract, digest: contractDigest(contract), declared, shape, extras: extrasOn({ shape, contract, doc }), source, warnings, facts: facts(doc), doc };
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import type { AgenticCheck, Depth, LoadedContract, ProjectFacts, Reader, StaticCheck } from './lib/edd/contract.ts';
 import type { DoctorHost } from './lib/edd/doctor.ts';
-import type { PromoteVerdict } from './lib/edd/promote.ts';
+import type { Hop, PromoteVerdict } from './lib/edd/promote.ts';
 import type { EvidenceRecord, ReadyState, StaticResult } from './lib/edd/record.ts';
 import type { BaseTip, CheckRunPost, JudgeHost, JudgeRun, ListedCheckRun, PlanEntry, PullGroup, PullRef, PushActivity, RunKey, RunMeta, RunState, RunVerdict, WorkflowRunEvent } from './lib/edd/run-evidence.ts';
 import type { LabeledPr, TierResult } from './lib/edd/tier.ts';
@@ -13,7 +13,7 @@ import { basename, join } from 'node:path';
 
 import { AGENTIC_SCHEMA, collectChecks, evidenceMessage, plannedVerdicts } from './lib/edd/attest.ts';
 import { BranchPolicyError, resolveBranchPolicy } from './lib/edd/branch-policy.ts';
-import { ContractError, DEPTHS, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
+import { ContractError, DEPTHS, fromStaticIds, loadContract, pushPolicyOf, refReader, sha256, treeReader } from './lib/edd/contract.ts';
 import { deployedEnvs, envLabel, findDeployment } from './lib/edd/deployment.ts';
 import { fileDepth, gatePathsTouched, globMatch } from './lib/edd/depth.ts';
 import { applyFixes, doctorExitCode, doctorReport, formatDoctor, runDoctor } from './lib/edd/doctor.ts';
@@ -22,7 +22,7 @@ import { DiffTooLarge, patchId } from './lib/edd/patch-id.ts';
 import { fileState, ghHost, gitDeps, incidentPause, promoteJudgeApp, promotionChecks, runPromotion } from './lib/edd/promote-run.ts';
 import { checkPromotionRange, verifyPromotion, verifyPromotionMerge } from './lib/edd/promote.ts';
 import { artifactsRoot, pruneArtifacts, readRecord, RECORD_SCHEMA, RENDER_MARKER, renderMarkdown, renderReady, scrubLine, writeRecord } from './lib/edd/record.ts';
-import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, pushJudged, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, changedScope, checkRunPayload, CI_CHECK, CI_PUSH_CHECK, ciEnvs, ciSkipReason, editOnlyRun, everyJobSkipped, expectedJudgeApp, fillChanged, fromStaticWhy, inProgressPayload, JUDGE_DONE_ENV, JUDGE_TOKEN_ENV, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, legacyComment, newerJudgement, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, plannedBase, protectedBaseTips, pullsToJudge, pushBase, pushJudged, readStaticRun, recordAttestation, refusalPayload, repostProblem, RUN_WORKFLOW, runAndJudgeFinished, runContext } from './lib/edd/run-evidence.ts';
 import { commitSigners, seedAllowedSigners, seedWarns, signersAt } from './lib/edd/signers.ts';
 import { isTestFile } from './lib/edd/test-discovery.ts';
 import { candidateDeploymentProblems, labeledPrsFrom, prCommitsFrom, promotionTier } from './lib/edd/tier.ts';
@@ -95,22 +95,32 @@ const USAGE = `Usage: bun run edd <command>
            For evidence.yml (pull_request_target): refresh the pull request's ready
            snapshot (threads, bot review, assignee, tracker link, title) in the
            sticky comment. Judges nothing and posts no check. Exit 0.
-  verify --ci --run <dir>
+  verify --ci --run <dir> [--static <dir>]
            CI judge (edd-judge.yml, workflow_run of EDD Run): reads the run named by
-           the event and its downloaded artifact <dir> as data, judges it against
+           the event and its downloaded artifact <dir> as data (and, for a check that
+           declares from_static, the static run the judge workflow downloaded to
+           --static <dir>/<id>/), judges it against
            the base contract (verifyRunEvidence; a signed evidence commit in the
            range is judged the legacy way), writes the record and the job summary,
            and posts edd/evidence (or edd/evidence (push)) through the Checks API on
            the head. On the requested event it only marks edd/evidence in progress.
            Exit 0 pass, 1 fail or refused.
+  verify --record <file>
+           Check that an evidence record is the one the judge wrote: a completed
+           edd/evidence or edd/evidence (push) check run of the judge's GitHub App
+           on the record's subject names its sha256. Exit 0 attested, 1 not.
   render [--pr] [<sha>]
            Print the record of <sha> (default HEAD) as the PR's ## Evidence block.
   prune [--days <n>] [--dry-run]
            Delete artifact folders past the retention; records are never deleted.
-  check <id>
-           Run one static check of the contract whose where includes ci.
+  check <id> [--out <dir>]
+           Run one static check of the contract whose where includes ci; {out} in
+           its cmd becomes <dir> (default a new temporary folder).
   check --list
            Print the ids of the contract's ci checks as a JSON array.
+  check --from-static
+           Print the static check ids that an agentic check reads through
+           from_static, as a JSON array.
   contract
            Load the evidence contract from the working tree's .agents/project.yaml and
            print the first rule it breaks. Exit 0 valid, 1 rejected. The updater runs
@@ -140,7 +150,7 @@ function positional(): string[] {
   const out: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     if (argv[i].startsWith('--')) {
-      if (['--base', '--depth', '--tester', '--verdict', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file', '--out', '--run'].includes(argv[i])) { i++; }
+      if (['--base', '--depth', '--tester', '--verdict', '--session', '--worktree', '--days', '--deployment', '--timeout', '--interval', '--env-file', '--out', '--run', '--static', '--record'].includes(argv[i])) { i++; }
       continue;
     }
     out.push(argv[i]);
@@ -209,7 +219,8 @@ async function runStatic(checks: StaticCheck[]): Promise<StaticResult[]> {
   return Promise.all(checks.map(async (c): Promise<StaticResult> => {
     const ranAt = new Date().toISOString();
     const t0 = performance.now();
-    const p = Bun.spawn(['sh', '-c', c.cmd], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: checkEnv() });
+    const cmd = c.cmd.includes('{out}') ? c.cmd.replaceAll('{out}', mkdtempSync(join(tmpdir(), `edd-static-${c.id}-`))) : c.cmd;
+    const p = Bun.spawn(['sh', '-c', cmd], { cwd: CWD, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env: checkEnv() });
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
     const ms = Math.round(performance.now() - t0);
     const output = `${out}${err}`;
@@ -614,6 +625,7 @@ function planJson(): number {
   const root = flag('--out') ?? artifactsRoot(PRIMARY, head);
   const checks = required.flatMap(c => ciEnvs(c, depth === 'deep').map((env): PlanEntry => {
     const out = join(root, c.id, env);
+    if (c.from_static !== undefined) { return { id: c.id, kind: c.kind, env, cmd: c.cmd ?? null, run: null, out, runnable: false, why: fromStaticWhy(c), from_static: c.from_static }; }
     const scope = changedScope(c, reached, loaded, f => existsSync(join(CWD, f)), escalated);
     const why = ciSkipReason(c, env, scope);
     const run = why === null && c.cmd
@@ -730,13 +742,43 @@ function verifyPromote(): number {
   const { targetTip, def, loaded } = promoteContract(target);
   const candidate = resolveCommit(CWD, given ?? `refs/remotes/origin/${source}`);
   if (!candidate) { return die(`candidate ${given ?? `origin/${source}`} is not a commit: fetch it`); }
-  const v = verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) });
+  const app = promoteJudgeApp(path => ghJson([path]), originSlug(), target, process.env);
+  const judgeApp = 'problem' in app ? null : app.id;
+  if ('problem' in app) { say(`edd verify --promote: no ${CI_CHECK} check run counts for a hop: ${app.problem}`); }
+  const v = verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()), judgeChecks: judgeCheckRuns(originSlug()), judgeApp });
   say(`edd verify --promote: ${v.ok ? 'PASS' : 'FAIL'} ${source} -> ${target}, candidate ${candidate.slice(0, 12)} over ${targetTip.slice(0, 12)}${v.method ? `, promote_method ${v.method}` : ''}; contract from ${def.label}`);
   if (v.empty) { say('  nothing to promote: the candidate is already on the target'); }
-  for (const h of v.hops) { say(`  hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`); }
+  for (const h of v.hops) { say(`  ${hopLine(h)}`); }
   for (const p of v.problems) { say(`  - ${p}`); }
   if (v.noMap) { return 2; }
   return v.ok ? 0 : 1;
+}
+
+function verifyRecord(): number {
+  const file = flag('--record');
+  if (!file || !existsSync(file)) { return die('verify --record needs the path of an evidence record the judge wrote (the edd-judge-<run id> artifact)'); }
+  const bytes = readFileSync(file);
+  let named: unknown;
+  try { named = (JSON.parse(bytes.toString('utf8')) as { subject?: { sha?: unknown } }).subject?.sha; }
+  catch { return die(`${file} is not JSON`); }
+  if (typeof named !== 'string' || !/^[0-9a-f]{40}$/.test(named)) { return die(`${file} names no subject sha`); }
+  const sha: string = named;
+  const slug = originSlug();
+  if (slug === null) { return die('origin is not a GitHub repository: no check run to read'); }
+  const app = promoteJudgeApp(path => ghJson([path]), slug, load(treeReader(CWD), 'working tree').facts.production, process.env);
+  const runs = (name: string): ListedCheckRun[] | null => pagedList((page) => {
+    const res = ghJson([`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(name)}&filter=all&per_page=100&page=${page}`]) as { check_runs?: ListedCheckRun[] } | null;
+    return res !== null && Array.isArray(res.check_runs) ? res.check_runs : null;
+  });
+  const pr = runs(CI_CHECK);
+  const push = runs(CI_PUSH_CHECK);
+  const a = recordAttestation(bytes, pr === null || push === null ? null : [...pr, ...push], 'problem' in app ? null : app.id);
+  if ('problem' in a) {
+    say(`edd verify --record: FAIL ${file} (sha256 ${a.sha256}, subject ${sha.slice(0, 12)}): ${a.problem}${'problem' in app ? `; ${app.problem}` : ''}`);
+    return 1;
+  }
+  say(`edd verify --record: PASS ${file} (sha256 ${a.sha256}) is the record the judge wrote for ${sha.slice(0, 12)}: ${a.name} check run ${a.checkRun} of the judge's app names it`);
+  return 0;
 }
 
 function promote(): number {
@@ -770,6 +812,7 @@ function promote(): number {
     return 1;
   }
   say(`edd promote: ${CI_CHECK} counts only from ${app.id === null ? 'the GitHub Actions app' : `app ${app.id}`}, read from ${app.from}`);
+  const judgeAppId = app.id;
   return runPromotion({
     source,
     target,
@@ -779,7 +822,7 @@ function promote(): number {
     method,
     requiredChecks: promotionChecks(loaded.contract.static, null),
     judgeApp: app.id,
-    verify: () => verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()) }),
+    verify: () => verifyPromotion({ cwd: CWD, source, target, candidate, targetTip, loaded, contractAt: def.tip, allowedSigners: signersAt(CWD, def.tip), untouchedCopy: untouchedCopy(CWD, def.tip, originSlug()), judgeChecks: judgeCheckRuns(originSlug()), judgeApp: judgeAppId }),
     tier,
     host,
     git: gitDeps(CWD),
@@ -799,6 +842,18 @@ function ghJson(args: string[], token?: string): unknown {
   if (p.exitCode !== 0) { return null; }
   try { return JSON.parse(p.stdout.toString()); }
   catch { return null; }
+}
+
+function judgeCheckRuns(slug: string | null): ((sha: string) => ListedCheckRun[] | null) | undefined {
+  if (slug === null) { return undefined; }
+  return sha => pagedList((page) => {
+    const res = ghJson([`repos/${slug}/commits/${sha}/check-runs?check_name=${encodeURIComponent(CI_CHECK)}&filter=all&per_page=100&page=${page}`]) as { check_runs?: ListedCheckRun[] } | null;
+    return res !== null && Array.isArray(res.check_runs) ? res.check_runs : null;
+  });
+}
+
+function hopLine(h: Hop): string {
+  return `hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}${h.checkRun ? `, ${CI_CHECK} check run ${h.checkRun}` : ''}`;
 }
 
 interface PullRequestEvent {
@@ -855,7 +910,7 @@ function otherRefs(branch: string): string[] {
 function ciPromotion(pr: PullRequestEvent | null, repo: string | null, branch: string | null, base: string, head: string, loaded: LoadedContract, contractAt: string, copy: boolean): PromoteVerdict | null {
   const { production, integration } = loaded.facts;
   if (integration === null) { return null; }
-  const input = { cwd: CWD, source: integration, target: production, loaded, contractAt, allowedSigners: signersAt(CWD, contractAt), untouchedCopy: copy };
+  const input = { cwd: CWD, source: integration, target: production, loaded, contractAt, allowedSigners: signersAt(CWD, contractAt), untouchedCopy: copy, judgeChecks: judgeCheckRuns(repo), judgeApp: expectedJudgeApp(process.env) };
   let v: PromoteVerdict;
   if (pr) {
     const sameRepo = repo !== null && pr.head.repo?.full_name === repo && pr.base.repo?.full_name === repo;
@@ -975,7 +1030,7 @@ function verifyCi(): number {
   const promo = base === EMPTY_TREE ? null : ciPromotion(pr, repo, branch, base, head, loaded, source, copy);
   let agentic = verifyAgentic({ cwd: CWD, base, head, loaded, allowedSigners: !pr && base === EMPTY_TREE ? null : signersAt(CWD, source), untouchedCopy: copy });
   if (promo) {
-    const hops = promo.hops.map(h => `promotion hop ${h.sha.slice(0, 12)} ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence ${h.evidenceCommit.slice(0, 12)}` : ''}`);
+    const hops = promo.hops.map(h => `promotion ${hopLine(h)}`);
     say(`edd verify --ci: promotion ${loaded.facts.integration} -> ${loaded.facts.production}, verified per hop (${promo.hops.length} hop(s))`);
     for (const h of hops) { say(`  ${h}`); }
     const problems = promo.empty ? ['the promotion range is empty: nothing is promoted, so nothing is verified'] : promo.problems;
@@ -1179,6 +1234,8 @@ function judgeCiRun(): number {
         loaded: j.loaded,
         dir,
         run: ctx.run,
+        statics: id => readStaticRun(flag('--static'), id),
+        staticBinding: { headBranch: wr?.head_branch ?? null, baseRef: ctx.event === 'pull_request' ? j.branch : null, baseRefs: ctx.event === 'pull_request' ? [...new Set(ctx.prs.map(p => p.base.ref))] : [] },
         signed: cover => verifyAgentic({ cwd: CWD, base: j.base, head, loaded: j.loaded, allowedSigners: signersAt(CWD, j.source), untouchedCopy: copy, cover }),
       });
       const rec = record({ sha: head, base: j.base, branch: ctx.event === 'pull_request' ? null : j.branch, repo, remoteRef: `refs/heads/${j.branch}`, flow: j.flow, where: 'ci', loaded: j.loaded, read: refReader(CWD, trusted), agentic: verdict, statics: [], ready: null, touches: touches(changedFiles(CWD, j.base, head), j.loaded, j.base, head), problems: [] });
@@ -1347,6 +1404,10 @@ function check(): number {
     say(JSON.stringify(wt.contract.static.filter(c => c.where.includes('ci')).map(c => c.id)));
     return 0;
   }
+  if (has('--from-static')) {
+    say(JSON.stringify(fromStaticIds(wt.contract)));
+    return 0;
+  }
   const id = positional()[0];
   if (!id) { return die('check needs a static check id'); }
   const s = wt.contract.static.find(c => c.id === id && c.where.includes('ci'));
@@ -1354,8 +1415,11 @@ function check(): number {
     say(`edd check: ${id} is not a ci check of the evidence contract; nothing to run.`);
     return 0;
   }
-  say(`edd check ${id}: ${s.cmd} (contract read from ${wt.source})`);
-  const p = Bun.spawnSync(['sh', '-c', s.cmd], { cwd: CWD, stdout: 'inherit', stderr: 'inherit', env: cleanEnv() });
+  const out = s.cmd.includes('{out}') ? (flag('--out') ?? mkdtempSync(join(tmpdir(), `edd-static-${id}-`))) : null;
+  if (out !== null) { mkdirSync(out, { recursive: true }); }
+  const cmd = out === null ? s.cmd : s.cmd.replaceAll('{out}', out);
+  say(`edd check ${id}: ${cmd} (contract read from ${wt.source})`);
+  const p = Bun.spawnSync(['sh', '-c', cmd], { cwd: CWD, stdout: 'inherit', stderr: 'inherit', env: cleanEnv() });
   return p.exitCode ?? 1;
 }
 
@@ -1426,7 +1490,7 @@ async function main(): Promise<number> {
     case 'attest': return attest();
     case 'gate': return gate();
     case 'plan': return has('--promote') ? planPromote() : has('--json') ? planJson() : plan();
-    case 'verify': return has('--ci') ? (has('--run') ? judgeCi() : has('--ready') ? readyCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
+    case 'verify': return has('--record') ? verifyRecord() : has('--ci') ? (has('--run') ? judgeCi() : has('--ready') ? readyCi() : verifyCi()) : has('--promote') ? verifyPromote() : verifyLocal();
     case 'promote': return promote();
     case 'render': return render();
     case 'prune': return prune();

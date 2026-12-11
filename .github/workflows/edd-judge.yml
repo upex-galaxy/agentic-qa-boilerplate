@@ -49,6 +49,18 @@
 # only while that older run or its judge is still running, and only while
 # its own mark or that older mark is still the latest on the head.
 #
+# FROM_STATIC. An agentic check that declares `from_static: <static id>` is not
+# run by EDD Run: when the default branch's contract declares one, the judge
+# waits, when the run's plan requires such a check at its depth, for the
+# completed run of contract-checks.yml with the same head sha, head branch and
+# event, writes that run's id, path, head sha, head branch, event, pull request
+# bases and the conclusion of the job named by the id (all read from the API) to
+# edd-static/<id>/run.json, and downloads its artifact edd-static-<id>-<head sha>.
+# The judge reads the junit there as data, pinned to that workflow path, run,
+# head sha, branch and event, and to the base it judges. A workflow run does not
+# name the pull request that started it, so the judge refuses a from_static
+# check when the open pull requests with the head target more than one base.
+#
 # SECURITY. `workflow_run` runs this file and every checkout without a `ref`
 # from the DEFAULT branch, with the app token above. No step here may
 # run code from the pull request or the run: the head is fetched as git objects
@@ -80,7 +92,7 @@ jobs:
     name: edd/judge
     if: ${{ vars.EDD_APP_CLIENT_ID != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     environment: edd-judge
     permissions:
       contents: read
@@ -139,6 +151,44 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile --ignore-scripts --production
 
+      - name: Download the static runs the contract reads
+        if: ${{ github.event.action == 'completed' }}
+        timeout-minutes: 28
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          root="$RUNNER_TEMP/edd-static"
+          mkdir -p "$root"
+          ids=$(bun scripts/edd.ts check --from-static | jq -r '.[]')
+          if [ -z "$ids" ]; then echo "no agentic check declares from_static: no static run to read"; exit 0; fi
+          plan="$RUNNER_TEMP/edd-run/plan.json"
+          if [ -f "$plan" ] && [ ! -L "$plan" ] && planned=$(jq -r '[.checks[]? | .from_static? | strings] | unique | .[]' "$plan" 2>/dev/null); then
+            ids=$(comm -12 <(printf '%s\n' "$ids" | sort -u) <(printf '%s\n' "$planned" | sort -u))
+            if [ -z "$ids" ]; then echo "the run's plan requires no from_static check at its depth: no static run to wait for (the judge fails a required one it cannot read)"; exit 0; fi
+          fi
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          case "$RUN_EVENT" in pull_request|push) ;; *) echo "EDD Run ran on $RUN_EVENT: no static run to read"; exit 0 ;; esac
+          run=''
+          for _ in $(seq 1 100); do
+            run=$(gh api "repos/$REPO/actions/workflows/contract-checks.yml/runs?head_sha=$HEAD_SHA&event=$RUN_EVENT&per_page=20" | jq -c '[.workflow_runs[] | select((.path | startswith(".github/workflows/contract-checks.yml")) and .head_sha == env.HEAD_SHA and .head_branch == env.HEAD_BRANCH)] | sort_by(.id) | last // empty' || true)
+            if [ -n "$run" ] && [ "$(jq -r .status <<< "$run")" = completed ]; then break; fi
+            sleep 15
+          done
+          if [ -z "$run" ] || [ "$(jq -r .status <<< "$run")" != completed ]; then echo "no completed run of contract-checks.yml for $HEAD_SHA on $RUN_EVENT: the judge fails the checks that read it"; exit 0; fi
+          run_id=$(jq -r .id <<< "$run")
+          jobs=$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100")
+          for id in $ids; do
+            printf '%s' "$id" | grep -qE '^[A-Za-z0-9_.-]+$' || { echo "::error::static check id $id is not a plain id"; exit 1; }
+            mkdir -p "$root/$id"
+            conclusion=$(jq -r --arg id "$id" '[.jobs[] | select(.name == $id)][0].conclusion // ""' <<< "$jobs")
+            jq -n --argjson r "$run" --arg c "$conclusion" '{ id: $r.id, path: $r.path, head_sha: $r.head_sha, head_branch: $r.head_branch, event: $r.event, pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }], conclusion: $c }' > "$root/$id/run.json"
+            gh run download "$run_id" --repo "$REPO" --name "edd-static-$id-$HEAD_SHA" --dir "$root/$id/part" && mv "$root/$id/part" "$root/$id/files" || echo "run $run_id left no artifact edd-static-$id-$HEAD_SHA"
+          done
+
       - name: Judge the run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -147,7 +197,7 @@ jobs:
           EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
           EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
         timeout-minutes: 7
-        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run" --static "$RUNNER_TEMP/edd-static"
 
       - name: Fail the check when the judge did not finish
         if: ${{ failure() || cancelled() }}
@@ -188,7 +238,7 @@ jobs:
     name: edd/judge (without app)
     if: ${{ vars.EDD_APP_CLIENT_ID == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read
@@ -238,6 +288,44 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile --ignore-scripts --production
 
+      - name: Download the static runs the contract reads
+        if: ${{ github.event.action == 'completed' }}
+        timeout-minutes: 28
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          root="$RUNNER_TEMP/edd-static"
+          mkdir -p "$root"
+          ids=$(bun scripts/edd.ts check --from-static | jq -r '.[]')
+          if [ -z "$ids" ]; then echo "no agentic check declares from_static: no static run to read"; exit 0; fi
+          plan="$RUNNER_TEMP/edd-run/plan.json"
+          if [ -f "$plan" ] && [ ! -L "$plan" ] && planned=$(jq -r '[.checks[]? | .from_static? | strings] | unique | .[]' "$plan" 2>/dev/null); then
+            ids=$(comm -12 <(printf '%s\n' "$ids" | sort -u) <(printf '%s\n' "$planned" | sort -u))
+            if [ -z "$ids" ]; then echo "the run's plan requires no from_static check at its depth: no static run to wait for (the judge fails a required one it cannot read)"; exit 0; fi
+          fi
+          printf '%s' "$HEAD_SHA" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::workflow_run.head_sha is not a full sha"; exit 1; }
+          case "$RUN_EVENT" in pull_request|push) ;; *) echo "EDD Run ran on $RUN_EVENT: no static run to read"; exit 0 ;; esac
+          run=''
+          for _ in $(seq 1 100); do
+            run=$(gh api "repos/$REPO/actions/workflows/contract-checks.yml/runs?head_sha=$HEAD_SHA&event=$RUN_EVENT&per_page=20" | jq -c '[.workflow_runs[] | select((.path | startswith(".github/workflows/contract-checks.yml")) and .head_sha == env.HEAD_SHA and .head_branch == env.HEAD_BRANCH)] | sort_by(.id) | last // empty' || true)
+            if [ -n "$run" ] && [ "$(jq -r .status <<< "$run")" = completed ]; then break; fi
+            sleep 15
+          done
+          if [ -z "$run" ] || [ "$(jq -r .status <<< "$run")" != completed ]; then echo "no completed run of contract-checks.yml for $HEAD_SHA on $RUN_EVENT: the judge fails the checks that read it"; exit 0; fi
+          run_id=$(jq -r .id <<< "$run")
+          jobs=$(gh api "repos/$REPO/actions/runs/$run_id/jobs?per_page=100")
+          for id in $ids; do
+            printf '%s' "$id" | grep -qE '^[A-Za-z0-9_.-]+$' || { echo "::error::static check id $id is not a plain id"; exit 1; }
+            mkdir -p "$root/$id"
+            conclusion=$(jq -r --arg id "$id" '[.jobs[] | select(.name == $id)][0].conclusion // ""' <<< "$jobs")
+            jq -n --argjson r "$run" --arg c "$conclusion" '{ id: $r.id, path: $r.path, head_sha: $r.head_sha, head_branch: $r.head_branch, event: $r.event, pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }], conclusion: $c }' > "$root/$id/run.json"
+            gh run download "$run_id" --repo "$REPO" --name "edd-static-$id-$HEAD_SHA" --dir "$root/$id/part" && mv "$root/$id/part" "$root/$id/files" || echo "run $run_id left no artifact edd-static-$id-$HEAD_SHA"
+          done
+
       - name: Judge the run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -247,7 +335,7 @@ jobs:
           EDD_APP_CLIENT_ID: ${{ vars.EDD_APP_CLIENT_ID }}
           EDD_JUDGE_DONE: ${{ runner.temp }}/edd-judge-done
         timeout-minutes: 7
-        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run"
+        run: bun scripts/edd.ts verify --ci --run "$RUNNER_TEMP/edd-run" --static "$RUNNER_TEMP/edd-static"
 
       - name: Fail the check when the judge did not finish
         if: ${{ failure() || cancelled() }}

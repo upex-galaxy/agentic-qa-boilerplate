@@ -368,7 +368,7 @@ evidence:
     - { id: types, cmd: bun run types:check, where: [ci] }
     - { id: unit, cmd: bun test, where: [ci] }
     - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
-  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty, ci_env}.
+  # Checks an agent session runs and attests. Each entry: {id, kind, tool, envs, min_depth, paths, cmd, allow_empty, ci_env, from_static}.
   # kind: what is produced (e.g. screenshots, exploratory, test-run, api-calls). tool: the tool that produces it.
   # envs: environments to run against; `local` is the localhost of the session where the branch lives (the cloud session or VM when one exists), not necessarily the owner's machine. min_depth: lowest depth that requires the check.
   # paths: optional globs; the check is required only when the change touches one. A test-run check
@@ -380,6 +380,8 @@ evidence:
   # stage: optional list of change | promote | post-deploy, where the check can be required; absent = [change].
   # ci_env: optional, one of the check's envs other than local: EDD Run executes the check against that
   # deployed env, at every depth, with the secrets of its GitHub environment (edd-run.yml names which).
+  # from_static: optional, test-run with envs [local] only: the id of a static check whose ci cmd writes
+  # {out}/junit.xml; EDD Run skips the check and the judge reads that junit from contract-checks.yml's run.
   agentic:
     - id: board-screens
       kind: screenshots

@@ -1,6 +1,7 @@
 import type { LoadedContract } from './contract.ts';
 import type { Repo } from './fixture.ts';
 import type { PromoteInput } from './promote.ts';
+import type { ListedCheckRun } from './run-evidence.ts';
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -11,7 +12,7 @@ import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
 import { loadContract, refReader } from './contract.ts';
 import { makeRepo } from './fixture.ts';
 import { patchId } from './patch-id.ts';
-import { verifyPromotion } from './promote.ts';
+import { judgedHop, verifyPromotion } from './promote.ts';
 import { signersAt } from './signers.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -585,5 +586,93 @@ describe('edd verify --ci on a promotion (verified per hop)', () => {
     expect(onPush.out).toContain('verified per hop (2 hop(s))');
     expect(onPush.out).toContain('edd verify --ci: PASS');
     expect(onPush.code).toBe(0);
+  });
+});
+
+const JUDGE_APP = 4242;
+
+interface Judged { app?: number, conclusion?: string, status?: string, patch?: string, digest?: string, id?: number, name?: string, baseRef?: string }
+
+function judgeRun(w: World, merge: string, over: Judged = {}): ListedCheckRun {
+  const [p1, p2] = w.r.git('rev-list', '--parents', '-n', '1', merge).split(/\s+/).slice(1);
+  const summary = [`Result: PASS for ${p2}`, '', `- base: ${p1}`, `- base ref: ${over.baseRef ?? 'staging'}`, `- patch id: ${over.patch ?? patchId(w.r.dir, p1, p2)}`, `- contract: ${over.digest ?? w.loaded.digest} read from main tip ${p1}`].join('\n');
+  return { id: over.id ?? 10, name: over.name ?? 'edd/evidence', app: { id: over.app ?? JUDGE_APP, slug: 'upex-edd-judge' }, status: over.status ?? 'completed', conclusion: over.conclusion ?? 'success', output: { title: 'PASS', summary, text: '' } };
+}
+
+function headOf(w: World, merge: string): string {
+  return w.r.git('rev-list', '--parents', '-n', '1', merge).split(/\s+/)[2];
+}
+
+function judged(w: World, merge: string, runs: ListedCheckRun[] | null): Partial<PromoteInput> {
+  const head = headOf(w, merge);
+  return { judgeApp: JUDGE_APP, judgeChecks: sha => (sha === head ? runs : []) };
+}
+
+describe('verify --promote: a hop judged in CI counts through the judge app\'s check run', () => {
+  test('mixed hops: an old evidence commit, a hop judged by the app, and another evidence commit verify', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const v = verifyPromotion(input(w, judged(w, merges[1], [judgeRun(w, merges[1], { id: 77 })])));
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.hops.map(h => [h.sha, h.ok, h.evidenceCommit !== null, h.checkRun ?? null])).toEqual([[merges[0], true, true, null], [merges[1], true, false, 77], [merges[2], true, true, null]]);
+  });
+
+  test.each([
+    ['posted by another app', { app: 15368 }, /no edd\/evidence check run of the judge's app 4242/],
+    ['a contract digest that is not the hop base\'s', { digest: `sha256:${'0'.repeat(64)}` }, /judged contract sha256:0+/],
+    ['a patch id that is not the hop\'s diff', { patch: 'f'.repeat(40) }, /judged patch id f+/],
+    ['a failed verdict', { conclusion: 'failure' }, /is failure, not success/],
+    ['a check still in progress', { status: 'in_progress', conclusion: '' }, /is in_progress, not success/],
+    ['a check of another name', { name: 'edd/evidence (push)' }, /no edd\/evidence check run/],
+    ['judged for another base branch', { baseRef: 'main' }, /was judged for the base main, the hop merges into staging/],
+  ] as const)('a hop with no evidence commit is refused when its check run is %s', (_name, over, why) => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const v = verifyPromotion(input(w, judged(w, merges[1], [judgeRun(w, merges[1], over)])));
+    expect(v.ok).toBe(false);
+    expect(v.hops.filter(h => !h.ok).map(h => h.sha)).toEqual([merges[1]]);
+    const text = v.problems.join('\n');
+    expect(text).toContain('no evidence commit');
+    expect(why.test(text)).toBe(true);
+  });
+
+  test('a hop with neither an evidence commit nor a check run is refused', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const v = verifyPromotion(input(w, judged(w, merges[1], [])));
+    expect(v.ok).toBe(false);
+    expect(v.problems.join('\n')).toContain('no edd/evidence check run of the judge\'s app 4242');
+  });
+
+  test('unreadable check runs or an unknown judge app fail closed', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    expect(verifyPromotion(input(w, judged(w, merges[1], null))).problems.join('\n')).toContain('could not be read');
+    const noApp = verifyPromotion(input(w, { ...judged(w, merges[1], [judgeRun(w, merges[1])]), judgeApp: null }));
+    expect(noApp.ok).toBe(false);
+    expect(noApp.problems.join('\n')).toContain('is unknown');
+  });
+
+  test('the latest check run of the app decides: a newer failure beats an older pass', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const runs = [judgeRun(w, merges[1], { id: 5 }), judgeRun(w, merges[1], { id: 9, conclusion: 'failure' })];
+    expect(verifyPromotion(input(w, judged(w, merges[1], runs))).ok).toBe(false);
+    expect(verifyPromotion(input(w, judged(w, merges[1], [...runs].reverse().map((r, i) => ({ ...r, id: i === 0 ? 5 : 9 }))))).ok).toBe(true);
+  });
+
+  test('judgedHop refuses a check run that names no base ref', () => {
+    const w = world();
+    const merges = threePrs(w, null, false);
+    const run = judgeRun(w, merges[1]);
+    const bare = { ...run, output: { ...run.output, summary: (run.output?.summary ?? '').replace(/^- base ref: .*\n/m, '') } };
+    const v = verifyPromotion(input(w, judged(w, merges[1], [bare])));
+    expect(v.ok).toBe(false);
+    expect(v.problems.join('\n')).toContain('was judged for the base none');
+  });
+
+  test('judgedHop refuses a hop whose patch id is not a sha', () => {
+    expect(judgedHop([], JUDGE_APP, 'a'.repeat(40), 'staging', 'unknown', 'sha256:x')).toEqual({ problem: expect.stringContaining('patch id of the hop is unknown') });
   });
 });

@@ -1,19 +1,19 @@
 import type { AttestedCheck } from './attest.ts';
 import type { Repo } from './fixture.ts';
-import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
+import type { BaseTip, ListedCheckRun, PullRef, RunKey, RunManifestCheck, RunMeta, RunState, SignedNeed, StaticBinding, StaticRun, WorkflowRun, WorkflowRunEvent } from './run-evidence.ts';
 import type { AgenticVerdict } from './verify.ts';
 
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
 import { AGENTIC_SCHEMA, evidenceMessage } from './attest.ts';
-import { loadContract, refReader } from './contract.ts';
+import { ContractError, fromStaticIds, fromStaticProblems, loadContract, refReader } from './contract.ts';
 import { makeRepo, projectYaml } from './fixture.ts';
 import { patchId } from './patch-id.ts';
 import { renderReady } from './record.ts';
-import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, pushJudged, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, verifyRunEvidence } from './run-evidence.ts';
+import { ADVISORY_CHECK, appCheckPoster, artifactLimitProblem, BASE_MOVED, checkRunPayload, CI_CHECK, CI_DEPLOYED_ENVS, CI_PUSH_CHECK, ciEnvs, editOnlyRun, everyJobSkipped, expectedJudgeApp, FULL_RUN, fullRunMatches, inProgressPayload, JUDGE, JUDGE_APP_ENV, JUDGE_CLIENT_ENV, JUDGE_DONE_ENV, JUDGE_IDENTITY_ENV, JUDGE_TOKEN_ENV, judgedBase, judgedRef, judgeIdentity, judgeRange, judgesNothingVia, judgeVariablesFromEnv, judgeVariablesProblem, LEGACY_CHECK, legacyComment, newerJudgement, NO_CHANGED_TESTS, NOT_FORGERY_PROOF, notRunnable, noVerdictAction, pagedList, PLAN_SCHEMA, protectedBaseTips, pullsToJudge, pushBase, pushJudged, readStaticRun, recordAttestation, refusalPayload, repostProblem, reviewReason, RUN_MANIFEST, RUN_SCHEMA, RUN_WORKFLOW, runAndJudgeFinished, runContext, runnerFilesChanged, STATIC_WORKFLOW, verifyRunEvidence } from './run-evidence.ts';
 import { verifyAgentic } from './verify.ts';
 
 const EDD = resolve(import.meta.dir, '..', '..', 'edd.ts');
@@ -606,8 +606,8 @@ describe('pushBase', () => {
 });
 
 describe('runnerFilesChanged', () => {
-  test('covers the runner, the judge and ready workflows, git-policy, bunfig, the root package.json, lockfiles and every tsconfig', () => {
-    const files = ['scripts/edd.ts', 'scripts/git-policy.ts', '.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
+  test('covers the runner, the judge, ready and contract-checks workflows, git-policy, bunfig, the root package.json, lockfiles and every tsconfig', () => {
+    const files = ['scripts/edd.ts', 'scripts/git-policy.ts', '.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml', '.github/workflows/evidence.yml', '.github/workflows/contract-checks.yml', 'bunfig.toml', 'cli/bunfig.toml', 'package.json', 'bun.lock', 'bun.lockb', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'tsconfig.json', 'cli/tsconfig.build.json', 'cli/package.json', 'src/app.ts'];
     expect(runnerFilesChanged(files)).toEqual(files.filter(f => f !== 'cli/package.json' && f !== 'src/app.ts'));
   });
 });
@@ -1682,5 +1682,230 @@ describe('the run and judge workflows', () => {
 
   test('every action is pinned to a full commit sha', () => {
     for (const s of [...steps(run), ...steps(judge)].filter(x => x.uses)) { expect(s.uses).toMatch(/@[0-9a-f]{40}$/); }
+  });
+});
+
+const STATIC_CONTRACT = `evidence:
+  static:
+    - { id: lint, cmd: 'true', where: [pre-push, ci] }
+    - { id: unit, cmd: 'bun test --reporter=junit --reporter-outfile={out}/junit.xml', where: [ci] }
+  agentic:
+    - { id: gate-tests, kind: test-run, tool: bun, envs: [local], min_depth: standard, from_static: unit }
+  depth:
+    default: none
+    rules:
+      - { paths: ['**/*.md'], depth: none }
+      - { paths: ['tests/**'], depth: standard }
+`;
+
+describe('from_static: the judge reads a static check\'s junit instead of EDD Run running the suite again', () => {
+  const setup = (contract = STATIC_CONTRACT): { r: Repo, base: string, head: string, loaded: ReturnType<typeof loadContract> } => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(contract) });
+    const head = r.commit('test: change', { 'tests/a.test.ts': '1\n' });
+    return { r, base, head, loaded: loadContract(refReader(r.dir, base), base) };
+  };
+  const staticRun = (r: Repo, head: string, over: Partial<StaticRun> = {}, junit: string | null = JUNIT_OK): StaticRun => {
+    const dir = join(r.dir, '..', 'static', 'files');
+    if (junit !== null) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'junit.xml'), junit);
+    }
+    return { id: '77', path: STATIC_WORKFLOW, headSha: head, event: 'pull_request', headBranch: 'feat/x', baseRefs: ['main'], conclusion: 'success', dir: junit === null ? null : dir, ...over };
+  };
+  const BIND: StaticBinding = { headBranch: 'feat/x', baseRef: 'main', baseRefs: ['main'] };
+
+  test('the contract keeps from_static on a test-run and lists the static ids it reads', () => {
+    const { loaded } = setup();
+    expect(loaded.contract.agentic[0]).toMatchObject({ id: 'gate-tests', from_static: 'unit' });
+    expect(fromStaticIds(loaded.contract)).toEqual(['unit']);
+  });
+
+  test.each([
+    ['a static id the contract lacks', STATIC_CONTRACT.replace('from_static: unit', 'from_static: nope'), /not a static check/],
+    ['a static check that does not run in ci', STATIC_CONTRACT.replace('where: [ci] }', 'where: [pre-push] }'), /does not run in ci/],
+    ['a static cmd that writes nothing to {out}', STATIC_CONTRACT.replace('\'bun test --reporter=junit --reporter-outfile={out}/junit.xml\'', '\'bun test\''), /writes nothing to \{out\}/],
+    ['a kind other than test-run', STATIC_CONTRACT.replace('kind: test-run', 'kind: screenshots'), /test-run checks only/],
+    ['an env other than local', STATIC_CONTRACT.replace('envs: [local], min_depth: standard, from_static', 'envs: [staging], min_depth: standard, from_static'), /envs \[local\]/],
+    ['a cmd that takes {changed}', STATIC_CONTRACT.replace('from_static: unit }', 'from_static: unit, cmd: \'bun test {changed}\' }'), /cannot take \{changed\}/],
+  ] as const)('the contract refuses from_static with %s', (_name, contract, why) => {
+    const r = repo();
+    const base = r.commit('chore: base', { '.agents/project.yaml': projectYaml(contract) });
+    expect(() => loadContract(refReader(r.dir, base), base)).toThrow(ContractError);
+    expect(() => loadContract(refReader(r.dir, base), base)).toThrow(why);
+  });
+
+  test('plan --json does not run a from_static check and names where its junit comes from', () => {
+    const { r, base } = setup();
+    r.git('update-ref', 'refs/remotes/origin/main', base);
+    const res = run(r.dir, ['plan', '--json', '--base', base, '--out', join(r.dir, '..', 'run', 'checks')]);
+    expect(res.code).toBe(0);
+    const plan = JSON.parse(res.out.trim()) as { checks: { id: string, runnable: boolean, run: string | null, why: string | null, from_static?: string }[] };
+    expect(plan.checks).toHaveLength(1);
+    expect(plan.checks[0]).toMatchObject({ id: 'gate-tests', runnable: false, run: null, from_static: 'unit' });
+    expect(plan.checks[0].why).toContain(STATIC_WORKFLOW);
+  });
+
+  test('a passing static run of the same head and event passes the check, with no EDD Run artifact needed', () => {
+    const { r, base, head, loaded } = setup();
+    const s = staticRun(r, head);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: id => (id === 'unit' ? s : null), staticBinding: BIND });
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+    expect(v.fromCi).toEqual(['gate-tests/local']);
+    expect(v.checks[0]).toMatchObject({ id: 'gate-tests', env: 'local', verdict: 'pass', verdict_by: JUDGE });
+    expect(v.checks[0].claim).toContain('static run 77');
+  });
+
+  test.each([
+    ['no static run', null, /no run of .*contract-checks.yml/],
+    ['a run of another workflow', { path: '.github/workflows/ci.yml' }, /not \.github\/workflows\/contract-checks\.yml/],
+    ['a run of another head', { headSha: 'c'.repeat(40) }, /is of cccccccccccc/],
+    ['a run of another event', { event: 'push' }, /ran on push/],
+    ['a failed job', { conclusion: 'failure' }, /ended failure/],
+    ['no artifact', { dir: null }, /left no artifact/],
+  ] as const)('the check fails closed with %s', (_name, over, why) => {
+    const { r, base, head, loaded } = setup();
+    const s = over === null ? null : staticRun(r, head, over);
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => s, staticBinding: BIND });
+    expect(v.ok).toBe(false);
+    expect(why.test(v.problems.join('\n'))).toBe(true);
+  });
+
+  test('a static run whose job failed and left no artifact fails the check on both counts', () => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, { conclusion: 'failure' }, null), staticBinding: BIND });
+    expect(v.ok).toBe(false);
+    const text = v.problems.join('\n');
+    expect(text).toContain('the unit job of the static run 77 ended failure');
+    expect(text).toContain('the static run 77 left no artifact for unit');
+  });
+
+  test.each<[string, Partial<StaticRun>, StaticBinding | undefined, RegExp]>([
+    ['the judge named no binding', {}, undefined, /named no branch or base to bind/],
+    ['a run of another head branch', { headBranch: 'feat/other' }, BIND, /ran on the branch feat\/other, EDD Run on feat\/x/],
+    ['a run for another base', { baseRefs: ['staging'] }, BIND, /ran for the base staging, the judgement is for main/],
+    ['pull requests into two bases share the head', {}, { headBranch: 'feat/x', baseRef: 'main', baseRefs: ['main', 'staging'] }, /target 2 base branches \(main, staging\)/],
+  ])('the static run is not bound to the judgement: %s', (_name, over, bind, why) => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, over), ...(bind === undefined ? {} : { staticBinding: bind }) });
+    expect(v.ok).toBe(false);
+    expect(why.test(v.problems.join('\n'))).toBe(true);
+  });
+
+  test('a static run that names no pull request (a fork) binds by head branch when the head has one base', () => {
+    const { r, base, head, loaded } = setup();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, { baseRefs: [] }), staticBinding: BIND });
+    expect(v.problems).toEqual([]);
+    expect(v.ok).toBe(true);
+  });
+
+  test('a push run binds by branch only', () => {
+    const { r, base, head, loaded } = setup();
+    const push = { ...meta(head), event: 'push' };
+    const s = staticRun(r, head, { event: 'push', headBranch: 'main', baseRefs: [] });
+    expect(verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: push, statics: () => s, staticBinding: { headBranch: 'main', baseRef: null, baseRefs: [] } }).problems).toEqual([]);
+    expect(verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: push, statics: () => s, staticBinding: { headBranch: 'dev', baseRef: null, baseRefs: [] } }).problems.join('\n')).toContain('ran on the branch main, EDD Run on dev');
+  });
+
+  test('fromStaticProblems names an unknown id, a check outside ci and a cmd without {out}', () => {
+    const agentic = [{ id: 'gate-tests', kind: 'test-run', tool: 'bun', envs: ['local'], min_depth: 'standard' as const, from_static: 'unit' }];
+    const statics = (unit: { cmd: string, where: string[] } | null): Parameters<typeof fromStaticProblems>[0] => ({ agentic, static: unit === null ? [] : [{ id: 'unit', ...unit }] });
+    expect(fromStaticProblems(statics(null))).toEqual(['gate-tests.from_static names unit, which is not a static check of the contract']);
+    expect(fromStaticProblems(statics({ cmd: 'bun test {out}', where: ['pre-push'] }))[0]).toContain('does not run in ci (where: pre-push)');
+    expect(fromStaticProblems(statics({ cmd: 'bun test', where: ['ci'] }))[0]).toContain('writes nothing to {out}');
+    expect(fromStaticProblems(statics({ cmd: 'bun test --reporter-outfile={out}/junit.xml', where: ['ci'] }))).toEqual([]);
+    expect(fromStaticProblems({ agentic: [{ ...agentic[0], from_static: undefined }], static: [] })).toEqual([]);
+  });
+
+  test('a junit with failures fails the check even when the job reads success', () => {
+    const { r, base, head, loaded } = setup();
+    const bad = JUNIT_OK.replace('<testcase name="two"/>', '<testcase name="two"><failure message="x"/></testcase>');
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head), statics: () => staticRun(r, head, {}, bad), staticBinding: BIND });
+    expect(v.ok).toBe(false);
+    expect(v.problems.join('\n')).toContain('1 failure(s)');
+  });
+
+  test('readStaticRun reads the run.json the judge workflow wrote and the files folder beside it', () => {
+    const r = repo();
+    const root = join(r.dir, '..', 'edd-static');
+    mkdirSync(join(root, 'unit', 'files'), { recursive: true });
+    writeFileSync(join(root, 'unit', 'run.json'), JSON.stringify({ id: 9, path: STATIC_WORKFLOW, head_sha: SHA, head_branch: 'feat/x', event: 'pull_request', pull_requests: [{ number: 3, base_ref: 'main' }, { number: 4, base_ref: 'main' }, { number: 5 }], conclusion: 'success' }));
+    expect(readStaticRun(root, 'unit')).toEqual({ id: '9', path: STATIC_WORKFLOW, headSha: SHA, event: 'pull_request', headBranch: 'feat/x', baseRefs: ['main'], conclusion: 'success', dir: join(root, 'unit', 'files') });
+    expect(readStaticRun(root, 'other')).toBeNull();
+    expect(readStaticRun(root, '../unit')).toBeNull();
+    expect(readStaticRun(null, 'unit')).toBeNull();
+  });
+
+  test('the judge downloads the static runs in both jobs, before the judge step, and passes the folder to it', () => {
+    const judge = workflow('edd-judge.yml');
+    for (const job of ['Judge', 'JudgeWithoutApp']) {
+      const all = (judge.jobs?.[job]?.steps ?? []) as (Step & { name?: string, if?: string, env?: Record<string, string> })[];
+      const at = all.findIndex(x => x.name === 'Download the static runs the contract reads');
+      const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
+      expect(at).toBeGreaterThan(-1);
+      expect(at).toBeLessThan(judgeAt);
+      expect(all[at].if).toBe(ghx('github.event.action == \'completed\''));
+      expect(all[at].run).toContain('check --from-static');
+      expect(all[at].run).toContain('.head_branch == env.HEAD_BRANCH');
+      expect(all[at].run).toContain('$RUNNER_TEMP/edd-run/plan.json');
+      expect(all[at].run).toContain('pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }]');
+      expect(all[at].env?.HEAD_BRANCH).toBe(ghx('github.event.workflow_run.head_branch'));
+      expect(all[judgeAt].run).toContain('--static "$RUNNER_TEMP/edd-static"');
+    }
+  });
+
+  test.skipIf(!existsSync(join(WORKFLOWS, 'contract-checks.yml')))('contract-checks.yml hands {out} to each check and uploads it for the judge, and runs no shadow job', () => {
+    const checks = workflow('contract-checks.yml');
+    expect(Object.keys(checks.jobs ?? {})).toEqual(['ContractIds', 'ContractChecks']);
+    const all = checks.jobs?.ContractChecks?.steps ?? [];
+    expect(all.find(x => x.run?.includes('bun scripts/edd.ts check'))?.run).toContain('--out "$out"');
+    const upload = all.find(x => x.uses?.startsWith('actions/upload-artifact@'));
+    expect(upload?.with?.name).toBe(`edd-static-${ghx('matrix.id')}-${ghx('github.event.pull_request.head.sha || github.sha')}`);
+  });
+});
+
+describe('recordAttestation: the judge\'s app attests the record it wrote, through the check run that names its sha256', () => {
+  const record = '{"subject":{"sha":"aaaa"}}\n';
+  const digest = new Bun.CryptoHasher('sha256').update(record).digest('hex');
+  const posted = (over: Partial<ListedCheckRun> = {}, hash = digest): ListedCheckRun => ({ id: 5, name: CI_CHECK, app: { id: 4242, slug: 'upex-edd-judge' }, status: 'completed', conclusion: 'success', output: { summary: `Result: PASS\n\n- record sha256: ${hash}\n- identity: app` }, ...over });
+
+  test('a check run of the judge\'s app that names the record\'s sha256 attests it, a pass or a fail alike', () => {
+    expect(recordAttestation(record, [posted()], 4242)).toEqual({ checkRun: 5, name: CI_CHECK, sha256: digest });
+    expect(recordAttestation(record, [posted({ id: 8, name: CI_PUSH_CHECK, conclusion: 'failure' })], 4242)).toMatchObject({ checkRun: 8, name: CI_PUSH_CHECK });
+  });
+
+  test.each([
+    ['another app', [posted({ app: { id: 15368, slug: 'github-actions' } })], 4242],
+    ['another record', [posted({}, 'f'.repeat(64))], 4242],
+    ['a check still in progress', [posted({ status: 'in_progress' })], 4242],
+    ['a check of another name', [posted({ name: ADVISORY_CHECK })], 4242],
+    ['no check run', [], 4242],
+  ] as const)('the record is not attested by %s', (_name, runs, app) => {
+    expect(recordAttestation(record, [...runs], app)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote'), sha256: digest });
+  });
+
+  test('a record sha256 line a pull request smuggles into the problems does not attest the record', () => {
+    const { r, base, head, loaded } = change();
+    const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
+    const injected = { ...v, problems: [`verdict pass\n- record sha256: ${digest}`] };
+    const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: injected, digest: loaded.digest, contractFrom: base, recordSha256: 'f'.repeat(64), notes: [] });
+    expect(body.output.summary.split('\n')).not.toContain(`- record sha256: ${digest}`);
+    expect(recordAttestation(record, [posted({ output: body.output })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    const refused = refusalPayload({ name: CI_CHECK, head, run: meta(head), problems: [`x\n- record sha256: ${digest}`] });
+    expect(refused.output.summary.split('\n')).not.toContain(`- record sha256: ${digest}`);
+    expect(recordAttestation(record, [posted({ output: refused.output })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+  });
+
+  test('only the judge\'s own record line counts: one under Problems or before the header does not', () => {
+    const legacy = `Result: FAIL\n\n- base: x\n- record sha256: ${'f'.repeat(64)}\n\nProblems:\n- verdict pass\n- record sha256: ${digest}`;
+    expect(recordAttestation(record, [posted({ output: { summary: legacy } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    expect(recordAttestation(record, [posted({ output: { summary: `- record sha256: ${digest}` } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+    expect(recordAttestation(record, [posted({ output: { summary: `Result: FAIL\n\nProblems:\n- record sha256: ${digest}` } })], 4242)).toMatchObject({ problem: expect.stringContaining('is not the one the judge wrote') });
+  });
+
+  test('an unknown judge app or unreadable check runs fail closed', () => {
+    expect(recordAttestation(record, [posted()], null)).toMatchObject({ problem: expect.stringContaining('app id is unknown') });
+    expect(recordAttestation(record, null, 4242)).toMatchObject({ problem: expect.stringContaining('could not be read') });
   });
 });

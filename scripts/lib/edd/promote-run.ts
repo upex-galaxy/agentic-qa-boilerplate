@@ -151,7 +151,7 @@ function tierLines(t: TierResult | null): string[] {
 
 export function promotionBody(run: Pick<PromoteRun, 'source' | 'target' | 'candidate' | 'targetTip'>, verdict: PromoteVerdict, tier: TierResult | null, checks: string[]): string {
   const { source, target, candidate, targetTip } = run;
-  const hops = verdict.hops.map(h => `- hop \`${short(h.sha)}\` ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence \`${short(h.evidenceCommit)}\`` : ''}`);
+  const hops = verdict.hops.map(h => `- hop \`${short(h.sha)}\` ${h.kind} on ${h.branch}: ${h.ok ? 'ok' : 'refused'}${h.evidenceCommit ? `, evidence \`${short(h.evidenceCommit)}\`` : ''}${h.checkRun ? `, \`${EDD_CHECK}\` check run ${h.checkRun}` : ''}`);
   const smoke = tier?.smoke.map(c => c.id) ?? [];
   return [
     `## Promotion ${source} -> ${target}`,
