@@ -1341,18 +1341,29 @@ function makeEddWorkflowsHook(sink: ReportSink): (summary: RunSummary) => Promis
   };
 }
 
-export interface EddContractRun { status: number | null, output: string }
+export interface EddContractRun { status: number | null, output: string, error?: string }
 
 export function runEddContract(cwd: string): EddContractRun {
   const res = spawnSync('bun', ['scripts/edd.ts', 'contract'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
-  return { status: res.status, output: `${res.stdout ?? ''}${res.stderr ?? ''}`.trim() };
+  const output = `${res.stdout ?? ''}${res.stderr ?? ''}`.trim();
+  if (res.error) {
+    const code = (res.error as NodeJS.ErrnoException).code;
+    return { status: res.status, output, error: code === 'ETIMEDOUT' ? 'timed out after 60s' : res.error.message };
+  }
+  if (res.status === null) { return { status: null, output, error: `killed by ${res.signal ?? 'a signal'}` }; }
+  return { status: res.status, output };
 }
 
 export function reportEddContract(cwd: string, sink: ReportSink, run: (cwd: string) => EddContractRun = runEddContract): void {
   if (!fs.existsSync(path.join(cwd, 'scripts', 'edd.ts')) || !fs.existsSync(path.join(cwd, SCHEMA_SOURCE))) { return; }
   const result = run(cwd);
+  if (result.error !== undefined || result.status === null) {
+    sink.warn(`Could not run the EDD contract check (${result.error ?? 'no exit status'}), so the synced EDD loader was not tried against your \`${SCHEMA_SOURCE}\`.`);
+    sink.step('Run `bun run edd contract` yourself once the sync is done.');
+    return;
+  }
   if (result.status === 0) { return; }
-  sink.warn(`The synced EDD loader rejects your \`${SCHEMA_SOURCE}\`: every \`bun run edd\` command, the pre-push gate and the edd/evidence check fail until you fix it.`);
+  sink.warn(`The synced EDD loader rejects your \`${SCHEMA_SOURCE}\`: every \`bun run edd\` command, EDD Run and the CI judge, and the pre-push gate where the policy runs one, fail until you fix it.`);
   sink.step(`  ${result.output.split('\n')[0] || `bun scripts/edd.ts contract exited ${result.status}`}`);
   sink.step('Edit the project\'s own `evidence:` block (the updater never rewrites it), then run `bun run edd contract`. The loader reads origin/<production> in CI, so the fix counts once it is pushed.');
 }
