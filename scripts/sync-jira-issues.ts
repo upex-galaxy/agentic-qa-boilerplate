@@ -988,18 +988,19 @@ function resolveProjectKey(): ResolvedProjectKey {
 }
 
 /**
- * Rewrite an upexgalaxy Atlassian host to its public vanity domain for
+ * Rewrite an upexgalaxy or upexguild Atlassian host to its public vanity domain for
  * DISPLAY links only. The REST API must keep hitting the real
- * `upexgalaxy<N>.atlassian.net` host (the vanity domain does not serve the API),
+ * `upexgalaxy<N>.atlassian.net` / `upexguild<N>.atlassian.net` host (the vanity domain does not serve the API),
  * so this is applied solely to generated markdown `/browse/` links.
  *
  *   https://upexgalaxy69.atlassian.net  ->  https://jira.upexgalaxy.com
+ *   https://upexguild1.atlassian.net    ->  https://jira.upexgalaxy.com
  *
- * Any non-upexgalaxy instance is returned unchanged.
+ * Any other instance is returned unchanged.
  */
 function toDisplayUrl(baseUrl: string): string {
   return baseUrl.replace(
-    /^https?:\/\/upexgalaxy\d+\.atlassian\.net/i,
+    /^https?:\/\/(?:upexgalaxy|upexguild)\d+\.atlassian\.net/i,
     'https://jira.upexgalaxy.com',
   );
 }

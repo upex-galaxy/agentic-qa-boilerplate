@@ -509,7 +509,7 @@ describe('the maintainer copy and the template route', () => {
   });
 
   test.skipIf(!MAINTAINER_CHECKOUT)('a bare project name or host label pasted into a schema COMMENT refuses', () => {
-    for (const token of ['Bunkai', 'upexgalaxy74', 'upexbunkai']) {
+    for (const token of ['Bunkai', 'upexguild1', 'upexbunkai']) {
       const leaked = edit(committedSchema(), '# release / default branch', `# release / default branch of ${token}`);
       expect(checkSchema(realSource(), leaked).ok).toBe(false);
       expect(generateSchema(realSource(), leaked).error).toContain('identity leak');

@@ -21,7 +21,7 @@ database:
 issue_tracker:
   issue_tracker: Jira
   issue_tracker_cli: acli
-  atlassian_url: https://upexgalaxy74.atlassian.net
+  atlassian_url: https://upexguild1.atlassian.net
 
 testing:
   default_env: staging
