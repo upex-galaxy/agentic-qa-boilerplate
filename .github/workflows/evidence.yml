@@ -5,7 +5,7 @@
 # snapshot (open threads, bot review, assignee, tracker link, title) when the
 # pull request is opened, edited, assigned or pushed. It judges nothing and
 # posts no edd/evidence check: the required `edd/evidence` comes from
-# edd-judge.yml alone, posted by the judge's GitHub App from the EDD Run of
+# edd-judge.yml alone from the EDD Run of
 # the head.
 #
 # SECURITY (spec R11). `pull_request_target` runs this file and every

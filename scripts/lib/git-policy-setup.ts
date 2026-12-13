@@ -129,24 +129,32 @@ const MERGE_COPY: Record<string, Copy> = {
   },
 };
 
-export const PRESETS = ['continuous'];
-export const COMING_PRESETS = ['semi-continuous', 'team-review'];
+export const PRESETS = ['continuous', 'semi-continuous', 'team-review'];
+export const COMING_PRESETS: string[] = [];
 const PRESET_CHOICES = [...PRESETS, 'custom'];
 
 const PRESET_COPY: Record<string, Copy> = {
-  continuous: {
-    en: ['Continuous (continuous)', 'Changes reach production on evidence alone: the agent pushes or merges once the checks pass, promotes each merge on to production, and sends a notice. Nobody approves in between.'],
-    es: ['Continuo (continuous)', 'Los cambios llegan a producción solo con evidencia: el agente sube o fusiona cuando pasan los checks, promueve cada fusión hasta producción y envía un aviso. Nadie aprueba en el medio.'],
+  'continuous': {
+    en: ['Continuous (continuous)', 'Changes reach production on evidence alone: PR + Branch Ruleset with auto-merge on green, zero admin-bypass, and automatic promotion to production. Nobody approves in between.'],
+    es: ['Continuo (continuous)', 'Los cambios llegan a producción solo con evidencia: PR + Branch Ruleset con auto-merge en verde, cero admin-bypass y promoción automática hasta producción. Nadie aprueba en el medio.'],
   },
-  custom: {
+  'semi-continuous': {
+    en: ['Semi-Continuous (semi-continuous)', 'PRs into integration branches auto-merge on green with zero admin-bypass; promotion to production waits for 1 human approval.'],
+    es: ['Semi-Continuo (semi-continuous)', 'Los PRs a ramas de integración hacen auto-merge en verde sin admin-bypass; la promoción a producción espera 1 aprobación humana.'],
+  },
+  'team-review': {
+    en: ['Team Review (team-review)', 'Every pull request requires green checks plus 1 human approval in the Branch Ruleset, with zero admin-bypass.'],
+    es: ['Revisión en Equipo (team-review)', 'Cada pull request exige checks verdes más 1 aprobación humana en el Branch Ruleset, sin admin-bypass.'],
+  },
+  'custom': {
     en: ['Custom: answer each question (custom)', 'The three questions below: you choose who confirms a push and how a pull request is merged. No preset is recorded.'],
     es: ['Personalizado: respondo cada pregunta (custom)', 'Las tres preguntas de abajo: eliges quién confirma un push y cómo se fusiona un pull request. No se registra ningún preset.'],
   },
 };
 
-const COMING_NOTE: Record<Lang, string> = {
-  en: 'Coming later, not selectable yet: Semi-Continuous (a person approves each release to production) and Team Review (a person approves every pull request).',
-  es: 'Llegan más adelante, todavía no se pueden elegir: Semi-Continuo (una persona aprueba cada release a producción) y Team Review (una persona aprueba cada pull request).',
+const PRESET_NOTE: Record<Lang, string> = {
+  en: 'All three presets run on PR + Branch Ruleset with zero admin-bypass.',
+  es: 'Los tres presets corren con PR + Branch Ruleset y cero admin-bypass.',
 };
 
 export type ExtraPreset = Extra | 'host-rulesets';
@@ -157,7 +165,7 @@ export const EXTRA_PRESETS: Record<ExtraPreset, string> = {
   'promote-tiers': 'setup writes a starter evidence.promote block with --extras promote-tiers (depth preset only, on a repository with an integration branch)',
   'deployments': 'with --extras deployments setup prints how to map evidence.github_environments; the names are the host\'s, so it writes none',
   'review-bot': 'set evidence.review.bot to the bot login by hand',
-  'branch-policy': 'the continuous preset writes git_strategy.branch_policy when the repository has an integration branch',
+  'branch-policy': 'a delivery preset writes git_strategy.branch_policy when the repository has an integration branch',
   'delivery': 'a delivery preset writes git_strategy.delivery',
   'host-divergences': 'list git_strategy.policy.accepted_divergences (or admin_bypass) by hand',
   'host-rulesets': 'setup asks before it applies the plan to GitHub; bun run git:policy apply does it on its own',
@@ -165,7 +173,11 @@ export const EXTRA_PRESETS: Record<ExtraPreset, string> = {
 
 export const SETUP_EXTRAS: ExtraPreset[] = ['promote-tiers', 'deployments'];
 
-const CONTINUOUS_DELIVERY = { preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] };
+const PRESET_DELIVERY: Record<string, { preset: string, migrations: string, incidents: string, notify_on: string[] }> = {
+  'continuous': { preset: 'continuous', migrations: 'evidence', incidents: 'agentic', notify_on: ['release', 'incident'] },
+  'semi-continuous': { preset: 'semi-continuous', migrations: 'review', incidents: 'restore-only', notify_on: ['release', 'incident'] },
+  'team-review': { preset: 'team-review', migrations: 'confirm', incidents: 'team', notify_on: ['release', 'incident'] },
+};
 
 const TITLES: Record<string, Record<Lang, string>> = {
   preset: { en: 'How do changes reach production? (delivery preset; {count})', es: 'Cómo llegan los cambios a producción? (preset de entrega; {count})' },
@@ -280,7 +292,7 @@ export function presetQuestion(lang: Lang, slug: string | null, collaborators: n
     choices: choices(PRESET_COPY, PRESET_CHOICES, lang, 'continuous'),
     default: 'continuous',
     collaborators: slug === null ? null : collaborators,
-    note: `${COMING_NOTE[lang]} ${count.charAt(0).toUpperCase()}${count.slice(1)}.`,
+    note: `${PRESET_NOTE[lang]} ${count.charAt(0).toUpperCase()}${count.slice(1)}.`,
   };
 }
 
@@ -296,20 +308,30 @@ function presetShape(gs: GitStrategy, strategy: string): string[] {
   return presetChain(withAnswers(gs, { strategy, push: 'forbidden', merge: 'auto' }));
 }
 
-export function presetPolicy(_gs: GitStrategy, _strategy: string): { push: string, merge: string } {
+export function presetPolicy(_gs: GitStrategy, _strategy: string, preset: string = 'continuous'): { push: string, merge: string } {
+  if (preset === 'semi-continuous' || preset === 'team-review') {
+    return { push: 'forbidden', merge: 'human-approves' };
+  }
   return { push: 'forbidden', merge: 'auto' };
 }
 
-function continuousMap(gs: GitStrategy): Record<string, Record<string, unknown>> | null {
+function presetBranchMap(gs: GitStrategy, preset: string): Record<string, Record<string, unknown>> | null {
   const chain = presetChain(gs);
   if (chain.length < 2) { return null; }
   const ffOnly = gs.decisions?.promote_method === 'ff-only';
   const prod = chain[chain.length - 1];
   return Object.fromEntries(chain.map((b, i) => {
-    const base = { direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0 };
     const feeds = chain[i + 1] ?? null;
+    const isProd = feeds === null;
+    const needsApproval = preset === 'team-review' || (preset === 'semi-continuous' && isProd);
+    const base = {
+      direct_push_to_protected: 'forbidden',
+      merge_mode: needsApproval ? 'human-approves' : 'auto',
+      require_pr_reviews: needsApproval ? 1 : 0,
+    };
     if (feeds === null) { return [b, { ...base, feeds: null }]; }
-    return [b, { ...base, feeds, promote: 'continuous', ...(ffOnly && feeds === prod ? { promote_method: 'merge-commit' } : {}) }];
+    const promote = preset === 'continuous' || (preset === 'semi-continuous' && feeds !== prod) ? 'continuous' : 'on-demand';
+    return [b, { ...base, feeds, promote, ...(ffOnly && feeds === prod ? { promote_method: 'merge-commit' } : {}) }];
   }));
 }
 
@@ -326,7 +348,7 @@ export const DEPLOYMENTS_NOTE = 'deployments: a promotion or post-deploy check o
 export const PROMOTE_NEEDS_CHAIN = 'promote-tiers needs an integration branch that feeds production, and this repository has one protected branch, so no starter evidence.promote block was written.';
 
 export function defaultExtras(preset: string | undefined, next: GitStrategy): ExtraPreset[] {
-  if (preset !== 'continuous') { return []; }
+  if (!preset || !PRESETS.includes(preset)) { return []; }
   return presetChain(next).length > 1 ? ['delivery', 'branch-policy'] : ['delivery'];
 }
 
@@ -595,12 +617,14 @@ export function withAnswers(gs: GitStrategy, a: SetupAnswers): GitStrategy {
     meta: { ...gs.meta, strategy_source: 'chosen' },
   };
   const shaped = { ...next, protected: protectedBranches(next) };
-  if (a.preset !== 'continuous') { return shaped; }
-  const map = continuousMap(shaped);
+  if (!a.preset || !PRESETS.includes(a.preset)) { return shaped; }
+  const map = presetBranchMap(shaped, a.preset);
+  const delivery = PRESET_DELIVERY[a.preset];
+  const reviewsForPreset = a.preset === 'continuous' ? 0 : 1;
   return {
     ...shaped,
-    policy: { ...shaped.policy, require_pr_reviews: 0 },
-    delivery: { ...CONTINUOUS_DELIVERY },
+    policy: { ...shaped.policy, admin_bypass: false, require_pr_reviews: reviewsForPreset },
+    delivery: { ...delivery },
     ...(map ? { branch_policy: map } : {}),
   } as GitStrategy;
 }
@@ -638,6 +662,7 @@ export function setupEdits(gs: GitStrategy, a: SetupAnswers): YamlEdit[] {
     edits.push({ path: ['git_strategy', 'policy', 'direct_push_to_protected'], value: a.push, refreshComment: refreshShippedNote });
   }
   if (gs.policy?.merge_mode !== a.merge) { at(['policy', 'merge_mode'], a.merge); }
+  if (gs.policy?.admin_bypass !== next.policy.admin_bypass) { at(['policy', 'admin_bypass'], String(next.policy.admin_bypass)); }
   if ((gs.policy?.require_pr_reviews ?? null) !== next.policy.require_pr_reviews) { at(['policy', 'require_pr_reviews'], String(next.policy.require_pr_reviews)); }
   if (gs.meta?.strategy_source !== 'chosen') { at(['meta', 'strategy_source'], 'chosen'); }
   if (a.preset) {
@@ -1049,7 +1074,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
     preset = PRESETS.includes(picked) ? picked : undefined;
   }
   const strategy = await answer(deps, questions[0], flags.strategy);
-  const shaped = preset ? presetPolicy(gs, strategy) : null;
+  const shaped = preset ? presetPolicy(gs, strategy, preset) : null;
   const answers: SetupAnswers = {
     strategy,
     push: shaped ? shaped.push : await answer(deps, questions[1], flags.push),
@@ -1064,7 +1089,7 @@ export async function runSetup(deps: SetupDeps, flags: SetupFlags): Promise<numb
     return 1;
   }
   if (preset && presetShape(gs, strategy).length === 1 && branchPolicyDeclared(gs)) {
-    p('Continuous writes no branch_policy on a one-branch repository, and .agents/project.yaml declares one: remove git_strategy.branch_policy, then re-run.');
+    p(`Preset ${preset} writes no branch_policy on a one-branch repository, and .agents/project.yaml declares one: remove git_strategy.branch_policy, then re-run.`);
     return 1;
   }
   while (conflict(answers) !== null) {

@@ -830,18 +830,19 @@ describe('checkRunPayload', () => {
     expect(body.output.summary).toContain('run: 42 attempt 1');
     expect(body.output.summary).toContain('left no artifact');
     expect(body.output.text).toContain('push base: x');
-    expect(body.output.summary).toContain('identity: posted by the judge\'s GitHub App');
+    expect(body.output.summary).toContain(`identity: ${NOT_FORGERY_PROOF}`);
     expect(judgedBase(body)).toBe(base);
     expect(judgedRef(body)).toBe('main');
   });
 
-  test('posted without the app, the output says it is not forgery-proof', () => {
+  test('posted with standard GitHub Actions, the output names standard Actions cleanly and opt-in app names the app', () => {
     const { r, base, head, loaded } = change();
     const v = verifyRunEvidence({ cwd: r.dir, base, head, loaded, dir: null, run: meta(head) });
     const body = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [], identity: 'actions' });
     expect(body.name).toBe(CI_CHECK);
     expect(body.output.summary).toContain(NOT_FORGERY_PROOF);
-    expect(body.output.text).toContain('Not forgery-proof');
+    const appBody = checkRunPayload({ name: CI_CHECK, head, base, baseRef: 'main', verdict: v, digest: loaded.digest, contractFrom: base, recordSha256: 'r', notes: [], identity: 'app' });
+    expect(appBody.output.summary).toContain('identity: posted by the opt-in judge GitHub App');
   });
 });
 
@@ -881,11 +882,12 @@ describe('appCheckPoster', () => {
     expect(expectedJudgeApp({})).toBeNull();
   });
 
-  test('without the app the workflow token posts as GitHub Actions, and the check output says it is not forgery-proof', () => {
+  test('by default the workflow token posts as standard GitHub Actions, and opt-in app identity is explicit', () => {
     const actions = appCheckPoster('o/r', 'workflow-token', () => ({ id: 1, app: { id: 15368, slug: 'github-actions' } }), null, 'actions')(body);
     expect(actions).toEqual({ posted: { id: 1, url: null, appId: 15368, appSlug: 'github-actions' } });
     expect(judgeIdentity({ [JUDGE_IDENTITY_ENV]: 'actions' })).toBe('actions');
-    expect(judgeIdentity({})).toBe('app');
+    expect(judgeIdentity({})).toBe('actions');
+    expect(judgeIdentity({ [JUDGE_IDENTITY_ENV]: 'app' })).toBe('app');
   });
 
   test('a failed send or a check attributed to the GitHub Actions app is a problem', () => {
@@ -1410,13 +1412,11 @@ describe('the run and judge workflows', () => {
 
   test('the judge wakes when EDD Run is requested and when it completes, and only the completed judge reads the head or the artifact', () => {
     expect((judge.on?.workflow_run as { types?: string[] }).types).toEqual(['requested', 'completed']);
-    for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const all = (judge.jobs?.[job]?.steps ?? []) as (Step & { name?: string, if?: string })[];
-      for (const name of ['Fetch the head as data', 'Download the run artifact']) {
-        expect(all.find(x => x.name === name)?.if).toBe(ghx('github.event.action == \'completed\''));
-      }
-      expect(all.find(x => x.run?.includes('verify --ci --run'))?.if).toBeUndefined();
+    const all = (judge.jobs?.Judge?.steps ?? []) as (Step & { name?: string, if?: string })[];
+    for (const name of ['Fetch the head as data', 'Download the run artifact']) {
+      expect(all.find(x => x.name === name)?.if).toBe(ghx('github.event.action == \'completed\''));
     }
+    expect(all.find(x => x.run?.includes('verify --ci --run'))?.if).toBeUndefined();
   });
 
   test('the judge runs on workflow_run of EDD Run only, never checks out a ref, and interpolates nothing into run', () => {
@@ -1467,70 +1467,32 @@ describe('the run and judge workflows', () => {
     for (const s of steps(run)) { expect(s.run ?? '').not.toContain('${{'); }
   });
 
-  test('the judge runs in the edd-judge environment and mints the app token with a pinned create-github-app-token', () => {
-    expect(jobs(judge).map(j => j.environment)).toEqual(['edd-judge', undefined]);
-    const mint = steps(judge).filter(s => s.uses?.startsWith('actions/create-github-app-token@'));
-    expect(mint).toHaveLength(1);
-    expect(mint[0].uses).toMatch(/^actions\/create-github-app-token@[0-9a-f]{40}$/);
-    const gha = (e: string): string => `\${{ ${e} }}`;
-    expect(mint[0].with).toMatchObject({ 'client-id': gha('vars.EDD_APP_CLIENT_ID'), 'private-key': gha('secrets.EDD_APP_PRIVATE_KEY'), 'repositories': gha('github.event.repository.name'), 'permission-checks': 'write' });
-    const judgeStep = steps(judge).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(gha('steps.app.outputs.token'));
-    expect(jobs(judge)[0].permissions?.checks).toBeUndefined();
-  });
-
-  test('the judge gets the app id from vars.EDD_APP_ID as an env value, because its token cannot read the variables API', () => {
-    const gha = (e: string): string => `\${{ ${e} }}`;
-    const judgeStep = (judge.jobs?.Judge?.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-    expect(judgeStep.env?.[JUDGE_APP_ENV]).toBe(gha('vars.EDD_APP_ID'));
-  });
-
-  test('exactly one judge job runs: the app job when EDD_APP_CLIENT_ID is set, the job without the app otherwise', () => {
-    const app = judge.jobs?.Judge as Job & { if?: string };
-    const noApp = judge.jobs?.JudgeWithoutApp as Job & { if?: string };
-    expect(Object.keys(judge.jobs ?? {})).toEqual(['Judge', 'JudgeWithoutApp']);
-    expect(app.if).toBe(ghx('vars.EDD_APP_CLIENT_ID != \'\''));
-    expect(noApp.if).toBe(ghx('vars.EDD_APP_CLIENT_ID == \'\''));
-  });
-
-  test('the app shape: environment edd-judge, the minted app token, the app id, no checks permission on the workflow token', () => {
-    const app = judge.jobs?.Judge as Job;
-    expect(app.environment).toBe('edd-judge');
-    expect(app.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read' });
-    expect((app.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(true);
-    const judgeStep = (app.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-    expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(ghx('steps.app.outputs.token'));
-    expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBeUndefined();
-  });
-
-  test('the shape without the app: no environment, no secret, no app token, the workflow token posts and says so', () => {
-    const noApp = judge.jobs?.JudgeWithoutApp as Job;
-    expect(noApp.environment).toBeUndefined();
-    expect(noApp.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read', 'checks': 'write' });
-    expect(JSON.stringify(noApp)).not.toContain('secrets.');
-    expect((noApp.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(false);
-    const judgeStep = (noApp.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
+  test('the default judge runs as a single standard GitHub Actions job: no environment, no secrets, no GitHub App token', () => {
+    expect(Object.keys(judge.jobs ?? {})).toEqual(['Judge']);
+    const job = judge.jobs?.Judge as Job;
+    expect(job.environment).toBeUndefined();
+    expect(job.permissions).toEqual({ 'contents': 'read', 'actions': 'read', 'pull-requests': 'read', 'checks': 'write' });
+    expect(JSON.stringify(job)).not.toContain('secrets.');
+    expect(JSON.stringify(job)).not.toContain('EDD_APP_');
+    expect((job.steps ?? []).some(s => s.uses?.startsWith('actions/create-github-app-token@'))).toBe(false);
+    const judgeStep = (job.steps ?? []).find(s => s.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
     expect(judgeStep.env?.[JUDGE_TOKEN_ENV]).toBe(ghx('github.token'));
     expect(judgeStep.env?.[JUDGE_IDENTITY_ENV]).toBe('actions');
-    const strip = (j: Job): Step[] => (j.steps ?? []).filter(s => !s.uses?.startsWith('actions/create-github-app-token@') && !s.run?.includes('verify --ci --run'));
-    expect(strip(noApp)).toEqual(strip(judge.jobs?.Judge as Job));
   });
 
-  test('a failed download that leaves a folder behind counts as no artifact, in both judge jobs', () => {
+  test('a failed download that leaves a folder behind counts as no artifact', () => {
     const r = repo();
     const bin = join(r.dir, '..', 'fake-bin');
     mkdirSync(bin, { recursive: true });
     writeFileSync(join(bin, 'gh'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do if [ "$1" = --dir ]; then d="$2"; fi; shift; done\nmkdir -p "$d"\necho partial > "$d/run-manifest.json"\nexit "$GH_EXIT"\n', { mode: 0o755 });
-    for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const step = (judge.jobs?.[job]?.steps ?? []).find(x => x.run?.includes('gh run download'));
-      expect(step?.run).toBeDefined();
-      for (const [code, kept] of [['1', false], ['0', true]] as const) {
-        const tmp = join(r.dir, '..', `runner-${job}-${code}`);
-        mkdirSync(tmp, { recursive: true });
-        const p = Bun.spawnSync(['bash', '-e', '-c', step?.run ?? ''], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, RUNNER_TEMP: tmp, RUN_ID: '42', REPO: 'o/r', HEAD_SHA: SHA, GH_TOKEN: 'x', GH_EXIT: code } });
-        expect(p.exitCode).toBe(0);
-        expect(readdirSync(tmp).includes('edd-run')).toBe(kept);
-      }
+    const step = (judge.jobs?.Judge?.steps ?? []).find(x => x.run?.includes('gh run download'));
+    expect(step?.run).toBeDefined();
+    for (const [code, kept] of [['1', false], ['0', true]] as const) {
+      const tmp = join(r.dir, '..', `runner-Judge-${code}`);
+      mkdirSync(tmp, { recursive: true });
+      const p = Bun.spawnSync(['bash', '-e', '-c', step?.run ?? ''], { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ''}`, RUNNER_TEMP: tmp, RUN_ID: '42', REPO: 'o/r', HEAD_SHA: SHA, GH_TOKEN: 'x', GH_EXIT: code } });
+      expect(p.exitCode).toBe(0);
+      expect(readdirSync(tmp).includes('edd-run')).toBe(kept);
     }
   });
 
@@ -1540,20 +1502,17 @@ describe('the run and judge workflows', () => {
     expect(conc?.['cancel-in-progress']).toBe(false);
   });
 
-  test('the app token is minted first, and a judge of either wake that fails or is cancelled before it finished marks the check failed, in both jobs', () => {
-    expect(judge.jobs?.Judge?.steps?.[0]?.uses).toMatch(/^actions\/create-github-app-token@/);
-    for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const all = judge.jobs?.[job]?.steps ?? [];
-      const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
-      const judgeStep = all[judgeAt] as Step & { 'env'?: Record<string, string>, 'timeout-minutes'?: number };
-      expect(judgeStep.env?.[JUDGE_DONE_ENV]).toBe(`${ghx('runner.temp')}/edd-judge-done`);
-      expect(judgeStep['timeout-minutes']).toBeLessThan(10);
-      const last = all[judgeAt + 1] as Step & { if?: string, env?: Record<string, string> };
-      expect(last.if).toBe(ghx('failure() || cancelled()'));
-      expect(last.env?.JUDGE_ACTION).toBe(ghx('github.event.action'));
-      expect(last.env?.DONE).toBe(`${ghx('runner.temp')}/edd-judge-done`);
-      expect(last.env?.GH_TOKEN).toBe(ghx('steps.app.outputs.token || github.token'));
-    }
+  test('a judge of either wake that fails or is cancelled before it finished marks the check failed', () => {
+    const all = judge.jobs?.Judge?.steps ?? [];
+    const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
+    const judgeStep = all[judgeAt] as Step & { 'env'?: Record<string, string>, 'timeout-minutes'?: number };
+    expect(judgeStep.env?.[JUDGE_DONE_ENV]).toBe(`${ghx('runner.temp')}/edd-judge-done`);
+    expect(judgeStep['timeout-minutes']).toBeLessThan(10);
+    const last = all[judgeAt + 1] as Step & { if?: string, env?: Record<string, string> };
+    expect(last.if).toBe(ghx('failure() || cancelled()'));
+    expect(last.env?.JUDGE_ACTION).toBe(ghx('github.event.action'));
+    expect(last.env?.DONE).toBe(`${ghx('runner.temp')}/edd-judge-done`);
+    expect(last.env?.GH_TOKEN).toBe(ghx('github.token'));
   });
 
   test('the last step posts failure only when the judge left no done marker, under the name of the run\'s event', () => {
@@ -1580,7 +1539,7 @@ describe('the run and judge workflows', () => {
     expect(readFileSync(sent, 'utf8')).toBe('untouched');
   });
 
-  test('exactly one of EDD_APP_CLIENT_ID and EDD_APP_ID set is reported by the judge, and both judge steps receive both', () => {
+  test('opt-in GitHub App variable mismatch helper flags half-configured app variables', () => {
     expect(judgeVariablesProblem(true, false)).toContain(`set ${JUDGE_APP_ENV}`);
     expect(judgeVariablesProblem(false, true)).toContain('never counts');
     expect(judgeVariablesProblem(true, true)).toBeNull();
@@ -1588,11 +1547,6 @@ describe('the run and judge workflows', () => {
     expect(judgeVariablesProblem(null, true)).toBeNull();
     expect(judgeVariablesFromEnv({ [JUDGE_CLIENT_ENV]: 'Iv1.x', [JUDGE_APP_ENV]: '' })).toContain(JUDGE_CLIENT_ENV);
     expect(judgeVariablesFromEnv({ [JUDGE_APP_ENV]: '7' })).toBeNull();
-    for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const judgeStep = (judge.jobs?.[job]?.steps ?? []).find(x => x.run?.includes('verify --ci --run')) as Step & { env?: Record<string, string> };
-      expect(judgeStep.env?.[JUDGE_APP_ENV]).toBe(ghx('vars.EDD_APP_ID'));
-      expect(judgeStep.env?.[JUDGE_CLIENT_ENV]).toBe(ghx('vars.EDD_APP_CLIENT_ID'));
-    }
   });
 
   test('secrets reach only the staging job, bound to edd-staging: the user pair through the run step, the password alone through the leak check', () => {
@@ -1837,22 +1791,20 @@ describe('from_static: the judge reads a static check\'s junit instead of EDD Ru
     expect(readStaticRun(null, 'unit')).toBeNull();
   });
 
-  test('the judge downloads the static runs in both jobs, before the judge step, and passes the folder to it', () => {
+  test('the judge downloads the static runs before the judge step and passes the folder to it', () => {
     const judge = workflow('edd-judge.yml');
-    for (const job of ['Judge', 'JudgeWithoutApp']) {
-      const all = (judge.jobs?.[job]?.steps ?? []) as (Step & { name?: string, if?: string, env?: Record<string, string> })[];
-      const at = all.findIndex(x => x.name === 'Download the static runs the contract reads');
-      const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
-      expect(at).toBeGreaterThan(-1);
-      expect(at).toBeLessThan(judgeAt);
-      expect(all[at].if).toBe(ghx('github.event.action == \'completed\''));
-      expect(all[at].run).toContain('check --from-static');
-      expect(all[at].run).toContain('.head_branch == env.HEAD_BRANCH');
-      expect(all[at].run).toContain('$RUNNER_TEMP/edd-run/plan.json');
-      expect(all[at].run).toContain('pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }]');
-      expect(all[at].env?.HEAD_BRANCH).toBe(ghx('github.event.workflow_run.head_branch'));
-      expect(all[judgeAt].run).toContain('--static "$RUNNER_TEMP/edd-static"');
-    }
+    const all = (judge.jobs?.Judge?.steps ?? []) as (Step & { name?: string, if?: string, env?: Record<string, string> })[];
+    const at = all.findIndex(x => x.name === 'Download the static runs the contract reads');
+    const judgeAt = all.findIndex(x => x.run?.includes('verify --ci --run'));
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(judgeAt);
+    expect(all[at].if).toBe(ghx('github.event.action == \'completed\''));
+    expect(all[at].run).toContain('check --from-static');
+    expect(all[at].run).toContain('.head_branch == env.HEAD_BRANCH');
+    expect(all[at].run).toContain('$RUNNER_TEMP/edd-run/plan.json');
+    expect(all[at].run).toContain('pull_requests: [$r.pull_requests[]? | { number: .number, base_ref: .base.ref }]');
+    expect(all[at].env?.HEAD_BRANCH).toBe(ghx('github.event.workflow_run.head_branch'));
+    expect(all[judgeAt].run).toContain('--static "$RUNNER_TEMP/edd-static"');
   });
 
   test.skipIf(!existsSync(join(WORKFLOWS, 'contract-checks.yml')))('contract-checks.yml hands {out} to each check and uploads it for the judge, and runs no shadow job', () => {

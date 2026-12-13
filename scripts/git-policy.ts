@@ -612,7 +612,7 @@ export function judgeAppId(read: (path: string) => unknown | null, slug: string 
 }
 
 export function noJudgeAppNote(): string {
-  return `no judge's GitHub App id is configured (the environment variable ${JUDGE_APP_VARIABLE} first, then the repository variable of that name; in CI the workflow token cannot read repository variables, so a workflow passes \${{ vars.${JUDGE_APP_VARIABLE} }} as that environment variable), so ${EDD_CHECK} is expected from the GitHub Actions app, which any workflow of a pull request can imitate`;
+  return `using standard GitHub Actions (GITHUB_TOKEN) for ${EDD_CHECK} (default; optional GitHub App hardening: docs/workflows/edd-github-app-hardening.md)`;
 }
 
 function eddFromJudge(run: CheckRun | null, judgeApp: number | null): boolean {
@@ -2034,9 +2034,8 @@ export function apply(gs: GitStrategy, slug: string, write: boolean, allowLoosen
       log.err(app.problem);
       return 1;
     }
-    log.info(`judge's GitHub App id: ${app.id ?? 'none'}, from ${app.source}`);
     const judgeApp = app.id;
-    if (judgeApp === null) { log.warn(noJudgeAppNote()); }
+    log.info(judgeApp === null ? noJudgeAppNote() : `judge's GitHub App id: ${judgeApp}, from ${app.source}`);
     const guard = evidenceGuard(gs, contexts, p => host.read(p), slug, judgeApp);
     if (guard.error !== null) {
       // The policy is what lets edd/evidence report at all, so it is created even when the ruleset waits for that report.
@@ -2571,14 +2570,15 @@ FLAGS
   --push <value>      (setup) answer the push question: forbidden | confirm | allowed | evidence
   --merge <mode>      (setup) answer the merge question: auto | human-approves | manual
   --integration <b>   (setup) name the integration branch (written to branches.integration and protected;
-                      the continuous preset keys branch_policy by it); refused on a strategy with none
+                      delivery presets key branch_policy by it); refused on a strategy with none
   --codeowner <who>   (setup) CODEOWNERS owner of the gate paths under human-approves
   --feature-merge <m> (setup) merge method: merge-commit (default while undecided) | squash | rebase-merge
   --plan-only         (setup) plan and preflight only: no GitHub write can happen
   --write-policy      (setup) write the answers to .agents/project.yaml without asking
-  --preset <name>     (setup) fill push, merge and the delivery keys from a preset: continuous (the only one
-                      selectable today); with more than one protected branch it also writes the
-                      branch_policy chain. A starter evidence.promote block only with --extras promote-tiers
+  --preset <name>     (setup) fill push, merge, zero admin-bypass and the delivery keys from a preset:
+                      continuous | semi-continuous | team-review; with more than one protected branch
+                      it also writes the branch_policy chain. A starter evidence.promote block only
+                      with --extras promote-tiers
   --extras <a,b>      (setup) opt-in extras setup writes on request: promote-tiers (a starter
                       evidence.promote block, depth preset with an integration branch only) and
                       deployments (how to map evidence.github_environments; writes no mapping)

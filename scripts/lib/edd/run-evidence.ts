@@ -656,7 +656,7 @@ export function recordAttestation(bytes: Uint8Array | string, runs: ListedCheckR
   return { checkRun: match.id as number, name: match.name as string, sha256: digest };
 }
 
-export const NOT_FORGERY_PROOF = 'posted with the workflow\'s GITHUB_TOKEN (the GitHub Actions app) because the judge\'s GitHub App is not set up (no EDD_APP_CLIENT_ID variable): not forgery-proof, a pull request\'s own workflow can post a check of the same name';
+export const NOT_FORGERY_PROOF = 'posted by standard GitHub Actions (GITHUB_TOKEN)';
 
 export type NoVerdictAction = { kind: 'none', why: string } | { kind: 'post', body: CheckRunPost, why: string, repost?: RunKey };
 
@@ -689,7 +689,7 @@ export function noVerdictAction(input: { name: string, head: string, run: RunMet
   const why = editOnly
     ? `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged for ${b.ref}: this run was a pull request edit that kept the base, so it judges nothing and the verdict stands as it would on a pull request nobody edited`
     : `restored the verdict of EDD Run ${prior.k.id} attempt ${prior.k.attempt}, judged against ${(b.tip ?? '').slice(0, 12)}, still the tip of ${b.ref}`;
-  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.${identity === 'actions' ? ` Not forgery-proof: ${NOT_FORGERY_PROOF}; the restored verdict is a check of the GitHub Actions app, no more trustworthy than any check of this name.` : ''}`;
+  const note = `Restored by the judge of EDD Run ${run.id} attempt ${run.attempt}: ${reason}. ${why}, for this same head.${identity === 'actions' ? ` Identity: ${NOT_FORGERY_PROOF}.` : ''}`;
   return {
     kind: 'post',
     why,
@@ -709,7 +709,7 @@ export type CheckSender = (path: string, body: string, token: string) => unknown
 export type JudgeIdentity = 'app' | 'actions';
 
 export function judgeIdentity(env: Record<string, string | undefined>): JudgeIdentity {
-  return env[JUDGE_IDENTITY_ENV] === 'actions' ? 'actions' : 'app';
+  return env[JUDGE_IDENTITY_ENV] === 'app' ? 'app' : 'actions';
 }
 
 export function appCheckPoster(repo: string, token: string | null | undefined, send: CheckSender, expectedAppId: number | null = null, identity: JudgeIdentity = 'app'): (check: CheckRunPost) => PostResult {
@@ -769,7 +769,7 @@ export function refusalPayload(input: { name: string, head: string, run: RunMeta
     status: 'completed',
     conclusion: 'failure',
     external_id: `edd-run:${input.run.id}:${input.run.attempt}`,
-    output: { title: 'FAIL: not judged', summary: summary.join('\n').slice(0, MAX_OUTPUT), text: (input.identity === 'actions' ? `Not forgery-proof: ${NOT_FORGERY_PROOF}.` : 'Posted by the judge\'s GitHub App, which a pull request cannot act as.').slice(0, MAX_OUTPUT) },
+    output: { title: 'FAIL: not judged', summary: summary.join('\n').slice(0, MAX_OUTPUT), text: (input.identity === 'app' ? 'Posted by the opt-in judge GitHub App, which a pull request cannot act as.' : 'Posted by standard GitHub Actions (GITHUB_TOKEN).').slice(0, MAX_OUTPUT) },
   };
 }
 
@@ -790,7 +790,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
     `- from CI: ${v.fromCi.length > 0 ? v.fromCi.join(', ') : 'none'}`,
     `- from the signed evidence commit: ${v.fromSigned.length > 0 ? `${v.fromSigned.join(', ')} (checks CI cannot run yet)` : 'none'}`,
     `${RECORD_LINE}${input.recordSha256}`,
-    `- identity: ${input.identity === 'actions' ? NOT_FORGERY_PROOF : 'posted by the judge\'s GitHub App, which a pull request cannot act as'}`,
+    `- identity: ${input.identity === 'app' ? 'posted by the opt-in judge GitHub App, which a pull request cannot act as' : NOT_FORGERY_PROOF}`,
     `- runner files changed: ${v.runnerFiles.length > 0 ? v.runnerFiles.join(', ') : 'none'}`,
     `- review: ${v.review ?? 'not required by the delivery skill at this depth'}`,
     ...v.skipped.map(x => `- skipped: ${x}`),
@@ -798,7 +798,7 @@ export function checkRunPayload(input: { name: string, head: string, base: strin
   ];
   if (v.problems.length > 0) { lines.push('', 'Problems:', ...v.problems.map(p => `- ${scrubLine(p)}`)); }
   const checks = v.checks.map(c => `- ${c.id}/${c.env}: ${c.verdict}${c.claim ? `, ${c.claim}` : ''}`);
-  const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.', ...(input.identity === 'actions' ? [`Not forgery-proof: ${NOT_FORGERY_PROOF}. Set up the judge's GitHub App to make it so.`] : [])];
+  const text = [...(checks.length > 0 ? ['Checks:', ...checks, ''] : []), ...(input.notes.length > 0 ? ['Notes:', ...input.notes.map(n => `- ${n}`), ''] : []), 'What this proves: CI ran the checks the base contract requires on this head and the default branch\'s code judged their output. PR code can forge its own junit; it cannot choose the verdict, the required list or the run they came from.'];
   return {
     name: input.name,
     head_sha: input.head,

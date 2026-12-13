@@ -657,12 +657,14 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
       id: 'preset',
       title: 'How do changes reach production? (delivery preset; GitHub collaborators on acme/widgets: 3)',
       choices: [
-        { value: 'continuous', label: 'Continuous (continuous)', day: 'Changes reach production on evidence alone: the agent pushes or merges once the checks pass, promotes each merge on to production, and sends a notice. Nobody approves in between.', rec: true },
+        { value: 'continuous', label: 'Continuous (continuous)', day: 'Changes reach production on evidence alone: PR + Branch Ruleset with auto-merge on green, zero admin-bypass, and automatic promotion to production. Nobody approves in between.', rec: true },
+        { value: 'semi-continuous', label: 'Semi-Continuous (semi-continuous)', day: 'PRs into integration branches auto-merge on green with zero admin-bypass; promotion to production waits for 1 human approval.' },
+        { value: 'team-review', label: 'Team Review (team-review)', day: 'Every pull request requires green checks plus 1 human approval in the Branch Ruleset, with zero admin-bypass.' },
         { value: 'custom', label: 'Custom: answer each question (custom)', day: 'The three questions below: you choose who confirms a push and how a pull request is merged. No preset is recorded.' },
       ],
       default: 'continuous',
       collaborators: 3,
-      note: 'Coming later, not selectable yet: Semi-Continuous (a person approves each release to production) and Team Review (a person approves every pull request). GitHub collaborators on acme/widgets: 3.',
+      note: 'All three presets run on PR + Branch Ruleset with zero admin-bypass. GitHub collaborators on acme/widgets: 3.',
     });
     expect(parseGitPolicyQuestions(h.printed.join(''))?.map(q => q.id)).toEqual(['preset', 'strategy', 'push', 'merge']);
     expect(h.written).toEqual([]);
@@ -794,12 +796,36 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(plain(d.printed)).toBe('\nAnswers: strategy solo-main, push evidence, merge auto\n.agents/project.yaml already holds these answers.\n\nPlan\n  strategy solo-main; push evidence; merge auto\n  protected branches: main\n  ruleset branch list: refs/heads/main\n  ruleset ProtectPublic: UPDATE (id 7)\n    deletion\n    non_fast_forward\n    creation\n    required_status_checks  contexts=[edd/evidence@15368, lint@15368] strict=false\n    required_signatures\n  required checks: edd/evidence, lint (from .agents/project.yaml: edd/evidence plus every evidence.static entry whose where includes ci), pinned to the GitHub Actions app\n  merge method: merge (decisions.feature_merge: merge-commit); the ruleset allows only that method and the repo merge buttons match\n  repo settings: {"allow_auto_merge":true,"allow_merge_commit":true,"allow_squash_merge":false,"allow_rebase_merge":false}\n  Actions: can_approve_pull_request_reviews -> false (now: true)\n\nPreflight (read-only)\n  repository: acme/widgets; account: ana; access: admin\n  note: pull_request_target for .github/workflows/evidence.yml: the repository Actions policies could not be read, so whether .github/workflows/evidence.yml may run on pull_request_target is unknown\n  note: "Allow GitHub Actions to create and approve pull requests" is ON today; the plan turns it off\n  note: the organization\'s Actions setting is not readable (needs admin:org); if the organization locks it, turning the switch off fails with 409 and an organization owner must change it');
   });
 
-  test('an unknown preset is an error; the coming presets are named but not selectable', () => {
-    expect(parseSetupFlags(['--preset', 'yolo'])).toEqual({ error: '--preset must be one of continuous' });
-    expect(parseSetupFlags(['--preset', 'semi-continuous'])).toEqual({ error: '--preset semi-continuous is coming in a later version and is not selectable yet; available: continuous' });
-    expect(parseSetupFlags(['--preset', 'team-review'])).toHaveProperty('error');
+  test('an unknown preset is an error; all three native presets are selectable', () => {
+    expect(parseSetupFlags(['--preset', 'yolo'])).toEqual({ error: '--preset must be one of continuous, semi-continuous, team-review' });
+    expect(parseSetupFlags(['--preset', 'semi-continuous'])).toMatchObject({ preset: 'semi-continuous' });
+    expect(parseSetupFlags(['--preset', 'team-review'])).toMatchObject({ preset: 'team-review' });
     expect(parseSetupFlags(['--preset', 'continuous', '--push', 'forbidden'])).toEqual({ error: '--preset sets the push and merge answers itself: drop --push and --merge, or leave --preset out' });
     expect(parseSetupFlags(['--preset', 'continuous'])).toMatchObject({ preset: 'continuous' });
+  });
+
+  test('semi-continuous and team-review work out of the box with PR + Branch Ruleset and zero admin-bypass', async () => {
+    const semi = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(semi.deps, { ...NO_FLAGS, preset: 'semi-continuous', strategy: 'main-integration', planOnly: true, writePolicy: true })).toBe(0);
+    const semiDoc = parseYaml(semi.written[0]) as { git_strategy: GitStrategy & { delivery?: unknown, branch_policy?: Record<string, unknown> } };
+    expect(semiDoc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', admin_bypass: false, require_pr_reviews: 1 });
+    expect(semiDoc.git_strategy.delivery).toEqual({ preset: 'semi-continuous', migrations: 'review', incidents: 'restore-only', notify_on: ['release', 'incident'] });
+    expect(semiDoc.git_strategy.branch_policy).toEqual({
+      staging: { direct_push_to_protected: 'forbidden', merge_mode: 'auto', require_pr_reviews: 0, feeds: 'main', promote: 'on-demand' },
+      main: { direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null },
+    });
+    expect(validateBranchPolicy(semiDoc.git_strategy)).toEqual([]);
+
+    const team = harness({ text: S1_YAML, slug: null });
+    expect(await runSetup(team.deps, { ...NO_FLAGS, preset: 'team-review', strategy: 'main-integration', planOnly: true, writePolicy: true })).toBe(0);
+    const teamDoc = parseYaml(team.written[0]) as { git_strategy: GitStrategy & { delivery?: unknown, branch_policy?: Record<string, unknown> } };
+    expect(teamDoc.git_strategy.policy).toMatchObject({ direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', admin_bypass: false, require_pr_reviews: 1 });
+    expect(teamDoc.git_strategy.delivery).toEqual({ preset: 'team-review', migrations: 'confirm', incidents: 'team', notify_on: ['release', 'incident'] });
+    expect(teamDoc.git_strategy.branch_policy).toEqual({
+      staging: { direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1, feeds: 'main', promote: 'on-demand' },
+      main: { direct_push_to_protected: 'forbidden', merge_mode: 'human-approves', require_pr_reviews: 1, feeds: null },
+    });
+    expect(validateBranchPolicy(teamDoc.git_strategy)).toEqual([]);
   });
 
   test('Continuous on one branch uses PR flow (forbidden) and works even without the local pre-push gate', async () => {
@@ -849,7 +875,7 @@ describe('delivery preset (package 5a): Continuous only, always preselected', ()
     expect(h.asked.map(q => q.id)).toEqual(['preset', 'strategy', 'write']);
     expect(h.asked[0]).toMatchObject({ kind: 'select', default: 'continuous' });
     expect((parseYaml(h.written[0]) as { git_strategy: { delivery: { preset: string } } }).git_strategy.delivery.preset).toBe('continuous');
-    expect(h.printed.join('\n')).toContain('Coming later, not selectable yet: Semi-Continuous');
+    expect(h.printed.join('\n')).toContain('All three presets run on PR + Branch Ruleset with zero admin-bypass.');
   });
 
   test('interactive, fresh project: custom keeps the three questions of today and records no preset', async () => {

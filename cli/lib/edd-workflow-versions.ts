@@ -105,7 +105,7 @@ export function eddWorkflowFindings(
     findings.push({
       surface: 'components',
       path: judge,
-      evidence: `informational: bun sync delivered the EDD judge; it posts edd/evidence with the judge's GitHub App only once the project has the edd-judge environment, the EDD_APP_CLIENT_ID and EDD_APP_ID variables and the EDD_APP_PRIVATE_KEY secret (without them it posts as GitHub Actions); bun sync never changes GitHub settings: see ${EDD_WORKFLOWS_DOC}`,
+      evidence: `informational: bun sync delivered the EDD judge; it posts edd/evidence with standard GitHub Actions (GITHUB_TOKEN) and needs no secrets or environment setup (optional GitHub App hardening: docs/workflows/edd-github-app-hardening.md); bun sync never changes GitHub settings: see ${EDD_WORKFLOWS_DOC}`,
       suggested: 'decide',
       blocking: false,
     });
