@@ -4,19 +4,77 @@
  * Commands: login, logout, status
  */
 
-import type { Flags } from '../types/index.js';
+import type { FetchFn, TenantVerificationResult } from '../lib/tenant.js';
+import type { Config, Flags, TokenData } from '../types/index.js';
 import { existsSync, writeFileSync } from 'node:fs';
 import { normalizeAtlassianUrl, readAtlassianUrlFromYaml } from '../../lib/atlassian-instance';
 import { clearToken, configPaths, loadConfig, loadToken, saveConfig, saveToken } from '../lib/config.js';
 import { authenticate } from '../lib/graphql.js';
 import { log } from '../lib/logger.js';
 import { getFlag } from '../lib/parser.js';
+import { verifyTenant } from '../lib/tenant.js';
+
+export interface AuthDeps {
+  authenticate?: (clientId: string, clientSecret: string) => Promise<string>
+  loadConfig?: () => Config | null
+  saveConfig?: (config: Config) => void
+  loadToken?: () => TokenData | null
+  saveToken?: (token: string) => void
+  readAtlassianUrlFromYaml?: () => string | null
+  fetchImpl?: FetchFn
+}
+
+function warnIfConfigDiffersFromYaml(
+  configSiteUrl: string | null,
+  yamlSiteUrl: string | null,
+): void {
+  if (
+    configSiteUrl
+    && yamlSiteUrl
+    && configSiteUrl.toLowerCase() !== yamlSiteUrl.toLowerCase()
+  ) {
+    log.warn(
+      `Jira site mismatch: ~/.xray-cli/config.json uses ${configSiteUrl}, `
+      + `while .agents/project.yaml sets atlassian_url to ${yamlSiteUrl}.`,
+    );
+  }
+}
+
+function reportTenantVerification(result: TenantVerificationResult): void {
+  if (result.status === 'match') {
+    log.success(`Tenant verified: Xray keys match ${result.siteUrl} (cloudId ${result.cloudId})`);
+    return;
+  }
+
+  if (result.status === 'mismatch') {
+    log.error(
+      'Tenant mismatch: Xray API keys authenticate against a DIFFERENT tenant than the configured Jira site!',
+    );
+    log.error(`  Xray JWT tenant:  ${result.tenant}`);
+    log.error(`  Configured site:  ${result.siteUrl} (cloudId ${result.cloudId})`);
+    log.error(
+      '  Queries against this site will silently return total = 0. '
+      + 'Generate Xray API keys on the target site (Jira -> Apps -> Xray -> Global Settings -> API Keys) '
+      + 'and re-run "bun xray auth login".',
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  log.warn(`Tenant could not be verified: ${result.reason}`);
+}
 
 // ============================================================================
 // LOGIN
 // ============================================================================
 
-export async function login(flags: Flags): Promise<void> {
+export async function login(flags: Flags, deps: AuthDeps = {}): Promise<void> {
+  const authFn = deps.authenticate ?? authenticate;
+  const saveConfigFn = deps.saveConfig ?? saveConfig;
+  const saveTokenFn = deps.saveToken ?? saveToken;
+  const readYamlUrl = deps.readAtlassianUrlFromYaml ?? readAtlassianUrlFromYaml;
+  const fetchImpl = deps.fetchImpl ?? fetch;
+
   log.title('Xray CLI Authentication');
 
   // Each credential resolves from its flag first, then the matching env var.
@@ -36,8 +94,9 @@ export async function login(flags: Flags): Promise<void> {
   // never revisited — seeding it from a stale env value bakes the wrong site into
   // a cache no diff will ever show. An explicit `--jira-url` still wins, since
   // that is a deliberate override. Rationale: cli/lib/atlassian-instance.ts.
+  const yamlSiteUrl = readYamlUrl();
   const jiraBaseUrl = normalizeAtlassianUrl(getFlag(flags, 'jira-url'))
-    ?? readAtlassianUrlFromYaml()
+    ?? yamlSiteUrl
     ?? normalizeAtlassianUrl(process.env.ATLASSIAN_URL);
   const jiraEmail = getFlag(flags, 'jira-email') || process.env.ATLASSIAN_EMAIL;
   const jiraApiToken = getFlag(flags, 'jira-token') || process.env.ATLASSIAN_API_TOKEN;
@@ -48,7 +107,7 @@ export async function login(flags: Flags): Promise<void> {
   // jira-url has its own three-tier precedence, so it cannot use `src`.
   const jiraUrlSrc = getFlag(flags, 'jira-url')
     ? 'flag'
-    : readAtlassianUrlFromYaml()
+    : yamlSiteUrl
       ? 'project.yaml'
       : process.env.ATLASSIAN_URL ? 'env' : 'unset';
   log.dim(
@@ -58,6 +117,8 @@ export async function login(flags: Flags): Promise<void> {
     + `jira-email=${src('jira-email', 'ATLASSIAN_EMAIL')}, `
     + `jira-token=${src('jira-token', 'ATLASSIAN_API_TOKEN')}`,
   );
+
+  warnIfConfigDiffersFromYaml(jiraBaseUrl, yamlSiteUrl);
 
   if (!clientId || !clientSecret) {
     log.error('Missing credentials. Provide them via flags or environment variables:');
@@ -93,9 +154,9 @@ export async function login(flags: Flags): Promise<void> {
   }
 
   log.dim('Authenticating with Xray...');
-  const token = await authenticate(clientId, clientSecret);
+  const token = await authFn(clientId, clientSecret);
 
-  saveConfig({
+  saveConfigFn({
     client_id: clientId,
     client_secret: clientSecret,
     default_project: defaultProject,
@@ -104,9 +165,14 @@ export async function login(flags: Flags): Promise<void> {
     jira_api_token: jiraApiToken,
   });
 
-  saveToken(token);
+  saveTokenFn(token);
 
-  log.success('Successfully logged in to Xray Cloud');
+  const tenantResult = await verifyTenant(token, jiraBaseUrl, fetchImpl);
+  if (tenantResult.status !== 'mismatch') {
+    log.success('Successfully logged in to Xray Cloud');
+  }
+  reportTenantVerification(tenantResult);
+
   if (jiraBaseUrl && jiraEmail && jiraApiToken) {
     log.success('Jira REST API credentials saved (for sync features)');
   }
@@ -129,9 +195,14 @@ export async function logout(): Promise<void> {
 // STATUS
 // ============================================================================
 
-export async function status(): Promise<void> {
-  const config = loadConfig();
-  const token = loadToken();
+export async function status(deps: AuthDeps = {}): Promise<void> {
+  const loadConfigFn = deps.loadConfig ?? loadConfig;
+  const loadTokenFn = deps.loadToken ?? loadToken;
+  const readYamlUrl = deps.readAtlassianUrlFromYaml ?? readAtlassianUrlFromYaml;
+  const fetchImpl = deps.fetchImpl ?? fetch;
+
+  const config = loadConfigFn();
+  const token = loadTokenFn();
 
   if (!config) {
     log.warn('Not logged in');
@@ -149,11 +220,20 @@ export async function status(): Promise<void> {
     console.log(`Jira URL: ${config.jira_base_url}`);
   }
 
+  const configSiteUrl = normalizeAtlassianUrl(config.jira_base_url);
+  const yamlSiteUrl = readYamlUrl();
+  warnIfConfigDiffersFromYaml(configSiteUrl, yamlSiteUrl);
+
   if (token) {
     const expiresIn = Math.round((token.expires_at - Date.now()) / 1000 / 60 / 60);
     log.success(`Token valid (expires in ~${expiresIn}h)`);
+
+    const effectiveSiteUrl = yamlSiteUrl ?? configSiteUrl;
+    const tenantResult = await verifyTenant(token.token, effectiveSiteUrl, fetchImpl);
+    reportTenantVerification(tenantResult);
   }
   else {
     log.warn('Token expired (will refresh on next request)');
+    log.warn('Tenant not verified: no active token cached. Run "bun xray auth login" to authenticate and verify tenant.');
   }
 }

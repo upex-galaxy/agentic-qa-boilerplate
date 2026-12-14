@@ -29,8 +29,8 @@ The backup schema is **v2.0**. Old **v1.0** backups (tests and executions only) 
 > ```
 > Xray API keys belong to one Xray instance, so a pair generated on site A does not authenticate against site B. Generate the destination pair in Jira > Apps > Xray > Global Settings > API Keys (Xray admin required; the secret is shown once).
 
-> ### `auth status` is half the check
-> It reports the configured **Jira** URL, while the Xray keys are a separate credential that can point elsewhere. Test counts and site-exclusive projects do not discriminate either. Compare numeric issueIds for the same key on both sites: "Site discriminator" in the runbook has the commands.
+> ### `auth status` verifies the Xray tenant
+> Both `auth login` and `auth status` decode the Xray JWT `tenant` claim and compare it against the configured Jira site's `/_edge/tenant_info` `cloudId` (suffix match, since the Xray JWT tenant carries a prefix). A mismatch exits 1 so wrong-site keys never pass silently and cause `total = 0` queries, and a divergence between `~/.xray-cli/config.json` and `.agents/project.yaml` prints a warning naming both sites. If `/_edge/tenant_info` is unreachable, fall back to comparing numeric issueIds for the same key on both sites ("Site discriminator" in the runbook).
 
 ## Export Command
 

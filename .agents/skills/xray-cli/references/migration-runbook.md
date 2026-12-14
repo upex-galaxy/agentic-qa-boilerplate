@@ -124,7 +124,7 @@ bun xray auth login --client-id <SRC_ID> --client-secret <SRC_SECRET>
 
 Export needs only the Xray client id and secret, because it reads Xray GraphQL and not Jira.
 
-Verify the site instead of assuming it. `auth status` shows the Jira URL, which is half the answer: the Xray keys are a separate credential and can belong to a different site than the Jira URL stored beside them. "Site discriminator" below has the reliable check.
+Verify the site instead of assuming it. Both `auth login` and `auth status` decode the Xray JWT `tenant` claim and verify it against `<site>/_edge/tenant_info` (`cloudId`), exiting 1 on mismatch and warning if `~/.xray-cli/config.json` disagrees with `.agents/project.yaml`. If `/_edge/tenant_info` is unreachable, use the offline `issueId` check under "Site discriminator" below.
 
 ### 2. Export every project that has Xray data
 
@@ -169,7 +169,9 @@ Confirming which site the **Xray** keys resolve to is harder than it looks. Two 
 - Querying a project that exists on only one site. Xray returns `Tests (0 total, showing 0)` for a nonexistent project, the same as for an empty one.
 - Comparing total test counts. After a successful Jira migration the destination reports the same totals as the source, so the number proves nothing.
 
-What works is comparing ids, because numeric issueIds are reassigned per site. Take an id from the backup and compare it with the destination's id for the **same key**:
+`bun xray auth login` and `bun xray auth status` run the primary check automatically: they decode the Xray JWT `tenant` claim (44 chars with an instance prefix) and verify that it ends with the configured Jira site's 36-char `cloudId` from `/_edge/tenant_info`. A mismatch prints both values and exits 1 so wrong-site keys never report green.
+
+When `/_edge/tenant_info` is unreachable, or as a backup cross-check, compare numeric `issueId` values because Jira reassigns them per site. Take an id from the backup and compare it with the destination's id for the **same key**:
 
 ```bash
 jq -r '.tests[0:3][] | "\(.originalKey)  id=\(.issueId)"' .backups/<KEY>-backup.json
@@ -317,7 +319,7 @@ The gates in this runbook are: the credential backup (Step 0), the destination c
 
 ## Gotchas (carry these into every run)
 
-- **Re-auth between sites.** Skipping it means exporting or restoring against the wrong site. Run `auth status` before each phase, plus the site discriminator.
+- **Re-auth between sites.** Skipping it means exporting or restoring against the wrong site. Run `auth status` before each phase — it verifies that the Xray JWT tenant matches the Jira site `cloudId` and exits 1 on mismatch.
 - **`--sync` needs destination Jira credentials.** Without them key-to-id resolution fails and restore falls back to CREATE, which duplicates. Confirm `auth status` shows the destination Jira URL.
 - **List commands default to a small `--limit` (see `cli/xray`)** and truncate without warning. Pass `--limit` whenever you count or decide.
 - **`0 created` is the signal** in the dry-run and in the real run. A nonzero `created` under `--sync` means those keys did not resolve and were duplicated.
