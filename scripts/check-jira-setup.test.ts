@@ -42,7 +42,7 @@ describe('normalizeFieldName & fieldNamesMatch', () => {
 describe('compareLiveFields', () => {
   const declaredSlugs = new Set(['acceptance_criteria', 'severity']);
 
-  it('treats undeclared project-scoped fields missing from student GET /rest/api/3/field as non-blocking scopedHidden', () => {
+  it('treats undeclared project-scoped fields missing from non-admin GET /rest/api/3/field as non-blocking scopedHidden', () => {
     const catalog: Record<string, JiraFieldEntry> = {
       acceptance_criteria: {
         id: 'customfield_10196',
@@ -71,7 +71,7 @@ describe('compareLiveFields', () => {
       },
     };
 
-    const studentLiveFields: LiveJiraField[] = [
+    const nonAdminLiveFields: LiveJiraField[] = [
       {
         id: 'customfield_10196',
         name: '✅ Acceptance Criteria (Gherkin)',
@@ -80,7 +80,7 @@ describe('compareLiveFields', () => {
       },
     ];
 
-    const outcome = compareLiveFields(catalog, studentLiveFields, declaredSlugs);
+    const outcome = compareLiveFields(catalog, nonAdminLiveFields, declaredSlugs);
 
     expect(outcome.ran).toBe(true);
     expect(outcome.findings).toEqual([]);
