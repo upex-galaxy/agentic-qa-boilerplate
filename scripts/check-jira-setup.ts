@@ -149,7 +149,7 @@ interface NestedOptionEntry {
   children: Record<string, string>
 }
 
-interface JiraFieldEntry {
+export interface JiraFieldEntry {
   id: string
   type?: string
   name?: string
@@ -161,6 +161,7 @@ interface JiraFieldEntry {
   options?: Record<string, string> | Record<string, NestedOptionEntry>
   system?: boolean
   provider?: string
+  scope?: { type?: string, project_id?: string }
 }
 
 type Severity = 'ok' | 'missing' | 'mismatch' | 'info';
@@ -1039,6 +1040,25 @@ function printJsonReport(
             live: f.live,
             note: f.note,
           })),
+          fields: liveOutcome.fields
+            ? {
+                ran: liveOutcome.fields.ran,
+                skipped_reason: liveOutcome.fields.skippedReason ?? null,
+                live_fields_seen: liveOutcome.fields.liveFieldsSeen ?? null,
+                fields_compared: liveOutcome.fields.fieldsCompared ?? null,
+                drift_count: liveOutcome.fields.findings.length,
+                findings: liveOutcome.fields.findings.map(f => ({
+                  slug: f.slug,
+                  id: f.id,
+                  kind: f.kind,
+                  cached: f.cached,
+                  live: f.live,
+                  note: f.note,
+                })),
+                scoped_hidden: liveOutcome.fields.scopedHidden,
+                empty_option_fields: liveOutcome.fields.emptyOptionFields,
+              }
+            : null,
         },
   };
 
@@ -1317,6 +1337,45 @@ interface LiveDriftFinding {
   note: string
 }
 
+export interface LiveJiraField {
+  id: string
+  name: string
+  untranslatedName?: string
+  custom?: boolean
+  scope?: {
+    type?: string
+    project?: { id?: string }
+  }
+}
+
+export type LiveFieldDriftKind = 'field_absent' | 'field_renamed';
+
+export interface LiveFieldDriftFinding {
+  slug: string
+  id: string
+  kind: LiveFieldDriftKind
+  cached: string
+  live: string
+  note: string
+}
+
+export interface LiveFieldHiddenEntry {
+  slug: string
+  id: string
+  name: string
+  reason: string
+}
+
+export interface LiveFieldsCheckOutcome {
+  ran: boolean
+  skippedReason?: string
+  liveFieldsSeen?: number
+  fieldsCompared?: number
+  findings: LiveFieldDriftFinding[]
+  scopedHidden: LiveFieldHiddenEntry[]
+  emptyOptionFields: string[]
+}
+
 interface LiveCheckOutcome {
   ran: boolean
   skippedReason?: string
@@ -1327,6 +1386,93 @@ interface LiveCheckOutcome {
   workTypesCompared?: number
   statusesCompared?: number
   findings: LiveDriftFinding[]
+  fields?: LiveFieldsCheckOutcome
+}
+
+export function normalizeFieldName(name: string): string {
+  return name.trim().toLowerCase().replace(/\bcolour\b/g, 'color');
+}
+
+export function fieldNamesMatch(cachedName: string, live: LiveJiraField): boolean {
+  const normalizedCached = normalizeFieldName(cachedName);
+  if (normalizeFieldName(live.name) === normalizedCached) {
+    return true;
+  }
+  if (live.untranslatedName && normalizeFieldName(live.untranslatedName) === normalizedCached) {
+    return true;
+  }
+  return false;
+}
+
+export function compareLiveFields(
+  catalog: Record<string, JiraFieldEntry>,
+  liveFields: LiveJiraField[],
+  declaredSlugs: Set<string>,
+): LiveFieldsCheckOutcome {
+  const liveById = new Map<string, LiveJiraField>();
+  for (const field of liveFields) {
+    liveById.set(field.id, field);
+  }
+
+  const findings: LiveFieldDriftFinding[] = [];
+  const scopedHidden: LiveFieldHiddenEntry[] = [];
+  const emptyOptionFields: string[] = [];
+  let fieldsCompared = 0;
+
+  for (const [slug, entry] of Object.entries(catalog)) {
+    if (!entry?.id) { continue; }
+    fieldsCompared++;
+
+    if (entry.options && Object.keys(entry.options).length === 0) {
+      emptyOptionFields.push(slug);
+    }
+
+    const live = liveById.get(entry.id);
+    if (!live) {
+      const isProjectScoped = entry.scope?.type === 'PROJECT';
+      if (isProjectScoped || !declaredSlugs.has(slug)) {
+        scopedHidden.push({
+          slug,
+          id: entry.id,
+          name: entry.name ?? slug,
+          reason: isProjectScoped
+            ? 'project-scoped (team-managed) field not visible to this account'
+            : 'not visible via GET /rest/api/3/field for this account (likely team-managed project-scoped outside your project access; not declared in jira-required.yaml)',
+        });
+      }
+      else {
+        findings.push({
+          slug,
+          id: entry.id,
+          kind: 'field_absent',
+          cached: `${entry.name ?? slug} (${entry.id})`,
+          live: '(not returned by GET /rest/api/3/field)',
+          note: 'declared in jira-required.yaml but absent from live Jira fields for this account',
+        });
+      }
+      continue;
+    }
+
+    if (entry.name && !fieldNamesMatch(entry.name, live)) {
+      findings.push({
+        slug,
+        id: entry.id,
+        kind: 'field_renamed',
+        cached: `${entry.name} (${entry.id})`,
+        live: `${live.untranslatedName ?? live.name} (${live.id})`,
+        note: 'same field id, renamed in Jira — ids still resolve, catalog name differs',
+      });
+    }
+  }
+
+  return {
+    ran: true,
+    liveFieldsSeen: liveFields.length,
+    fieldsCompared,
+    findings,
+    scopedHidden,
+    emptyOptionFields,
+  };
 }
 
 async function liveFetch<T>(baseUrl: string, auth: string, endpoint: string): Promise<T> {
@@ -1371,6 +1517,8 @@ function resolveLiveProjectKey(flagValue: string | null): { key: string | null, 
 async function runLiveDriftCheck(
   workTypes: ManifestWorkType[],
   catalog: WorkflowsCatalog | null,
+  fieldsCatalog: Record<string, JiraFieldEntry>,
+  declaredFieldSlugs: Set<string>,
   projectKeyFlag: string | null,
 ): Promise<LiveCheckOutcome> {
   const findings: LiveDriftFinding[] = [];
@@ -1570,6 +1718,25 @@ async function runLiveDriftCheck(
     }
   }
 
+  let fieldsOutcome: LiveFieldsCheckOutcome;
+  try {
+    const liveFields = await liveFetch<LiveJiraField[]>(
+      instance.baseUrl,
+      auth,
+      '/rest/api/3/field',
+    );
+    fieldsOutcome = compareLiveFields(fieldsCatalog, liveFields, declaredFieldSlugs);
+  }
+  catch (err) {
+    fieldsOutcome = {
+      ran: false,
+      skippedReason: `Jira fields read failed: ${(err as Error).message}`,
+      findings: [],
+      scopedHidden: [],
+      emptyOptionFields: [],
+    };
+  }
+
   return {
     ran: true,
     findings,
@@ -1579,6 +1746,7 @@ async function runLiveDriftCheck(
     issueTypesSeen: liveTypes.length,
     workTypesCompared,
     statusesCompared,
+    fields: fieldsOutcome,
   };
 }
 
@@ -1624,9 +1792,51 @@ function printLiveReport(outcome: LiveCheckOutcome): void {
     console.log('           `bun run jira:sync-workflows --force` on this checkout and commit the result.');
   }
 
+  if (outcome.fields) {
+    console.log('');
+    if (!outcome.fields.ran) {
+      console.log(`💡 Live fields check SKIPPED — ${outcome.fields.skippedReason}`);
+    }
+    else {
+      console.log(
+        `Fields:   compared ${outcome.fields.fieldsCompared} catalog field(s) against `
+        + `${outcome.fields.liveFieldsSeen} live field(s) via GET /rest/api/3/field.`,
+      );
+      if (outcome.fields.findings.length === 0) {
+        console.log('✅ No field drift — every visible catalog field id and name matches live Jira.');
+      }
+      else {
+        console.log(`⚠️ ${outcome.fields.findings.length} field drift finding(s):`);
+        for (const f of outcome.fields.findings) {
+          console.log(`    ⚠️  ${f.slug} [${f.kind}]`);
+          console.log(`        cached: ${f.cached}`);
+          console.log(`        live:   ${f.live}`);
+          console.log(`        ${f.note}`);
+        }
+      }
+      if (outcome.fields.scopedHidden.length > 0) {
+        console.log(
+          `💡 ${outcome.fields.scopedHidden.length} undeclared / project-scoped field(s) not visible to this account (non-blocking):`,
+        );
+        for (const h of outcome.fields.scopedHidden) {
+          console.log(`    - ${h.slug} (${h.id}): ${h.reason}`);
+        }
+      }
+      if (outcome.fields.emptyOptionFields.length > 0) {
+        console.log(
+          `💡 ${outcome.fields.emptyOptionFields.length} catalog field(s) have empty option maps ({}): ${outcome.fields.emptyOptionFields.join(', ')}.`,
+        );
+        console.log(
+          '   Field context/option endpoints (/rest/api/3/field/{id}/context) require global Jira ADMINISTER (403 for non-admin accounts) and are not queried by --live.',
+        );
+      }
+    }
+  }
+
   console.log('');
-  console.log('   Scope: issue-type and status ids only. `workflow`, `workflow_scheme` and');
-  console.log('          `transitions` are admin-gated (POST /workflows) and are NOT verified here —');
+  console.log('   Scope: issue-type, status and visible field ids/names only. `workflow`,');
+  console.log('          `workflow_scheme`, `transitions` (POST /workflows) and field option');
+  console.log('          contexts (/field/{id}/context) are admin-gated and NOT verified here —');
   console.log('          a clean pass does not mean the whole catalog is current.');
   console.log('');
 }
@@ -1719,8 +1929,12 @@ async function main(): Promise<void> {
   // ----- live drift block (opt-in, --live) ------------------------------------
   // Purely additive: the offline verdict above and the exit code below are
   // untouched whether this runs, is skipped, or reports drift.
+  const declaredFieldSlugs = new Set([
+    ...Object.keys(manifest.required),
+    ...Object.keys(manifest.optional),
+  ]);
   const liveOutcome: LiveCheckOutcome | null = live
-    ? await runLiveDriftCheck(workTypes, workflowsCatalog, projectKeyFlag)
+    ? await runLiveDriftCheck(workTypes, workflowsCatalog, catalog, declaredFieldSlugs, projectKeyFlag)
     : null;
 
   if (asJson) {
@@ -1762,7 +1976,9 @@ async function main(): Promise<void> {
   process.exit(exitCode);
 }
 
-main().catch((err) => {
-  console.error(`FATAL: ${(err as Error).message}`);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error(`FATAL: ${(err as Error).message}`);
+    process.exit(1);
+  });
+}
