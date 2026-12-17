@@ -16,6 +16,7 @@ import {
   assessPreflight,
   codeownersLines,
   CONTINUOUS_DEPLOYMENT_WARNING,
+  coreEvidenceBlock,
   coreTestPaths,
   DEPLOYMENTS_NOTE,
   derivePlan,
@@ -35,12 +36,14 @@ import {
   setupEdits,
   setupQuestions,
   STRATEGIES,
+  supabaseChosen,
   withAnswers,
 } from './git-policy-setup.ts';
 
 const SLUG = 'acme/widgets';
 const ROOT = ROOT_SOURCE_GLOB;
-const USUAL = [ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**'];
+const USUAL = [ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'tests/**'];
+const USUAL_SUPABASE = [...USUAL, 'supabase/migrations/**'];
 
 function projectYaml(policy: { push?: string, merge?: string, source?: string, strategy?: string, featureMerge?: string, production?: string } = {}): string {
   return [
@@ -1070,7 +1073,7 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
     const h = harness({ text: FRESH, slug: null, files: FILES });
     expect(await runSetup(h.deps, PRESET)).toBe(0);
     const text = h.written[0];
-    expect(text).toContain('evidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n\nchecks:\n  hooks: {}\n');
+    expect(text).toContain('evidence:\n  static:\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n  tests:\n    - id: app-tests\n      tool: bun\n      cmd: bun test --reporter=junit --reporter-outfile={out}/junit.xml\n      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n\nchecks:\n  hooks: {}\n');
     const loaded = loadContract(reader(text), 'test');
     expect(loaded.shape).toBe('core');
     expect(loaded.extras).toEqual(['delivery']);
@@ -1099,7 +1102,7 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
   test('no source file yet: the test covers the root source files and every usual app dir; no evidence block at all gets core with the package.json statics', async () => {
     const h = harness({ text: FRESH.replace(/\nevidence:\n[\s\S]*$/, '\n'), slug: null, files: { 'package.json': PKG } });
     expect(await runSetup(h.deps, PRESET)).toBe(0);
-    expect(h.written[0]).toContain('      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n        - \'supabase/migrations/**\'\n');
+    expect(h.written[0]).toContain('      paths:\n        - \'*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\'\n        - \'app/**\'\n        - \'components/**\'\n        - \'lib/**\'\n        - \'pages/**\'\n        - \'server/**\'\n        - \'src/**\'\n        - \'tests/**\'\n');
     expect(h.written[0]).toContain('    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }\n    - { id: types, cmd: bun run types:check, where: [ci] }\n    - { id: unit, cmd: bun run test, where: [ci] }\n');
     expect(loadContract(reader(h.written[0]), 'test').shape).toBe('core');
   });
@@ -1158,20 +1161,41 @@ describe('new projects get the core contract; a chosen contract is kept', () => 
   });
 });
 
+describe('supabaseChosen: the Supabase paths are an opt-in of the stack choice', () => {
+  test('only stack.database.provider: supabase turns it on', () => {
+    expect(supabaseChosen('stack:\n  database:\n    provider: supabase\n')).toBe(true);
+    expect(supabaseChosen('stack:\n  database:\n    provider: other\n')).toBe(false);
+    expect(supabaseChosen('stack:\n  database:\n    provider: none\n')).toBe(false);
+    expect(supabaseChosen('project:\n  project_name: x\n')).toBe(false);
+    expect(supabaseChosen(null)).toBe(false);
+    expect(supabaseChosen(': not yaml: [')).toBe(false);
+  });
+
+  test('the starter block lists supabase/migrations only for a project that chose Supabase', () => {
+    const base = projectYaml().replace(/\nevidence:\n[\s\S]*$/, '\n');
+    const withDb = (provider: string): string => coreEvidenceBlock({ readFile: () => null, listFiles: () => ['src/a.ts'] }, `${base}\nstack:\n  database:\n    provider: ${provider}\n`);
+    expect(withDb('supabase')).toContain('supabase/migrations/**');
+    expect(withDb('other')).not.toContain('supabase/migrations');
+    expect(withDb('none')).not.toContain('supabase/migrations');
+  });
+});
+
 describe('coreTestPaths: the core test covers every tracked source directory', () => {
   test('adds the existing source dirs to the root source files and the usual app dirs, leaves gate-only dirs out, and always covers middleware.ts and supabase/migrations', () => {
     const files = ['cli/install.ts', 'scripts/lib/edd/contract.ts', 'scripts/agents-setup.ts', 'kata-eslint-plugin.js', 'packages/ui/src/a.tsx', '.agents/hooks/route.ts', '.agents/skills/acli/scripts/x.test.ts', '.agents/project.yaml', '.husky/pre-push', '.github/workflows/ci.yml', 'eslint.config.js', 'docs/a.md', 'README.md', 'middleware.ts', 'guard-eslint-plugin.js'];
-    expect(coreTestPaths(files)).toEqual([ROOT, '.agents/hooks/**', '.agents/skills/**', 'app/**', 'cli/**', 'components/**', 'lib/**', 'packages/**', 'pages/**', 'scripts/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**']);
-    expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'])).toEqual([ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'supabase/**', 'tests/**']);
+    expect(coreTestPaths(files, true)).toEqual([ROOT, '.agents/hooks/**', '.agents/skills/**', 'app/**', 'cli/**', 'components/**', 'lib/**', 'packages/**', 'pages/**', 'scripts/**', 'server/**', 'src/**', 'tests/**', 'supabase/migrations/**']);
+    expect(coreTestPaths(files)).toEqual([ROOT, '.agents/hooks/**', '.agents/skills/**', 'app/**', 'cli/**', 'components/**', 'lib/**', 'packages/**', 'pages/**', 'scripts/**', 'server/**', 'src/**', 'tests/**']);
+    expect(coreTestPaths(['src/a.ts', 'supabase/migrations/1_init.sql', 'supabase/seed.sql'], true)).toEqual([ROOT, 'app/**', 'components/**', 'lib/**', 'pages/**', 'server/**', 'src/**', 'supabase/**', 'tests/**']);
   });
 
   test('no source file at all still gets the root source files and every usual app dir', () => {
     expect(coreTestPaths(['README.md'])).toEqual(USUAL);
+    expect(coreTestPaths(['README.md'], true)).toEqual(USUAL_SUPABASE);
     expect(coreTestPaths(null)).toEqual(USUAL);
   });
 
   test('an app dir or root file created after setup on a copy without one is covered', () => {
-    const paths = coreTestPaths(['cli/install.ts', 'scripts/a.ts', 'packages/ui/src/a.tsx']);
+    const paths = coreTestPaths(['cli/install.ts', 'scripts/a.ts', 'packages/ui/src/a.tsx'], true);
     for (const later of ['src/app/page.tsx', 'app/layout.tsx', 'components/button.tsx', 'lib/db.ts', 'pages/index.tsx', 'server/api.ts', 'tests/a.test.ts', 'next.config.ts', 'middleware.ts', 'supabase/migrations/2_x.sql']) {
       expect(paths.some(p => globMatch(p, later))).toBe(true);
     }

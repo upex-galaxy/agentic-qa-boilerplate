@@ -17,6 +17,7 @@ below names which one it applies to:
 ## Unreleased — Boilerplate
 
 ### Changed (the installer asks only for what this boilerplate uses, and says why)
+- **The starter test evidence covers `middleware.ts` and `supabase/migrations/**` only for a project that chose Supabase** (`stack.database.provider: supabase`). `scripts/lib/git-policy-setup.ts` and its test are the Dev boilerplate's copy (agentic-dev-boilerplate#139), identical byte for byte.
 - **Every variable the installer asks for now carries a short "why we ask" line** in English and Spanish (`why` in `VAR_MANIFEST`): what it is and why it is needed. It shows on the day-0 card, on each MCP variable card and in the `bun setup --variables` prompt. `validateVarManifest` rejects an entry without both lines, or one over 140 characters.
 - **The Slack bot MCP (`slack-aurora`) leaves the boilerplate**, with `SLACK_MCP_XOXP_TOKEN` and `SLACK_MCP_REACTION_TOOL`. It is now an optional recipe in `INSTALLER.md` (the official Slack MCP with OAuth, or the community server a project adds itself). `SLACK_WEBHOOK_URL`, the CI notification secret, stays.
 - **Remote MCP servers are documented with their endpoint, sign-in and install commands** (`INSTALLER.md`, from `HARNESS_LEVEL_MCPS`): Exa, Tavily, Postman and the new Atlassian Rovo entry connect once per machine with OAuth at harness level, so no key is pasted. Only servers that must run on the machine (DBHub, OpenAPI) stay in the project files and read variables.
