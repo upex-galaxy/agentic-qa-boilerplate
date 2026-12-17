@@ -363,9 +363,7 @@
       .opening p {
         font-size: 1.3rem;
       }
-      .chat,
-      .terminal,
-      .paper {
+      .chat {
         background: var(--sheet);
         border: 1px solid var(--edge);
         box-shadow: 0 1.4rem 3.4rem var(--shadow);
@@ -594,158 +592,16 @@
         color: var(--body);
         margin-top: 0.2rem;
       }
-      .terminal,
-      .paper {
-        overflow: hidden;
-      }
-      .terminal .bar,
-      .paper .bar {
-        border-bottom: 1px solid var(--edge);
-        padding: 1rem 1.65rem;
-        font-size: 1.13rem;
-        color: var(--body);
-      }
-      .terminal .bar span,
-      #atr {
-        font-size: 1rem;
-        color: var(--ink);
-      }
-      .terminal > code,
-      .result {
-        display: block;
-        padding: 1.55rem 1.65rem 0.85rem;
-        font: 1.36rem/1.55 var(--mono);
-        letter-spacing: -0.03em;
-      }
-      .terminal > code {
-        color: var(--body);
-      }
-      #mode {
-        color: var(--violet);
-      }
-      #target {
-        color: var(--text);
-      }
-      .result {
-        display: flex;
-        gap: 0.9rem;
-        font-size: 1.16rem;
-        padding: 0.25rem 1.65rem 1.85rem;
-        color: var(--good);
-      }
-      .rail {
-        width: min(48rem, 100%);
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        margin: 2.35rem auto 1.6rem;
-      }
-      .rail div {
-        font-size: 1.52rem;
-        color: var(--dim);
-        position: relative;
-        display: grid;
-        justify-items: center;
-        gap: 1.6rem;
-      }
-      .rail div:before {
-        content: '';
-        width: 1.15rem;
-        height: 1.15rem;
-        border: 0.2rem solid currentColor;
-        border-radius: 50%;
-        background: var(--sky);
-        box-shadow: 0 0 0 0.52rem var(--tint);
-      }
-      .rail div + div:after {
-        content: '';
-        position: absolute;
-        width: 100%;
-        height: 3px;
-        right: 50%;
-        background: var(--edge);
-        top: 0.76rem;
-        z-index: -1;
-        transform-origin: left;
-      }
-      .rail .past {
-        color: var(--good);
-      }
-      .rail .now {
-        color: var(--ink);
-        font-weight: 650;
-      }
-      .rail .now:before,
-      .rail .past:before {
-        background: currentColor;
-      }
-      .rail .now:after,
-      .rail .past:after {
-        background: linear-gradient(90deg, var(--good), currentColor);
-      }
-      #action {
-        color: var(--text);
-        font-weight: 650;
-      }
-      #workline,
-      #deliver {
-        text-align: center;
-      }
-      #workline {
-        padding-top: 1.25rem;
-        color: var(--body);
-        font-size: 1.24rem;
-      }
-      #deliver {
-        padding: 0 1rem 1.7rem;
-        font-weight: 620;
-        letter-spacing: -0.02em;
-        font-size: 1.65rem;
-      }
-      #deliver:before {
-        display: block;
-        content: '↓';
-        font-weight: 400;
-        color: var(--violet);
-        margin: 0.3rem 0;
-      }
-      #rows {
-        padding: 0.75rem 1.65rem 1rem;
-      }
-      #rows div {
-        display: flex;
-        justify-content: space-between;
-        gap: 1rem;
-        color: var(--dim);
-        font-size: 1.17rem;
-        padding: 0.52rem 0;
-      }
-      #rows b {
-        font-weight: 520;
-        text-align: right;
-      }
-      [data-step='1'] #rows div:nth-child(2) b {
-        color: var(--error);
-      }
       @media (prefers-reduced-motion: no-preference) {
         .fork path {
           transition:
             stroke-dashoffset 0.52s,
             stroke 0.36s;
         }
-        .rail div,
-        .rail div:before,
         .source {
           transition:
             color 0.34s,
             background-color 0.34s;
-        }
-        .rail .now:after {
-          animation: track 0.45s both;
-        }
-        @keyframes track {
-          from {
-            transform: scaleX(0);
-          }
         }
       }
       @media (max-width: 720px) {
@@ -839,39 +695,6 @@
           font-size: 0.88rem;
           padding: 0.2rem;
         }
-        .terminal .bar,
-        .paper .bar {
-          padding: 1rem;
-          font-size: 1.02rem;
-          gap: 0.75rem;
-        }
-        .terminal .bar span,
-        #atr {
-          font-size: 0.92rem;
-          text-align: right;
-        }
-        .terminal > code,
-        .result {
-          font-size: 1.1rem;
-          padding-left: 1rem;
-          padding-right: 1rem;
-        }
-        .rail div {
-          font-size: 1.14rem;
-        }
-        #workline {
-          font-size: 1.1rem;
-        }
-        #deliver {
-          font-size: 1.3rem;
-        }
-        #rows {
-          padding: 0.45rem 1rem 0.8rem;
-        }
-        #rows div {
-          font-size: 1.04rem;
-          gap: 0.8rem;
-        }
         .quiz h2 {
           font-size: 1.81rem;
         }
@@ -949,456 +772,875 @@
       #typed {
         min-height: 1.55em;
       }
-      .topic h2 {
-        max-width: 60rem;
-        font-size: clamp(2.4rem, 4.05vw, 3.45rem);
+
+      .map h2 {
+        text-wrap: balance;
       }
-      .topic .caption {
-        min-height: 6em;
-        margin-top: 1.95rem;
-        max-width: 49rem;
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
       }
-      .topic .eyebrow {
-        letter-spacing: 0.08em;
-        text-transform: none;
-      }
-      .panel {
-        width: min(44rem, 100%);
-        border-radius: 1.2rem;
-        background: var(--sheet);
-        border: 1px solid var(--edge);
-        text-align: left;
-        overflow: hidden;
-        box-shadow: 0 1.3rem 3rem var(--shadow);
-      }
-      .panel .chrome {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        color: var(--ink);
-        padding: 0.9rem 1.6rem;
-        font-size: 1.1rem;
-        font-weight: 600;
-        border-bottom: 1px solid var(--edge);
-      }
-      .chrome svg {
-        flex-shrink: 0;
-        width: 1.5rem;
-        height: 1.5rem;
-        fill: none;
-        stroke: currentColor;
-        stroke-linejoin: round;
-        stroke-linecap: round;
-        stroke-width: 1.65;
-      }
-      .jira .chrome svg {
-        color: #649efa;
-      }
-      .panel .lines {
-        padding: 0.75rem 0;
-      }
-      .panel .part,
-      .branch .part {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        position: relative;
-        gap: 1rem;
-        min-height: 3.5rem;
-        padding: 0.55rem 1.65rem;
-        color: var(--dim);
-        font-size: 1.2rem;
-      }
-      .part b {
-        font-size: 1.28rem;
-        font-weight: 580;
-        color: inherit;
-        text-align: right;
-        line-height: 1.34;
-      }
-      .part i {
-        font-style: normal;
-      }
-      .part:not(.seen, .active) b {
-        visibility: hidden;
-      }
-      .panel .active {
-        background: var(--tint);
-        color: var(--text);
-        box-shadow: inset 0.18rem 0 var(--ink);
-      }
-      .part.seen {
-        color: var(--body);
-      }
-      .part.active b {
-        color: var(--ink);
-      }
-      .panel .part:not(.seen, .active):after {
-        content: '···';
-        position: absolute;
-        right: 1.7rem;
-      }
-      .term .part b,
-      .term .part i {
-        font: 1.12rem/1.45 var(--mono);
-      }
-      .term .part i:before {
-        content: '› ';
-        color: var(--good);
-      }
-      .term .part.active b {
-        color: var(--good);
-      }
-      .term .chrome {
-        background: var(--tint);
-      }
-      .board i:before {
-        content: '◦';
-        margin-right: 0.7rem;
-      }
-      .board .active i:before {
-        content: '●';
-        color: var(--ink);
-      }
-      .board .seen i:before {
-        content: '✓';
-        color: var(--good);
-      }
-      .branch {
-        position: relative;
-        width: min(42rem, 100%);
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        gap: 0.85rem;
-        margin-top: 0.7rem;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
       }
-      .branch:before {
-        content: '';
-        position: absolute;
-        left: 1.75rem;
-        top: 2rem;
-        bottom: 2rem;
-        border-left: 2px solid var(--edge);
-      }
-      .branch .part {
-        padding: 0 0.8rem 0 0;
-        display: grid;
-        grid-template-columns: 3.5rem auto 1fr auto;
-        min-height: 3.65rem;
-        gap: 1rem;
-      }
-      .branch .part:before {
-        content: '';
-        width: 0.83rem;
-        height: 0.83rem;
-        justify-self: center;
-        background: var(--sky);
-        border: 0.18rem solid var(--dim);
-        border-radius: 50%;
-        box-shadow: 0 0 0 0.42rem var(--tint);
-      }
-      .branch .active:before {
-        border-color: var(--violet);
-        background: var(--violet);
-      }
-      .branch .seen:before {
-        border-color: var(--good);
-        background: var(--good);
-      }
-      .branch .part i {
-        font: 1.24rem var(--mono);
-        text-align: left;
-      }
-      .branch .active i {
-        color: var(--text);
-      }
-      .branch .part em {
-        display: block;
-        height: 2px;
-        background: var(--edge);
-        transform-origin: left;
-      }
-      .branch .active em {
-        background: linear-gradient(90deg, var(--violet), var(--ink));
-      }
-      .flow,
-      .choice,
-      .ruler {
-        width: min(54rem, 100%);
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        padding: 1.25rem 0 0.75rem;
-      }
-      .flow .part,
-      .choice .part,
-      .ruler .part {
+      .station {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.5rem;
+        gap: 1.85rem;
         position: relative;
-        color: var(--dim);
-        font-size: 1.53rem;
-        min-width: 0;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
       }
-      .flow .part b,
-      .ruler .part b,
-      .choice .part b {
-        font-size: 1.08rem;
-        text-align: center;
-        max-width: 100%;
-        overflow-wrap: anywhere;
-        font-weight: 450;
+      .station:hover:enabled {
+        background: transparent;
       }
-      .flow .part:before {
-        content: attr(data-num);
+      .station.quiet:not(:hover, :focus-visible) {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
         display: grid;
         place-items: center;
-        background: var(--sheet);
-        font: 1.2rem var(--mono);
-        margin-bottom: 0.85rem;
-        border-radius: 50%;
-        width: 3.8rem;
-        height: 3.8rem;
-        box-shadow: 0 0 0 0.45rem var(--tint);
-        border: 2px solid var(--edge);
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
       }
-      .flow .part + .part:after {
-        content: '';
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile,
+      .station:is(:hover, :focus-visible) .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
         position: absolute;
-        z-index: -1;
-        top: 1.95rem;
-        width: 100%;
-        right: 50%;
-        height: 2px;
-        background: var(--edge);
-        transform-origin: left;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
       }
-      .flow .active:before {
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
         color: var(--ink);
-        border-color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
       }
-      .flow .seen:before {
-        content: '✓';
-        color: var(--good);
-        border-color: var(--good);
+      .crumb svg {
+        width: 1.35rem;
       }
-      .flow .part.active:after,
-      .flow .part.seen:after {
-        background: linear-gradient(90deg, var(--good), var(--ink));
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
       }
-      .topic .active {
-        color: var(--text);
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
       }
-      .topic .caption {
-        overflow-wrap: break-word;
-        width: 100%;
-      }
-      #quizBody #why {
-        width: 100%;
-        overflow-wrap: break-word;
-      }
-      .choice {
-        grid-template-columns: 1fr 1fr;
-        padding-top: 0;
-        width: min(48rem, 100%);
-      }
-      .choice svg {
-        width: 100%;
-        height: 5.8rem;
-        grid-column: 1/-1;
-        stroke: var(--edge);
-        fill: none;
-        stroke-width: 2.3;
-        margin: 0 0 0.65rem;
-      }
-      .choice path {
-        stroke-dasharray: 1;
-      }
-      .choice .part i {
-        font-size: 1.43rem;
-        font-family: var(--mono);
-        letter-spacing: -0.045em;
+      #why,
+      .drill .caption {
         overflow-wrap: anywhere;
       }
-      .choice .active i {
-        color: var(--violet);
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
       }
-      [data-step='0'] .choice path:first-child,
-      [data-step='1'] .choice path:last-child {
-        stroke: var(--violet);
-      }
-      .ruler {
-        padding-top: 4.6rem;
-        background: repeating-linear-gradient(
-            to right,
-            transparent 0 calc(100% / 48 - 1px),
-            var(--edge) calc(100% / 48 - 1px) calc(100% / 48)
-          )
-          center 4.95rem/100% 1rem no-repeat;
-      }
-      .ruler:before {
-        content: '';
-        position: absolute;
-        left: 0;
-        width: 33.333333%;
-        height: 3.2rem;
-        top: 0.75rem;
-        background: linear-gradient(var(--violet), var(--ink));
-        clip-path: polygon(50% 100%, calc(50% - 1.25rem) 5%, calc(50% + 1.25rem) 5%);
-        transform: translateX(calc(100% * var(--pos)));
-      }
-      .ruler .part:before {
-        content: '';
-        height: 1.9rem;
-        width: 2px;
-        background: currentColor;
-      }
-      .ruler .part i {
-        font-size: 2.3rem;
-        line-height: 1.1;
-        font-weight: 680;
-        font-variant-numeric: tabular-nums;
-      }
-      .ruler .active i {
-        color: var(--violet);
-      }
-      .window {
-        width: min(39rem, 100%);
-        border-radius: 1.1rem;
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
         background: var(--sheet);
-        border: 1px solid var(--edge);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
         overflow: hidden;
+        overflow-wrap: anywhere;
       }
-      .window .chrome {
-        font: 1rem var(--mono);
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
         background: var(--tint);
-        padding: 0.8rem;
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
         color: var(--body);
       }
-      .window .part {
-        display: none;
-        flex-direction: column;
-        align-items: center;
-        padding: 1.75rem;
-        gap: 0.7rem;
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
       }
-      .window .part.active {
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
         display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
       }
-      .window .part b {
-        border: 1px solid var(--ink);
-        border-radius: 0.7rem;
-        padding: 0.65rem 1.45rem;
-        font-size: 1.3rem;
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
       }
-      [data-step='1'] .window .part b {
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
         color: var(--good);
-        border-color: var(--good);
       }
-      @media (prefers-reduced-motion: no-preference) {
-        #meter:after,
-        .ruler:before {
-          transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.22, 1);
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
         }
-        .part.active b {
-          animation: answer 0.32s both;
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
         }
-        .branch .part.active em,
-        .flow .part.active:after {
-          animation: track 0.4s both;
+        .line {
+          font-size: 1.01rem;
         }
-        .choice path {
-          transition: stroke 0.4s;
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
         }
-        [data-step='1'] .choice path:last-child {
-          animation: connect 0.45s both;
-        }
-        @keyframes answer {
-          from {
-            opacity: 0;
-            transform: translateY(6px);
-          }
-        }
-        @keyframes connect {
-          from {
-            stroke-dashoffset: 1;
-          }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
         }
       }
       @media (max-width: 720px) {
-        #typed {
-          min-height: 3.1em;
-        }
         #sample {
           font-size: 0.85rem;
         }
-        .topic h2 {
-          font-size: clamp(1.96rem, 7.9vw, 2.55rem);
-          margin-bottom: 1.4rem;
+        #typed {
+          min-height: 3.1em;
         }
-        .topic .eyebrow {
-          letter-spacing: 0.055em;
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
         }
-        .topic .caption {
-          min-height: 7.5em;
-          margin-top: 1.5rem;
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
         }
-        .panel .chrome {
-          padding: 0.75rem 0.9rem;
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
           font-size: 1rem;
         }
-        .panel .part {
-          padding: 0.55rem 0.9rem;
-          font-size: 1.03rem;
-          gap: 0.6rem;
-          min-height: 3.7rem;
+        .crumb {
+          margin-bottom: 1rem;
         }
-        .part b {
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
           font-size: 1.04rem;
         }
-        .term .part b,
-        .term .part i {
-          font-size: 0.92rem;
-          overflow-wrap: anywhere;
+        .workspace .explorer {
+          display: none;
         }
-        .flow .part,
-        .choice .part,
-        .ruler .part {
-          font-size: 1.05rem;
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
         }
-        .flow .part i,
-        .choice .part i {
-          font-size: clamp(0.95rem, 3.5vw, 1.22rem);
+        .titlebar span {
+          font-size: 0.84rem;
         }
-        .flow .part b,
-        .choice .part b {
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
           font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
         }
-        .branch .part {
-          padding: 0;
-          grid-template-columns: 1.7rem auto 1fr auto;
-          gap: 0.42rem;
-          min-height: 3.3rem;
+        .testrow {
+          padding: 0.6rem 0.45rem;
         }
-        .branch:before {
-          left: 0.85rem;
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
         }
-        .branch .part i {
-          font-size: 0.93rem;
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
         }
-        .branch .part b {
-          max-width: 10rem;
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
         }
-        .choice .part {
-          padding-inline: 0.2rem;
+        .ticket .rowline {
+          margin-top: 0;
         }
-        .flow .part i {
-          overflow-wrap: anywhere;
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
           max-width: 100%;
         }
-        .choice .part i {
-          font-size: clamp(0.86rem, 3.25vw, 1.1rem);
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
         }
       }
     </style>
@@ -1731,394 +1973,15 @@
         </div>
         <p class="caption"></p>
       </section>
-      <section hidden class="modes">
-        <div class="eyebrow">Input　 /　 Scope</div>
-        <h2>One issue or <span>the whole sprint?</span></h2>
-        <div class="terminal">
-          <div class="bar"><b>Example invocation</b><span>Claude Code</span></div>
-          <code>/sprint-testing <strong id="mode"></strong> <span id="target"></span></code>
-          <div class="result"><span aria-hidden="true">↳</span><span id="scope"></span></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="ready">
-        <div class="eyebrow">Readiness　 /　 Per issue</div>
-        <h2>What does the agent <span>check first?</span></h2>
-        <div class="rail">
-          <div>Access</div>
-          <div>Session</div>
-          <div>Build</div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="work">
-        <div class="eyebrow">Workflow　 /　 User story</div>
-        <h2>How does the agent <span>test a story?</span></h2>
-        <div class="paper">
-          <div class="bar"><span id="action"></span><code id="tool"></code></div>
-          <div id="workline"></div>
-          <div id="deliver"></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="report">
-        <div class="eyebrow">Output　 /　 Acceptance test results</div>
-        <h2>What does <span>the agent return?</span></h2>
-        <div class="paper">
-          <div class="bar"><b>Test report · ATR</b><span id="atr"></span></div>
-          <div id="rows"></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="quiz">
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
         <div id="quizBody">
           <div class="eyebrow" id="quizTitle"></div>
           <h2 id="prompt" tabindex="-1"></h2>
           <div id="choices"></div>
           <p class="caption" id="why" role="status"></p>
         </div>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Readiness</div>
-        <h2>The sprint <span>queue</span></h2>
-        <div class="panel jira">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                fill="#579cff"
-                stroke="none"
-                d="M0 12 12 0l12 12-12 12Zm7 0 5 5 5-5-5-5Z"
-                fill-rule="evenodd"
-              /></svg
-            >Jira · JQL
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Scope</i><b>Sprint + project</b></div>
-            <div class="part" data-num="02"><i>Priority</i><b>Ready or in test</b></div>
-            <div class="part" data-num="03"><i>Tracking</i><b>Sprint Test Plan</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">sprint-wide</div>
-        <h2>How is work <span>assigned?</span></h2>
-        <div class="choice">
-          <svg aria-hidden="true" viewBox="0 0 600 100" preserveAspectRatio="none">
-            <path pathLength="1" d="M300 0C300 65 150 35 150 100" />
-            <path pathLength="1" d="M300 0C300 65 450 35 450 100" />
-          </svg>
-          <div class="part" data-num="01"><i>One session</i><b>In order</b></div>
-          <div class="part" data-num="02"><i>Multiple sessions</i><b>In rounds</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Readiness</div>
-        <h2>Where does the <span>session resume?</span></h2>
-        <div class="panel file">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
-            >.session/sprint-testing/
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>plan.md</i><b>Scope and stages</b></div>
-            <div class="part" data-num="02"><i>progress.md</i><b>Latest progress</b></div>
-            <div class="part" data-num="03"><i>test-session-memory.md</i><b>Issue context</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Readiness</div>
-        <h2>What does the <span>story require?</span></h2>
-        <div class="panel jira">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                fill="#579cff"
-                stroke="none"
-                d="M0 12 12 0l12 12-12 12Zm7 0 5 5 5-5-5-5Z"
-                fill-rule="evenodd"
-              /></svg
-            >Jira · Story
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Description</i><b>Goal and scope</b></div>
-            <div class="part" data-num="02"><i>Criteria</i><b>Observable outcome</b></div>
-            <div class="part" data-num="03"><i>Context</i><b>Routes, API and data</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">GitHub · compare</div>
-        <h2>Does the build <span>include the change?</span></h2>
-        <div class="branch">
-          <div class="part" data-num="01"><i>CONTAINED</i><em></em><b>Continue</b></div>
-          <div class="part" data-num="02"><i>NOT CONTAINED</i><em></em><b>Stop</b></div>
-          <div class="part" data-num="03"><i>UNVERIFIED</i><em></em><b>State uncertainty</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Initial assessment</div>
-        <h2>How much testing <span>does risk require?</span></h2>
-        <div class="flow">
-          <div class="part" data-num="01"><i>Impact</i><b>Critical rules</b></div>
-          <div class="part" data-num="02"><i>Risk</i><b>Score</b></div>
-          <div class="part" data-num="03"><i>Scope</i><b>Shared plan</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Planning</div>
-        <h2>Can the agent <span>reuse the plan?</span></h2>
-        <div class="panel file">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
-            >/shift-left-testing
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Marker</i><b>shift-left-reviewed</b></div>
-            <div class="part" data-num="02"><i>Published plan</i><b>ATP in Jira</b></div>
-            <div class="part" data-num="03"><i>Reuse</i><b>Case design</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Example · Up to 10 items</div>
-        <h2>One rule, <span>several tests</span></h2>
-        <div class="ruler">
-          <div class="part" data-num="01"><i>9</i><b>Valid</b></div>
-          <div class="part" data-num="02"><i>10</i><b>Valid</b></div>
-          <div class="part" data-num="03"><i>11</i><b>Rejected</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Test data</div>
-        <h2>Is the required <span>data available?</span></h2>
-        <div class="flow">
-          <div class="part" data-num="01"><i>Find</i><b>API / DB</b></div>
-          <div class="part" data-num="02"><i>Prepare</i><b>Allowed path</b></div>
-          <div class="part" data-num="03"><i>Request</i><b>Dependency</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Test management</div>
-        <h2>Where do <span>test cases live?</span></h2>
-        <div class="choice">
-          <svg aria-hidden="true" viewBox="0 0 600 100" preserveAspectRatio="none">
-            <path pathLength="1" d="M300 0C300 65 150 35 150 100" />
-            <path pathLength="1" d="M300 0C300 65 450 35 450 100" />
-          </svg>
-          <div class="part" data-num="01"><i>Jira</i><b>Outlines</b></div>
-          <div class="part" data-num="02"><i>Jira + Xray</i><b>Tests and runs</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Execution</div>
-        <h2>Do the <span>basics work?</span></h2>
-        <div class="panel term">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8" /></svg>Smoke
-            test · Example
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>01</i><b>Open the app</b></div>
-            <div class="part" data-num="02"><i>02</i><b>Sign in with the intended role</b></div>
-            <div class="part" data-num="03"><i>03</i><b>Record the failure point</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Execution</div>
-        <h2>What does the agent <span>see in the UI?</span></h2>
-        <div class="window">
-          <div class="chrome">•••　 Playwright CLI · Example</div>
-          <div class="part" data-num="01"><i>Form</i><b>Save</b></div>
-          <div class="part" data-num="02"><i>Confirmation</i><b>Changes saved</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Execution</div>
-        <h2>What did the <span>API return?</span></h2>
-        <div class="panel term">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8" /></svg>Example
-            · HTTP
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>OpenAPI</i><b>PATCH /items/42</b></div>
-            <div class="part" data-num="02"><i>curl</i><b>200 OK</b></div>
-            <div class="part" data-num="03"><i>GET</i><b>/items/42</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Execution</div>
-        <h2>What was <span>stored?</span></h2>
-        <div class="panel file">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
-            >DBHub · Example
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Before</i><b>state = draft</b></div>
-            <div class="part" data-num="02"><i>After</i><b>state = active</b></div>
-            <div class="part" data-num="03"><i>Cleanup</i><b>State restored</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="quiz"></section>
-      <section hidden class="topic">
-        <div class="eyebrow">Jira · Classification</div>
-        <h2>How is a <span>finding classified?</span></h2>
-        <div class="branch">
-          <div class="part" data-num="01"><i>Defect</i><em></em><b>In development</b></div>
-          <div class="part" data-num="02"><i>Bug</i><em></em><b>Already released</b></div>
-          <div class="part" data-num="03"><i>Improvement</i><em></em><b>Proposed change</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Retest</div>
-        <h2>How does the agent <span>verify a fix?</span></h2>
-        <div class="flow">
-          <div class="part" data-num="01"><i>Reproduce</i><b>Original failure</b></div>
-          <div class="part" data-num="02"><i>Verify</i><b>Same data</b></div>
-          <div class="part" data-num="03"><i>Report</i><b>Evidence</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Per-case check</div>
-        <h2>When is a case <span>blocked?</span></h2>
-        <div class="branch">
-          <div class="part" data-num="01"><i>DROPPED</i><em></em><b>Out of scope</b></div>
-          <div class="part" data-num="02"><i>RUN</i><em></em><b>Observable</b></div>
-          <div class="part" data-num="03"><i>BLOCKED</i><em></em><b>Still pending</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">DEFERRED · execution</div>
-        <h2>Who approves <span>a deferral?</span></h2>
-        <div class="flow">
-          <div class="part" data-num="01"><i>Notice</i><b>Cases and cause</b></div>
-          <div class="part" data-num="02"><i>Decision</i><b>Owner</b></div>
-          <div class="part" data-num="03"><i>Follow-up</i><b>Shift-right</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Handoff</div>
-        <h2>What supports <span>the report?</span></h2>
-        <div class="panel file">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
-            >ATR · Acceptance results
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Context</i><b>Build and environment</b></div>
-            <div class="part" data-num="02"><i>Cases</i><b>Expected and actual</b></div>
-            <div class="part" data-num="03"><i>Evidence</i><b>Links by case</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Handoff</div>
-        <h2>What decision <span>does Jira record?</span></h2>
-        <div class="panel jira">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                fill="#579cff"
-                stroke="none"
-                d="M0 12 12 0l12 12-12 12Zm7 0 5 5 5-5-5-5Z"
-                fill-rule="evenodd"
-              /></svg
-            >QA · Story
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>PASSED</i><b>Criteria met</b></div>
-            <div class="part" data-num="02"><i>FAILED</i><b>Failure observed</b></div>
-            <div class="part" data-num="03"><i>With deferrals</i><b>Approved exception</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Handoff</div>
-        <h2>How does the team <span>coordinate?</span></h2>
-        <div class="panel board">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M9 4v16m6-16v16" /></svg
-            >Sprint Board
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Worker</i><b>Issue and evidence</b></div>
-            <div class="part" data-num="02"><i>Owner</i><b>Recorded answer</b></div>
-            <div class="part" data-num="03"><i>Coordinator</i><b>Check against Jira</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">Handoff</div>
-        <h2>What remains at <span>sprint close?</span></h2>
-        <div class="panel file">
-          <div class="chrome">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
-            >Sprint Test Plan
-          </div>
-          <div class="lines">
-            <div class="part" data-num="01"><i>Per issue</i><b>Status and links</b></div>
-            <div class="part" data-num="02"><i>Summary</i><b>Coverage and risks</b></div>
-            <div class="part" data-num="03"><i>Closure</i><b>Follow-up and archive</b></div>
-          </div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="quiz"></section>
-      <section hidden class="topic">
-        <div class="eyebrow">Before testing</div>
-        <h2>Which other skills <span>are involved?</span></h2>
-        <div class="choice">
-          <svg aria-hidden="true" viewBox="0 0 600 100" preserveAspectRatio="none">
-            <path pathLength="1" d="M300 0C300 65 150 35 150 100" />
-            <path pathLength="1" d="M300 0C300 65 450 35 450 100" />
-          </svg>
-          <div class="part" data-num="01"><i>/shift-left-testing</i><b>Prior plan</b></div>
-          <div class="part" data-num="02"><i>/exploratory-testing</i><b>No issue</b></div>
-        </div>
-        <p class="caption"></p>
-      </section>
-      <section hidden class="topic">
-        <div class="eyebrow">After /sprint-testing</div>
-        <h2>Who uses <span>the evidence?</span></h2>
-        <div class="flow">
-          <div class="part" data-num="01"><i>Document</i><b>Stage 4</b></div>
-          <div class="part" data-num="02"><i>Automate</i><b>Stage 5</b></div>
-          <div class="part" data-num="03"><i>Regression</i><b>Stage 6</b></div>
-        </div>
-        <p class="caption"></p>
       </section>
     </main>
     <footer>
@@ -2128,14 +1991,14 @@
         role="progressbar"
         aria-label="Slides"
         aria-valuemin="1"
-        aria-valuemax="34"
+        aria-valuemax="38"
       ></div>
       <button id="next">Next <span>→</span></button>
     </footer>
     <div id="announce" class="sr" aria-live="polite"></div>
     <dialog aria-labelledby="toc">
       <div class="bar">
-        <h3 id="toc">Outline · 34 slides</h3>
+        <h3 id="toc">Outline · 38 slides</h3>
         <button id="close" aria-label="Close">×</button>
       </div>
       <div id="links"></div>
@@ -2161,303 +2024,721 @@
     </dialog>
     <script>
       const $ = id => document.getElementById(id);
-      const pages = [...document.querySelectorAll('main section')];
-      const last = pages.length - 1;
-      const titles = [
-        'The skill',
-        'Invocation',
-        'Files',
-        'Scope',
-        'Readiness',
-        'Workflow',
-        'Report',
-        'Checkpoint · The skill',
-        'The sprint queue',
-        'How is work assigned?',
-        'Where does the session resume?',
-        'What does the story require?',
-        'Does the build include the change?',
-        'How much testing does risk require?',
-        'Can the agent reuse the plan?',
-        'One rule, several tests',
-        'Is the required data available?',
-        'Where do test cases live?',
-        'Do the basics work?',
-        'What does the agent see in the UI?',
-        'What did the API return?',
-        'What was stored?',
-        'Checkpoint · Coverage',
-        'How is a finding classified?',
-        'How does the agent verify a fix?',
-        'When is a case blocked?',
-        'Who approves a deferral?',
-        'What supports the report?',
-        'What decision does Jira record?',
-        'How does the team coordinate?',
-        'What remains at sprint close?',
-        'Checkpoint · Handoff',
-        'Which other skills are involved?',
-        'Who uses the evidence?',
-      ];
-      const words = [
-        [''],
-        [
-          '<b>Direct.</b> A person requests testing. The agent uses <code>/sprint-testing</code> for one issue or the sprint’s QA queue.',
-          '<b>Implicit.</b> In a coordinated sprint, <code>/sprint-conductor</code> assigns one issue. The agent runs <code>/sprint-testing</code> for that issue without a second request.',
-        ],
-        [
-          'The agent reads <b>SKILL.md</b> to identify the scope, the order of work and decisions that need approval.',
-          'In <b>references/</b> the agent opens only the guide it needs. For example, <code>reporting-templates.md</code> defines the report contents.',
-          'The <b>evals/</b> folder helps check when this skill should activate. These evaluations run separately from product testing.',
-          '<b>evals.json</b> pairs requests with expected behavior. For example, verifying a fix belongs here. Writing automated tests belongs to another skill.',
-        ],
-        [
-          'With <code>single-issue</code>, the agent receives a story or bug key. If the request omits the mode, the agent asks which scope to cover.',
-          'With <code>sprint-wide</code>, the agent queries Jira, maintains the sprint plan and tracks progress per issue. Only this mode can split the queue across sessions.',
-        ],
-        [
-          'The agent checks Jira access, project context and required tools. If a prerequisite is missing, it stops and identifies the gap.',
-          'The agent checks for earlier work, determines whether it can resume and refreshes the story, acceptance criteria and Jira comments.',
-          'The agent compares each merged change with the deployed build. A missing change stops testing. If the build is unknown, the agent records that uncertainty and starts with a smoke test.',
-        ],
-        [
-          'The agent reviews risks and any prior plan. For each acceptance criterion it identifies the data needed and the expected result before testing.',
-          'After a smoke test, the agent checks the layers required by risk. It uses Playwright CLI for the interface, curl for the API and DBHub for data.',
-          'The agent compares observations with expectations, links the evidence and prepares the QA comment. It requests permission before filing a defect.',
-        ],
-        [
-          'For a tested story, the agent delivers acceptance test results (ATR) and a QA comment in Jira. It also identifies unfinished work and explains why.',
-          '<b>Simulated example.</b> The agent records what failed and how to reproduce it. The skill works across products.',
-        ],
-        [],
-        [
-          'The agent queries issue types in the sprint and applies the project’s QA settings. This includes technical work that requires testing.',
-          'The agent checks prior approvals missing test records first. It then prioritizes issues ready for QA or already under test. Issues in review belong to a later wave.',
-          'The agent locates or creates the Sprint Test Plan in Jira and keeps it current. It stores the queue in plan.md and appends each update to progress.md.',
-        ],
-        [
-          'By default, one agent picks the next pending issue. A wave groups issues by Jira status and determines which can start.',
-          'When parallel work is requested, the coordinator assigns one issue per session. Each round respects the worker limit and each worker uses an isolated browser.',
-        ],
-        [
-          'After checking prerequisites, the agent looks for the issue or sprint folder. If it is missing, the agent starts a plan and records what to check.',
-          'If earlier work exists, the agent reads the latest recorded stage and recovers decisions. It checks the current state before repeating an action in Jira.',
-          'The agent records each issue’s build, environment and test conditions. A resumed session can detect what changed.',
-        ],
-        [
-          'The agent syncs the story and its comments. It identifies the user, their goal and what falls outside the change.',
-          'The agent checks criteria against discussion decisions, prior plans and product rules. It flags conflicts that change the expected outcome.',
-          'The agent consults project maps and explains the story before planning. If a crucial business rule is missing, it asks for a decision.',
-        ],
-        [
-          'The agent compares each merged change with the deployed build. If the build matches or descends from every change, it can proceed.',
-          'If a required change is missing, the agent reports both the merge and build IDs. It stops before creating a plan or writing to Jira.',
-          'If the build or merge identifier is missing, the agent records the uncertainty. A smoke test helps distinguish a pending deployment from a defect.',
-        ],
-        [
-          'The agent checks mandatory testing rules first. For example, a change affecting charges requires full testing even for a small code change.',
-          'If no rule mandates execution, the agent scores risk and justifies test depth. A code-only review requires the change to meet the defined criteria.',
-          'When several stories share a risk, the agent consults the feature plan and maps stories, scenarios and data to uncover gaps between issues.',
-        ],
-        [
-          'The agent looks for the review marker and a separate dated label less than 30 days old. A marker alone cannot establish freshness.',
-          'The agent verifies that Jira contains the prior acceptance plan and the criteria still apply. If any condition fails, it returns to full analysis.',
-          'After these checks, the agent reuses the earlier analysis and continues with test design. It still verifies the data and executes the planned tests.',
-        ],
-        [
-          'The agent derives multiple cases from a rule. For a ten-item limit, it starts just below the boundary and expects acceptance.',
-          'The agent tests the exact boundary. Rejecting ten would expose the difference between “up to ten” and “fewer than ten.”',
-          'The agent records the expected rejection above the boundary. In other stories it also looks for permissions, states and combinations that affect the result.',
-        ],
-        [
-          'The agent checks that accounts, permissions and records exist in the test environment. Data mentioned in the story may be missing there.',
-          'If data is missing, the agent tries to create it through an authorized path. It identifies changes to undo after testing.',
-          'When only an external party can fulfill a prerequisite, the agent states what is missing, who can supply it and which cases depend on it.',
-        ],
-        [
-          'The agent checks project settings. With native Jira, it normally outlines scenarios in the plan and records results on the story or in a comment.',
-          'With Xray, the agent verifies access and links Tests to the story’s Test Set (ATS). That set supplies the cases for planning and execution.',
-        ],
-        [
-          'The agent runs a short check of the main flow. It first verifies that the application responds in the correct environment.',
-          'The agent confirms the account can access the flow. A wrong role can look like a broken feature.',
-          'If a prerequisite fails, the agent isolates the cause before proceeding. Otherwise it runs the highest-risk cases.',
-        ],
-        [
-          'The agent opens the page with Playwright CLI, captures its initial state and reproduces the action in the test case.',
-          'The message reflects what the interface claims. The agent also checks the network request and what the page shows after a reload.',
-        ],
-        [
-          'The agent consults the contract for the method, fields and permissions. It uses the schema tool to read the definition.',
-          'The agent sends the authenticated request with curl and compares status and body to the contract. Credentials stay out of evidence.',
-          'A follow-up read checks whether the resource exposes the saved value. A successful response alone leaves that question open.',
-        ],
-        [
-          'When the case requires checking persistence, the agent reads the correct record’s starting state and retains its identifier.',
-          'The agent compares the final record with expectations and observations from the UI or API. It documents any discrepancy.',
-          'The agent restores test data through the permitted path and verifies the outcome. The session log retains evidence without exposing sensitive data.',
-        ],
-        [],
-        [
-          'The agent compares expected and actual behavior. For work still in development, it classifies the mismatch under the project’s defect workflow.',
-          'For a released feature, the agent records impact, build and steps. It requests authorization before filing the issue in Jira.',
-          'If the product follows the rule and the request adds new behavior, the agent separates the proposed improvement from the case result.',
-        ],
-        [
-          'The agent assesses risk. If code review suffices, it records that conclusion. Otherwise it checks the build and recovers the original failure conditions.',
-          'When execution is required, it repeats the steps under the same conditions. It compares today’s result with the old failure and expected behavior.',
-          'The agent checks related flows and adds evidence to the report. In Jira it uses comment template C for a verified fix or D for a failed retest.',
-        ],
-        [
-          'The agent checks the case against current criteria. If it falls outside scope, the agent explains why it leaves the totals.',
-          'The agent rules out a wrong build and tries to resolve prerequisites within its permissions. If it can observe behavior, it records the actual result.',
-          'If execution remains impossible and deferral conditions are unmet, the case stays open. The agent explains what it tried and what is missing.',
-        ],
-        [
-          'For a proven external dependency, the agent posts a notice identifying cases and the missing condition. The cases remain unverified.',
-          'The agent waits for explicit owner approval after the notice covering those cases. Without it, the story stays in test.',
-          'With approval, the agent applies and verifies the label and records follow-up. Once the prerequisite arrives, it runs the cases. It removes the label only when all pass.',
-        ],
-        [
-          'The agent identifies the issue, date, environment and build. The report supports a repeat run under comparable conditions.',
-          'The agent records each result, data and findings. It distinguishes deferred, blocked and dropped cases to explain the total.',
-          'The agent links screenshots and steps to each case. It saves the report to the configured destination and reads it back to verify it.',
-        ],
-        [
-          'The agent summarizes testing and links the report. It checks required approvals before moving the story.',
-          'When a case fails, the agent explains the impact and attaches evidence to the QA comment. It identifies what must change before a retest.',
-          'If the only exceptions are authorized deferrals and the rest pass, the report states PASSED WITH DEFERRALS. The comment preserves pending cases and approval.',
-        ],
-        [
-          'Each worker records progress and links evidence on the board. An open decision stays tied to the issue that needs it.',
-          'The owner answers the request. The agent checks who decided and which cases the answer covers before changing status.',
-          'The coordinator reconciles board results with Jira. If a sprint comment contradicts an issue’s test report, the report takes precedence.',
-        ],
-        [
-          'The agent appends progress to the log and records each issue’s result in the Jira plan. Earlier entries remain intact.',
-          'The agent consolidates results, blockers and open decisions. It identifies unverified work and who needs to act.',
-          'Before archiving a completed session, the agent checks statuses and preserves pointers for outstanding work.',
-        ],
-        [],
-        [
-          'The agent can reuse the acceptance plan prepared by this skill before the sprint. It verifies the plan is still current.',
-          'For exploration of a module without an issue, the agent routes the request to this other skill. Its findings can lead to future work.',
-        ],
-        [
-          'After approval, /test-documentation receives scenarios and evidence. It evaluates which cases to retain and which warrant automation.',
-          'The /test-automation skill receives cases with a Candidate verdict signed before the session. The agent prepares a plan and writes tests after approval.',
-          'The /regression-testing skill runs the integrated suite and reports release risk. An issue report and a suite result answer different questions.',
-        ],
-      ];
-      const reviews = {
-        7: {
-          name: 'The skill',
-          summary:
-            'The agent confirms scope, checks the environment and returns results with evidence. The next sections cover each decision.',
-          questions: [
-            [
-              'Who can start a test for one issue?',
-              [
-                'Only the person who filed it',
-                'A person or /sprint-conductor',
-                'Only the agent that wrote the code',
-              ],
-              1,
-              'The request can be direct. In a coordinated sprint, the agent can also receive an issue from /sprint-conductor.',
+      const slides = [
+          { title: 'The skill', words: [''], kind: 'open' },
+          {
+            title: 'Invocation',
+            words: [
+              '<b>Direct.<\/b> A person requests testing. The agent uses <code>/sprint-testing<\/code> for one issue or the sprint’s QA queue.',
+              '<b>Implicit.<\/b> In a coordinated sprint, <code>/sprint-conductor<\/code> assigns one issue. The agent runs <code>/sprint-testing<\/code> for that issue without a second request.',
             ],
-            [
-              'The request mentions a sprint but omits the mode. What does the agent do?',
-              [
-                'Starts the full queue',
-                'Picks the first available issue',
-                'Asks whether to cover one issue or the sprint',
-              ],
-              2,
-              'A sprint number is a hint. Only an explicit mode settles scope without a question.',
+            kind: 'open',
+          },
+          {
+            title: 'Files',
+            words: [
+              'The agent reads <b>SKILL.md<\/b> to identify the scope, the order of work and decisions that need approval.',
+              'In <b>references/<\/b> the agent opens only the guide it needs. For example, <code>reporting-templates.md<\/code> defines the report contents.',
+              'The <b>evals/<\/b> folder helps check when this skill should activate. These evaluations run separately from product testing.',
+              '<b>evals.json<\/b> pairs requests with expected behavior. For example, verifying a fix belongs here. Writing automated tests belongs to another skill.',
             ],
-            [
-              'What does the agent deliver after testing a story?',
-              [
-                'Case results, evidence and a QA comment',
-                'Automation code ready to merge',
-                'Only a list of planned tests',
-              ],
-              0,
-              'The plan predicts results. The report records what happened, the build under test and the evidence.',
+            kind: 'open',
+          },
+          {
+            title: 'Map · Prepare',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'The agent identifies the issues, recovers context and checks which build it can test.',
             ],
+          },
+          {
+            kind: 'chat',
+            title: 'Scope',
+            meta: ['QA · Chat', '/sprint-testing'],
+            frames: [
+              [
+                'One story',
+                '/sprint-testing single-issue DEMO-42',
+                'The agent opens DEMO-42 without creating a sprint plan.',
+              ],
+              [
+                'Whole sprint',
+                '/sprint-testing sprint-wide 12',
+                'The agent queries the sprint 12 QA queue.',
+              ],
+            ],
+            words: [
+              'With <code>single-issue<\/code>, the agent receives a story or bug key. If the request omits the mode, the agent asks which scope to cover.',
+              'With <code>sprint-wide<\/code>, the agent queries Jira, maintains the sprint plan and tracks progress per issue. Only this mode can split the queue across sessions.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'jira',
+            title: 'QA queue',
+            meta: ['DEMO-12', 'Sprint test plan', 'Planning'],
+            frames: [
+              ['JQL filter', 'project = DEMO AND sprint = 12'],
+              ['Priority', 'DEMO-42   ·   Ready for QA'],
+              ['Tracking', 'Sprint Test Plan   ·   DEMO-12'],
+            ],
+            words: [
+              'The agent queries issue types in the sprint and applies the project’s QA settings. This includes technical work that requires testing.',
+              'The agent checks prior approvals missing test records first. It then prioritizes issues ready for QA or already under test. Issues in review belong to a later wave.',
+              'The agent locates or creates the Sprint Test Plan in Jira and keeps it current. It stores the queue in plan.md and appends each update to progress.md.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'board',
+            title: 'Assignments',
+            meta: ['Sprint 12', 'QA queue'],
+            frames: [
+              ['One session', 'QA 01', 'QA 01', 'QA 01'],
+              ['In parallel', 'QA 01', 'QA 02', 'QA 03'],
+            ],
+            words: [
+              'By default, one agent picks the next pending issue. A wave groups issues by Jira status and determines which can start.',
+              'When parallel work is requested, the coordinator assigns one issue per session. Each round respects the worker limit and each worker uses an isolated browser.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'term',
+            title: 'Prerequisites',
+            meta: ['qa / workspace'],
+            frames: [
+              ['acli jira auth status', '✓ Jira   ·   authenticated'],
+              ['ls .session/sprint-testing', 'DEMO-42/    sprint-12/'],
+              ['curl -s staging.example.test/version', '{ "commit": "b30f421" }'],
+            ],
+            words: [
+              'The agent checks Jira, the browser and project maps. A missing prerequisite stops work until the gap is resolved.',
+              'The agent looks for a previous session for this issue and validates any recorded progress before resuming.',
+              'The agent identifies the active build. It must then compare it with each change required by the story.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'edit',
+            title: 'Resume',
+            meta: ['.session/sprint-testing', 'DEMO-42'],
+            frames: [
+              [
+                'plan.md',
+                '# DEMO-42 · QA',
+                '## Scope',
+                'Profile settings',
+                '## Risks',
+                'Permissions, data loss',
+                '2',
+              ],
+              [
+                'progress.md',
+                '# DEMO-42 · QA',
+                '✓  Session start',
+                '✓  Test planning',
+                '→  Explore profile',
+                '○  Collect evidence',
+                '4',
+              ],
+              [
+                'test-session-memory.md',
+                '# Session memory',
+                'Target    staging',
+                'Build     b30f421',
+                'Role      editor',
+                'Locale    ES',
+                '3',
+              ],
+            ],
+            words: [
+              'After checking prerequisites, the agent looks for the issue or sprint folder. If it is missing, the agent starts a plan and records what to check.',
+              'If earlier work exists, the agent reads the latest recorded stage and recovers decisions. It checks the current state before repeating an action in Jira.',
+              'The agent records each issue’s build, environment and test conditions. A resumed session can detect what changed.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'jira',
+            title: 'Criteria',
+            meta: ['DEMO-42', 'Edit profile', 'Ready for QA'],
+            frames: [
+              ['User story', 'Editors can change their display name.'],
+              ['Criterion 01', 'The name survives a reload.'],
+              ['Technical context', '/profile   →   PATCH /profile'],
+            ],
+            words: [
+              'The agent syncs the story and its comments. It identifies the user, their goal and what falls outside the change.',
+              'The agent checks criteria against discussion decisions, prior plans and product rules. It flags conflicts that change the expected outcome.',
+              'The agent consults project maps and explains the story before planning. If a crucial business rule is missing, it asks for a decision.',
+            ],
+            phase: 0,
+          },
+          {
+            kind: 'gh',
+            title: 'Deployed build',
+            meta: ['Fix profile updates', '184'],
+            frames: [
+              ['CONTAINED', 'a91c2e7', 'b30f421', 'ahead', 'The change is deployed.'],
+              ['NOT CONTAINED', 'a91c2e7', '35cb132', 'behind', 'Change missing. Testing stops.'],
+              ['UNVERIFIED', 'a91c2e7', '—', 'unknown', 'The build does not expose an ID.'],
+            ],
+            words: [
+              'The agent compares each merged change with the deployed build. If the build matches or descends from every change, it can proceed.',
+              'If a required change is missing, the agent reports both the merge and build IDs. It stops before creating a plan or writing to Jira.',
+              'If the build or merge identifier is missing, the agent records the uncertainty. A smoke test helps distinguish a pending deployment from a defect.',
+            ],
+            phase: 0,
+          },
+          {
+            title: 'Checkpoint · Prepare',
+            kind: 'quiz',
+            name: 'Prepare',
+            phase: 0,
+            questions: [
+              [
+                'What if the request omits the mode?',
+                ['Selects the sprint', 'Asks for scope', 'Tests the first issue'],
+                1,
+                'Only an explicit mode settles the issue versus sprint choice without asking.',
+              ],
+              [
+                'What does a round determine?',
+                [
+                  'How many issues run together',
+                  'Which build is deployed',
+                  'Whether an issue passed',
+                ],
+                0,
+                'A wave groups by status. A round limits concurrent sessions.',
+              ],
+              [
+                'The deployed build lacks a required change. What next?',
+                ['File a defect', 'Approve the story', 'Stop and report the missing change'],
+                2,
+                'The agent reports both IDs and awaits deployment. If the build is merely unknown, it records that uncertainty and runs a smoke test.',
+              ],
+            ],
+            summary:
+              'The agent identifies the issues, recovers context and checks which build it can test.',
+          },
+          {
+            title: 'Map · Plan',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'The agent turns acceptance criteria into cases with data and expected results.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Risk',
+            meta: ['DEMO-62', 'Adjust a charge', 'In review'],
+            frames: [
+              ['Critical rule', 'Charge amount changed'],
+              ['Decision', 'Full testing required'],
+              ['Shared risk', 'Billing + refunds'],
+            ],
+            words: [
+              'The agent checks mandatory testing rules first. For example, a change affecting charges requires full testing even for a small code change.',
+              'Here the amount change requires execution. Only when no mandatory rule applies does the agent score risk to decide test depth.',
+              'When several stories share a risk, the agent consults the feature plan and maps stories, scenarios and data to uncover gaps between issues.',
+            ],
+            phase: 1,
+          },
+          {
+            kind: 'jira',
+            title: 'Prior plan',
+            meta: ['DEMO-42', 'Pre-sprint review', 'Reviewed'],
+            frames: [
+              ['Labels', 'shift-left-reviewed  +  12 d'],
+              ['Acceptance plan', 'ATP · DEMO-42   ✓'],
+              ['Criteria', 'Unchanged · Reuse analysis'],
+            ],
+            words: [
+              'The agent looks for the review marker and a separate dated label less than 30 days old. A marker alone cannot establish freshness.',
+              'The agent verifies that Jira contains the prior acceptance plan and the criteria still apply. If any condition fails, it returns to full analysis.',
+              'After these checks, the agent reuses the earlier analysis and continues with test design. It still verifies the data and executes the planned tests.',
+            ],
+            phase: 1,
+          },
+          {
+            kind: 'form',
+            title: 'Boundary values',
+            meta: ['lists', 'List items', '10'],
+            frames: [
+              ['9', 'Nine items can be saved.'],
+              ['10', 'Ten is still valid.'],
+              ['11', 'Ten is the maximum.'],
+            ],
+            words: [
+              'The agent derives multiple cases from a rule. For a ten-item limit, it starts just below the boundary and expects acceptance.',
+              'The agent tests the exact boundary. Rejecting ten would expose the difference between “up to ten” and “fewer than ten.”',
+              'The agent records the expected rejection above the boundary. In other stories it also looks for permissions, states and combinations that affect the result.',
+            ],
+            phase: 1,
+          },
+          {
+            kind: 'term',
+            title: 'Test data',
+            meta: ['qa / fixtures'],
+            frames: [
+              ['curl -s api.example.test/roles', '200   ·   editor, viewer'],
+              ['curl -X POST api.example.test/fixtures', '201   ·   editor ready'],
+              ['curl -s api.example.test/billing', '403   ·   billing access required'],
+            ],
+            words: [
+              'The agent checks that accounts, permissions and records exist in the test environment. Data mentioned in the story may be missing there.',
+              'If data is missing, the agent tries to create it through an authorized path. It identifies changes to undo after testing.',
+              'When only an external party can fulfill a prerequisite, the agent states what is missing, who can supply it and which cases depend on it.',
+            ],
+            phase: 1,
+          },
+          {
+            kind: 'xray',
+            title: 'Test management',
+            meta: ['DEMO-42'],
+            frames: [
+              [
+                'Jira',
+                'ATP • Acceptance Test Plan',
+                '01   ·   Save display name',
+                '02   ·   Reload profile',
+              ],
+              [
+                'Xray',
+                'ATS • Test Set',
+                'DEMO-81   ·   Save display name',
+                'DEMO-82   ·   Reload profile',
+              ],
+            ],
+            words: [
+              'The agent checks project settings. With native Jira, it normally outlines scenarios in the plan and records results on the story or in a comment.',
+              'With Xray, the agent verifies access and links Tests to the story’s Test Set (ATS). That set supplies the cases for planning and execution.',
+            ],
+            phase: 1,
+          },
+          {
+            title: 'Checkpoint · Plan',
+            kind: 'quiz',
+            name: 'Plan',
+            phase: 1,
+            questions: [
+              [
+                'What permits reuse of an earlier analysis?',
+                ['A label', 'An undated plan', 'Current labels, published plan and valid criteria'],
+                2,
+                'The agent also checks that the review is less than 30 days old.',
+              ],
+              [
+                'Which values test a boundary?',
+                ['Below, at and above it', 'Only the most common one', 'One invalid value'],
+                0,
+                'These values expose whether the application includes or excludes the wrong endpoint.',
+              ],
+              [
+                'What groups a story’s Tests in Xray?',
+                ['The QA comment', 'The story’s Test Set', 'The sprint number'],
+                1,
+                'The agent uses that set to determine plan and execution membership.',
+              ],
+            ],
+            summary:
+              'The agent turns acceptance criteria into cases with data and expected results.',
+          },
+          {
+            title: 'Map · Explore',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'The agent tests the relevant layers and distinguishes failures, blockers and outstanding work.',
+            ],
+          },
+          {
+            kind: 'web',
+            title: 'Smoke test',
+            meta: ['profile'],
+            frames: [
+              ['Home', '/', '200 OK', 'Home page available'],
+              ['Sign in', '/login', '200 OK', 'Signed in · Editor'],
+              ['Profile', '/profile', '503', 'Service unavailable'],
+            ],
+            words: [
+              'The agent runs a short check of the main flow. It first verifies that the application responds in the correct environment.',
+              'The agent confirms the account can access the flow. A wrong role can look like a broken feature.',
+              'If a prerequisite fails, the agent isolates the cause before proceeding. Otherwise it runs the highest-risk cases.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'save',
+            title: 'Interface',
+            meta: ['profile'],
+            frames: [
+              ['Display name', 'Ari', 'Save', 'PATCH /profile'],
+              ['Display name', 'Ari', 'Changes saved', '200 OK'],
+              ['Display name', '—', 'Reload', '200 OK'],
+            ],
+            words: [
+              'The agent opens the page with Playwright CLI, captures its initial state and reproduces the action in the test case.',
+              'The interface says the name was saved and the server returns 200. The agent still needs to check that the name persists.',
+              'The agent reloads the profile. The name is empty. It saves the screenshot and response so the failure can be reproduced.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'term',
+            title: 'HTTP requests',
+            meta: ['qa / api'],
+            frames: [
+              ['OpenAPI  ›  PATCH /items/{id}', 'state: draft → active'],
+              [
+                'curl -X PATCH -d state=active api.example.test/items/42',
+                'HTTP 200   ·   { "state": "active" }',
+              ],
+              ['curl api.example.test/items/42', '{ "id": 42, "state": "active" }'],
+            ],
+            words: [
+              'The agent consults the contract for the method, fields and permissions. It uses the schema tool to read the definition.',
+              'The agent sends the authenticated request with curl and compares status and body to the contract. Credentials stay out of evidence.',
+              'A follow-up read checks whether the resource exposes the saved value. A successful response alone leaves that question open.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'db',
+            title: 'Persistence',
+            meta: ['items'],
+            frames: [
+              ['draft', 'Before test'],
+              ['active', 'Change saved'],
+              ['draft', 'Restored'],
+            ],
+            words: [
+              'When the case requires checking persistence, the agent reads the correct record’s starting state and retains its identifier.',
+              'The agent compares the final record with expectations and observations from the UI or API. It documents any discrepancy.',
+              'The agent restores test data through the permitted path and verifies the outcome. The session log retains evidence without exposing sensitive data.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'issue',
+            title: 'Classification',
+            meta: ['New finding'],
+            frames: [
+              ['Defect', 'Test build loses the display name', 'staging'],
+              ['Bug', 'Display name lost in production', 'production'],
+              ['Improvement', 'Add a display name preview', 'backlog'],
+            ],
+            words: [
+              'The agent compares expected and actual behavior. For work still in development, it classifies the mismatch under the project’s defect workflow.',
+              'For a released feature, the agent records impact, build and steps. It requests authorization before filing the issue in Jira.',
+              'If the product follows the rule and the request adds new behavior, the agent separates the proposed improvement from the case result.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'jira',
+            title: 'Verify the fix',
+            meta: ['DEMO-63', 'Display name disappears on reload', 'Retest'],
+            frames: [
+              ['Fixed build', 'staging  ·  c71bf02'],
+              ['Original steps', 'Save → reload → read display name'],
+              ['QA comment', 'PASSED   ·   retest-01.png'],
+            ],
+            words: [
+              'The agent assesses risk. If code review suffices, it records that conclusion. Otherwise it checks the build and recovers the original failure conditions.',
+              'When execution is required, it repeats the steps under the same conditions. It compares today’s result with the old failure and expected behavior.',
+              'The agent checks related flows and adds evidence to the report. In Jira it uses comment template C for a verified fix or D for a failed retest.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'xray',
+            title: 'Blockers',
+            meta: ['DEMO-42'],
+            frames: [
+              ['DROPPED', 'Outside scope', 'TC-01  ·  Export profile', 'DROPPED'],
+              ['RUN', 'Access restored', 'TC-02  ·  Change display name', 'PASSED'],
+              ['BLOCKED', 'Unresolved prerequisite', 'TC-03  ·  Private profile', 'BLOCKED'],
+            ],
+            words: [
+              'The agent checks the case against current criteria. If it falls outside scope, the agent explains why it leaves the totals.',
+              'The agent rules out a wrong build and tries to resolve prerequisites within its permissions. If it can observe behavior, it records the actual result.',
+              'If execution remains impossible and deferral conditions are unmet, the case stays open. The agent explains what it tried and what is missing.',
+            ],
+            phase: 2,
+          },
+          {
+            kind: 'jira',
+            title: 'Deferral',
+            meta: ['DEMO-57', 'External access pending', 'In test'],
+            frames: [
+              ['QA notice', 'TC-04 · Vendor account missing.'],
+              ['Owner', 'I approve deferring TC-04.'],
+              ['Follow-up', 'not-fully-tested  ·  DEMO-85'],
+            ],
+            words: [
+              'For a proven external dependency, the agent posts a notice identifying cases and the missing condition. The cases remain unverified.',
+              'The agent waits for explicit owner approval after the notice covering those cases. Without it, the story stays in test.',
+              'With approval, the agent applies and verifies the label and records follow-up. Once the prerequisite arrives, it runs the cases. It removes the label only when all pass.',
+            ],
+            phase: 2,
+          },
+          {
+            title: 'Checkpoint · Explore',
+            kind: 'quiz',
+            name: 'Explore',
+            phase: 2,
+            questions: [
+              [
+                'How does the agent check persistence?',
+                ['By reading the success message', 'With a follow-up read', 'From issue priority'],
+                1,
+                'A follow-up read checks which value was saved.',
+              ],
+              [
+                'What happens to an out-of-scope case?',
+                ['Drops it from the total and explains why', 'Marks it passed', 'Defers it'],
+                0,
+                'The agent checks current criteria before dropping the case.',
+              ],
+              [
+                'Who can authorize a deferral?',
+                ['The testing agent', 'The first reviewer', 'The owner after notice'],
+                2,
+                'Approval must name the affected cases and be recorded.',
+              ],
+            ],
+            summary:
+              'The agent tests the relevant layers and distinguishes failures, blockers and outstanding work.',
+          },
+          {
+            title: 'Map · Report',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'The agent links each outcome to its evidence and prepares the handoff to the next skill.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Evidence',
+            meta: ['DEMO-42', 'results'],
+            frames: [
+              [
+                'report.md',
+                '# Test results',
+                'Ticket    DEMO-42',
+                'Build     b30f421',
+                'Target    staging',
+                'Cases     3',
+                '3',
+              ],
+              [
+                'cases.md',
+                '# Observations',
+                'TC-01   PASS',
+                'TC-02   PASS',
+                'TC-03   FAIL',
+                'Expected: saved  ·  Actual: empty',
+                '4',
+              ],
+              [
+                'evidence.md',
+                '# Evidence',
+                'TC-03 · Profile',
+                '01-before.png',
+                '02-reload.png',
+                'trace.zip',
+                '4',
+              ],
+            ],
+            words: [
+              'The agent identifies the issue, date, environment and build. The report supports a repeat run under comparable conditions.',
+              'The agent records each result, data and findings. It distinguishes deferred, blocked and dropped cases to explain the total.',
+              'The agent links screenshots and steps to each case. It saves the report to the configured destination and reads it back to verify it.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'jira',
+            title: 'Acceptance report',
+            meta: ['DEMO-42', 'ATR · Test results', 'In test'],
+            frames: [
+              ['QA report', '3 cases · staging · b30f421'],
+              ['Result', 'FAILED · 2/3  ·  TC-03'],
+              ['Evidence', 'TC-03  ↗  02-reload.png  +  trace.zip'],
+            ],
+            words: [
+              'For a tested story, the agent delivers acceptance test results (ATR) and a QA comment in Jira. It also identifies unfinished work and explains why.',
+              'Two cases passed and one failed. The agent links the steps, screenshot and build so the team can reproduce the failure.',
+              'The agent links the screenshot after reload and the trace to TC-03, then opens the links to check that the team can see the evidence.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'issue',
+            title: 'QA decision',
+            meta: ['QA comment'],
+            frames: [
+              ['PASSED', 'All cases meet the criterion.', '3/3'],
+              ['FAILED', 'The name disappears after reload.', '2/3'],
+              ['PASSED WITH DEFERRALS', 'TC-04 deferred with approval.', '3/4'],
+            ],
+            words: [
+              'The agent summarizes testing and links the report. It checks required approvals before moving the story.',
+              'When a case fails, the agent explains the impact and attaches evidence to the QA comment. It identifies what must change before a retest.',
+              'If the only exceptions are authorized deferrals and the rest pass, the report states PASSED WITH DEFERRALS. The comment preserves pending cases and approval.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'board',
+            title: 'Sprint board',
+            meta: ['Sprint 12', 'Team activity'],
+            frames: [
+              ['Evidence', 'QA 01', 'QA 02', 'QA 03'],
+              ['Decision approved', 'QA 01', 'Owner', 'QA 03'],
+              ['Verified in Jira', 'QA 01', 'Owner', 'Lead'],
+            ],
+            words: [
+              'Each worker records progress and links evidence on the board. An open decision stays tied to the issue that needs it.',
+              'The owner answers the request. The agent checks who decided and which cases the answer covers before changing status.',
+              'The coordinator reconciles board results with Jira. If a sprint comment contradicts an issue’s test report, the report takes precedence.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'jira',
+            title: 'Closure',
+            meta: ['DEMO-12', 'Sprint Test Plan', 'Summary'],
+            frames: [
+              ['Progress', 'DEMO-42 · PASSED'],
+              ['Summary', '7 PASSED · 1 BLOCKED'],
+              ['Next step', 'DEMO-57 · Access pending'],
+            ],
+            words: [
+              'The agent appends progress to the log and records each issue’s result in the Jira plan. Earlier entries remain intact.',
+              'The agent consolidates results, blockers and open decisions. It identifies unverified work and who needs to act.',
+              'Before archiving a completed session, the agent checks statuses and preserves pointers for outstanding work.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'chat',
+            title: 'Other inputs',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              ['Before sprint', '/shift-left-testing DEMO-42', 'Acceptance plan ready for review.'],
+              [
+                'No issue',
+                '/exploratory-testing profile',
+                'Explore the profile module without an issue.',
+              ],
+            ],
+            words: [
+              'The agent can reuse the acceptance plan prepared by this skill before the sprint. It verifies the plan is still current.',
+              'For exploration of a module without an issue, the agent routes the request to this other skill. Its findings can lead to future work.',
+            ],
+            phase: 3,
+          },
+          {
+            kind: 'chat',
+            title: 'Handoff',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              [
+                'Documentation',
+                '/test-documentation',
+                'Scenarios and evidence → prioritized cases',
+              ],
+              ['Automation', '/test-automation', 'Signed Candidate → automated tests'],
+              ['Regression', '/regression-testing', 'Integrated suite → release assessment'],
+            ],
+            words: [
+              'After approval, /test-documentation receives scenarios and evidence. It evaluates which cases to retain and which warrant automation.',
+              'The /test-automation skill receives cases with a Candidate verdict signed before the session. The agent prepares a plan and writes tests after approval.',
+              'The /regression-testing skill runs the integrated suite and reports release risk. An issue report and a suite result answer different questions.',
+            ],
+            phase: 3,
+          },
+          {
+            title: 'Checkpoint · Report',
+            kind: 'quiz',
+            name: 'Report',
+            phase: 3,
+            questions: [
+              [
+                'When can a story with deferred cases be signed off?',
+                [
+                  'When the blocker is logged',
+                  'After notice, specific approval and a verified label',
+                  'When the agent proposes it',
+                ],
+                1,
+                'The other cases must pass and follow-up must be recorded. The agent cannot approve on behalf of the owner.',
+              ],
+              [
+                'What settles a conflict with a sprint comment?',
+                ['The issue’s test report', 'The last message date', 'The worker count'],
+                0,
+                'The report holds per-case results and the evidence behind the conclusion.',
+              ],
+              [
+                'What happens before filing a defect?',
+                [
+                  'Counts it as passed',
+                  'Converts it into an automated test',
+                  'Documents failure and requests permission',
+                ],
+                2,
+                'The agent collects steps, impact and evidence. Filing a new defect requires permission.',
+              ],
+            ],
+            summary:
+              'The agent links each outcome to its evidence and prepares the handoff to the next skill.',
+          },
+        ],
+        phases = [
+          [
+            'Prepare',
+            'Scope and build',
+            'The agent identifies the issues, recovers context and checks which build it can test.',
+            3,
           ],
-        },
-        22: {
-          name: 'Coverage',
-          summary:
-            'The agent connects the business rule to test cases, the required layers and observed evidence.',
-          questions: [
-            [
-              'What allows reuse of an earlier analysis?',
-              [
-                'The label alone',
-                'An undated plan',
-                'Current labels, published plan and valid criteria',
-              ],
-              2,
-              'The agent checks both the markers and content for freshness before reusing work.',
-            ],
-            [
-              'How does the agent test a limit?',
-              [
-                'Values below, at and above it',
-                'Only the most common value',
-                'Only one invalid value',
-              ],
-              0,
-              'The three points reveal whether the system accepts or rejects the wrong endpoint.',
-            ],
-            [
-              'Does a success message prove persistence?',
-              ['Always', 'A follow-up read is needed', 'A screenshot is sufficient'],
-              1,
-              'The agent reads the data again at the layer appropriate to the risk.',
-            ],
+          [
+            'Plan',
+            'Risks and cases',
+            'The agent turns acceptance criteria into cases with data and expected results.',
+            12,
           ],
-        },
-        31: {
-          name: 'Handoff',
-          summary:
-            'The agent claims only verified outcomes and keeps pending decisions visible to the team.',
-          questions: [
-            [
-              'When can a story with deferred cases be signed off?',
-              [
-                'When the blocker is logged',
-                'After notice, specific approval and a verified label',
-                'When the agent proposes it',
-              ],
-              1,
-              'The other cases must pass and follow-up must be recorded. The agent cannot approve on behalf of the owner.',
-            ],
-            [
-              'What settles a conflict with a sprint comment?',
-              ['The issue’s test report', 'The last message date', 'The worker count'],
-              0,
-              'The report holds per-case results and the evidence behind the conclusion.',
-            ],
-            [
-              'What happens before filing a defect?',
-              [
-                'Counts it as passed',
-                'Converts it into an automated test',
-                'Documents failure and requests permission',
-              ],
-              2,
-              'The agent collects steps, impact and evidence. Filing a new defect requires permission.',
-            ],
+          [
+            'Explore',
+            'Tests and evidence',
+            'The agent tests the relevant layers and distinguishes failures, blockers and outstanding work.',
+            19,
           ],
-        },
-      };
+          [
+            'Report',
+            'Results and closure',
+            'The agent links each outcome to its evidence and prepares the handoff to the next skill.',
+            29,
+          ],
+        ];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
       let page = 0,
         step = 0;
-      const steps = words.map((w, i) => (reviews[i] ? reviews[i].questions.length + 1 : w.length));
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
       const responses = {};
       const pad = n => String(n).padStart(2, '0');
       titles.forEach((title, i) => {
@@ -2501,32 +2782,327 @@
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
-      function showWork() {
-        const work = [
-          ['01　Plans', 'Jira', 'Acceptance criterion', 'Acceptance test plan (ATP)'],
-          ['02　Executes', 'UI / API / Data', 'Planned cases', 'Observations and evidence'],
-          ['03　Reports', 'Jira / Xray', 'Case results', 'Acceptance test report (ATR)'],
-        ][step];
-        ['action', 'tool', 'workline', 'deliver'].forEach((id, i) => ($(id).textContent = work[i]));
+
+      const automation = 'sprint-testing' === 'test-automation';
+      const skill = automation ? 'Test automation' : 'Sprint testing';
+      const icons = [
+        automation
+          ? '<path d="M5 7l4 4 6-7M5 20l4 4 6-7M19 8h9M19 21h9"/>'
+          : '<circle cx="16" cy="16" r="13"/><path d="m22 10-4 8-8 4 4-8Z"/>',
+        '<path d="M12 6H7v23h18V6h-5M12 4h8v5h-8ZM12 15h8m-8 5h8m-8 5h4"/>',
+        automation
+          ? '<path d="m9 9-7 7 7 7M23 9l7 7-7 7M19 5l-6 22"/>'
+          : '<circle cx="14" cy="14" r="10"/><path d="m22 22 7 7M9 14h10m-5-5v10"/>',
+        '<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>',
+      ];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
       }
-      function showReport() {
-        $('atr').textContent = step ? 'Example · DEMO-42' : 'Structure';
-        const items = step
-          ? [
-              ['Environment', 'staging · b30f421'],
-              ['Result', '2 of 3 passed · FAILED'],
-              ['Failure', 'TC-03 · Change was lost'],
-              ['Evidence', 'Screenshot and steps to reproduce'],
-            ]
-          : [
-              ['Context', 'Issue, environment and build'],
-              ['Result', 'Overall and per-case status'],
-              ['Findings', 'Discrepancies and pending work'],
-              ['Evidence', 'Links to supporting evidence'],
-            ];
-        $('rows').innerHTML = items
-          .map(([name, value]) => '<div><span>' + name + '</span><b>' + value + '</b></div>')
-          .join('');
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Back to map · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Checkpoint' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse') ? 'linear' : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = automation
+          ? 'From test case to <span>automation</span>'
+          : 'From issue to <span>QA report</span>';
+        const overview = automation
+          ? 'The agent follows this path to automate a test. For an explanation, it delivers its analysis in the first phase.'
+          : 'The agent follows this path for each issue, whether it arrives on its own or as part of a sprint.';
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              390,
+              105 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              550
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            450,
+            start >= 0 ? 345 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            350,
+            start >= 0 ? 320 : 0
+          );
+        }
+      }
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:async|await|const|private|class|type|test|expect|extends|SELECT|FROM|WHERE)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const jira = 'Jira',
+          github = 'GitHub';
+        let app = jira,
+          route = 'Projects / DEMO',
+          view = '';
+        const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
+        const status = v =>
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'jira':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline"><b>☑　${m[0]}</b>${status(m[2] + '　⌄')}</div><h3>${m[1]}</h3>
+ ${past.map(([key, value], i) => `<div class="entry ${active(i)}"><span>${key}</span><strong>${value}</strong></div>`).join('')}</div>`;
+            break;
+          case 'issue':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-42' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Preview</b></div></div>`;
+            break;
+          case 'xray':
+            app = a === 'Jira' ? jira : 'Xray';
+            route = 'DEMO / ' + m[0];
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">${m[0]} ${status(a)}</div><h3>${b}</h3><div class="tabs"><b>Tests</b> Activity　 History</div>
+ ${(x.frames[0][0] === 'Jira' ? [c, d] : past.map(r => r[2])).map((name, i) => `<div class="rowline testrow ${x.frames[0][0] === 'Jira' ? (i === 0 ? 'target' : '') : active(i)}"><strong>☑　${name}</strong>${x.frames[0][0] === 'Jira' ? '•••' : status(frames[i][3])}</div>`).join('')}</div>`;
+            break;
+          case 'board':
+            route = 'DEMO / ' + m[0];
+            view = `<div class="document"><div class="rowline"><h3>${m[1]}</h3>${status(a)}</div>
+ <div class="kanban">${['Profile', 'Orders', 'Billing']
+   .map((topic, i) => {
+     return `<div><small>${automation ? topic : ['TO DO', 'IN QA', 'DONE'][i]}</small>${row
+       .slice(1)
+       .map((owner, j) =>
+         (automation || x.phase === 0 ? i === j : Math.min(j, step) === i)
+           ? `<div class="ticket ${j === step ? 'target' : ''}" data-id="${j}"><strong>${['Profile', 'Orders', 'Billing'][j]}</strong><div class="rowline">DEMO-${42 + j}<b>${owner}</b></div></div>`
+           : ''
+       )
+       .join('')}</div>`;
+   })
+   .join('')}</div></div>`;
+            break;
+          case 'gh':
+            app = github;
+            route = 'demo / product';
+            view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
+ <h3>${m[0]} <span>#${m[1]}</span></h3>
+ <div class="rowline">${status(a)} <small>${automation ? 'Git' : 'Deployments'}　⌄</small></div>
+ <div class="compare"><div><small>${automation ? 'Head' : 'Merge'}</small><code>${b}</code></div><span></span><b>${d === 'behind' ? '←' : d === 'unknown' ? '?' : '→'}</b><span></span><div><small>${automation ? 'Base' : 'Staging'}</small><code class="target">${c}</code></div></div>
+ <div class="rowline reveal">${e} ${status(d)}</div></div>`;
+            break;
+          case 'diff':
+            app = 'VS Code';
+            route = 'demo / tests / profile';
+            view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
+ <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
+   .map(([line], i) => {
+     const minus = i === 0 && frames.length === 3;
+     return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
+   })
+   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+            break;
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'term':
+            app = 'Terminal';
+            route = m[0];
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+          case 'db':
+            app = 'DBHub';
+            route = 'staging / public';
+            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+ <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
+            break;
+          case 'form':
+          case 'save':
+          case 'web': {
+            app = 'Browser';
+            route = 'app.example.test' + (kind === 'web' ? b : '/' + m[0]);
+            const valid = m[2] === '3' ? +a >= 3 : +a <= 10;
+            const body =
+              kind === 'web'
+                ? `<h3 class="target">${a}</h3><div class="reveal">${d}</div>`
+                : kind === 'save'
+                  ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Empty' : b}</div><b class="action target">${c}</b>`
+                  : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
+            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+ ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
+            break;
+          }
+        }
+        return `<div class="pane ${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Example</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            480,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 200, delay + 440);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            500
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            420,
+            delay + 250
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 260, delay + i * 180)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            330
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agent</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          920,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          480,
+          delay + 455
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            295,
+            delay + 470
+          )
+        );
       }
 
       function quiz() {
@@ -2583,55 +3159,82 @@
         });
         feedback();
       }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
       function go(n, s) {
-        const dir = n === page ? Math.sign(s - step) : Math.sign(n - page);
-        const changed = n !== page;
-        if (changed) pages[page].hidden = true;
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
         page = n;
         step = s;
-        const node = pages[n];
-        node.hidden = false;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
         node.dataset.step = s;
-        const caption = node.querySelector('.caption');
+        if (changed || reviews[n]) window.scrollTo(0, 0);
         if (reviews[n]) {
-          node.append($('quizBody'));
+          $('quizCrumb').innerHTML = crumb(x);
           quiz();
-        } else if (n) caption.innerHTML = words[n][s];
-        if (n === 2 && s === 0 && document.activeElement === $('browse'))
-          $('next').focus({ preventScroll: true });
-        if (n === 2)
-          node.querySelectorAll('.tree div').forEach((el, i) => {
-            el.classList.toggle('focus', i === s + 1);
-            el.classList.toggle('pending', i > s + 1);
-            if (i === s + 1 && dir) enter(el, dir);
-          });
-        if (n === 3) {
-          $('mode').textContent = s ? 'sprint-wide' : 'single-issue';
-          $('target').textContent = s ? '12' : 'DEMO-42';
-          $('scope').textContent = s ? 'Sprint 12 QA queue' : 'One Jira issue';
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML = crumb(x) + screenFor(x) + `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.1,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.16)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              520
+            );
+          } else if (changed) enter(pane, dir);
+          enter(stage.querySelector('p'), dir);
+          if (!reduced.matches)
+            operate(
+              stage,
+              changed ? null : origin,
+              changed ? [] : oldCards,
+              prev.kind === 'map' ? 390 : 0
+            );
         }
-        if (n === 4)
-          node.querySelectorAll('.rail div').forEach((el, i) => {
-            el.className = i < s ? 'past' : i === s ? 'now' : '';
-          });
-        if (n === 5) showWork();
-        if (n === 6) showReport();
-
-        const parts = [...node.querySelectorAll('.part')];
-        parts.forEach((el, i) => {
-          el.classList.toggle('seen', i < s);
-          el.classList.toggle('active', i === s);
-          if (i === s) el.setAttribute('aria-current', 'step');
-          else el.removeAttribute('aria-current');
-        });
-        if (parts.length) node.style.setProperty('--pos', s);
         $('back').disabled = n === 0;
         const end = n === last && s === steps[n] - 1;
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/sprint-testing　·　' + pad(n + 1) + ' / ' + pages.length;
-        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / pages.length);
+        $('sample').textContent = '/sprint-testing　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
         [...$('links').children].forEach((el, i) => {
@@ -2643,20 +3246,9 @@
           ', ' +
           (n + 1) +
           ' / ' +
-          pages.length +
+          slides.length +
           '. ' +
-          (reviews[n]
-            ? $('prompt').textContent
-            : (parts[s]?.textContent || '') + ' ' + node.querySelector('p').textContent);
-        if (dir) {
-          enter(changed || reviews[n] ? node : caption, dir);
-          if (!changed && node.matches('.modes,.work,.report'))
-            enter(node.querySelector('.terminal,.paper'), dir);
-        }
-        if (changed || reviews[n]) {
-          window.scrollTo(0, 0);
-          if (reviews[n]) $('prompt').focus({ preventScroll: true });
-        }
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
       }
       function next() {
         if ($('next').disabled) return;
