@@ -2183,6 +2183,33 @@
           font-size: 0.88rem;
         }
       }
+
+      #sample {
+        display: flex;
+        justify-content: center;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #sample .ct {
+        flex: none;
+        white-space: nowrap;
+      }
+      #topic {
+        max-width: 100%;
+      }
+      @media (max-width: 720px) {
+        header:has(#details:not([hidden])) #sample {
+          margin-right: 0.9rem;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -2481,7 +2508,8 @@
               <rect x="13" y="2" width="10" height="10" rx="2" />
               <rect x="2" y="25" width="8" height="8" rx="2" />
               <rect x="26" y="25" width="8" height="8" rx="2" /></svg
-            >/project-discovery</div>
+            >/project-discovery
+          </div>
           <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
             <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
             <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
@@ -2560,7 +2588,11 @@
       </div>
       <p>El agente abre la guía del flujo completo.</p>
       <ul>
-        <li>adaptation-workflow.md<span>Fases 0 a 9: escaneo, plan, escrituras, validación y cierre</span></li>
+        <li>
+          adaptation-workflow.md<span
+            >Fases 0 a 9: escaneo, plan, escrituras, validación y cierre</span
+          >
+        </li>
       </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
@@ -2576,321 +2608,1031 @@
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
     <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
-
-    <p class="ref-kicker">Agentic QA · Skill de workflow</p>
-    <h3 class="ref-h2"><span class="ref-grad">/</span>test-framework-adaptation</h3>
-    <p>Saca del boilerplate el proyecto de ejemplo y lo conecta a <b>tu</b> app: login real, la primera entidad, variables, CI y MCPs. Al terminar, el repo está listo para escribir tests automatizados con KATA contra el sistema que vas a testear.</p>
-    <div>
-      <span class="ref-chip"><span></span>Análisis y plan sin escribir nada</span>
-      <span class="ref-chip"><span></span>Escribe solo después de tu aprobación</span>
-      <span class="ref-chip"><span></span>Re-ejecutable: hace solo lo que falta</span>
-    </div>
-    <div class="ref-notes">Deck de la skill test-framework-adaptation, que antes se llamaba adapt-framework. Adapta exactamente lo que el proyecto bajo test necesita para testearse bien, autenticación incluida, y nada más: una entidad de punta a punta primero, el resto como follow-up. Pulsá → para avanzar, S para modo presentador, O para overview, F para pantalla completa.</div>
+      <p class="ref-kicker">Agentic QA · Skill de workflow</p>
+      <h3 class="ref-h2"><span class="ref-grad">/</span>test-framework-adaptation</h3>
+      <p>
+        Saca del boilerplate el proyecto de ejemplo y lo conecta a <b>tu</b> app: login real, la
+        primera entidad, variables, CI y MCPs. Al terminar, el repo está listo para escribir tests
+        automatizados con KATA contra el sistema que vas a testear.
+      </p>
+      <div>
+        <span class="ref-chip"><span></span>Análisis y plan sin escribir nada</span>
+        <span class="ref-chip"><span></span>Escribe solo después de tu aprobación</span>
+        <span class="ref-chip"><span></span>Re-ejecutable: hace solo lo que falta</span>
+      </div>
+      <div class="ref-notes">
+        Deck de la skill test-framework-adaptation, que antes se llamaba adapt-framework. Adapta
+        exactamente lo que el proyecto bajo test necesita para testearse bien, autenticación
+        incluida, y nada más: una entidad de punta a punta primero, el resto como follow-up.
+      </div>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla">
-
-    <p class="ref-kicker">Decidir</p>
-    <h3 class="ref-h2">El repo todavía habla del <span class="ref-grad">proyecto de ejemplo</span>?</h3>
-    <div>
-      <div class="ref-card">
-        <p class="ref-lbl">Usala para</p>
-        <ul>
-          <li>Cablear <span class="ref-mono">AuthApi</span> y <span class="ref-mono">LoginPage</span> contra los endpoints reales.</li>
-          <li>Completar <span class="ref-mono">.agents/project.yaml</span>, <span class="ref-mono">.env</span> y <span class="ref-mono">config/variables.ts</span>.</li>
-          <li>Crear el primer <span class="ref-mono">{Entity}Api</span> / <span class="ref-mono">{Entity}Page</span>.</li>
-          <li>Sincronizar OpenAPI y crear los facades de tipos.</li>
-          <li>Reconciliar los workflows de CI y los MCPs con el proyecto.</li>
-          <li>Limpiar la identidad de ejemplo de los docs propios del proyecto.</li>
-        </ul>
-      </div>
+      <p class="ref-kicker">Decidir</p>
+      <h3 class="ref-h2">
+        El repo todavía habla del <span class="ref-grad">proyecto de ejemplo</span>?
+      </h3>
       <div>
-        <p class="ref-lbl">No es para esto: va a</p>
-        <table>
-          <tr><td>Regenerar los mapas de dominio e infraestructura</td><td class="ref-mono">/project-discovery</td></tr>
-          <tr><td>Escribir los tests de un sprint</td><td class="ref-mono">/test-automation</td></tr>
-          <tr><td>Correr suites de regresión</td><td class="ref-mono">/regression-testing</td></tr>
-          <tr><td>Documentar casos en el TMS</td><td class="ref-mono">/test-documentation</td></tr>
-          <tr><td>Elegir la estrategia de branching</td><td class="ref-mono">/git-flow-master</td></tr>
-          <tr><td>Editar <span class="ref-mono">docs/core/**</span> o <span class="ref-mono">docs/assets/**</span></td><td>nunca: los entrega el updater</td></tr>
-        </table>
-        <p>Toca solo este repo. El repo objetivo, desde acá, es de solo lectura.</p>
+        <div class="ref-card">
+          <p class="ref-lbl">Usala para</p>
+          <ul>
+            <li>
+              Cablear <span class="ref-mono">AuthApi</span> y
+              <span class="ref-mono">LoginPage</span> contra los endpoints reales.
+            </li>
+            <li>
+              Completar <span class="ref-mono">.agents/project.yaml</span>,
+              <span class="ref-mono">.env</span> y
+              <span class="ref-mono">config/variables.ts</span>.
+            </li>
+            <li>
+              Crear el primer <span class="ref-mono">{Entity}Api</span> /
+              <span class="ref-mono">{Entity}Page</span>.
+            </li>
+            <li>Sincronizar OpenAPI y crear los facades de tipos.</li>
+            <li>Reconciliar los workflows de CI y los MCPs con el proyecto.</li>
+            <li>Limpiar la identidad de ejemplo de los docs propios del proyecto.</li>
+          </ul>
+        </div>
+        <div>
+          <p class="ref-lbl">No es para esto: va a</p>
+          <table>
+            <tr>
+              <td>Regenerar los mapas de dominio e infraestructura</td>
+              <td class="ref-mono">/project-discovery</td>
+            </tr>
+            <tr>
+              <td>Escribir los tests de un sprint</td>
+              <td class="ref-mono">/test-automation</td>
+            </tr>
+            <tr>
+              <td>Correr suites de regresión</td>
+              <td class="ref-mono">/regression-testing</td>
+            </tr>
+            <tr>
+              <td>Documentar casos en el TMS</td>
+              <td class="ref-mono">/test-documentation</td>
+            </tr>
+            <tr>
+              <td>Elegir la estrategia de branching</td>
+              <td class="ref-mono">/git-flow-master</td>
+            </tr>
+            <tr>
+              <td>
+                Editar <span class="ref-mono">docs/core/**</span> o
+                <span class="ref-mono">docs/assets/**</span>
+              </td>
+              <td>nunca: los entrega el updater</td>
+            </tr>
+          </table>
+          <p>Toca solo este repo. El repo objetivo, desde acá, es de solo lectura.</p>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">La frontera con project-discovery es la que más se confunde: discovery describe el sistema bajo test, esta skill conecta el framework a ese sistema. Por eso no se mezclan en la misma sesión: sus límites de escritura son distintos.</div>
+      <div class="ref-notes">
+        La frontera con project-discovery es la que más se confunde: discovery describe el sistema
+        bajo test, esta skill conecta el framework a ese sistema. Por eso no se mezclan en la misma
+        sesión: sus límites de escritura son distintos.
+      </div>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Mapa de la skill">
+      <p class="ref-kicker">Mapa</p>
+      <h3 class="ref-h2">
+        Primero entender y planear, después <span class="ref-grad">escribir</span>
+      </h3>
+      <p class="ref-lbl">Sin escrituras</p>
+      <div class="ref-wf">
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 0</span>
+          <h4>Prerrequisitos y genericidad</h4>
+          <p>tabla GENERIC / ADAPTED bloquea si falta contexto</p>
+        </div>
 
-    <p class="ref-kicker">Mapa</p>
-    <h3 class="ref-h2">Primero entender y planear, después <span class="ref-grad">escribir</span></h3>
-    <p class="ref-lbl">Sin escrituras</p>
-    <div class="ref-wf">
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 0</span><h4>Prerrequisitos y genericidad</h4><p>tabla GENERIC / ADAPTED bloquea si falta contexto</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 1</span><h4>Análisis y cuestionario</h4><p>auth · OpenAPI · entidad una sola tanda de preguntas</p></div>
-      
-      <div class="ref-wf-node ref-m ref-gate"><span class="ref-n">Fase 2</span><h4>El plan</h4><p>.context/reports/ Status: PENDING APPROVAL</p></div>
-    </div>
-    <p class="ref-lbl">Tu aprobación explícita del plan abre la segunda mitad</p>
-    <div class="ref-wf">
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 3</span><h4>Identidad y variables</h4><p>project.yaml · .env variables.ts</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 4</span><h4>OpenAPI y facades</h4><p>api:sync {entity}.types.ts</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 5</span><h4>Auth</h4><p>AuthApi · LoginPage setups · api:login</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 6</span><h4>Primera entidad</h4><p>fixtures · smoke borra los Example*</p></div>
-    </div>
-    <div class="ref-wf">
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 7</span><h4>CI, manifest y MCP</h4><p>workflows · kata-manifest cada host</p></div>
-      
-      <div class="ref-wf-node ref-m ref-gate"><span class="ref-n">Fase 8</span><h4>Gate de validación</h4><p>en orden, frena en la primera falla</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Fase 9</span><h4>Escaneo y cierre</h4><p>GENERIC / ADAPTED plan en COMPLETED</p></div>
-    </div>
-    <div class="ref-notes">La regla de la skill es corta: nunca escribir antes de la aprobación y nunca saltear el escaneo de genericidad. Las Fases 0 a 2 solo leen y preguntan; la Fase 3 arranca recién cuando aprobás el archivo del plan.</div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 1</span>
+          <h4>Análisis y cuestionario</h4>
+          <p>auth · OpenAPI · entidad una sola tanda de preguntas</p>
+        </div>
+
+        <div class="ref-wf-node ref-m ref-gate">
+          <span class="ref-n">Fase 2</span>
+          <h4>El plan</h4>
+          <p>.context/reports/ Status: PENDING APPROVAL</p>
+        </div>
+      </div>
+      <p class="ref-lbl">Tu aprobación explícita del plan abre la segunda mitad</p>
+      <div class="ref-wf">
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 3</span>
+          <h4>Identidad y variables</h4>
+          <p>project.yaml · .env variables.ts</p>
+        </div>
+
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 4</span>
+          <h4>OpenAPI y facades</h4>
+          <p>api:sync {entity}.types.ts</p>
+        </div>
+
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 5</span>
+          <h4>Auth</h4>
+          <p>AuthApi · LoginPage setups · api:login</p>
+        </div>
+
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 6</span>
+          <h4>Primera entidad</h4>
+          <p>fixtures · smoke borra los Example*</p>
+        </div>
+      </div>
+      <div class="ref-wf">
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 7</span>
+          <h4>CI, manifest y MCP</h4>
+          <p>workflows · kata-manifest cada host</p>
+        </div>
+
+        <div class="ref-wf-node ref-m ref-gate">
+          <span class="ref-n">Fase 8</span>
+          <h4>Gate de validación</h4>
+          <p>en orden, frena en la primera falla</p>
+        </div>
+
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Fase 9</span>
+          <h4>Escaneo y cierre</h4>
+          <p>GENERIC / ADAPTED plan en COMPLETED</p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        La regla de la skill es corta: nunca escribir antes de la aprobación y nunca saltear el
+        escaneo de genericidad. Las Fases 0 a 2 solo leen y preguntan; la Fase 3 arranca recién
+        cuando aprobás el archivo del plan.
+      </div>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="Re-ejecutable">
-
-    <p class="ref-kicker">Idempotencia</p>
-    <h3 class="ref-h2">La podés correr de nuevo: hace solo lo que <span class="ref-grad">sigue genérico</span></h3>
-    <div>
+      <p class="ref-kicker">Idempotencia</p>
+      <h3 class="ref-h2">
+        La podés correr de nuevo: hace solo lo que <span class="ref-grad">sigue genérico</span>
+      </h3>
       <div>
-        <p class="ref-lbl">Lo que trae el boilerplate como ejemplo</p>
-        <table>
-          <tr><td><b>Dominio</b></td><td>hotel / booking en <span class="ref-mono">tests/data/</span></td></tr>
-          <tr><td><b>ATC keys</b></td><td><span class="ref-mono">PROJ-</span> y <span class="ref-mono">UPEX-</span> en los <span class="ref-mono">@atc</span></td></tr>
-          <tr><td><b>URLs</b></td><td><span class="ref-mono">localhost:3000</span>, <span class="ref-mono">dojo.upexgalaxy.com</span></td></tr>
-          <tr><td><b>Componentes</b></td><td><span class="ref-mono">ExampleApi</span>, <span class="ref-mono">ExamplePage</span>, <span class="ref-mono">ExampleSteps</span></td></tr>
-          <tr><td><b>Specs</b></td><td><span class="ref-mono">module-example/</span> en e2e e integration</td></tr>
-          <tr><td><b>Reporte</b></td><td><span class="ref-mono">Agentic QA Boilerplate</span> en <span class="ref-mono">allurerc.mjs</span></td></tr>
-        </table>
+        <div>
+          <p class="ref-lbl">Lo que trae el boilerplate como ejemplo</p>
+          <table>
+            <tr>
+              <td><b>Dominio</b></td>
+              <td>hotel / booking en <span class="ref-mono">tests/data/</span></td>
+            </tr>
+            <tr>
+              <td><b>ATC keys</b></td>
+              <td>
+                <span class="ref-mono">PROJ-</span> y <span class="ref-mono">UPEX-</span> en los
+                <span class="ref-mono">@atc</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>URLs</b></td>
+              <td>
+                <span class="ref-mono">localhost:3000</span>,
+                <span class="ref-mono">dojo.upexgalaxy.com</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>Componentes</b></td>
+              <td>
+                <span class="ref-mono">ExampleApi</span>, <span class="ref-mono">ExamplePage</span>,
+                <span class="ref-mono">ExampleSteps</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>Specs</b></td>
+              <td><span class="ref-mono">module-example/</span> en e2e e integration</td>
+            </tr>
+            <tr>
+              <td><b>Reporte</b></td>
+              <td>
+                <span class="ref-mono">Agentic QA Boilerplate</span> en
+                <span class="ref-mono">allurerc.mjs</span>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Cada corrida empieza igual</p>
+            <p>
+              Corre las señales de detección de la Fase 9 <b>antes</b> que nada y te muestra la
+              tabla GENERIC / ADAPTED. Lo GENERIC es el trabajo de esta corrida; lo ADAPTED se
+              saltea.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Todo adaptado</p>
+            <p>
+              Te dice que el framework ya está adaptado al proyecto y termina. No rehace trabajo
+              hecho.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Plan anterior</p>
+            <p>
+              Se retoma, no se reescribe. Si solo existe
+              <span class="ref-mono">adapt-framework-plan.md</span> (el nombre viejo de la skill),
+              lo renombra antes de tocarlo.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Cada corrida empieza igual</p><p>Corre las señales de detección de la Fase 9 <b>antes</b> que nada y te muestra la tabla GENERIC / ADAPTED. Lo GENERIC es el trabajo de esta corrida; lo ADAPTED se saltea.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Todo adaptado</p><p>Te dice que el framework ya está adaptado al proyecto y termina. No rehace trabajo hecho.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Plan anterior</p><p>Se retoma, no se reescribe. Si solo existe <span class="ref-mono">adapt-framework-plan.md</span> (el nombre viejo de la skill), lo renombra antes de tocarlo.</p></div>
+      <div class="ref-notes">
+        La Fase 9 es el motor: las mismas señales que cierran el ciclo en una corrida nueva son el
+        reporte en una re-ejecución. Una corrida parcial planifica y ejecuta solo los ítems
+        pendientes.
       </div>
-    </div>
-    <div class="ref-notes">La Fase 9 es el motor: las mismas señales que cierran el ciclo en una corrida nueva son el reporte en una re-ejecución. Una corrida parcial planifica y ejecuta solo los ítems pendientes.</div>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Fase 0 · Prerrequisitos">
-
-    <p class="ref-kicker">Fase 0</p>
-    <h3 class="ref-h2">Sin el contexto de discovery, <span class="ref-grad">no arranca</span></h3>
-    <div>
+      <p class="ref-kicker">Fase 0</p>
+      <h3 class="ref-h2">Sin el contexto de discovery, <span class="ref-grad">no arranca</span></h3>
       <div>
-        <p class="ref-lbl">Obligatorios: si falta uno, bloquea</p>
-        <table><thead><tr><th>Qué tiene que existir</th><th>Quién lo genera</th></tr></thead><tbody>
-          <tr><td>Mapa de <span class="ref-mono">business-domain-context</span></td><td class="ref-mono">/project-discovery</td></tr>
-          <tr><td>Mapa de <span class="ref-mono">infra-context</span> con <span class="ref-mono">backend</span> y <span class="ref-mono">frontend</span></td><td class="ref-mono">/project-discovery</td></tr>
-          <tr><td><span class="ref-mono">.context/project-config.md</span></td><td class="ref-mono">/project-discovery</td></tr>
-          <tr><td>Mapa de <span class="ref-mono">business-data-context</span></td><td><span class="ref-mono">project-context</span> modo <span class="ref-mono">data</span></td></tr>
-          <tr><td>Fuente del contrato de API: tipos generados, una spec alcanzable o, si no hay OpenAPI, el mapa de <span class="ref-mono">business-api-context</span></td><td><span class="ref-mono">api:sync</span> o <span class="ref-mono">project-context</span></td></tr>
-          <tr><td><span class="ref-mono">.env.example</span></td><td>el proyecto</td></tr>
-        </tbody></table>
-        <p>Un placeholder cuenta como faltante. Un mapa se verifica por su lector: <span class="ref-mono">bun run context:map &lt;slug&gt; --list</span> tiene que mostrar secciones.</p>
+        <div>
+          <p class="ref-lbl">Obligatorios: si falta uno, bloquea</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Qué tiene que existir</th>
+                <th>Quién lo genera</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Mapa de <span class="ref-mono">business-domain-context</span></td>
+                <td class="ref-mono">/project-discovery</td>
+              </tr>
+              <tr>
+                <td>
+                  Mapa de <span class="ref-mono">infra-context</span> con
+                  <span class="ref-mono">backend</span> y <span class="ref-mono">frontend</span>
+                </td>
+                <td class="ref-mono">/project-discovery</td>
+              </tr>
+              <tr>
+                <td><span class="ref-mono">.context/project-config.md</span></td>
+                <td class="ref-mono">/project-discovery</td>
+              </tr>
+              <tr>
+                <td>Mapa de <span class="ref-mono">business-data-context</span></td>
+                <td>
+                  <span class="ref-mono">project-context</span> modo
+                  <span class="ref-mono">data</span>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Fuente del contrato de API: tipos generados, una spec alcanzable o, si no hay
+                  OpenAPI, el mapa de <span class="ref-mono">business-api-context</span>
+                </td>
+                <td>
+                  <span class="ref-mono">api:sync</span> o
+                  <span class="ref-mono">project-context</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="ref-mono">.env.example</span></td>
+                <td>el proyecto</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Un placeholder cuenta como faltante. Un mapa se verifica por su lector:
+            <span class="ref-mono">bun run context:map &lt;slug&gt; --list</span> tiene que mostrar
+            secciones.
+          </p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Recomendados: pausa y propone</p>
+            <p>
+              Los mapas de <span class="ref-mono">business-e2e-context</span> y
+              <span class="ref-mono">business-api-context</span>, y el Master Test Plan. Si faltan,
+              te propone abrir una <b>sesión limpia</b>, correr
+              <span class="ref-mono">project-context</span> modo
+              <span class="ref-mono">refresh-all</span> y volver.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Vos decidís</p>
+            <p>
+              Seguir o pausar. Si seguís, cada hueco queda en la sección Discovery Gaps del plan: no
+              arma KATA sobre suposiciones.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Recomendados: pausa y propone</p><p>Los mapas de <span class="ref-mono">business-e2e-context</span> y <span class="ref-mono">business-api-context</span>, y el Master Test Plan. Si faltan, te propone abrir una <b>sesión limpia</b>, correr <span class="ref-mono">project-context</span> modo <span class="ref-mono">refresh-all</span> y volver.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Vos decidís</p><p>Seguir o pausar. Si seguís, cada hueco queda en la sección Discovery Gaps del plan: no arma KATA sobre suposiciones.</p></div>
+      <div class="ref-notes">
+        Cuando bloquea, lista cada archivo faltante junto con el comando exacto que lo produce, y te
+        pide re-invocar la skill después. La lista de prerrequisitos se mantiene sincronizada con el
+        checklist de cierre de project-discovery.
       </div>
-    </div>
-    <div class="ref-notes">Cuando bloquea, lista cada archivo faltante junto con el comando exacto que lo produce, y te pide re-invocar la skill después. La lista de prerrequisitos se mantiene sincronizada con el checklist de cierre de project-discovery.</div>
     </template>
     <template id="doc6" data-phase="0" data-doc="6" data-label="Fase 1 · Análisis">
-
-    <p class="ref-kicker">Fase 1</p>
-    <h3 class="ref-h2">Lee todo lo que puede y <span class="ref-grad">pregunta</span> solo el resto</h3>
-    <div>
+      <p class="ref-kicker">Fase 1</p>
+      <h3 class="ref-h2">
+        Lee todo lo que puede y <span class="ref-grad">pregunta</span> solo el resto
+      </h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl">Lee</p><p>Los mapas de contexto con <span class="ref-mono">bun run context:map</span>, la spec o los tipos de OpenAPI, el Master Test Plan si está, <span class="ref-mono">.env.example</span>, <span class="ref-mono">.agents/project.yaml</span>, <span class="ref-mono">config/variables.ts</span> y las referencias KATA de <span class="ref-mono">test-automation</span>. Inspecciona la superficie de ejemplo sin tocarla.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Una entidad, no todas</p><p>Elige la entidad de más tráfico según el Master Test Plan, la construye de punta a punta y deja las demás como follow-ups. No arma todo de una vez.</p></div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Lee</p>
+            <p>
+              Los mapas de contexto con <span class="ref-mono">bun run context:map</span>, la spec o
+              los tipos de OpenAPI, el Master Test Plan si está,
+              <span class="ref-mono">.env.example</span>,
+              <span class="ref-mono">.agents/project.yaml</span>,
+              <span class="ref-mono">config/variables.ts</span> y las referencias KATA de
+              <span class="ref-mono">test-automation</span>. Inspecciona la superficie de ejemplo
+              sin tocarla.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Una entidad, no todas</p>
+            <p>
+              Elige la entidad de más tráfico según el Master Test Plan, la construye de punta a
+              punta y deja las demás como follow-ups. No arma todo de una vez.
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="ref-lbl">El cuestionario: una sola tanda, preguntas cortas</p>
+          <table>
+            <tr>
+              <td><b>Auth</b></td>
+              <td>
+                Esquema, endpoint de login, campos del body, campo del token, TTL, header, ruta de
+                login, roles y usuarios de prueba.
+              </td>
+            </tr>
+            <tr>
+              <td><b>Identidad y entornos</b></td>
+              <td>
+                Nombre, project key, dominio, stacks y la lista real de entornos con sus URLs.
+              </td>
+            </tr>
+            <tr>
+              <td><b>OpenAPI y entidad</b></td>
+              <td>De dónde sale la spec y qué entidad va primero.</td>
+            </tr>
+            <tr>
+              <td><b>Base y MCP</b></td>
+              <td>
+                Si hay base para validar, qué servidores usa cada entorno, qué hosts va a usar el
+                equipo.
+              </td>
+            </tr>
+            <tr>
+              <td><b>CI, reportes y docs</b></td>
+              <td>
+                Modalidad de TMS, nombre del reporte Allure, GitHub Pages, y si se limpian los docs
+                en esta corrida.
+              </td>
+            </tr>
+          </table>
+          <p>
+            <b>Obstáculos en staging</b> (verificación por email, 2FA, captcha, rate limits) sin un
+            bypass para CI: frena y pide el bypass en vez de adivinar.
+          </p>
+        </div>
       </div>
-      <div>
-        <p class="ref-lbl">El cuestionario: una sola tanda, preguntas cortas</p>
-        <table>
-          <tr><td><b>Auth</b></td><td>Esquema, endpoint de login, campos del body, campo del token, TTL, header, ruta de login, roles y usuarios de prueba.</td></tr>
-          <tr><td><b>Identidad y entornos</b></td><td>Nombre, project key, dominio, stacks y la lista real de entornos con sus URLs.</td></tr>
-          <tr><td><b>OpenAPI y entidad</b></td><td>De dónde sale la spec y qué entidad va primero.</td></tr>
-          <tr><td><b>Base y MCP</b></td><td>Si hay base para validar, qué servidores usa cada entorno, qué hosts va a usar el equipo.</td></tr>
-          <tr><td><b>CI, reportes y docs</b></td><td>Modalidad de TMS, nombre del reporte Allure, GitHub Pages, y si se limpian los docs en esta corrida.</td></tr>
-        </table>
-        <p><b>Obstáculos en staging</b> (verificación por email, 2FA, captcha, rate limits) sin un bypass para CI: frena y pide el bypass en vez de adivinar.</p>
+      <div class="ref-notes">
+        Las respuestas se pliegan al plan. Lo que quede sin responder va a Discovery Gaps.
+        Multi-tenant también se pregunta: cómo se define el tenant y cómo se crean usuarios de
+        prueba por tenant.
       </div>
-    </div>
-    <div class="ref-notes">Las respuestas se pliegan al plan. Lo que quede sin responder va a Discovery Gaps. Multi-tenant también se pregunta: cómo se define el tenant y cómo se crean usuarios de prueba por tenant.</div>
     </template>
     <template id="doc7" data-phase="0" data-doc="7" data-label="Estrategia de auth">
-
-    <p class="ref-kicker">Fase 1</p>
-    <h3 class="ref-h2">El login decide cómo se <span class="ref-grad">reusa</span> la sesión</h3>
-    <div>
-      <svg  viewBox="0 0 660 410" role="img" aria-label="Árbol de decisión de la estrategia de autenticación">
-        <defs><marker id="tfa-a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" /></marker></defs>
-        <rect x="170" y="8" width="320" height="56" rx="10"/>
-        <text x="188" y="30">LA PREGUNTA</text>
-        <text x="188" y="52">La API entrega un token o una cookie?</text>
-        <path d="M240 64L110 112" marker-end="url(#tfa-a7)"/>
-        <path d="M330 64V112" marker-end="url(#tfa-a7)"/>
-        <path d="M420 64L550 112" marker-end="url(#tfa-a7)"/>
-        <rect x="8" y="114" width="204" height="150" rx="10"/>
-        <text x="24" y="140">TOKEN</text>
-        <text x="24" y="162">Bearer, JWT o API key</text>
-        <text x="24" y="186">En el body:</text>
-        <text x="24" y="206">api-auth.setup.ts</text>
-        <text x="24" y="230">Solo por UI (OAuth):</text>
-        <text x="24" y="250">ui-auth.setup.ts</text>
-        <rect x="228" y="114" width="204" height="150" rx="10"/>
-        <text x="244" y="140">COOKIE</text>
-        <text x="244" y="162">Sesión del servidor</text>
-        <text x="244" y="190">Solo storageState:</text>
-        <text x="244" y="210">Playwright reenvía las</text>
-        <text x="244" y="230">cookies solo</text>
-        <rect x="448" y="114" width="204" height="150" rx="10"/>
-        <text x="464" y="140">HÍBRIDO</text>
-        <text x="464" y="162">CSRF + cookie + bearer</text>
-        <text x="464" y="190">Login por UI, después</text>
-        <text x="464" y="210">extrae CSRF y bearer;</text>
-        <text x="464" y="230">CSRF en cada request</text>
-        <text x="464" y="250">dentro de ApiBase</text>
-        <path d="M330 264V300" marker-end="url(#tfa-a7)"/>
-        <rect x="40" y="302" width="580" height="96" rx="10"/>
-        <text x="58" y="326">SIEMPRE LA MISMA FORMA</text>
-        <text x="58" y="352">global.setup → ui-auth.setup + api-auth.setup</text>
-        <text x="58" y="376">→ .auth/*.json → tests</text>
-      </svg>
+      <p class="ref-kicker">Fase 1</p>
+      <h3 class="ref-h2">El login decide cómo se <span class="ref-grad">reusa</span> la sesión</h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl">Sin auto-refresh</p><p><span class="ref-mono">bun run api:login</span> genera un token nuevo en cada corrida. Nada lo renueva al vencer. La skill no te va a decir lo contrario.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Lo elegís vos, en el plan</p><p>(a) Token por corrida, por defecto: se re-corre el setup cuando vence. (b) Un chequeo de vencimiento con <span class="ref-mono">createdAt + expiresIn</span>, si el TTL del proyecto es corto.</p></div>
+        <svg
+          viewBox="0 0 660 410"
+          role="img"
+          aria-label="Árbol de decisión de la estrategia de autenticación"
+          style="width: 100%; height: auto; max-width: 44rem"
+        >
+          <defs>
+            <marker
+              id="tfa-a7"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path d="M0 0L10 5L0 10z" style="fill: var(--ink)" />
+            </marker>
+          </defs>
+          <rect
+            style="fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6"
+            x="170"
+            y="8"
+            width="320"
+            height="56"
+            rx="10"
+          />
+          <text
+            style="font-size: 11px; font-weight: 800; letter-spacing: 0.12em; fill: var(--violet)"
+            x="188"
+            y="30"
+          >
+            LA PREGUNTA
+          </text>
+          <text style="font-size: 15px; font-weight: 700; fill: var(--text)" x="188" y="52">
+            La API entrega un token o una cookie?
+          </text>
+          <path
+            style="stroke: var(--ink); stroke-width: 2; fill: none"
+            d="M240 64L110 112"
+            marker-end="url(#tfa-a7)"
+          />
+          <path
+            style="stroke: var(--ink); stroke-width: 2; fill: none"
+            d="M330 64V112"
+            marker-end="url(#tfa-a7)"
+          />
+          <path
+            style="stroke: var(--ink); stroke-width: 2; fill: none"
+            d="M420 64L550 112"
+            marker-end="url(#tfa-a7)"
+          />
+          <rect
+            style="fill: var(--sheet); stroke: var(--good); stroke-width: 1.6"
+            x="8"
+            y="114"
+            width="204"
+            height="150"
+            rx="10"
+          />
+          <text style="font-size: 15px; font-weight: 700; fill: var(--text)" x="24" y="140">
+            TOKEN
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="24" y="162">
+            Bearer, JWT o API key
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="24" y="186">En el body:</text>
+          <text
+            style="
+              font-family: ui-monospace, Menlo, Consolas, monospace;
+              font-size: 13px;
+              fill: var(--aqua);
+            "
+            x="24"
+            y="206"
+          >
+            api-auth.setup.ts
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="24" y="230">
+            Solo por UI (OAuth):
+          </text>
+          <text
+            style="
+              font-family: ui-monospace, Menlo, Consolas, monospace;
+              font-size: 13px;
+              fill: var(--aqua);
+            "
+            x="24"
+            y="250"
+          >
+            ui-auth.setup.ts
+          </text>
+          <rect
+            style="fill: var(--sheet); stroke: var(--edge); stroke-width: 1.2"
+            x="228"
+            y="114"
+            width="204"
+            height="150"
+            rx="10"
+          />
+          <text style="font-size: 15px; font-weight: 700; fill: var(--text)" x="244" y="140">
+            COOKIE
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="244" y="162">
+            Sesión del servidor
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="244" y="190">Solo storageState:</text>
+          <text style="font-size: 13px; fill: var(--body)" x="244" y="210">
+            Playwright reenvía las
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="244" y="230">cookies solo</text>
+          <rect
+            style="fill: var(--sheet); stroke: var(--violet); stroke-width: 1.6"
+            x="448"
+            y="114"
+            width="204"
+            height="150"
+            rx="10"
+          />
+          <text style="font-size: 15px; font-weight: 700; fill: var(--text)" x="464" y="140">
+            HÍBRIDO
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="464" y="162">
+            CSRF + cookie + bearer
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="464" y="190">
+            Login por UI, después
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="464" y="210">
+            extrae CSRF y bearer;
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="464" y="230">
+            CSRF en cada request
+          </text>
+          <text style="font-size: 13px; fill: var(--body)" x="464" y="250">dentro de ApiBase</text>
+          <path
+            style="stroke: var(--ink); stroke-width: 2; fill: none"
+            d="M330 264V300"
+            marker-end="url(#tfa-a7)"
+          />
+          <rect
+            style="fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6"
+            x="40"
+            y="302"
+            width="580"
+            height="96"
+            rx="10"
+          />
+          <text
+            style="font-size: 11px; font-weight: 800; letter-spacing: 0.12em; fill: var(--violet)"
+            x="58"
+            y="326"
+          >
+            SIEMPRE LA MISMA FORMA
+          </text>
+          <text
+            style="
+              font-family: ui-monospace, Menlo, Consolas, monospace;
+              font-size: 13px;
+              fill: var(--aqua);
+            "
+            x="58"
+            y="352"
+          >
+            global.setup → ui-auth.setup + api-auth.setup
+          </text>
+          <text
+            style="
+              font-family: ui-monospace, Menlo, Consolas, monospace;
+              font-size: 13px;
+              fill: var(--aqua);
+            "
+            x="58"
+            y="376"
+          >
+            → .auth/*.json → tests
+          </text>
+        </svg>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Sin auto-refresh</p>
+            <p>
+              <span class="ref-mono">bun run api:login</span> genera un token nuevo en cada corrida.
+              Nada lo renueva al vencer. La skill no te va a decir lo contrario.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Lo elegís vos, en el plan</p>
+            <p>
+              (a) Token por corrida, por defecto: se re-corre el setup cuando vence. (b) Un chequeo
+              de vencimiento con <span class="ref-mono">createdAt + expiresIn</span>, si el TTL del
+              proyecto es corto.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">La misma corrida de api:login escribe .auth/api-state.json para Playwright y .auth/tokens.env más .auth/tokens.json para el flujo de curl del agente, con claves por rol y entorno. Con un 401 en curl, se vuelve a correr api:login.</div>
+      <div class="ref-notes">
+        La misma corrida de api:login escribe .auth/api-state.json para Playwright y
+        .auth/tokens.env más .auth/tokens.json para el flujo de curl del agente, con claves por rol
+        y entorno. Con un 401 en curl, se vuelve a correr api:login.
+      </div>
     </template>
     <template id="doc8" data-phase="0" data-doc="8" data-label="Fase 2 · El plan">
-
-    <p class="ref-kicker">Fase 2</p>
-    <h3 class="ref-h2">Un plan que leés y <span class="ref-grad">aprobás</span> antes del primer cambio</h3>
-    <div>
+      <p class="ref-kicker">Fase 2</p>
+      <h3 class="ref-h2">
+        Un plan que leés y <span class="ref-grad">aprobás</span> antes del primer cambio
+      </h3>
       <div>
-        <div class="ref-mono">.context/reports/test-framework-adaptation-plan.md
+        <div>
+          <pre>
+.context/reports/test-framework-adaptation-plan.md
 
 &gt; Project: {{PROJECT_NAME}}
-&gt; Status: PENDING APPROVAL</div>
-        <div class="ref-card"><p class="ref-lbl">El gate</p><p>Termina con "esperá la aprobación explícita antes de la Fase 3". Vos marcás el <b>Approval Checklist</b> y das el OK. Sin eso, no se escribe código.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Dónde vive</p><p>En <span class="ref-mono">.context/reports/</span>, un reporte propio de la skill. Nunca en <span class="ref-mono">.context/PBI/</span>: esa es la caché de solo lectura que sincroniza Jira.</p></div>
+&gt; Status: PENDING APPROVAL</pre>
+          <div class="ref-card">
+            <p class="ref-lbl">El gate</p>
+            <p>
+              Termina con "esperá la aprobación explícita antes de la Fase 3". Vos marcás el
+              <b>Approval Checklist</b> y das el OK. Sin eso, no se escribe código.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Dónde vive</p>
+            <p>
+              En <span class="ref-mono">.context/reports/</span>, un reporte propio de la skill.
+              Nunca en <span class="ref-mono">.context/PBI/</span>: esa es la caché de solo lectura
+              que sincroniza Jira.
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="ref-lbl">Lo que vas a revisar</p>
+          <table>
+            <tr>
+              <td><b>Auth Strategy</b></td>
+              <td>
+                La rama elegida, endpoints, forma del token, regla de refresh e indicador de login
+                exitoso.
+              </td>
+            </tr>
+            <tr>
+              <td><b>OpenAPI Strategy</b></td>
+              <td>
+                Fuente, comando de sync, facades a crear y si el MCP
+                <span class="ref-mono">openapi</span> queda activo.
+              </td>
+            </tr>
+            <tr>
+              <td><b>Components</b></td>
+              <td>Qué se crea, qué se modifica, qué se borra y la reescritura de las ATC keys.</td>
+            </tr>
+            <tr>
+              <td><b>Env Vars + Secrets</b></td>
+              <td>
+                Claves de <span class="ref-mono">.env</span> y los Secrets de GitHub que vas a
+                cargar vos.
+              </td>
+            </tr>
+            <tr>
+              <td><b>Discovery Gaps</b></td>
+              <td>Lo que no se pudo verificar: refresh, multi-tenant, sin OpenAPI, sin base.</td>
+            </tr>
+            <tr>
+              <td><b>Genericness Baseline</b></td>
+              <td>La foto de la tabla GENERIC / ADAPTED que esta corrida va a cerrar.</td>
+            </tr>
+          </table>
+        </div>
       </div>
-      <div>
-        <p class="ref-lbl">Lo que vas a revisar</p>
-        <table>
-          <tr><td><b>Auth Strategy</b></td><td>La rama elegida, endpoints, forma del token, regla de refresh e indicador de login exitoso.</td></tr>
-          <tr><td><b>OpenAPI Strategy</b></td><td>Fuente, comando de sync, facades a crear y si el MCP <span class="ref-mono">openapi</span> queda activo.</td></tr>
-          <tr><td><b>Components</b></td><td>Qué se crea, qué se modifica, qué se borra y la reescritura de las ATC keys.</td></tr>
-          <tr><td><b>Env Vars + Secrets</b></td><td>Claves de <span class="ref-mono">.env</span> y los Secrets de GitHub que vas a cargar vos.</td></tr>
-          <tr><td><b>Discovery Gaps</b></td><td>Lo que no se pudo verificar: refresh, multi-tenant, sin OpenAPI, sin base.</td></tr>
-          <tr><td><b>Genericness Baseline</b></td><td>La foto de la tabla GENERIC / ADAPTED que esta corrida va a cerrar.</td></tr>
-        </table>
+      <div class="ref-notes">
+        El plan también trae el resumen del proyecto, identidad y variables, CI, MCP y reportes, las
+        fases de implementación, las reglas KATA para la IA y las preguntas respondidas textuales.
+        Al cerrar la Fase 9 pasa a Status: COMPLETED con un bloque de resultados.
       </div>
-    </div>
-    <div class="ref-notes">El plan también trae el resumen del proyecto, identidad y variables, CI, MCP y reportes, las fases de implementación, las reglas KATA para la IA y las preguntas respondidas textuales. Al cerrar la Fase 9 pasa a Status: COMPLETED con un bloque de resultados.</div>
     </template>
     <template id="doc9" data-phase="1" data-doc="9" data-label="Fase 3 · Identidad">
-
-    <p class="ref-kicker">Fase 3</p>
-    <h3 class="ref-h2">Identidad y variables: que todo diga el <span class="ref-grad">mismo</span> proyecto</h3>
-    <div>
-      <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">.agents/project.yaml</span></p><p>Completa cada <span class="ref-mono">null</span>: identidad, stacks, tracker y cada hoja de <span class="ref-mono">environments.&lt;env&gt;</span>. Te ofrece <span class="ref-mono">bun run agents:setup</span> para hacerlo guiado.</p></div>
-      <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">.env</span></p><p>Credenciales por entorno (<span class="ref-mono">&lt;ENV&gt;_USER_EMAIL</span>, <span class="ref-mono">&lt;ENV&gt;_USER_PASSWORD</span>), <span class="ref-mono">API_BASE_URL</span>, <span class="ref-mono">OPENAPI_SPEC_PATH</span>, TMS y base. No existe <span class="ref-mono">BASE_URL</span>: las URLs viven en <span class="ref-mono">envDataMap</span>. Los valores secretos los escribe la persona, en su terminal o en el gestor de secretos que nombre <span class="ref-mono">secrets.provider</span>; la IA solo escribe URLs, claves de proyecto y flags, y verifica por nombre con <span class="ref-mono">varlock load --agent</span>.</p></div>
-      <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">config/variables.ts</span></p><p>La mitad del proyecto: <span class="ref-mono">Environment</span>, los mapas de credenciales, <span class="ref-mono">envDataMap</span> (<span class="ref-mono">base</span> y <span class="ref-mono">api</span>) y los endpoints de auth. <span class="ref-mono">variables.core.ts</span> no se toca.</p></div>
-    </div>
-    <div>
-      <div class="ref-card"><p class="ref-lbl">La lista de entornos, una sola</p><p>Vive en varios archivos que tienen que coincidir: <span class="ref-mono">config/variables.ts</span>, <span class="ref-mono">.agents/project.yaml</span>, <span class="ref-mono">config/validateTestEnv.ts</span>, <span class="ref-mono">scripts/api-login.project.ts</span> y las opciones de los workflows. Se fija la lista real y se borran los entornos que el proyecto no corre.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Schema de entorno</p><p><span class="ref-mono">.env.schema</span> es del proyecto: declara cada variable que agregó o renombró, con <span class="ref-mono">@required=forEnv(&lt;env&gt;)</span>. <span class="ref-mono">.env.core.schema</span> es del framework y no se edita. Si la app no tiene login, el par de usuario de prueba se borra.</p></div>
-    </div>
-    <p><b>Valida con</b> <span class="ref-mono">vars:check</span>, <span class="ref-mono">vars:env:check</span>, <span class="ref-mono">test:env:check</span> y <span class="ref-mono">vars:schema:check</span>. Después, <b>reiniciá la sesión</b>: un MCP no ve un valor escrito en <span class="ref-mono">.env</span> a mitad de sesión.</p>
-    <div class="ref-notes">Renombrar las credenciales toca junto la desestructuración de process.env, los dos mapas, .env.schema, .env.example y los nombres de secretos de los workflows. Después del reinicio, cada MCP lee .env a través de su loader; bun run harness:env:check confirma que no quedó ninguna copia en texto plano de una credencial MCP.</div>
+      <p class="ref-kicker">Fase 3</p>
+      <h3 class="ref-h2">
+        Identidad y variables: que todo diga el <span class="ref-grad">mismo</span> proyecto
+      </h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl"><span class="ref-mono">.agents/project.yaml</span></p>
+          <p>
+            Completa cada <span class="ref-mono">null</span>: identidad, stacks, tracker y cada hoja
+            de <span class="ref-mono">environments.&lt;env&gt;</span>. Te ofrece
+            <span class="ref-mono">bun run agents:setup</span> para hacerlo guiado.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl"><span class="ref-mono">.env</span></p>
+          <p>
+            Credenciales por entorno (<span class="ref-mono">&lt;ENV&gt;_USER_EMAIL</span>,
+            <span class="ref-mono">&lt;ENV&gt;_USER_PASSWORD</span>),
+            <span class="ref-mono">API_BASE_URL</span>,
+            <span class="ref-mono">OPENAPI_SPEC_PATH</span>, TMS y base. No existe
+            <span class="ref-mono">BASE_URL</span>: las URLs viven en
+            <span class="ref-mono">envDataMap</span>. Los valores secretos los escribe la persona,
+            en su terminal o en el gestor de secretos que nombre
+            <span class="ref-mono">secrets.provider</span>; la IA solo escribe URLs, claves de
+            proyecto y flags, y verifica por nombre con
+            <span class="ref-mono">varlock load --agent</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl"><span class="ref-mono">config/variables.ts</span></p>
+          <p>
+            La mitad del proyecto: <span class="ref-mono">Environment</span>, los mapas de
+            credenciales, <span class="ref-mono">envDataMap</span> (<span class="ref-mono"
+              >base</span
+            >
+            y <span class="ref-mono">api</span>) y los endpoints de auth.
+            <span class="ref-mono">variables.core.ts</span> no se toca.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">La lista de entornos, una sola</p>
+          <p>
+            Vive en varios archivos que tienen que coincidir:
+            <span class="ref-mono">config/variables.ts</span>,
+            <span class="ref-mono">.agents/project.yaml</span>,
+            <span class="ref-mono">config/validateTestEnv.ts</span>,
+            <span class="ref-mono">scripts/api-login.project.ts</span> y las opciones de los
+            workflows. Se fija la lista real y se borran los entornos que el proyecto no corre.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Schema de entorno</p>
+          <p>
+            <span class="ref-mono">.env.schema</span> es del proyecto: declara cada variable que
+            agregó o renombró, con <span class="ref-mono">@required=forEnv(&lt;env&gt;)</span>.
+            <span class="ref-mono">.env.core.schema</span> es del framework y no se edita. Si la app
+            no tiene login, el par de usuario de prueba se borra.
+          </p>
+        </div>
+      </div>
+      <p>
+        <b>Valida con</b> <span class="ref-mono">vars:check</span>,
+        <span class="ref-mono">vars:env:check</span>, <span class="ref-mono">test:env:check</span> y
+        <span class="ref-mono">vars:schema:check</span>. Después, <b>reiniciá la sesión</b>: un MCP
+        no ve un valor escrito en <span class="ref-mono">.env</span> a mitad de sesión.
+      </p>
+      <div class="ref-notes">
+        Renombrar las credenciales toca junto la desestructuración de process.env, los dos mapas,
+        .env.schema, .env.example y los nombres de secretos de los workflows. Después del reinicio,
+        cada MCP lee .env a través de su loader; bun run harness:env:check confirma que no quedó
+        ninguna copia en texto plano de una credencial MCP.
+      </div>
     </template>
     <template id="doc10" data-phase="1" data-doc="10" data-label="Fase 4 · OpenAPI">
+      <p class="ref-kicker">Fase 4</p>
+      <h3 class="ref-h2">
+        Tipos desde OpenAPI, consumidos por <span class="ref-grad">facades</span>
+      </h3>
+      <div class="ref-wf">
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Spec</span>
+          <h4>URL, GitHub o archivo local</h4>
+          <p>bun run api:sync -t</p>
+        </div>
 
-    <p class="ref-kicker">Fase 4</p>
-    <h3 class="ref-h2">Tipos desde OpenAPI, consumidos por <span class="ref-grad">facades</span></h3>
-    <div class="ref-wf">
-      <div class="ref-wf-node ref-m"><span class="ref-n">Spec</span><h4>URL, GitHub o archivo local</h4><p>bun run api:sync -t</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Generado</span><h4>api/openapi-types.ts</h4><p>+ openapi.json + .openapi-config.json</p></div>
-      
-      <div class="ref-wf-node ref-m ref-gate"><span class="ref-n">Facade</span><h4>api/schemas/{entity}.types.ts</h4><p>el único que importa @openapi</p></div>
-      
-      <div class="ref-wf-node ref-m"><span class="ref-n">Componentes</span><h4>{Entity}Api, {Entity}Page</h4><p>importan @schemas/…</p></div>
-    </div>
-    <div>
-      <div class="ref-card"><p class="ref-lbl">Regla de oro</p><p>Un componente importa de <span class="ref-mono">@schemas/{domain}.types</span>, nunca de <span class="ref-mono">@openapi</span>. El escaneo final lo verifica con un grep sobre <span class="ref-mono">tests/components/</span>.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Qué adapta</p><p><span class="ref-mono">auth.types.ts</span> al login real, un facade nuevo por entidad (copiando el patrón de <span class="ref-mono">example.types.ts</span>) y el re-export en <span class="ref-mono">api/schemas/index.ts</span>.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Sin spec</p><p>Primero <span class="ref-mono">curl</span> a los endpoints reales, después interfaces escritas a mano. Se anota en Discovery Gaps y el MCP <span class="ref-mono">openapi</span> se desactiva en cada host.</p></div>
-    </div>
-    <div class="ref-notes">El MCP openapi es de solo lectura de schemas: descubre endpoints y lee contratos. Las requests autenticadas van por curl con el token de api:login, según agentic-qa-core/references/api-testing-doctrine.md.</div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Generado</span>
+          <h4>api/openapi-types.ts</h4>
+          <p>+ openapi.json + .openapi-config.json</p>
+        </div>
+
+        <div class="ref-wf-node ref-m ref-gate">
+          <span class="ref-n">Facade</span>
+          <h4>api/schemas/{entity}.types.ts</h4>
+          <p>el único que importa @openapi</p>
+        </div>
+
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Componentes</span>
+          <h4>{Entity}Api, {Entity}Page</h4>
+          <p>importan @schemas/…</p>
+        </div>
+      </div>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Regla de oro</p>
+          <p>
+            Un componente importa de <span class="ref-mono">@schemas/{domain}.types</span>, nunca de
+            <span class="ref-mono">@openapi</span>. El escaneo final lo verifica con un grep sobre
+            <span class="ref-mono">tests/components/</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Qué adapta</p>
+          <p>
+            <span class="ref-mono">auth.types.ts</span> al login real, un facade nuevo por entidad
+            (copiando el patrón de <span class="ref-mono">example.types.ts</span>) y el re-export en
+            <span class="ref-mono">api/schemas/index.ts</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Sin spec</p>
+          <p>
+            Primero <span class="ref-mono">curl</span> a los endpoints reales, después interfaces
+            escritas a mano. Se anota en Discovery Gaps y el MCP
+            <span class="ref-mono">openapi</span> se desactiva en cada host.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        El MCP openapi es de solo lectura de schemas: descubre endpoints y lee contratos. Las
+        requests autenticadas van por curl con el token de api:login, según
+        agentic-qa-core/references/api-testing-doctrine.md.
+      </div>
     </template>
     <template id="doc11" data-phase="1" data-doc="11" data-label="Fase 5 · Auth">
-
-    <p class="ref-kicker">Fase 5</p>
-    <h3 class="ref-h2">Auth: cablear lo que la app <span class="ref-grad">necesita</span>, y nada más</h3>
-    <div>
+      <p class="ref-kicker">Fase 5</p>
+      <h3 class="ref-h2">
+        Auth: cablear lo que la app <span class="ref-grad">necesita</span>, y nada más
+      </h3>
       <div>
-        <p class="ref-lbl">Dos caminos que tienen que andar</p>
-        <table><thead><tr><th>Camino</th><th>Qué se adapta</th></tr></thead><tbody>
-          <tr><td><b>Playwright</b></td><td><span class="ref-mono">AuthApi</span> y <span class="ref-mono">LoginPage</span> (se quedan, con locators reales y sus ATC keys pasadas a <span class="ref-mono">{{PROJECT_KEY}}</span>), y los setups <span class="ref-mono">api-auth</span> y <span class="ref-mono">ui-auth</span>. <span class="ref-mono">ApiBase.buildHeaders()</span> solo si el header no es estándar.</td></tr>
-          <tr><td><b>curl del agente</b></td><td><span class="ref-mono">scripts/api-login.project.ts</span>, el único archivo a adaptar: <span class="ref-mono">buildAuthPayload()</span> y <span class="ref-mono">extractTokenFromResponse()</span>.</td></tr>
-        </tbody></table>
-        <p><span class="ref-mono">authenticate</span> es el último recurso, para un login que un solo POST no expresa (OAuth, MFA, varias requests). Reemplaza la fase de request del core, así que el proyecto deja de recibir sus mejoras.</p>
-      </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Verificación</p><div class="ref-mono">bun run test --project=api-setup
+        <div>
+          <p class="ref-lbl">Dos caminos que tienen que andar</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Camino</th>
+                <th>Qué se adapta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Playwright</b></td>
+                <td>
+                  <span class="ref-mono">AuthApi</span> y
+                  <span class="ref-mono">LoginPage</span> (se quedan, con locators reales y sus ATC
+                  keys pasadas a <span class="ref-mono">{{PROJECT_KEY}}</span>), y los setups
+                  <span class="ref-mono">api-auth</span> y <span class="ref-mono">ui-auth</span>.
+                  <span class="ref-mono">ApiBase.buildHeaders()</span> solo si el header no es
+                  estándar.
+                </td>
+              </tr>
+              <tr>
+                <td><b>curl del agente</b></td>
+                <td>
+                  <span class="ref-mono">scripts/api-login.project.ts</span>, el único archivo a
+                  adaptar: <span class="ref-mono">buildAuthPayload()</span> y
+                  <span class="ref-mono">extractTokenFromResponse()</span>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <span class="ref-mono">authenticate</span> es el último recurso, para un login que un
+            solo POST no expresa (OAuth, MFA, varias requests). Reemplaza la fase de request del
+            core, así que el proyecto deja de recibir sus mejoras.
+          </p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Verificación</p>
+            <pre>
+bun run test --project=api-setup
 bun run test --project=ui-setup
 bun run api:login &lt;env&gt;
-# + un curl autenticado</div><p>Un 2xx, o un 4xx de la app que no sea 401, prueba el token.</p></div>
-        <div class="ref-card"><p class="ref-lbl">La falla silenciosa</p><p>Si el token tiene otra forma y el adaptador no se tocó, <span class="ref-mono">.auth/tokens.env</span> queda vacío y todo curl da 401, mientras los setups de Playwright siguen en verde.</p></div>
+# + un curl autenticado</pre>
+            <p>Un 2xx, o un 4xx de la app que no sea 401, prueba el token.</p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">La falla silenciosa</p>
+            <p>
+              Si el token tiene otra forma y el adaptador no se tocó,
+              <span class="ref-mono">.auth/tokens.env</span> queda vacío y todo curl da 401,
+              mientras los setups de Playwright siguen en verde.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">scripts/lib/api-login-core.ts es sincronizado y scripts/api-login.ts se entrega una sola vez: ninguno se adapta. Verificación por email o 2FA en ui-auth.setup.ts se agrega solo si está activa y existe un bypass. La auth es lo más frágil: siempre se prueba contra staging real, nunca contra mocks.</div>
+      <div class="ref-notes">
+        scripts/lib/api-login-core.ts es sincronizado y scripts/api-login.ts se entrega una sola
+        vez: ninguno se adapta. Verificación por email o 2FA en ui-auth.setup.ts se agrega solo si
+        está activa y existe un bypass. La auth es lo más frágil: siempre se prueba contra staging
+        real, nunca contra mocks.
+      </div>
     </template>
     <template id="doc12" data-phase="2" data-doc="12" data-label="Fase 6 · Primera entidad">
-
-    <p class="ref-kicker">Fase 6</p>
-    <h3 class="ref-h2">La primera entidad, de punta a punta, y <span class="ref-grad">adiós</span> al ejemplo</h3>
-    <div>
-      <div class="ref-card"><p class="ref-lbl">Crea</p><p><span class="ref-mono">tests/components/api/{Entity}Api.ts</span> y/o <span class="ref-mono">tests/components/ui/{Entity}Page.ts</span>, con sus <span class="ref-mono">@atc('{{PROJECT_KEY}}-NNN')</span>, y los registra en <span class="ref-mono">ApiFixture</span>, <span class="ref-mono">UiFixture</span> y <span class="ref-mono">TestFixture</span> con imports por alias.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Borra</p><p><span class="ref-mono">ExampleApi</span>, <span class="ref-mono">ExamplePage</span>, <span class="ref-mono">ExampleSteps</span>, <span class="ref-mono">example.types.ts</span>, las carpetas <span class="ref-mono">module-example/</span>, <span class="ref-mono">example.json</span> y la línea <span class="ref-mono">testIgnore</span> que ya no sirve.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Limpia</p><p><span class="ref-mono">DataFactory.ts</span> y <span class="ref-mono">types.ts</span> pierden hotel y booking y ganan el dominio real. <span class="ref-mono">createUser</span>, <span class="ref-mono">createCredentials</span> y los tipos genéricos se quedan.</p></div>
-    </div>
-    <div>
-      <div class="ref-card"><p class="ref-lbl">El smoke va con <span class="ref-mono">@critical</span></p><p>Es el tag que filtran los proyectos smoke de <span class="ref-mono">playwright.config.ts</span> y los workflows. Con <span class="ref-mono">@smoke</span>, <span class="ref-mono">test:smoke</span> no seleccionaría ningún test.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Un smoke real</p><p>Usa la entidad nueva por el fixture y prueba al menos una operación de dominio completa. Sin mocks contra la auth real. Los specs de referencia con <span class="ref-mono">UPEX-</span> se pasan a <span class="ref-mono">{{PROJECT_KEY}}</span> si sus endpoints existen; si no, se borran.</p></div>
-    </div>
-    <div class="ref-notes">El smoke vive en tests/e2e/{feature}/smoke.test.ts, o en tests/integration/{feature}/ si es solo API. Las demás entidades quedan en el plan como follow-ups para /test-automation.</div>
+      <p class="ref-kicker">Fase 6</p>
+      <h3 class="ref-h2">
+        La primera entidad, de punta a punta, y <span class="ref-grad">adiós</span> al ejemplo
+      </h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Crea</p>
+          <p>
+            <span class="ref-mono">tests/components/api/{Entity}Api.ts</span> y/o
+            <span class="ref-mono">tests/components/ui/{Entity}Page.ts</span>, con sus
+            <span class="ref-mono">@atc('{{PROJECT_KEY}}-NNN')</span>, y los registra en
+            <span class="ref-mono">ApiFixture</span>, <span class="ref-mono">UiFixture</span> y
+            <span class="ref-mono">TestFixture</span> con imports por alias.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Borra</p>
+          <p>
+            <span class="ref-mono">ExampleApi</span>, <span class="ref-mono">ExamplePage</span>,
+            <span class="ref-mono">ExampleSteps</span>,
+            <span class="ref-mono">example.types.ts</span>, las carpetas
+            <span class="ref-mono">module-example/</span>,
+            <span class="ref-mono">example.json</span> y la línea
+            <span class="ref-mono">testIgnore</span> que ya no sirve.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Limpia</p>
+          <p>
+            <span class="ref-mono">DataFactory.ts</span> y
+            <span class="ref-mono">types.ts</span> pierden hotel y booking y ganan el dominio real.
+            <span class="ref-mono">createUser</span>,
+            <span class="ref-mono">createCredentials</span> y los tipos genéricos se quedan.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">El smoke va con <span class="ref-mono">@critical</span></p>
+          <p>
+            Es el tag que filtran los proyectos smoke de
+            <span class="ref-mono">playwright.config.ts</span> y los workflows. Con
+            <span class="ref-mono">@smoke</span>, <span class="ref-mono">test:smoke</span> no
+            seleccionaría ningún test.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Un smoke real</p>
+          <p>
+            Usa la entidad nueva por el fixture y prueba al menos una operación de dominio completa.
+            Sin mocks contra la auth real. Los specs de referencia con
+            <span class="ref-mono">UPEX-</span> se pasan a
+            <span class="ref-mono">{{PROJECT_KEY}}</span> si sus endpoints existen; si no, se
+            borran.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        El smoke vive en tests/e2e/{feature}/smoke.test.ts, o en tests/integration/{feature}/ si es
+        solo API. Las demás entidades quedan en el plan como follow-ups para /test-automation.
+      </div>
     </template>
     <template id="doc13" data-phase="2" data-doc="13" data-label="Fase 7 · CI y MCP">
-
-    <p class="ref-kicker">Fase 7</p>
-    <h3 class="ref-h2">CI, manifest y MCPs: lo que vive <span class="ref-grad">fuera</span> de los tests</h3>
-    <div>
+      <p class="ref-kicker">Fase 7</p>
+      <h3 class="ref-h2">
+        CI, manifest y MCPs: lo que vive <span class="ref-grad">fuera</span> de los tests
+      </h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">kata-manifest.json</span></p><p>Borrar los ejemplos lo deja viejo, y el pre-commit bloquea un manifest viejo. <span class="ref-mono">bun run kata:manifest</span> y después <span class="ref-mono">kata:manifest:check</span>.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Workflows de suites</p><p>Opciones de entorno iguales a la lista real, nombres de secretos con el esquema por entorno, smoke en <span class="ref-mono">@critical</span>. Reportes en GitHub Pages o en el portal privado: te pregunta cuál.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Secrets de GitHub</p><p>Te deja un bloque para copiar. Si <span class="ref-mono">gh</span> está autenticado y aprobás, los carga desde <span class="ref-mono">.env</span> con <span class="ref-mono">gh secret set</span>, sin mostrar nunca un valor. <span class="ref-mono">TMS_PROVIDER</span> va como Variable, no como secreto.</p></div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl"><span class="ref-mono">kata-manifest.json</span></p>
+            <p>
+              Borrar los ejemplos lo deja viejo, y el pre-commit bloquea un manifest viejo.
+              <span class="ref-mono">bun run kata:manifest</span> y después
+              <span class="ref-mono">kata:manifest:check</span>.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Workflows de suites</p>
+            <p>
+              Opciones de entorno iguales a la lista real, nombres de secretos con el esquema por
+              entorno, smoke en <span class="ref-mono">@critical</span>. Reportes en GitHub Pages o
+              en el portal privado: te pregunta cuál.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Secrets de GitHub</p>
+            <p>
+              Te deja un bloque para copiar. Si <span class="ref-mono">gh</span> está autenticado y
+              aprobás, los carga desde <span class="ref-mono">.env</span> con
+              <span class="ref-mono">gh secret set</span>, sin mostrar nunca un valor.
+              <span class="ref-mono">TMS_PROVIDER</span> va como Variable, no como secreto.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">MCP en cada host</p>
+            <p>
+              Todo cambio entra igual en <span class="ref-mono">.mcp.json</span>,
+              <span class="ref-mono">opencode.jsonc</span>,
+              <span class="ref-mono">.codex/config.toml</span> y
+              <span class="ref-mono">.pi/mcp.json</span>, cada uno con su sintaxis.
+              <span class="ref-mono">bun run agents:compat:check</span> lo prueba. Si falta uno, ese
+              host pierde el servidor.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Solo servidores locales</p>
+            <p>
+              Búsqueda web, Postman y Atlassian se conectan a nivel harness, una vez por máquina,
+              nunca en los archivos del proyecto. Te recomienda Exa, Tavily y Context7.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">
+              <span class="ref-mono">dbhub.toml</span> y <span class="ref-mono">allurerc.mjs</span>
+            </p>
+            <p>
+              La base que corresponda (o <span class="ref-mono">dbhub</span> desactivado si no hay
+              base) y el nombre real del reporte Allure.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">MCP en cada host</p><p>Todo cambio entra igual en <span class="ref-mono">.mcp.json</span>, <span class="ref-mono">opencode.jsonc</span>, <span class="ref-mono">.codex/config.toml</span> y <span class="ref-mono">.pi/mcp.json</span>, cada uno con su sintaxis. <span class="ref-mono">bun run agents:compat:check</span> lo prueba. Si falta uno, ese host pierde el servidor.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Solo servidores locales</p><p>Búsqueda web, Postman y Atlassian se conectan a nivel harness, una vez por máquina, nunca en los archivos del proyecto. Te recomienda Exa, Tavily y Context7.</p></div>
-        <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">dbhub.toml</span> y <span class="ref-mono">allurerc.mjs</span></p><p>La base que corresponda (o <span class="ref-mono">dbhub</span> desactivado si no hay base) y el nombre real del reporte Allure.</p></div>
+      <div class="ref-notes">
+        STP_EXECUTION_KEY lleva la key de la Test Execution STR vinculada al STP del sprint, nunca
+        la del STP: sin ella, la primera corrida nocturna saltea la importación con un aviso. Crear
+        la rama gh-pages y activar GitHub Pages son pasos externos que te quedan anotados.
       </div>
-    </div>
-    <div class="ref-notes">STP_EXECUTION_KEY lleva la key de la Test Execution STR vinculada al STP del sprint, nunca la del STP: sin ella, la primera corrida nocturna saltea la importación con un aviso. Crear la rama gh-pages y activar GitHub Pages son pasos externos que te quedan anotados.</div>
     </template>
     <template id="doc14" data-phase="3" data-doc="14" data-label="Fase 8 · Validación">
-
-    <p class="ref-kicker">Fase 8</p>
-    <h3 class="ref-h2">Un gate en orden que frena en la <span class="ref-grad">primera</span> falla</h3>
-    <div>
-      <div class="ref-mono">types:check → lint:check
+      <p class="ref-kicker">Fase 8</p>
+      <h3 class="ref-h2">
+        Un gate en orden que frena en la <span class="ref-grad">primera</span> falla
+      </h3>
+      <div>
+        <pre>
+types:check → lint:check
 vars:check → vars:env:check
 vars:schema:check → harness:env:check
 kata:manifest:check
@@ -2899,1170 +3641,1151 @@ test --project=ui-setup
 api:login &lt;env&gt;
 test:smoke   (1ª corrida)
 test:smoke   (2ª: reusa .auth/*)
-repo:check</div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Sin auto-arreglos</p><p>Ante una falla te reporta el diagnóstico y no corrige nada sin tu aprobación.</p></div>
-        <table><thead><tr><th>Síntoma</th><th>Causa</th></tr></thead><tbody>
-          <tr><td>El smoke corre 0 tests</td><td>El tag no es <span class="ref-mono">@critical</span></td></tr>
-          <tr><td>La 2ª corrida vuelve a loguear</td><td>Se rompió el reuso de sesión: dependencias de proyectos en <span class="ref-mono">playwright.config.ts</span> o <span class="ref-mono">.auth/*</span></td></tr>
-          <tr><td><span class="ref-mono">.auth/tokens.env</span> sin token</td><td><span class="ref-mono">api-login.project.ts</span> sin adaptar al login real</td></tr>
-        </tbody></table>
+repo:check</pre>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Sin auto-arreglos</p>
+            <p>Ante una falla te reporta el diagnóstico y no corrige nada sin tu aprobación.</p>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Síntoma</th>
+                <th>Causa</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>El smoke corre 0 tests</td>
+                <td>El tag no es <span class="ref-mono">@critical</span></td>
+              </tr>
+              <tr>
+                <td>La 2ª corrida vuelve a loguear</td>
+                <td>
+                  Se rompió el reuso de sesión: dependencias de proyectos en
+                  <span class="ref-mono">playwright.config.ts</span> o
+                  <span class="ref-mono">.auth/*</span>
+                </td>
+              </tr>
+              <tr>
+                <td><span class="ref-mono">.auth/tokens.env</span> sin token</td>
+                <td>
+                  <span class="ref-mono">api-login.project.ts</span> sin adaptar al login real
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">Todos son scripts de package.json y se corren con bun run. La segunda corrida del smoke tendría que ser notablemente más rápida: si no lo es, el setup de auth se está repitiendo.</div>
+      <div class="ref-notes">
+        Todos son scripts de package.json y se corren con bun run. La segunda corrida del smoke
+        tendría que ser notablemente más rápida: si no lo es, el setup de auth se está repitiendo.
+      </div>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Fase 9 · Cierre">
-
-    <p class="ref-kicker">Fase 9</p>
-    <h3 class="ref-h2">El escaneo final: cada subsistema, <span class="ref-grad">GENERIC</span> o ADAPTED</h3>
-    <div>
+      <p class="ref-kicker">Fase 9</p>
+      <h3 class="ref-h2">
+        El escaneo final: cada subsistema, <span class="ref-grad">GENERIC</span> o ADAPTED
+      </h3>
       <div>
-        <p class="ref-lbl">Algunas señales (la tabla completa está en la referencia)</p>
-        <table>
-          <tr><td><b>ATC keys</b></td><td>Ningún <span class="ref-mono">@atc('PROJ-</span> ni <span class="ref-mono">@atc('UPEX-</span> en <span class="ref-mono">tests/components/</span></td></tr>
-          <tr><td><b>Facades</b></td><td>Ningún componente importa <span class="ref-mono">@openapi</span></td></tr>
-          <tr><td><b>URLs</b></td><td><span class="ref-mono">envDataMap</span> igual a los entornos de <span class="ref-mono">project.yaml</span></td></tr>
-          <tr><td><b>Auth</b></td><td><span class="ref-mono">.auth/*.json</span> no vacíos y <span class="ref-mono">API_TOKEN_&lt;ROLE&gt;_&lt;ENV&gt;</span> en <span class="ref-mono">tokens.env</span></td></tr>
-          <tr><td><b>MCP</b></td><td>Paridad en cada host y <span class="ref-mono">harness:env:check</span> en verde</td></tr>
-          <tr><td><b>Gate</b></td><td><span class="ref-mono">bun run repo:check</span> sale en 0</td></tr>
-        </table>
+        <div>
+          <p class="ref-lbl">Algunas señales (la tabla completa está en la referencia)</p>
+          <table>
+            <tr>
+              <td><b>ATC keys</b></td>
+              <td>
+                Ningún <span class="ref-mono">@atc('PROJ-</span> ni
+                <span class="ref-mono">@atc('UPEX-</span> en
+                <span class="ref-mono">tests/components/</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>Facades</b></td>
+              <td>Ningún componente importa <span class="ref-mono">@openapi</span></td>
+            </tr>
+            <tr>
+              <td><b>URLs</b></td>
+              <td>
+                <span class="ref-mono">envDataMap</span> igual a los entornos de
+                <span class="ref-mono">project.yaml</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>Auth</b></td>
+              <td>
+                <span class="ref-mono">.auth/*.json</span> no vacíos y
+                <span class="ref-mono">API_TOKEN_&lt;ROLE&gt;_&lt;ENV&gt;</span> en
+                <span class="ref-mono">tokens.env</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>MCP</b></td>
+              <td>
+                Paridad en cada host y <span class="ref-mono">harness:env:check</span> en verde
+              </td>
+            </tr>
+            <tr>
+              <td><b>Gate</b></td>
+              <td><span class="ref-mono">bun run repo:check</span> sale en 0</td>
+            </tr>
+          </table>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl"><span class="ref-mono">agent-project.md</span></p>
+            <p>
+              Registra en <span class="ref-mono">.agents/instructions/agent-project.md</span> la
+              estrategia de auth, la primera entidad, la fuente de OpenAPI y los gaps abiertos.
+              <span class="ref-mono">AGENTS.md</span> no se toca: es del boilerplate y tiene
+              presupuesto de tamaño. <span class="ref-mono">CLAUDE.md</span> sigue siendo solo
+              <span class="ref-mono">@AGENTS.md</span>.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Docs del proyecto</p>
+            <p>
+              Si lo aprobaste, limpia la identidad de ejemplo de
+              <span class="ref-mono">README.md</span>, <span class="ref-mono">CONTEXT.md</span>,
+              <span class="ref-mono">INSTALLER.md</span> y las carpetas propias de
+              <span class="ref-mono">docs/</span>. Nunca
+              <span class="ref-mono">docs/core/**</span> ni
+              <span class="ref-mono">docs/assets/**</span>. Cierra con
+              <span class="ref-mono">bun run docs:check</span>.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Plan en COMPLETED</p>
+            <p>Con lo creado, lo que pasa, los gaps y los Secrets que todavía tenés que cargar.</p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">agent-project.md</span></p><p>Registra en <span class="ref-mono">.agents/instructions/agent-project.md</span> la estrategia de auth, la primera entidad, la fuente de OpenAPI y los gaps abiertos. <span class="ref-mono">AGENTS.md</span> no se toca: es del boilerplate y tiene presupuesto de tamaño. <span class="ref-mono">CLAUDE.md</span> sigue siendo solo <span class="ref-mono">@AGENTS.md</span>.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Docs del proyecto</p><p>Si lo aprobaste, limpia la identidad de ejemplo de <span class="ref-mono">README.md</span>, <span class="ref-mono">CONTEXT.md</span>, <span class="ref-mono">INSTALLER.md</span> y las carpetas propias de <span class="ref-mono">docs/</span>. Nunca <span class="ref-mono">docs/core/**</span> ni <span class="ref-mono">docs/assets/**</span>. Cierra con <span class="ref-mono">bun run docs:check</span>.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Plan en COMPLETED</p><p>Con lo creado, lo que pasa, los gaps y los Secrets que todavía tenés que cargar.</p></div>
+      <div class="ref-notes">
+        La estrategia de branching tampoco se escribe en agent-project.md: vive en el bloque
+        git_strategy de .agents/project.yaml. Si su strategy_source sigue en inherited, la skill te
+        ofrece el Strategy Setup de /git-flow-master como paso siguiente.
       </div>
-    </div>
-    <div class="ref-notes">La estrategia de branching tampoco se escribe en agent-project.md: vive en el bloque git_strategy de .agents/project.yaml. Si su strategy_source sigue en inherited, la skill te ofrece el Strategy Setup de /git-flow-master como paso siguiente.</div>
     </template>
     <template id="doc16" data-phase="3" data-doc="16" data-label="Salvaguardas">
-
-    <p class="ref-kicker">Salvaguardas</p>
-    <h3 class="ref-h2">Lo que <span class="ref-grad">nunca</span> hace</h3>
-    <table><thead><tr><th>#</th><th>Regla</th></tr></thead><tbody>
-      <tr><td><b class="ref-mono">A1</b></td><td>Escribir antes de que apruebes el plan, o saltear el escaneo de genericidad.</td></tr>
-      <tr><td><b class="ref-mono">A2</b></td><td>Escribir en el repo objetivo: desde acá es de solo lectura.</td></tr>
-      <tr><td><b class="ref-mono">A3</b></td><td>Hardcodear credenciales. Viven en <span class="ref-mono">.env</span> o en el gestor de secretos, y las tipea la persona; una variable de MCP vacía es un STOP de sesión.</td></tr>
-      <tr><td><b class="ref-mono">A4</b></td><td>Editar las mitades sincronizadas: <span class="ref-mono">config/variables.core.ts</span>, <span class="ref-mono">.env.core.schema</span>, <span class="ref-mono">scripts/lib/api-login-core.ts</span>, <span class="ref-mono">docs/core/**</span>. El próximo <span class="ref-mono">bun sync</span> borraría el cambio.</td></tr>
-      <tr><td><b class="ref-mono">A5</b></td><td>Prometer un refresh de token que no existe, o probar la auth contra mocks.</td></tr>
-      <tr><td><b class="ref-mono">A6</b></td><td>Cambiar un MCP en un solo host, o meter un servidor remoto en los archivos del proyecto.</td></tr>
-      <tr><td><b class="ref-mono">A7</b></td><td>Arreglar por su cuenta una falla del gate, o cargar Secrets sin tu OK.</td></tr>
-    </tbody></table>
-    <div>
-      <p><b>Sin sobre-ingeniería:</b> una entidad primero, auth solo lo que la app pide.</p>
-      <p><b>Sin adivinar:</b> un obstáculo sin bypass frena y se pide.</p>
-      <p><b>Sin secretos a la vista:</b> nombra la clave, nunca el valor.</p>
-    </div>
-    <div class="ref-notes">Reglas tomadas del contrato de fases, los Gotchas y la Fase 8 de la referencia, más las reglas críticas de AGENTS.md sobre credenciales (1 y 10). Una variable nueva en .env no llega a un MCP que ya está corriendo: reinicio de sesión. Un worker supervisado deja la aprobación del plan a su conductor; una rutina para tras la Fase 2 salvo que su brief nombre el plan, y nunca sube Secrets a CI por su cuenta.</div>
+      <p class="ref-kicker">Salvaguardas</p>
+      <h3 class="ref-h2">Lo que <span class="ref-grad">nunca</span> hace</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Regla</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b class="ref-mono">A1</b></td>
+            <td>Escribir antes de que apruebes el plan, o saltear el escaneo de genericidad.</td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A2</b></td>
+            <td>Escribir en el repo objetivo: desde acá es de solo lectura.</td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A3</b></td>
+            <td>
+              Hardcodear credenciales. Viven en <span class="ref-mono">.env</span> o en el gestor de
+              secretos, y las tipea la persona; una variable de MCP vacía es un STOP de sesión.
+            </td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A4</b></td>
+            <td>
+              Editar las mitades sincronizadas:
+              <span class="ref-mono">config/variables.core.ts</span>,
+              <span class="ref-mono">.env.core.schema</span>,
+              <span class="ref-mono">scripts/lib/api-login-core.ts</span>,
+              <span class="ref-mono">docs/core/**</span>. El próximo
+              <span class="ref-mono">bun sync</span> borraría el cambio.
+            </td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A5</b></td>
+            <td>Prometer un refresh de token que no existe, o probar la auth contra mocks.</td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A6</b></td>
+            <td>
+              Cambiar un MCP en un solo host, o meter un servidor remoto en los archivos del
+              proyecto.
+            </td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">A7</b></td>
+            <td>Arreglar por su cuenta una falla del gate, o cargar Secrets sin tu OK.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div>
+        <p><b>Sin sobre-ingeniería:</b> una entidad primero, auth solo lo que la app pide.</p>
+        <p><b>Sin adivinar:</b> un obstáculo sin bypass frena y se pide.</p>
+        <p><b>Sin secretos a la vista:</b> nombra la clave, nunca el valor.</p>
+      </div>
+      <div class="ref-notes">
+        Reglas tomadas del contrato de fases, los Gotchas y la Fase 8 de la referencia, más las
+        reglas críticas de AGENTS.md sobre credenciales (1 y 10). Una variable nueva en .env no
+        llega a un MCP que ya está corriendo: reinicio de sesión. Un worker supervisado deja la
+        aprobación del plan a su conductor; una rutina para tras la Fase 2 salvo que su brief nombre
+        el plan, y nunca sube Secrets a CI por su cuenta.
+      </div>
     </template>
     <template id="doc17" data-phase="3" data-doc="17" data-label="Cierre">
-
-    <p class="ref-kicker">Cierre</p>
-    <h3 class="ref-h2">Invocación y <span class="ref-grad">handoffs</span></h3>
-    <div>
-      <div class="ref-card">
-        <p class="ref-lbl">Cómo se invoca</p>
-        <p><b>Claude Code:</b> <span class="ref-mono">/test-framework-adaptation</span>, o con una entidad para acotar el primer componente: <span class="ref-mono">/test-framework-adaptation &lt;entidad&gt;</span>.<br><b>OpenCode:</b> <span class="ref-mono">/test-framework-adaptation</span>.<br><b>Codex:</b> <span class="ref-mono">$test-framework-adaptation</span>.<br><b>Pi:</b> <span class="ref-mono">/skill:test-framework-adaptation</span></p>
-        <p>Tiene un solo modo, <span class="ref-mono">adapt</span>. También se activa con <i>"adapt framework"</i> o <i>"wire fixtures"</i>.</p>
+      <p class="ref-kicker">Cierre</p>
+      <h3 class="ref-h2">Invocación y <span class="ref-grad">handoffs</span></h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Cómo se invoca</p>
+          <p>
+            <b>Claude Code:</b> <span class="ref-mono">/test-framework-adaptation</span>, o con una
+            entidad para acotar el primer componente:
+            <span class="ref-mono">/test-framework-adaptation &lt;entidad&gt;</span>.<br /><b
+              >OpenCode:</b
+            >
+            <span class="ref-mono">/test-framework-adaptation</span>.<br /><b>Codex:</b>
+            <span class="ref-mono">$test-framework-adaptation</span>.<br /><b>Pi:</b>
+            <span class="ref-mono">/skill:test-framework-adaptation</span>
+          </p>
+          <p>
+            Tiene un solo modo, <span class="ref-mono">adapt</span>. También se activa con
+            <i>"adapt framework"</i> o <i>"wire fixtures"</i>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Antes</p>
+          <p>
+            <a href="../project-discovery/how-it-works.es.html"
+              ><span class="ref-mono">/project-discovery</span></a
+            >: dominio, infraestructura y <span class="ref-mono">project-config.md</span>.<br /><a
+              href="../project-context/how-it-works.es.html"
+              ><span class="ref-mono">project-context</span></a
+            >, modo <span class="ref-mono">refresh-all</span>:
+            <span class="ref-mono">data → e2e → api → test-plan</span>, en una sesión limpia.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Después</p>
+          <p>
+            <a href="../test-automation/how-it-works.es.html"
+              ><span class="ref-mono">/test-automation</span></a
+            >: los tests de cada ticket sobre la entidad ya cableada.<br /><a
+              href="../git-flow-master/how-it-works.es.html"
+              ><span class="ref-mono">/git-flow-master</span></a
+            >: Strategy Setup si la estrategia sigue heredada.<br /><a
+              href="../regression-testing/how-it-works.es.html"
+              ><span class="ref-mono">/regression-testing</span></a
+            >: las suites en CI.
+          </p>
+        </div>
       </div>
       <div class="ref-card">
-        <p class="ref-lbl">Antes</p>
-        <p><a href="../project-discovery/how-it-works.es.html"><span class="ref-mono">/project-discovery</span></a>: dominio, infraestructura y <span class="ref-mono">project-config.md</span>.<br><a href="../project-context/how-it-works.es.html"><span class="ref-mono">project-context</span></a>, modo <span class="ref-mono">refresh-all</span>: <span class="ref-mono">data → e2e → api → test-plan</span>, en una sesión limpia.</p>
+        <p class="ref-lbl">Lo que deja la skill</p>
+        <p>
+          Un repo sin restos del ejemplo · login real en Playwright y en el curl del agente · la
+          primera entidad con su smoke en <span class="ref-mono">@critical</span> · variables, CI y
+          MCPs alineados en cada host ·
+          <span class="ref-mono">.context/reports/test-framework-adaptation-plan.md</span> en
+          <span class="ref-mono">COMPLETED</span>.
+        </p>
       </div>
-      <div class="ref-card">
-        <p class="ref-lbl">Después</p>
-        <p><a href="../test-automation/how-it-works.es.html"><span class="ref-mono">/test-automation</span></a>: los tests de cada ticket sobre la entidad ya cableada.<br><a href="../git-flow-master/how-it-works.es.html"><span class="ref-mono">/git-flow-master</span></a>: Strategy Setup si la estrategia sigue heredada.<br><a href="../regression-testing/how-it-works.es.html"><span class="ref-mono">/regression-testing</span></a>: las suites en CI.</p>
+      <p>
+        Canon: <span class="ref-mono">.agents/skills/test-framework-adaptation/SKILL.md</span> y
+        <span class="ref-mono">references/adaptation-workflow.md</span>, que es dueño del flujo
+        completo de Fase 0 a 9.
+      </p>
+      <div class="ref-notes">
+        Fin del recorrido. El mapa de la skill resume todo: verificar el contexto, preguntar lo que
+        falta, escribir el plan, esperar tu aprobación y recién ahí adaptar, validar y escanear.
       </div>
-    </div>
-    <div class="ref-card">
-      <p class="ref-lbl">Lo que deja la skill</p>
-      <p>Un repo sin restos del ejemplo · login real en Playwright y en el curl del agente · la primera entidad con su smoke en <span class="ref-mono">@critical</span> · variables, CI y MCPs alineados en cada host · <span class="ref-mono">.context/reports/test-framework-adaptation-plan.md</span> en <span class="ref-mono">COMPLETED</span>.</p>
-    </div>
-    <p>Canon: <span class="ref-mono">.agents/skills/test-framework-adaptation/SKILL.md</span> y <span class="ref-mono">references/adaptation-workflow.md</span>, que es dueño del flujo completo de Fase 0 a 9.</p>
-    <div class="ref-notes">Fin del recorrido. El mapa de la skill resume todo: verificar el contexto, preguntar lo que falta, escribir el plan, esperar tu aprobación y recién ahí adaptar, validar y escanear.</div>
     </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "words": [
-      "Directa. La persona pide conectar el framework con el stack de su proyecto, una vez que /project-discovery dejó los mapas. El agente identifica el modo adapt y la entidad opcional.",
-      "Sin disparo automático. /project-discovery y la verificación previa de /test-automation indican que hay que correrla, pero no la ejecutan: la persona la invoca."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Archivos",
-    "words": [
-      "El agente abre SKILL.md. Allí hay un solo modo, adapt: reenvía los argumentos tal cual y carga la guía del flujo.",
-      "En references/ vive adaptation-workflow.md, dueño del flujo completo de la Fase 0 a la 9: escaneo, plan, escrituras, validación y cierre.",
-      "La carpeta evals/ comprueba cuándo debería activarse la skill. Son pedidos de ejemplo, independientes de las pruebas de Playwright del producto.",
-      "evals.json reúne siete pedidos: cinco que la activan, dos de ellos en español, y dos que la rechazan, como escribir un test de feature o hacer discovery."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Mapa · Analizar",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente lee y pregunta sin escribir nada. Termina con un plan y espera la aprobación."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Escaneo de genericidad",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "grep -c Example kata-manifest.json",
-        "12   ·   GENERIC"
-      ],
-      [
-        "ls .context/reports",
-        "test-framework-adaptation-plan.md   ·   PENDING"
-      ],
-      [
-        "bun run vars:check",
-        "✓ ADAPTED   ·   nada que hacer"
-      ]
-    ],
-    "words": [
-      "Antes que nada, el agente corre las señales de detección y arma la tabla GENERIC / ADAPTED. Cada fila GENERIC es el trabajo de esta corrida.",
-      "Si ya existe un plan de una corrida anterior, el agente lo retoma y no lo reescribe. El nombre viejo adapt-framework-plan.md se renombra antes.",
-      "Si todas las filas salen ADAPTED, el agente informa que el framework ya está adaptado y se detiene. No rehace trabajo hecho."
-    ],
-    "phase": 0,
-    "doc": 4,
-    "cargo": "GENERIC"
-  },
-  {
-    "kind": "term",
-    "title": "Prerrequisitos",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run context:map infra-context --list",
-        "✓ architecture · backend · frontend"
-      ],
-      [
-        "bun run context:map business-domain-context",
-        "✕ placeholder · falta /project-discovery"
-      ],
-      [
-        "ls .context/project-config.md",
-        ".context/project-config.md"
-      ]
-    ],
-    "words": [
-      "El agente verifica cada prerrequisito por su ruta. Un mapa de contexto se comprueba con su lector: debe listar secciones.",
-      "Un marcador de posición cuenta como faltante. El agente se detiene y lista cada archivo con el comando que lo produce. Nunca ejecuta discovery por su cuenta.",
-      "Con los mapas, project-config.md, el esquema de entorno y una fuente del contrato de API, el análisis puede empezar."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "Mapas"
-  },
-  {
-    "kind": "chat",
-    "title": "Pausa recomendada",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Pausa",
-        "/test-framework-adaptation adapt order",
-        "Faltan business-e2e-context y el plan maestro. ¿Continuar igual o pausar para enriquecer el contexto?"
-      ],
-      [
-        "Decisión",
-        "Continuar",
-        "Anotado en Discovery Gaps. Sigo con el análisis."
-      ]
-    ],
-    "words": [
-      "Los mapas e2e y api y el plan maestro mejoran la precisión, pero consumen muchas fichas. El agente propone una sesión limpia y pregunta si continuar o pausar.",
-      "Si la persona continúa, cada vacío queda en Discovery Gaps. Adaptar sobre suposiciones genera retrabajo, así que el agente registra y pregunta."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "Mapas"
-  },
-  {
-    "kind": "edit",
-    "title": "Contexto leído",
-    "meta": [
-      "qa / repo",
-      "repo"
-    ],
-    "frames": [
-      [
-        "project-config.md",
-        "# Login",
-        "POST /api/v1/sessions",
-        "body: email, password",
-        "token: access_token",
-        "3"
-      ],
-      [
-        "AuthApi.ts",
-        "@atc('PROJ-101')",
-        "async login(email, password) {",
-        "  POST /auth/login",
-        "}",
-        "1"
-      ],
-      [
-        "openapi-types.ts",
-        "paths: {",
-        "  \"/api/v1/sessions\": {",
-        "    post: createSession",
-        "  }",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente lee el contrato de login que dejó /project-discovery: endpoint, cuerpo y campo del token.",
-      "Compara con la plantilla. AuthApi conserva la ruta y la clave de ejemplo, que se reescriben más adelante.",
-      "Si hay especificación OpenAPI, el agente usa los tipos generados. Si no, anota en Discovery Gaps que los facades serán manuales."
-    ],
-    "phase": 0,
-    "doc": 6,
-    "cargo": "Login"
-  },
-  {
-    "kind": "chat",
-    "title": "Cuestionario",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Auth",
-        "/test-framework-adaptation adapt order",
-        "Lo que el contexto no revela: ¿token o cookie? ¿Hay 2FA o captcha en staging y cómo se omite?"
-      ],
-      [
-        "Respuesta",
-        "Token · access_token · 2FA se omite con una variable",
-        "Registrado: se mintea un token por corrida y nada lo renueva al vencer."
-      ]
-    ],
-    "words": [
-      "El agente pregunta en una sola tanda solo lo que el contexto no revela: esquema de auth, cuerpo del login, obstáculos y entornos. Un obstáculo sin forma de omitirlo detiene el trabajo.",
-      "La estrategia queda escrita tal como es: api-login.ts mintea un token por corrida y nada lo renueva. El agente no promete un refresco que no existe."
-    ],
-    "phase": 0,
-    "doc": 7,
-    "cargo": "Auth"
-  },
-  {
-    "kind": "edit",
-    "title": "El plan",
-    "meta": [
-      ".context / reports",
-      "reports"
-    ],
-    "frames": [
-      [
-        "test-framework-adaptation-plan.md",
-        "> Status: PENDING APPROVAL",
-        "## 1. Project Summary",
-        "## 4. Identity + Variables",
-        "## 12. Genericness Baseline",
-        "1"
-      ],
-      [
-        "test-framework-adaptation-plan.md",
-        "## 11. Discovery Gaps",
-        "- token refresh: per-run mint",
-        "## 13. Approval Checklist",
-        "- [ ] Plan reviewed",
-        "4"
-      ],
-      [
-        "test-framework-adaptation-plan.md",
-        "> Status: PENDING APPROVAL",
-        "WAIT for explicit approval.",
-        "Do not write code yet.",
-        " ",
-        "2"
-      ]
-    ],
-    "words": [
-      "El plan va a .context/reports/, no a la caché de Jira. Tiene 13 secciones: auth, OpenAPI, componentes a crear y a borrar, secretos y la línea base de genericidad.",
-      "Los vacíos sin verificar y la lista de aprobación cierran el documento. Cada casilla es una decisión que alguien confirma.",
-      "El encabezado dice PENDING APPROVAL y el agente espera. Ninguna escritura ocurre hasta la aprobación explícita."
-    ],
-    "phase": 0,
-    "doc": 8,
-    "cargo": "plan.md"
-  },
-  {
-    "kind": "chat",
-    "title": "Quién aprueba",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Persona",
-        "Plan aprobado",
-        "Entendido. Empiezo por .agents/project.yaml."
-      ],
-      [
-        "Worker supervisado",
-        "Plan aprobado por el conductor",
-        "Recibido. Paso a la Fase 3."
-      ],
-      [
-        "Rutina sin nadie",
-        "(sin respuesta)",
-        "El encargo no aprueba el plan: me detengo tras la Fase 2 e informo su ruta."
-      ]
-    ],
-    "words": [
-      "Con una persona presente, ella marca la lista de aprobación del plan. Ese gesto abre la primera escritura.",
-      "En un worker supervisado aprueba quien lo lanzó. La aprobación es del conductor, no del propio agente.",
-      "En una rutina sin nadie, el encargo solo aprueba si nombra el plan o su alcance. Si no, el agente se detiene tras la Fase 2 e informa dónde quedó el plan."
-    ],
-    "phase": 0,
-    "doc": 8,
-    "cargo": "Aprobación"
-  },
-  {
-    "title": "Repaso · Analizar",
-    "kind": "quiz",
-    "name": "Analizar",
-    "phase": 0,
-    "questions": [
-      [
-        "¿Qué hace el agente cuando todas las filas del escaneo salen ADAPTED?",
-        [
-          "Rehace el plan completo",
-          "Informa que ya está adaptado y se detiene",
-          "Ejecuta igual la Fase 3"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            words: [
+              'Directa. La persona pide conectar el framework con el stack de su proyecto, una vez que /project-discovery dejó los mapas. El agente identifica el modo adapt y la entidad opcional.',
+              'Sin disparo automático. /project-discovery y la verificación previa de /test-automation indican que hay que correrla, pero no la ejecutan: la persona la invoca.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Archivos',
+            words: [
+              'El agente abre SKILL.md. Allí hay un solo modo, adapt: reenvía los argumentos tal cual y carga la guía del flujo.',
+              'En references/ vive adaptation-workflow.md, dueño del flujo completo de la Fase 0 a la 9: escaneo, plan, escrituras, validación y cierre.',
+              'La carpeta evals/ comprueba cuándo debería activarse la skill. Son pedidos de ejemplo, independientes de las pruebas de Playwright del producto.',
+              'evals.json reúne siete pedidos: cinco que la activan, dos de ellos en español, y dos que la rechazan, como escribir un test de feature o hacer discovery.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Mapa · Analizar',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente lee y pregunta sin escribir nada. Termina con un plan y espera la aprobación.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Escaneo de genericidad',
+            meta: ['qa / repo'],
+            frames: [
+              ['grep -c Example kata-manifest.json', '12   ·   GENERIC'],
+              ['ls .context/reports', 'test-framework-adaptation-plan.md   ·   PENDING'],
+              ['bun run vars:check', '✓ ADAPTED   ·   nada que hacer'],
+            ],
+            words: [
+              'Antes que nada, el agente corre las señales de detección y arma la tabla GENERIC / ADAPTED. Cada fila GENERIC es el trabajo de esta corrida.',
+              'Si ya existe un plan de una corrida anterior, el agente lo retoma y no lo reescribe. El nombre viejo adapt-framework-plan.md se renombra antes.',
+              'Si todas las filas salen ADAPTED, el agente informa que el framework ya está adaptado y se detiene. No rehace trabajo hecho.',
+            ],
+            phase: 0,
+            doc: 4,
+            cargo: 'GENERIC',
+          },
+          {
+            kind: 'term',
+            title: 'Prerrequisitos',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run context:map infra-context --list', '✓ architecture · backend · frontend'],
+              [
+                'bun run context:map business-domain-context',
+                '✕ placeholder · falta /project-discovery',
+              ],
+              ['ls .context/project-config.md', '.context/project-config.md'],
+            ],
+            words: [
+              'El agente verifica cada prerrequisito por su ruta. Un mapa de contexto se comprueba con su lector: debe listar secciones.',
+              'Un marcador de posición cuenta como faltante. El agente se detiene y lista cada archivo con el comando que lo produce. Nunca ejecuta discovery por su cuenta.',
+              'Con los mapas, project-config.md, el esquema de entorno y una fuente del contrato de API, el análisis puede empezar.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'Mapas',
+          },
+          {
+            kind: 'chat',
+            title: 'Pausa recomendada',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Pausa',
+                '/test-framework-adaptation adapt order',
+                'Faltan business-e2e-context y el plan maestro. ¿Continuar igual o pausar para enriquecer el contexto?',
+              ],
+              ['Decisión', 'Continuar', 'Anotado en Discovery Gaps. Sigo con el análisis.'],
+            ],
+            words: [
+              'Los mapas e2e y api y el plan maestro mejoran la precisión, pero consumen muchas fichas. El agente propone una sesión limpia y pregunta si continuar o pausar.',
+              'Si la persona continúa, cada vacío queda en Discovery Gaps. Adaptar sobre suposiciones genera retrabajo, así que el agente registra y pregunta.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'Mapas',
+          },
+          {
+            kind: 'edit',
+            title: 'Contexto leído',
+            meta: ['qa / repo', 'repo'],
+            frames: [
+              [
+                'project-config.md',
+                '# Login',
+                'POST /api/v1/sessions',
+                'body: email, password',
+                'token: access_token',
+                '3',
+              ],
+              [
+                'AuthApi.ts',
+                "@atc('PROJ-101')",
+                'async login(email, password) {',
+                '  POST /auth/login',
+                '}',
+                '1',
+              ],
+              [
+                'openapi-types.ts',
+                'paths: {',
+                '  "/api/v1/sessions": {',
+                '    post: createSession',
+                '  }',
+                '2',
+              ],
+            ],
+            words: [
+              'El agente lee el contrato de login que dejó /project-discovery: endpoint, cuerpo y campo del token.',
+              'Compara con la plantilla. AuthApi conserva la ruta y la clave de ejemplo, que se reescriben más adelante.',
+              'Si hay especificación OpenAPI, el agente usa los tipos generados. Si no, anota en Discovery Gaps que los facades serán manuales.',
+            ],
+            phase: 0,
+            doc: 6,
+            cargo: 'Login',
+          },
+          {
+            kind: 'chat',
+            title: 'Cuestionario',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Auth',
+                '/test-framework-adaptation adapt order',
+                'Lo que el contexto no revela: ¿token o cookie? ¿Hay 2FA o captcha en staging y cómo se omite?',
+              ],
+              [
+                'Respuesta',
+                'Token · access_token · 2FA se omite con una variable',
+                'Registrado: se mintea un token por corrida y nada lo renueva al vencer.',
+              ],
+            ],
+            words: [
+              'El agente pregunta en una sola tanda solo lo que el contexto no revela: esquema de auth, cuerpo del login, obstáculos y entornos. Un obstáculo sin forma de omitirlo detiene el trabajo.',
+              'La estrategia queda escrita tal como es: api-login.ts mintea un token por corrida y nada lo renueva. El agente no promete un refresco que no existe.',
+            ],
+            phase: 0,
+            doc: 7,
+            cargo: 'Auth',
+          },
+          {
+            kind: 'edit',
+            title: 'El plan',
+            meta: ['.context / reports', 'reports'],
+            frames: [
+              [
+                'test-framework-adaptation-plan.md',
+                '> Status: PENDING APPROVAL',
+                '## 1. Project Summary',
+                '## 4. Identity + Variables',
+                '## 12. Genericness Baseline',
+                '1',
+              ],
+              [
+                'test-framework-adaptation-plan.md',
+                '## 11. Discovery Gaps',
+                '- token refresh: per-run mint',
+                '## 13. Approval Checklist',
+                '- [ ] Plan reviewed',
+                '4',
+              ],
+              [
+                'test-framework-adaptation-plan.md',
+                '> Status: PENDING APPROVAL',
+                'WAIT for explicit approval.',
+                'Do not write code yet.',
+                ' ',
+                '2',
+              ],
+            ],
+            words: [
+              'El plan va a .context/reports/, no a la caché de Jira. Tiene 13 secciones: auth, OpenAPI, componentes a crear y a borrar, secretos y la línea base de genericidad.',
+              'Los vacíos sin verificar y la lista de aprobación cierran el documento. Cada casilla es una decisión que alguien confirma.',
+              'El encabezado dice PENDING APPROVAL y el agente espera. Ninguna escritura ocurre hasta la aprobación explícita.',
+            ],
+            phase: 0,
+            doc: 8,
+            cargo: 'plan.md',
+          },
+          {
+            kind: 'chat',
+            title: 'Quién aprueba',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              ['Persona', 'Plan aprobado', 'Entendido. Empiezo por .agents/project.yaml.'],
+              [
+                'Worker supervisado',
+                'Plan aprobado por el conductor',
+                'Recibido. Paso a la Fase 3.',
+              ],
+              [
+                'Rutina sin nadie',
+                '(sin respuesta)',
+                'El encargo no aprueba el plan: me detengo tras la Fase 2 e informo su ruta.',
+              ],
+            ],
+            words: [
+              'Con una persona presente, ella marca la lista de aprobación del plan. Ese gesto abre la primera escritura.',
+              'En un worker supervisado aprueba quien lo lanzó. La aprobación es del conductor, no del propio agente.',
+              'En una rutina sin nadie, el encargo solo aprueba si nombra el plan o su alcance. Si no, el agente se detiene tras la Fase 2 e informa dónde quedó el plan.',
+            ],
+            phase: 0,
+            doc: 8,
+            cargo: 'Aprobación',
+          },
+          {
+            title: 'Repaso · Analizar',
+            kind: 'quiz',
+            name: 'Analizar',
+            phase: 0,
+            questions: [
+              [
+                '¿Qué hace el agente cuando todas las filas del escaneo salen ADAPTED?',
+                [
+                  'Rehace el plan completo',
+                  'Informa que ya está adaptado y se detiene',
+                  'Ejecuta igual la Fase 3',
+                ],
+                1,
+                'Es re-ejecutable: solo trabaja lo que sigue GENERIC y, sin pendientes, termina con un informe.',
+              ],
+              [
+                '¿Qué pasa si falta un mapa de discovery?',
+                [
+                  'El agente lo genera él mismo',
+                  'Se detiene y lista el comando que lo produce',
+                  'Sigue con suposiciones',
+                ],
+                1,
+                'Los prerrequisitos duros bloquean la Fase 1, y la persona corre el comando.',
+              ],
+              [
+                '¿Qué abre la primera escritura?',
+                [
+                  'Terminar el cuestionario',
+                  'La aprobación explícita del plan',
+                  'Una fila ADAPTED',
+                ],
+                1,
+                'Las Fases 0 a 2 no escriben. La Fase 3 empieza tras la aprobación del archivo del plan.',
+              ],
+            ],
+            summary:
+              'El agente deja un plan completo y espera. Aprobarlo es una decisión de quien lo lanzó.',
+          },
+          {
+            title: 'Mapa · Cablear',
+            kind: 'map',
+            phase: 1,
+            words: [''],
+          },
+          {
+            kind: 'edit',
+            title: 'Identidad',
+            meta: ['.agents / config', 'repo'],
+            frames: [
+              [
+                'project.yaml',
+                'project:',
+                '  project_name: Acme Shop',
+                '  project_key: ACME',
+                '  webapp_domain: shop.example.com',
+                '3',
+              ],
+              [
+                '.env',
+                'STAGING_USER_EMAIL=qa@shop.example.com',
+                'STAGING_USER_PASSWORD=',
+                'API_BASE_URL=https://staging.shop.example.com/api',
+                ' ',
+                '2',
+              ],
+              [
+                'variables.ts',
+                'staging: {',
+                "  web: 'https://staging.shop.example.com',",
+                "  api: 'https://staging.shop.example.com/api',",
+                '}',
+                '2',
+              ],
+            ],
+            words: [
+              'Con el plan aprobado, el agente completa project.yaml: nombre, clave, dominio, stacks y la URL de cada entorno.',
+              'En .env escribe las claves no sensibles. La contraseña la escribe la persona en su terminal: el agente nunca la ve ni la pide por el chat.',
+              'envDataMap, en config/variables.ts, debe coincidir con las URL de project.yaml. El agente reconcilia las fuentes de entornos para evitar deriva.',
+            ],
+            phase: 1,
+            doc: 9,
+            cargo: 'ACME',
+          },
+          {
+            kind: 'term',
+            title: 'Variables en orden',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run vars:check', '✓ {{VAR}} resolved'],
+              ['bun run vars:env:check', '✓ .env parity'],
+              ['bun run vars:schema:check', '✓ schema · secrets @sensitive'],
+            ],
+            words: [
+              'El agente comprueba que cada {{VAR}} de los documentos resuelva a un valor del proyecto.',
+              'Después compara .env con lo declarado, sin leer ningún valor secreto.',
+              'Por último valida el par de esquemas: cada variable nueva o renombrada debe estar declarada y los secretos marcados como sensibles.',
+            ],
+            phase: 1,
+            doc: 9,
+            cargo: 'vars',
+          },
+          {
+            kind: 'term',
+            title: 'OpenAPI',
+            meta: ['qa / repo'],
+            frames: [
+              [
+                'bun run api:sync --url https://staging.shop.example.com/openapi.json -t',
+                '✓ api/openapi-types.ts · 38 rutas',
+              ],
+              ['ls api/schemas', 'auth.types.ts   order.types.ts   index.ts'],
+              [
+                'grep -c "= any" api/openapi-types.ts',
+                '1 · sin spec: facades a mano, MCP openapi apagado',
+              ],
+            ],
+            words: [
+              'Según el origen de la especificación (URL, GitHub o archivo local), el agente sincroniza los tipos en api/openapi-types.ts.',
+              'Los componentes nunca importan @openapi: solo los facades de api/schemas/ lo hacen. Cada dominio tiene el suyo.',
+              'Si no existe especificación, los facades se escriben a mano, el vacío queda en Discovery Gaps y el MCP openapi se desactiva en cada host en uso.',
+            ],
+            phase: 1,
+            doc: 10,
+            cargo: 'openapi',
+          },
+          {
+            kind: 'edit',
+            title: 'Facades',
+            meta: ['qa / repo', 'api'],
+            frames: [
+              [
+                'order.types.ts',
+                "import type { components } from '@openapi'",
+                "export type Order = components['schemas']['Order']",
+                ' ',
+                '2',
+              ],
+              [
+                'OrderApi.ts',
+                "import type { Order } from '@schemas/order'",
+                'async getOrder(id: string): Promise<Order> {',
+                '  return this.get(`/orders/${id}`)',
+                '}',
+                '1',
+              ],
+            ],
+            words: [
+              'El facade traduce el tipo generado a un nombre del dominio. Es el único lugar donde aparece @openapi.',
+              'El componente importa @schemas/order. Así un cambio del generador no rompe los componentes ni los tests.',
+            ],
+            phase: 1,
+            doc: 10,
+            cargo: 'Order',
+          },
+          {
+            kind: 'edit',
+            title: 'Auth',
+            meta: ['qa / repo', 'scripts'],
+            frames: [
+              [
+                'api-login.project.ts',
+                'buildAuthPayload = c => ({',
+                '  email: c.email,',
+                '  password: c.password,',
+                '})',
+                '3',
+              ],
+              [
+                'ui-auth.setup.ts',
+                "await page.goto('/login')",
+                "await page.getByTestId('email').fill(user)",
+                'await expect(page).toHaveURL(/orders/)',
+                ' ',
+                '3',
+              ],
+              [
+                'api-auth.setup.ts',
+                'const token = await auth.login(user)',
+                'api.setAuthToken(token)',
+                '.auth/api-state.json',
+                ' ',
+                '2',
+              ],
+            ],
+            words: [
+              'El agente adapta el cuerpo del login y el campo del token en api-login.project.ts. Eso alimenta el flujo de curl del agente.',
+              'ui-auth.setup.ts sigue el recorrido real de la interfaz: ruta de login, localizadores y el indicador de éxito.',
+              'api-auth.setup.ts guarda el token en .auth/api-state.json. Solo cablea 2FA o multitenant si el proyecto lo exige y existe una forma de omitirlos.',
+            ],
+            phase: 1,
+            doc: 11,
+            cargo: 'token',
+          },
+          {
+            kind: 'web',
+            title: 'Login real',
+            meta: ['Acme Shop', 'login', ''],
+            frames: [
+              ['Sign in', '/login', '200', 'Formulario de login'],
+              ['Welcome, QA', '/orders', '200', 'Redirigió a /orders'],
+              ['Welcome, QA', '/orders', '200', 'Sesión guardada en .auth/user.json'],
+            ],
+            words: [
+              'El agente prueba el login contra el staging real, nunca con simulacros.',
+              'El indicador de éxito es la URL posterior al login y un elemento visible. Es lo que ui-auth.setup.ts espera.',
+              'La sesión queda guardada en .auth/. Las pruebas siguientes la reutilizan en lugar de iniciar sesión otra vez.',
+            ],
+            phase: 1,
+            doc: 11,
+            cargo: 'user.json',
+          },
+          {
+            kind: 'term',
+            title: 'Sesiones listas',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run test --project=api-setup', '✓ .auth/api-state.json'],
+              ['bun run test --project=ui-setup', '✓ .auth/user.json'],
+              ['bun run api:login staging', '✓ API_TOKEN_ADMIN_STAGING'],
+            ],
+            words: [
+              'El agente corre primero la preparación de API. Si falta una credencial, nombra la variable y se detiene: la persona la escribe.',
+              'Después corre la de interfaz, que guarda la sesión del navegador para las pruebas.',
+              'El curl del agente necesita su propio token: api:login lo mintea y lo escribe en .auth/tokens.env.',
+            ],
+            phase: 1,
+            doc: 11,
+            cargo: 'api:login',
+          },
+          {
+            title: 'Repaso · Cablear',
+            kind: 'quiz',
+            name: 'Cablear',
+            phase: 1,
+            questions: [
+              [
+                '¿Quién escribe STAGING_USER_PASSWORD en .env?',
+                ['El agente, desde el chat', 'La persona, en su terminal', 'El plan aprobado'],
+                1,
+                'Los secretos no pasan por el chat. El agente nombra la variable y espera.',
+              ],
+              [
+                '¿Qué importan los componentes para los tipos de API?',
+                ['@openapi directo', 'Los facades de @schemas', 'Nada: usan any'],
+                1,
+                'Solo api/schemas/ importa @openapi. Los componentes consumen los facades.',
+              ],
+              [
+                '¿Qué pasa si no hay especificación OpenAPI?',
+                [
+                  'Se inventan los tipos',
+                  'Facades a mano y MCP openapi desactivado',
+                  'La skill termina sin más',
+                ],
+                1,
+                'El vacío queda en Discovery Gaps y el servidor MCP se apaga en cada host en uso.',
+              ],
+            ],
+            summary:
+              'El agente deja el login real funcionando, con la sesión guardada y los tipos detrás de facades.',
+          },
+          {
+            title: 'Mapa · Construir',
+            kind: 'map',
+            phase: 2,
+            words: [''],
+          },
+          {
+            kind: 'edit',
+            title: 'Primera entidad',
+            meta: ['qa / repo', 'tests'],
+            frames: [
+              [
+                'OrderApi.ts',
+                "@atc('ACME-101')",
+                'async getOrder(id: string) {',
+                '  return this.get(`/orders/${id}`)',
+                '}',
+                '1',
+              ],
+              [
+                'OrderPage.ts',
+                "@atc('ACME-102')",
+                'async openOrder(id: string) {',
+                "  await this.page.getByTestId('order-row').click()",
+                '}',
+                '1',
+              ],
+              [
+                'UiFixture.ts',
+                'class UiFixture {',
+                '  order = new OrderPage(this.page)',
+                '}',
+                ' ',
+                '2',
+              ],
+            ],
+            words: [
+              'El agente elige la entidad de más tráfico según el plan maestro y la construye de punta a punta. El resto queda como seguimiento.',
+              'La página usa localizadores propios y cada acción lleva su clave @atc. Si el frontend no expone data-testid, el agente lo pide.',
+              'Las fixtures exponen el componente nuevo para que los tests lo reciban ya armado.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'Order',
+          },
+          {
+            kind: 'diff',
+            title: 'Claves de ejemplo',
+            meta: ['AuthApi.ts', 'ATC'],
+            frames: [
+              ["@atc('PROJ-101')", 'Clave del ejemplo del boilerplate.'],
+              ["@atc('ACME-103')", 'Reemplazada por la clave del proyecto.'],
+              ["@atc('ACME-104')", 'Cada id es único: el manifiesto falla ante un duplicado.'],
+            ],
+            words: [
+              'AuthApi y LoginPage se conservan, pero todavía traen los ids de ejemplo.',
+              'El agente los reescribe con la clave del proyecto.',
+              'Cada id debe ser único, porque el TMS y el informe de cobertura agrupan por id. kata:manifest:check falla ante un duplicado.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'ACME-103',
+          },
+          {
+            kind: 'term',
+            title: 'Borrar el ejemplo',
+            meta: ['qa / repo'],
+            frames: [
+              [
+                'rm -r tests/e2e/module-example tests/integration/module-example',
+                '✓ 2 carpetas de ejemplo eliminadas',
+              ],
+              ['grep -rniE "hotel|booking" tests/data', '(sin resultados)'],
+              ['bun run kata:manifest', '✓ manifest regenerado · 0 entradas Example'],
+            ],
+            words: [
+              'Con la entidad real funcionando, el agente borra los Example*, los specs de ejemplo y los datos de hotel y reservas.',
+              'Un grep vacío confirma que no queda dominio de ejemplo.',
+              'El manifiesto se regenera: debe listar la entidad nueva y ninguna entrada Example.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'manifest',
+          },
+          {
+            kind: 'term',
+            title: 'Primer smoke',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run test:smoke', '✓ 1 passed · @critical · staging'],
+              ['bun run test --grep @smoke', '✕ 0 tests · la etiqueta correcta es @critical'],
+            ],
+            words: [
+              'El primer smoke corre en staging contra la entidad nueva. Debe ejecutarse al menos una prueba @critical.',
+              'La etiqueta del smoke es @critical. Una prueba marcada @smoke no se selecciona y el agente la corrige.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: '@critical',
+          },
+          {
+            kind: 'edit',
+            title: 'CI y reporte',
+            meta: ['qa / repo', 'repo'],
+            frames: [
+              [
+                'smoke.yml',
+                'inputs:',
+                '  environment:',
+                '    options: [local, staging]',
+                'grep: "@critical"',
+                '3',
+              ],
+              ['allurerc.mjs', 'export default {', "  name: 'Acme Shop QA',", '}', ' ', '2'],
+              [
+                'dbhub.toml',
+                '[[sources]]',
+                'id = "staging"',
+                'type = "postgres"',
+                'host = "${DBHUB_HOST}"',
+                '4',
+              ],
+            ],
+            words: [
+              'El agente iguala las opciones de entorno de los workflows con las del proyecto y el filtro de smoke con @critical. Los secretos de GitHub los pone la persona: el agente solo lista los nombres.',
+              'El nombre del reporte Allure deja de ser Agentic QA Boilerplate.',
+              'Si hay base de datos, dbhub.toml y las variables DBHUB_* se completan por nombre. Sin base de datos, el MCP dbhub se desactiva en cada host.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'smoke.yml',
+          },
+          {
+            kind: 'edit',
+            title: 'MCP en cada host',
+            meta: ['qa / repo', 'repo'],
+            frames: [
+              [
+                '.mcp.json',
+                '"openapi": {',
+                '  "env": { "API_BASE_URL": "${API_BASE_URL}" }',
+                '}',
+                ' ',
+                '2',
+              ],
+              [
+                'opencode.jsonc',
+                '"openapi": {',
+                '  "environment": { "API_BASE_URL": "{env:API_BASE_URL}" }',
+                '}',
+                ' ',
+                '2',
+              ],
+              [
+                '.codex/config.toml',
+                '[mcp_servers.openapi]',
+                'env_vars = ["API_BASE_URL"]',
+                ' ',
+                ' ',
+                '2',
+              ],
+            ],
+            words: [
+              'Los cuatro archivos de host (.mcp.json, opencode.jsonc, .codex/config.toml y .pi/mcp.json) deben decir lo mismo, cada uno en su sintaxis.',
+              'Los valores se referencian por nombre de variable. Un valor faltante es una parada dura: el agente nombra la variable.',
+              'Un valor escrito en .env no llega a un servidor MCP que ya está en marcha: la persona reinicia la sesión.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'MCP',
+          },
+          {
+            kind: 'chat',
+            title: 'Secretos y reinicio',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Secretos',
+                'Listo el CI',
+                'Secretos de GitHub por cargar: STAGING_USER_EMAIL y STAGING_USER_PASSWORD. No los envío sin tu confirmación.',
+              ],
+              [
+                'Reinicio',
+                'Cargados',
+                'Reinicia la sesión para que los MCP lean los valores nuevos.',
+              ],
+            ],
+            words: [
+              'Subir secretos al repositorio es una acción hacia afuera. El agente pide confirmación o solo lista los comandos, y nunca ve el valor.',
+              'Tras cambiar un valor de MCP, la persona reinicia la sesión para que los servidores lean la configuración nueva.',
+            ],
+            phase: 2,
+            doc: 13,
+            cargo: 'Secretos',
+          },
+          {
+            title: 'Repaso · Construir',
+            kind: 'quiz',
+            name: 'Construir',
+            phase: 2,
+            questions: [
+              [
+                '¿Qué etiqueta usa el smoke?',
+                ['@smoke', '@critical', '@sanity'],
+                1,
+                'Una prueba @smoke selecciona cero. La configuración y los workflows coinciden en @critical.',
+              ],
+              [
+                '¿Qué ocurre si dos @atc comparten id?',
+                ['Se ignora el segundo', 'kata:manifest:check falla', 'El TMS los une'],
+                1,
+                'El id es la clave por la que agrupan el TMS y el informe de cobertura.',
+              ],
+              [
+                '¿Quién sube los secretos a GitHub?',
+                [
+                  'El agente al terminar',
+                  'Nadie sin confirmación: el agente pregunta o lista los comandos',
+                  'El workflow los crea',
+                ],
+                1,
+                'Es una acción hacia afuera y el valor lo escribe una persona.',
+              ],
+            ],
+            summary:
+              'El agente deja la entidad real con su smoke, el ejemplo borrado y el CI y los MCP alineados.',
+          },
+          {
+            title: 'Mapa · Validar',
+            kind: 'map',
+            phase: 3,
+            words: [''],
+          },
+          {
+            kind: 'term',
+            title: 'Gate en orden',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run types:check', '✓ 0 errores'],
+              ['bun run lint:check', '✕ 2 errores · el agente se detiene'],
+              ['bun run vars:check', 'sin ejecutar · espera la aprobación del arreglo'],
+            ],
+            words: [
+              'El gate tiene trece pasos en orden fijo, y empieza por los tipos.',
+              'Ante el primer fallo, el agente se detiene y reporta el diagnóstico. Un arreglo necesita aprobación antes de aplicarse.',
+              'Los pasos siguientes no corren hasta que el anterior pasa, así la causa de una falla no se mezcla con otra.',
+            ],
+            phase: 3,
+            doc: 14,
+            cargo: 'lint',
+          },
+          {
+            kind: 'term',
+            title: 'Smoke y sesión',
+            meta: ['qa / repo'],
+            frames: [
+              ['bun run test:smoke', '✓ 1 passed · setup api + ui'],
+              ['bun run test:smoke', '✓ 1 passed · reutiliza .auth/'],
+              ['bun run repo:check', '✓ repo:check · 0 errores'],
+            ],
+            words: [
+              'El primer smoke en staging ejecuta al menos una prueba @critical.',
+              'El segundo debe reutilizar .auth/ y ser más rápido. Si repite el setup de autenticación, la reutilización de sesión está rota.',
+              'Por último corre repo:check, la puerta de todo el repositorio.',
+            ],
+            phase: 3,
+            doc: 14,
+            cargo: 'repo:check',
+          },
+          {
+            kind: 'edit',
+            title: 'Escaneo final',
+            meta: ['.context / reports', 'reports'],
+            frames: [
+              [
+                'test-framework-adaptation-plan.md',
+                '| Subsystem | State |',
+                '| ATC keys | ADAPTED |',
+                '| MCP parity | ADAPTED |',
+                '| Example data | ADAPTED |',
+                '2',
+              ],
+              [
+                'agent-project.md',
+                '## Test framework adaptation',
+                '- Auth: token per run',
+                '- First entity: Order',
+                '- OpenAPI: staging URL',
+                '2',
+              ],
+              [
+                'test-framework-adaptation-plan.md',
+                '> Status: COMPLETED',
+                '## Results',
+                'GitHub Secrets pending: 2',
+                ' ',
+                '1',
+              ],
+            ],
+            words: [
+              'El escaneo vuelve a correr cada señal y muestra la tabla GENERIC / ADAPTED. En una re-ejecución, esa tabla es el informe.',
+              'El agente actualiza agent-project.md con la estrategia de auth, la primera entidad y la fuente de OpenAPI. AGENTS.md y el CLAUDE.md de una línea no se tocan.',
+              'El plan pasa a COMPLETED con los archivos, los vacíos que quedan y los secretos que la persona todavía debe cargar.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'ADAPTED',
+          },
+          {
+            kind: 'chat',
+            title: 'Informe y siguientes',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Informe',
+                '/test-framework-adaptation adapt order',
+                'Entidad Order cableada · setups ✓ · smoke ✓ · sesión reutilizada ✓ · tabla: todo ADAPTED.',
+              ],
+              [
+                'Pendiente',
+                '¿Qué falta?',
+                'Quedan 2 secretos de GitHub por cargar y la limpieza de docs propios, si no se aprobó.',
+              ],
+              [
+                'Siguiente',
+                '¿Qué sigue?',
+                '/test-automation escribe los tests de cada ticket. /regression-testing corre las suites en CI.',
+              ],
+            ],
+            words: [
+              'El agente informa las entidades cableadas, los facades, los setups, el smoke, la reutilización de sesión, el MCP sincronizado y la tabla GENERIC / ADAPTED.',
+              'Lo pendiente queda a la vista: secretos de GitHub, la limpieza de los docs propios si se difirió y los vacíos de discovery.',
+              'Con el framework adaptado, /test-automation puede escribir los tests de cada ticket y /regression-testing correr las suites. Antes, /project-discovery y /project-context dejan el contexto.',
+            ],
+            phase: 3,
+            doc: 17,
+            cargo: 'Informe',
+          },
+          {
+            title: 'Repaso · Validar',
+            kind: 'quiz',
+            name: 'Validar',
+            phase: 3,
+            questions: [
+              [
+                '¿Qué hace el gate ante el primer fallo?',
+                [
+                  'Sigue con los pasos restantes',
+                  'Se detiene y reporta; el arreglo necesita aprobación',
+                  'Aplica el arreglo en silencio',
+                ],
+                1,
+                'El agente reporta el diagnóstico y espera la aprobación antes de arreglar.',
+              ],
+              [
+                '¿Qué demuestra un segundo smoke que no repite el login?',
+                [
+                  'Que se reutiliza la sesión de .auth/',
+                  'Que se omitió la prueba',
+                  'Que hay un error de caché',
+                ],
+                0,
+                'Si volviera a ejecutar el setup, la reutilización de sesión estaría rota.',
+              ],
+              [
+                '¿Qué skill escribe después los tests de cada ticket?',
+                ['/regression-testing', '/test-automation', '/project-discovery'],
+                1,
+                '/regression-testing corre las suites en CI y /project-discovery ocurre antes.',
+              ],
+            ],
+            summary:
+              'El agente deja el framework validado, con la tabla de cierre y lo pendiente a la vista.',
+          },
         ],
-        1,
-        "Es re-ejecutable: solo trabaja lo que sigue GENERIC y, sin pendientes, termina con un informe."
-      ],
-      [
-        "¿Qué pasa si falta un mapa de discovery?",
-        [
-          "El agente lo genera él mismo",
-          "Se detiene y lista el comando que lo produce",
-          "Sigue con suposiciones"
-        ],
-        1,
-        "Los prerrequisitos duros bloquean la Fase 1, y la persona corre el comando."
-      ],
-      [
-        "¿Qué abre la primera escritura?",
-        [
-          "Terminar el cuestionario",
-          "La aprobación explícita del plan",
-          "Una fila ADAPTED"
-        ],
-        1,
-        "Las Fases 0 a 2 no escriben. La Fase 3 empieza tras la aprobación del archivo del plan."
-      ]
-    ],
-    "summary": "El agente deja un plan completo y espera. Aprobarlo es una decisión de quien lo lanzó."
-  },
-  {
-    "title": "Mapa · Cablear",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      ""
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Identidad",
-    "meta": [
-      ".agents / config",
-      "repo"
-    ],
-    "frames": [
-      [
-        "project.yaml",
-        "project:",
-        "  project_name: Acme Shop",
-        "  project_key: ACME",
-        "  webapp_domain: shop.example.test",
-        "3"
-      ],
-      [
-        ".env",
-        "STAGING_USER_EMAIL=qa@shop.example.test",
-        "STAGING_USER_PASSWORD=",
-        "API_BASE_URL=https://staging.shop.example.test/api",
-        " ",
-        "2"
-      ],
-      [
-        "variables.ts",
-        "staging: {",
-        "  web: 'https://staging.shop.example.test',",
-        "  api: 'https://staging.shop.example.test/api',",
-        "}",
-        "2"
-      ]
-    ],
-    "words": [
-      "Con el plan aprobado, el agente completa project.yaml: nombre, clave, dominio, stacks y la URL de cada entorno.",
-      "En .env escribe las claves no sensibles. La contraseña la escribe la persona en su terminal: el agente nunca la ve ni la pide por el chat.",
-      "envDataMap, en config/variables.ts, debe coincidir con las URL de project.yaml. El agente reconcilia las fuentes de entornos para evitar deriva."
-    ],
-    "phase": 1,
-    "doc": 9,
-    "cargo": "ACME"
-  },
-  {
-    "kind": "term",
-    "title": "Variables en orden",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run vars:check",
-        "✓ {{VAR}} resolved"
-      ],
-      [
-        "bun run vars:env:check",
-        "✓ .env parity"
-      ],
-      [
-        "bun run vars:schema:check",
-        "✓ schema · secrets @sensitive"
-      ]
-    ],
-    "words": [
-      "El agente comprueba que cada {{VAR}} de los documentos resuelva a un valor del proyecto.",
-      "Después compara .env con lo declarado, sin leer ningún valor secreto.",
-      "Por último valida el par de esquemas: cada variable nueva o renombrada debe estar declarada y los secretos marcados como sensibles."
-    ],
-    "phase": 1,
-    "doc": 9,
-    "cargo": "vars"
-  },
-  {
-    "kind": "term",
-    "title": "OpenAPI",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run api:sync --url https://staging.shop.example.test/openapi.json -t",
-        "✓ api/openapi-types.ts · 38 rutas"
-      ],
-      [
-        "ls api/schemas",
-        "auth.types.ts   order.types.ts   index.ts"
-      ],
-      [
-        "grep -c \"= any\" api/openapi-types.ts",
-        "1 · sin spec: facades a mano, MCP openapi apagado"
-      ]
-    ],
-    "words": [
-      "Según el origen de la especificación (URL, GitHub o archivo local), el agente sincroniza los tipos en api/openapi-types.ts.",
-      "Los componentes nunca importan @openapi: solo los facades de api/schemas/ lo hacen. Cada dominio tiene el suyo.",
-      "Si no existe especificación, los facades se escriben a mano, el vacío queda en Discovery Gaps y el MCP openapi se desactiva en cada host en uso."
-    ],
-    "phase": 1,
-    "doc": 10,
-    "cargo": "openapi"
-  },
-  {
-    "kind": "edit",
-    "title": "Facades",
-    "meta": [
-      "qa / repo",
-      "api"
-    ],
-    "frames": [
-      [
-        "order.types.ts",
-        "import type { components } from '@openapi'",
-        "export type Order = components['schemas']['Order']",
-        " ",
-        "2"
-      ],
-      [
-        "OrderApi.ts",
-        "import type { Order } from '@schemas/order'",
-        "async getOrder(id: string): Promise<Order> {",
-        "  return this.get(`/orders/${id}`)",
-        "}",
-        "1"
-      ]
-    ],
-    "words": [
-      "El facade traduce el tipo generado a un nombre del dominio. Es el único lugar donde aparece @openapi.",
-      "El componente importa @schemas/order. Así un cambio del generador no rompe los componentes ni los tests."
-    ],
-    "phase": 1,
-    "doc": 10,
-    "cargo": "Order"
-  },
-  {
-    "kind": "edit",
-    "title": "Auth",
-    "meta": [
-      "qa / repo",
-      "scripts"
-    ],
-    "frames": [
-      [
-        "api-login.project.ts",
-        "buildAuthPayload = c => ({",
-        "  email: c.email,",
-        "  password: c.password,",
-        "})",
-        "3"
-      ],
-      [
-        "ui-auth.setup.ts",
-        "await page.goto('/login')",
-        "await page.getByTestId('email').fill(user)",
-        "await expect(page).toHaveURL(/orders/)",
-        " ",
-        "3"
-      ],
-      [
-        "api-auth.setup.ts",
-        "const token = await auth.login(user)",
-        "api.setAuthToken(token)",
-        ".auth/api-state.json",
-        " ",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente adapta el cuerpo del login y el campo del token en api-login.project.ts. Eso alimenta el flujo de curl del agente.",
-      "ui-auth.setup.ts sigue el recorrido real de la interfaz: ruta de login, localizadores y el indicador de éxito.",
-      "api-auth.setup.ts guarda el token en .auth/api-state.json. Solo cablea 2FA o multitenant si el proyecto lo exige y existe una forma de omitirlos."
-    ],
-    "phase": 1,
-    "doc": 11,
-    "cargo": "token"
-  },
-  {
-    "kind": "web",
-    "title": "Login real",
-    "meta": [
-      "Acme Shop",
-      "login",
-      ""
-    ],
-    "frames": [
-      [
-        "Sign in",
-        "/login",
-        "200",
-        "Formulario de login"
-      ],
-      [
-        "Welcome, QA",
-        "/orders",
-        "200",
-        "Redirigió a /orders"
-      ],
-      [
-        "Welcome, QA",
-        "/orders",
-        "200",
-        "Sesión guardada en .auth/user.json"
-      ]
-    ],
-    "words": [
-      "El agente prueba el login contra el staging real, nunca con simulacros.",
-      "El indicador de éxito es la URL posterior al login y un elemento visible. Es lo que ui-auth.setup.ts espera.",
-      "La sesión queda guardada en .auth/. Las pruebas siguientes la reutilizan en lugar de iniciar sesión otra vez."
-    ],
-    "phase": 1,
-    "doc": 11,
-    "cargo": "user.json"
-  },
-  {
-    "kind": "term",
-    "title": "Sesiones listas",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run test --project=api-setup",
-        "✓ .auth/api-state.json"
-      ],
-      [
-        "bun run test --project=ui-setup",
-        "✓ .auth/user.json"
-      ],
-      [
-        "bun run api:login staging",
-        "✓ API_TOKEN_ADMIN_STAGING"
-      ]
-    ],
-    "words": [
-      "El agente corre primero la preparación de API. Si falta una credencial, nombra la variable y se detiene: la persona la escribe.",
-      "Después corre la de interfaz, que guarda la sesión del navegador para las pruebas.",
-      "El curl del agente necesita su propio token: api:login lo mintea y lo escribe en .auth/tokens.env."
-    ],
-    "phase": 1,
-    "doc": 11,
-    "cargo": "api:login"
-  },
-  {
-    "title": "Repaso · Cablear",
-    "kind": "quiz",
-    "name": "Cablear",
-    "phase": 1,
-    "questions": [
-      [
-        "¿Quién escribe STAGING_USER_PASSWORD en .env?",
-        [
-          "El agente, desde el chat",
-          "La persona, en su terminal",
-          "El plan aprobado"
-        ],
-        1,
-        "Los secretos no pasan por el chat. El agente nombra la variable y espera."
-      ],
-      [
-        "¿Qué importan los componentes para los tipos de API?",
-        [
-          "@openapi directo",
-          "Los facades de @schemas",
-          "Nada: usan any"
-        ],
-        1,
-        "Solo api/schemas/ importa @openapi. Los componentes consumen los facades."
-      ],
-      [
-        "¿Qué pasa si no hay especificación OpenAPI?",
-        [
-          "Se inventan los tipos",
-          "Facades a mano y MCP openapi desactivado",
-          "La skill termina sin más"
-        ],
-        1,
-        "El vacío queda en Discovery Gaps y el servidor MCP se apaga en cada host en uso."
-      ]
-    ],
-    "summary": "El agente deja el login real funcionando, con la sesión guardada y los tipos detrás de facades."
-  },
-  {
-    "title": "Mapa · Construir",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      ""
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Primera entidad",
-    "meta": [
-      "qa / repo",
-      "tests"
-    ],
-    "frames": [
-      [
-        "OrderApi.ts",
-        "@atc('ACME-101')",
-        "async getOrder(id: string) {",
-        "  return this.get(`/orders/${id}`)",
-        "}",
-        "1"
-      ],
-      [
-        "OrderPage.ts",
-        "@atc('ACME-102')",
-        "async openOrder(id: string) {",
-        "  await this.page.getByTestId('order-row').click()",
-        "}",
-        "1"
-      ],
-      [
-        "UiFixture.ts",
-        "class UiFixture {",
-        "  order = new OrderPage(this.page)",
-        "}",
-        " ",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente elige la entidad de más tráfico según el plan maestro y la construye de punta a punta. El resto queda como seguimiento.",
-      "La página usa localizadores propios y cada acción lleva su clave @atc. Si el frontend no expone data-testid, el agente lo pide.",
-      "Las fixtures exponen el componente nuevo para que los tests lo reciban ya armado."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "Order"
-  },
-  {
-    "kind": "diff",
-    "title": "Claves de ejemplo",
-    "meta": [
-      "AuthApi.ts",
-      "ATC"
-    ],
-    "frames": [
-      [
-        "@atc('PROJ-101')",
-        "Clave del ejemplo del boilerplate."
-      ],
-      [
-        "@atc('ACME-103')",
-        "Reemplazada por la clave del proyecto."
-      ],
-      [
-        "@atc('ACME-104')",
-        "Cada id es único: el manifiesto falla ante un duplicado."
-      ]
-    ],
-    "words": [
-      "AuthApi y LoginPage se conservan, pero todavía traen los ids de ejemplo.",
-      "El agente los reescribe con la clave del proyecto.",
-      "Cada id debe ser único, porque el TMS y el informe de cobertura agrupan por id. kata:manifest:check falla ante un duplicado."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "ACME-103"
-  },
-  {
-    "kind": "term",
-    "title": "Borrar el ejemplo",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "rm -r tests/e2e/module-example tests/integration/module-example",
-        "✓ 2 carpetas de ejemplo eliminadas"
-      ],
-      [
-        "grep -rniE \"hotel|booking\" tests/data",
-        "(sin resultados)"
-      ],
-      [
-        "bun run kata:manifest",
-        "✓ manifest regenerado · 0 entradas Example"
-      ]
-    ],
-    "words": [
-      "Con la entidad real funcionando, el agente borra los Example*, los specs de ejemplo y los datos de hotel y reservas.",
-      "Un grep vacío confirma que no queda dominio de ejemplo.",
-      "El manifiesto se regenera: debe listar la entidad nueva y ninguna entrada Example."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "manifest"
-  },
-  {
-    "kind": "term",
-    "title": "Primer smoke",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run test:smoke",
-        "✓ 1 passed · @critical · staging"
-      ],
-      [
-        "bun run test --grep @smoke",
-        "✕ 0 tests · la etiqueta correcta es @critical"
-      ]
-    ],
-    "words": [
-      "El primer smoke corre en staging contra la entidad nueva. Debe ejecutarse al menos una prueba @critical.",
-      "La etiqueta del smoke es @critical. Una prueba marcada @smoke no se selecciona y el agente la corrige."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "@critical"
-  },
-  {
-    "kind": "edit",
-    "title": "CI y reporte",
-    "meta": [
-      ".github / workflows",
-      "repo"
-    ],
-    "frames": [
-      [
-        "smoke.yml",
-        "inputs:",
-        "  environment:",
-        "    options: [local, staging]",
-        "grep: \"@critical\"",
-        "3"
-      ],
-      [
-        "allurerc.mjs",
-        "export default {",
-        "  name: 'Acme Shop QA',",
-        "}",
-        " ",
-        "2"
-      ],
-      [
-        "dbhub.toml",
-        "[[sources]]",
-        "id = \"staging\"",
-        "type = \"postgres\"",
-        "host = \"${DBHUB_HOST}\"",
-        "4"
-      ]
-    ],
-    "words": [
-      "El agente iguala las opciones de entorno de los workflows con las del proyecto y el filtro de smoke con @critical. Los secretos de GitHub los pone la persona: el agente solo lista los nombres.",
-      "El nombre del reporte Allure deja de ser Agentic QA Boilerplate.",
-      "Si hay base de datos, dbhub.toml y las variables DBHUB_* se completan por nombre. Sin base de datos, el MCP dbhub se desactiva en cada host."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "smoke.yml"
-  },
-  {
-    "kind": "edit",
-    "title": "MCP en cada host",
-    "meta": [
-      "qa / repo",
-      "repo"
-    ],
-    "frames": [
-      [
-        ".mcp.json",
-        "\"openapi\": {",
-        "  \"env\": { \"API_BASE_URL\": \"${API_BASE_URL}\" }",
-        "}",
-        " ",
-        "2"
-      ],
-      [
-        "opencode.jsonc",
-        "\"openapi\": {",
-        "  \"environment\": { \"API_BASE_URL\": \"{env:API_BASE_URL}\" }",
-        "}",
-        " ",
-        "2"
-      ],
-      [
-        "config.toml",
-        "[mcp_servers.openapi]",
-        "env_vars = [\"API_BASE_URL\"]",
-        " ",
-        " ",
-        "2"
-      ]
-    ],
-    "words": [
-      "Los cuatro archivos de host (.mcp.json, opencode.jsonc, .codex/config.toml y .pi/mcp.json) deben decir lo mismo, cada uno en su sintaxis.",
-      "Los valores se referencian por nombre de variable. Un valor faltante es una parada dura: el agente nombra la variable.",
-      "Un valor escrito en .env no llega a un servidor MCP que ya está en marcha: la persona reinicia la sesión."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "MCP"
-  },
-  {
-    "kind": "chat",
-    "title": "Secretos y reinicio",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Secretos",
-        "Listo el CI",
-        "Secretos de GitHub por cargar: STAGING_USER_EMAIL y STAGING_USER_PASSWORD. No los envío sin tu confirmación."
-      ],
-      [
-        "Reinicio",
-        "Cargados",
-        "Reinicia la sesión para que los MCP lean los valores nuevos."
-      ]
-    ],
-    "words": [
-      "Subir secretos al repositorio es una acción hacia afuera. El agente pide confirmación o solo lista los comandos, y nunca ve el valor.",
-      "Tras cambiar un valor de MCP, la persona reinicia la sesión para que los servidores lean la configuración nueva."
-    ],
-    "phase": 2,
-    "doc": 13,
-    "cargo": "Secretos"
-  },
-  {
-    "title": "Repaso · Construir",
-    "kind": "quiz",
-    "name": "Construir",
-    "phase": 2,
-    "questions": [
-      [
-        "¿Qué etiqueta usa el smoke?",
-        [
-          "@smoke",
-          "@critical",
-          "@sanity"
-        ],
-        1,
-        "Una prueba @smoke selecciona cero. La configuración y los workflows coinciden en @critical."
-      ],
-      [
-        "¿Qué ocurre si dos @atc comparten id?",
-        [
-          "Se ignora el segundo",
-          "kata:manifest:check falla",
-          "El TMS los une"
-        ],
-        1,
-        "El id es la clave por la que agrupan el TMS y el informe de cobertura."
-      ],
-      [
-        "¿Quién sube los secretos a GitHub?",
-        [
-          "El agente al terminar",
-          "Nadie sin confirmación: el agente pregunta o lista los comandos",
-          "El workflow los crea"
-        ],
-        1,
-        "Es una acción hacia afuera y el valor lo escribe una persona."
-      ]
-    ],
-    "summary": "El agente deja la entidad real con su smoke, el ejemplo borrado y el CI y los MCP alineados."
-  },
-  {
-    "title": "Mapa · Validar",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      ""
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Gate en orden",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run types:check",
-        "✓ 0 errores"
-      ],
-      [
-        "bun run lint:check",
-        "✕ 2 errores · el agente se detiene"
-      ],
-      [
-        "bun run vars:check",
-        "sin ejecutar · espera la aprobación del arreglo"
-      ]
-    ],
-    "words": [
-      "El gate tiene trece pasos en orden fijo, y empieza por los tipos.",
-      "Ante el primer fallo, el agente se detiene y reporta el diagnóstico. Un arreglo necesita aprobación antes de aplicarse.",
-      "Los pasos siguientes no corren hasta que el anterior pasa, así la causa de una falla no se mezcla con otra."
-    ],
-    "phase": 3,
-    "doc": 14,
-    "cargo": "lint"
-  },
-  {
-    "kind": "term",
-    "title": "Smoke y sesión",
-    "meta": [
-      "qa / repo"
-    ],
-    "frames": [
-      [
-        "bun run test:smoke",
-        "✓ 1 passed · setup api + ui"
-      ],
-      [
-        "bun run test:smoke",
-        "✓ 1 passed · reutiliza .auth/"
-      ],
-      [
-        "bun run repo:check",
-        "✓ repo:check · 0 errores"
-      ]
-    ],
-    "words": [
-      "El primer smoke en staging ejecuta al menos una prueba @critical.",
-      "El segundo debe reutilizar .auth/ y ser más rápido. Si repite el setup de autenticación, la reutilización de sesión está rota.",
-      "Por último corre repo:check, la puerta de todo el repositorio."
-    ],
-    "phase": 3,
-    "doc": 14,
-    "cargo": "repo:check"
-  },
-  {
-    "kind": "edit",
-    "title": "Escaneo final",
-    "meta": [
-      ".context / reports",
-      "reports"
-    ],
-    "frames": [
-      [
-        "test-framework-adaptation-plan.md",
-        "| Subsystem | State |",
-        "| ATC keys | ADAPTED |",
-        "| MCP parity | ADAPTED |",
-        "| Example data | ADAPTED |",
-        "2"
-      ],
-      [
-        "agent-project.md",
-        "## Test framework adaptation",
-        "- Auth: token per run",
-        "- First entity: Order",
-        "- OpenAPI: staging URL",
-        "2"
-      ],
-      [
-        "test-framework-adaptation-plan.md",
-        "> Status: COMPLETED",
-        "## Results",
-        "GitHub Secrets pending: 2",
-        " ",
-        "1"
-      ]
-    ],
-    "words": [
-      "El escaneo vuelve a correr cada señal y muestra la tabla GENERIC / ADAPTED. En una re-ejecución, esa tabla es el informe.",
-      "El agente actualiza agent-project.md con la estrategia de auth, la primera entidad y la fuente de OpenAPI. AGENTS.md y el CLAUDE.md de una línea no se tocan.",
-      "El plan pasa a COMPLETED con los archivos, los vacíos que quedan y los secretos que la persona todavía debe cargar."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "ADAPTED"
-  },
-  {
-    "kind": "chat",
-    "title": "Informe y siguientes",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Informe",
-        "/test-framework-adaptation adapt order",
-        "Entidad Order cableada · setups ✓ · smoke ✓ · sesión reutilizada ✓ · tabla: todo ADAPTED."
-      ],
-      [
-        "Pendiente",
-        "¿Qué falta?",
-        "Quedan 2 secretos de GitHub por cargar y la limpieza de docs propios, si no se aprobó."
-      ],
-      [
-        "Siguiente",
-        "¿Qué sigue?",
-        "/test-automation escribe los tests de cada ticket. /regression-testing corre las suites en CI."
-      ]
-    ],
-    "words": [
-      "El agente informa las entidades cableadas, los facades, los setups, el smoke, la reutilización de sesión, el MCP sincronizado y la tabla GENERIC / ADAPTED.",
-      "Lo pendiente queda a la vista: secretos de GitHub, la limpieza de los docs propios si se difirió y los vacíos de discovery.",
-      "Con el framework adaptado, /test-automation puede escribir los tests de cada ticket y /regression-testing correr las suites. Antes, /project-discovery y /project-context dejan el contexto."
-    ],
-    "phase": 3,
-    "doc": 17,
-    "cargo": "Informe"
-  },
-  {
-    "title": "Repaso · Validar",
-    "kind": "quiz",
-    "name": "Validar",
-    "phase": 3,
-    "questions": [
-      [
-        "¿Qué hace el gate ante el primer fallo?",
-        [
-          "Sigue con los pasos restantes",
-          "Se detiene y reporta; el arreglo necesita aprobación",
-          "Aplica el arreglo en silencio"
-        ],
-        1,
-        "El agente reporta el diagnóstico y espera la aprobación antes de arreglar."
-      ],
-      [
-        "¿Qué demuestra un segundo smoke que no repite el login?",
-        [
-          "Que se reutiliza la sesión de .auth/",
-          "Que se omitió la prueba",
-          "Que hay un error de caché"
-        ],
-        0,
-        "Si volviera a ejecutar el setup, la reutilización de sesión estaría rota."
-      ],
-      [
-        "¿Qué skill escribe después los tests de cada ticket?",
-        [
-          "/regression-testing",
-          "/test-automation",
-          "/project-discovery"
-        ],
-        1,
-        "/regression-testing corre las suites en CI y /project-discovery ocurre antes."
-      ]
-    ],
-    "summary": "El agente deja el framework validado, con la tabla de cierre y lo pendiente a la vista."
-  }
-],
         phases = [
-  [
-    "Analizar",
-    "Escaneo, preguntas y plan",
-    "El agente mide qué sigue genérico, lee el contexto y deja un plan sin escribir código. Nada cambia hasta que se aprueba.",
-    3
-  ],
-  [
-    "Cablear",
-    "Identidad, API y login",
-    "El agente completa las variables del proyecto, sincroniza la API con facades y deja funcionando el login real.",
-    12
-  ],
-  [
-    "Construir",
-    "Entidad, CI y MCP",
-    "El agente crea la primera entidad de punta a punta, borra el ejemplo y alinea CI, manifiesto y MCP.",
-    21
-  ],
-  [
-    "Validar",
-    "Gate y cierre",
-    "El agente corre el gate en orden, repite el escaneo y entrega el informe con lo que quedó pendiente.",
-    30
-  ]
-];
+          [
+            'Analizar',
+            'Escaneo, preguntas y plan',
+            'El agente mide qué sigue genérico, lee el contexto y deja un plan sin escribir código. Nada cambia hasta que se aprueba.',
+            3,
+          ],
+          [
+            'Cablear',
+            'Identidad, API y login',
+            'El agente completa las variables del proyecto, sincroniza la API con facades y deja funcionando el login real.',
+            12,
+          ],
+          [
+            'Construir',
+            'Entidad, CI y MCP',
+            'El agente crea la primera entidad de punta a punta, borra el ejemplo y alinea CI, manifiesto y MCP.',
+            21,
+          ],
+          [
+            'Validar',
+            'Gate y cierre',
+            'El agente corre el gate en orden, repite el escaneo y entrega el informe con lo que quedó pendiente.',
+            30,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -4100,9 +4823,10 @@ repo:check</div>
         Pi: '/skill:test-framework-adaptation adapt order',
       };
       const implicit = {
-        sentence: "Adapta el framework a mi proyecto: conecta el login, las variables y los fixtures con el stack real",
-        mark: "stack real",
-        via: "El agente reconoce el pedido por la descripción de la skill. /project-discovery y la verificación previa de /test-automation la nombran, pero no la ejecutan: la persona la invoca.",
+        sentence:
+          'Adapta el framework a mi proyecto: conecta el login, las variables y los fixtures con el stack real',
+        mark: 'stack real',
+        via: 'El agente reconoce el pedido por la descripción de la skill. /project‑discovery y la verificación previa de /test‑automation la nombran, pero no la ejecutan: la persona la invoca.',
       };
       let mode = 0,
         at = 0;
@@ -4120,7 +4844,7 @@ repo:check</div>
         const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
-        ticket.textContent = mode ? implicit.mark : "order";
+        ticket.textContent = mode ? implicit.mark : 'order';
         const cut = text.indexOf(ticket.textContent);
         if (cut >= 0)
           run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
@@ -4181,12 +4905,12 @@ repo:check</div>
       $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
 
       const automation = 'test-automation' === 'test-automation';
-      const skill = "Adaptación";
+      const skill = 'Adaptación';
       const icons = [
-        "<path d=\"M9 6H6v23h20V6h-3M11 3h10v6H11ZM11 16h10m-10 6h6\"/>",
-        "<path d=\"M11 4v7m10-7v7M7 11h18v5a9 9 0 0 1-18 0ZM16 25v4\"/>",
-        "<path d=\"M4 17h11v11H4Zm13 0h11v11H17ZM10 4h11v10H10Z\"/>",
-        "<path d=\"M16 3 5 7v8c0 7 5 12 11 14 6-2 11-7 11-14V7ZM11 16l4 4 7-8\"/>"
+        '<path d="M9 6H6v23h20V6h-3M11 3h10v6H11ZM11 16h10m-10 6h6"/>',
+        '<path d="M11 4v7m10-7v7M7 11h18v5a9 9 0 0 1-18 0ZM16 25v4"/>',
+        '<path d="M4 17h11v11H4Zm13 0h11v11H17ZM10 4h11v10H10Z"/>',
+        '<path d="M16 3 5 7v8c0 7 5 12 11 14 6-2 11-7 11-14V7ZM11 16l4 4 7-8"/>',
       ];
       function emblem(i) {
         return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
@@ -4214,8 +4938,9 @@ repo:check</div>
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "Del ejemplo al <span>proyecto real</span>";
-        const overview = "El agente sigue esta ruta para adaptar el framework. Si el repo ya está adaptado, informa y se detiene en la primera fase.";
+        const title = 'Del ejemplo al <span>proyecto real</span>';
+        const overview =
+          'El agente sigue esta ruta para adaptar el framework. Si el repo ya está adaptado, informa y se detiene en la primera fase.';
         const stage = $('stage');
         stage.className = 'map';
         stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
@@ -4411,7 +5136,7 @@ repo:check</div>
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = 'qa / repo';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
@@ -4439,7 +5164,7 @@ repo:check</div>
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |grep |cat |node |bunx )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4464,7 +5189,7 @@ repo:check</div>
                 : kind === 'save'
                   ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Vacío' : b}</div><b class="action target">${c}</b>`
                   : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
-            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+            view = `<div class="browser"><div class="rowline"><strong>◈　${m[0]}</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
  ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
             break;
           }
@@ -4717,7 +5442,12 @@ repo:check</div>
             ? 'Repaso'
             : 'Siguiente';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/test-framework-adaptation　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/test-framework-adaptation</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
