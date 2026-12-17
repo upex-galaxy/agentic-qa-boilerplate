@@ -134,6 +134,10 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       #next {
         color: var(--ink);
@@ -356,7 +360,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -1528,6 +1532,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -2350,7 +2364,7 @@
             </g>
           </svg>
         </div>
-        <h1>/sprint-<span>testing</span></h1>
+        <h1 style="--len: 15">/sprint-<span>testing</span></h1>
         <p>El agente prueba historias, verifica correcciones y entrega evidencia.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
@@ -3093,11 +3107,12 @@
       <div class="ref-grid ref-g2 ref-mt-m">
         <div class="ref-mk ref-sm">
           Claude Code &gt; /sprint-testing single-issue UPEX-277 &gt; /sprint-testing sprint-wide 12
-          &gt; /sprint-testing UPEX-277 &larr; pregunta el modo OpenCode &gt; /sprint-testing single-issue
-          UPEX-277 &gt; /sprint-testing sprint-wide 12 Codex &gt; $sprint-testing single-issue
-          UPEX-277 &gt; $sprint-testing sprint-wide 12 Pi &gt; /skill:sprint-testing single-issue
-          UPEX-277 &gt; /skill:sprint-testing sprint-wide 12 También la disparan frases como &gt; QA this user
-          story · retest bug UPEX-445 &gt; process sprint 5 · resume sprint testing
+          &gt; /sprint-testing UPEX-277 &larr; pregunta el modo OpenCode &gt; /sprint-testing
+          single-issue UPEX-277 &gt; /sprint-testing sprint-wide 12 Codex &gt; $sprint-testing
+          single-issue UPEX-277 &gt; $sprint-testing sprint-wide 12 Pi &gt; /skill:sprint-testing
+          single-issue UPEX-277 &gt; /skill:sprint-testing sprint-wide 12 También la disparan frases
+          como &gt; QA this user story · retest bug UPEX-445 &gt; process sprint 5 · resume sprint
+          testing
         </div>
         <div class="ref-stack">
           <div class="ref-card">
@@ -3128,9 +3143,10 @@
       </div>
       <div class="ref-notes">
         Una sola forma de invocar en cada host: skill más modo. En Claude Code y en OpenCode es el
-        slash; en Codex es $sprint-testing más el modo; en Pi es /skill:sprint-testing más el modo. No hay archivos de comando aparte. El resto de los argumentos (el KEY, el número de
-        sprint) se reenvía tal cual. Un worker de una flota arranca con /sprint-testing KEY fleet
-        worker y su brief: el prompt ya responde el modo.
+        slash; en Codex es $sprint-testing más el modo; en Pi es /skill:sprint-testing más el modo.
+        No hay archivos de comando aparte. El resto de los argumentos (el KEY, el número de sprint)
+        se reenvía tal cual. Un worker de una flota arranca con /sprint-testing KEY fleet worker y
+        su brief: el prompt ya responde el modo.
       </div>
     </template>
     <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
@@ -4842,7 +4858,7 @@
             ],
             phase: 3,
             doc: 24,
-            cargo: '',
+            cargo: 'Reporte QA',
           },
           {
             title: 'Repaso · Informar',
@@ -4965,7 +4981,9 @@
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -5287,7 +5305,7 @@
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];

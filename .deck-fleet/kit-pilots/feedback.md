@@ -3,3 +3,4 @@ LESSON: The two pilots had a second prose note about OpenCode and Codex (test-au
 CONFLICT: production Detail text said OpenCode and Codex name the skill in prose; changed to `/skill` for OpenCode, `$skill` for Codex, per §2.1.
 STANDARD: the toggle sits above the typed text; the implicit sentence uses the body font; the example label reads "any agent"; the `#via` line is hidden in Explicit.
 DOUBT: the caller line for test-automation names /test-documentation as the skill that hands over the work, not as a verified implicit invoker.
+LESSON: prettier --write with --ignore-path /dev/null rewraps the lines you edited in a deck; run it before committing so the repository format check stays clean.

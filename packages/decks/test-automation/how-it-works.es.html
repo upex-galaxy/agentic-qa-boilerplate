@@ -134,6 +134,10 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       #next {
         color: var(--ink);
@@ -356,7 +360,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -1528,6 +1532,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -2350,7 +2364,7 @@
             </g>
           </svg>
         </div>
-        <h1>/test-<span>automation</span></h1>
+        <h1 style="--len: 16">/test-<span>automation</span></h1>
         <p>El agente automatiza casos aprobados o explica pruebas existentes.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
@@ -2732,7 +2746,8 @@
           <p>
             OpenCode usa el mismo slash:
             <span class="ref-mono">/test-automation explain &lt;scope&gt;</span>. Codex usa
-            <span class="ref-mono">$test-automation explain &lt;scope&gt;</span>. El <b>primer token</b> que coincide con un modo ES el modo y el resto se reenvía; sin
+            <span class="ref-mono">$test-automation explain &lt;scope&gt;</span>. El
+            <b>primer token</b> que coincide con un modo ES el modo y el resto se reenvía; sin
             coincidencia aplica <span class="ref-mono">automate</span>, y si el pedido puede ser
             cualquiera de los dos, la skill pregunta. En Pi:
             <span class="ref-mono">/skill:test-automation explain &lt;scope&gt;</span>.
@@ -3975,8 +3990,8 @@
           <p>
             <span class="ref-kbd">/test-automation</span> (modo
             <span class="ref-mono">automate</span>) o
-            <span class="ref-kbd">/test-automation explain</span> en Claude Code; en OpenCode igual; en Codex,
-            <span class="ref-kbd">$test-automation explain</span>; en Pi,
+            <span class="ref-kbd">/test-automation explain</span> en Claude Code; en OpenCode igual;
+            en Codex, <span class="ref-kbd">$test-automation explain</span>; en Pi,
             <span class="ref-kbd">/skill:test-automation explain</span>. También por frases como
             <i>"automate ticket"</i>, <i>"create API test"</i>, <i>"break-down-tests"</i>. Siempre
             se carga ANTES de escribir código de test.
@@ -4991,7 +5006,9 @@
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -5314,7 +5331,7 @@
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];

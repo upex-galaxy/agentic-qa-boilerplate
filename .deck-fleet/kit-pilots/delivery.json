@@ -7,7 +7,15 @@
     "packages/decks/test-automation/how-it-works.en.html"
   ],
   "duration_min": 40,
-  "checks": "pass: prettier --check on the four decks; review.cjs parity true, no errors; ES new text in tuteo",
+  "checks": "pass: prettier --check on the four decks; review.cjs parity true, no errors; ES new text in tuteo; review.cjs parity true, no errors, no hscroll after lessons 18-25",
   "verified_widths": [1440, 768, 390],
-  "blocked": null
+  "blocked": null,
+  "lessons_applied": [
+    "18 phone title bars nowrap",
+    "19 cover title font-size with --len",
+    "20 #sample ellipsis",
+    "21 cover highlight guard (cut >= 0)",
+    "24 term prompt regex extended (git, gh, echo, mv, rm, npx, python3)",
+    "25 sprint-testing chat 'Entrega'/'Handoff' got cargo 'Reporte QA'/'QA report'"
+  ]
 }
