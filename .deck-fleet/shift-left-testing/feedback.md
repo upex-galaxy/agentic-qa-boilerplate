@@ -1,0 +1,10 @@
+LESSON: The pilot CSS does not yet carry the phone titlebar fix: at 390 the app name (`Terminal`, `VS Code`, `QA · Chat`) and the `EJEMPLO` label wrap letter by letter. Detect: look at any tool frame at 390. Fix: at max-width 720px set `.titlebar strong, .titlebar small {white-space: nowrap; flex: none}` and make `.titlebar span` ellipsize (`min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap`).
+LESSON: The cover `bdi` highlight breaks (text sliced) when the implicit sentence does not contain the highlighted token (`indexOf` returns -1). Detect: click Implicit with a sentence without the key. Fix: only split when `cut >= 0`.
+LESSON: A converter script that rebuilds the deck must read the production text from a saved copy, not from the output path, or the second run reads its own output.
+CONFLICT: Production invocation slide said OpenCode and Codex name the skill in prose. Rewritten per standard 2.1 in the Detail topic "Cómo invocarlo / How to invoke" (OpenCode `/`, Codex `$`, Pi `/skill:`).
+CONFLICT: Production fleet slide said the autonomous interview writes doubts in `## Open Questions`; SKILL.md says `## Critical Questions for PO` or `## Technical Questions for Dev`. Corrected in the Fleet seam topic.
+CONFLICT: Production handoff slide had no explicit AI Effort step although SKILL.md makes it binding (step 2b). Added one card to the Handoff topic with the skill's rules.
+CONFLICT: Production examples used `UPEX-100` keys; replaced by fictional `DEMO-100` in the Detail topics (standard: fictional examples).
+STANDARD: The board frame needed per-slide column and ticket labels for the fleet slide; added optional `cols`, `tix`, `base`, `still` fields to the `board` case (defaults keep the pilot behavior).
+DOUBT: No skill invokes `/shift-left-testing` by itself (only `/agentic-qa-onboard` and `git-flow-master` route to it in tables), so the implicit line names `/agentic-qa-onboard` as the one verified routing source, not as a caller. Confirm the wording.
+DOUBT: `bun run format:check` fails on `packages/pages-home/test-management.es.html` (not this unit).

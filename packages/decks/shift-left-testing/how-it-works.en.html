@@ -2191,6 +2191,20 @@
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        .titlebar strong,
+        .titlebar small {
+          white-space: nowrap;
+          flex: none;
+        }
+        .titlebar {
+          gap: 0.6rem;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
         h1 {
           font-size: min(6.4rem, 7.4vw);
           margin-left: auto;
@@ -2685,7 +2699,6 @@
 > groom the backlog</pre>
 <p class="ref-small ref-mt-m">No modes: the skill has no <code>## Mode routing</code> and no single-issue mode. The args are the Story list; for an urgent one, a list of length 1. With no IDs, it builds the backlog JQL.</p>
 <p class="ref-small">The skill’s description (refine the ACs of a backlog batch before the sprint) is what the agent matches against the request. There is no <code>disable-model-invocation</code>, so implicit invocation is enabled. <code>/agentic-qa-onboard</code> routes pre-sprint refinement here.</p>
-<div class="ref-notes">This note corrects the previous deck version, which said OpenCode and Codex name the skill in prose: OpenCode uses the slash, Codex uses <code>$</code> and Pi uses <code>/skill:</code>.</div>
     </template>
     <template id="doc6" data-phase="1" data-doc="6" data-label="Phase 1 · Selection">
 <p class="ref-kicker">phase 1: selection · the triage funnel</p>
