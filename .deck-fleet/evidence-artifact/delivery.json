@@ -1,0 +1,11 @@
+{
+  "unit": "evidence-artifact",
+  "files": [
+    "packages/decks/evidence-artifact/how-it-works.es.html",
+    "packages/decks/evidence-artifact/how-it-works.en.html"
+  ],
+  "duration_min": 60,
+  "checks": "pass: prettier, docs:check, lint:check; review.cjs parity true, no errors",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

@@ -569,8 +569,7 @@
         border-bottom: 1.6px solid var(--edge);
         border-bottom-left-radius: 0.45rem;
       }
-      .tree div:nth-child(2):after,
-      .tree div:nth-child(3):after {
+      .tree div:nth-child(n + 2):nth-last-child(n + 3):after {
         content: '';
         position: absolute;
         left: -1.96rem;
@@ -1840,6 +1839,12 @@
       #reading .dg .t-s { font-size: 16px; }
       #reading .dg .t-m { font-family: var(--mono); font-size: 15px; fill: var(--aqua); }
       #reading .dg .t-l { font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; fill: var(--violet); }
+      #reading .ref-scroll { overflow-x: auto; margin: 0.9em 0; }
+      #reading .dg.wide { min-width: 1100px; margin: 0; }
+      #reading .dg.wide .t-b { font-size: 16px; }
+      #reading .dg.wide .t-s { font-size: 13.5px; }
+      #reading .dg.wide .t-m { font-size: 12.5px; }
+      #reading .dg.wide .t-l { font-size: 11.5px; }
       #reading .dg .bx, #reading .dg .bx-soft { fill: var(--sheet); stroke: var(--edge); stroke-width: 1.4; }
       #reading .dg .bx-acc { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
       #reading .dg .bx-good { fill: var(--sheet); stroke: var(--good); stroke-width: 1.8; }
@@ -2525,6 +2530,13 @@
               <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
             >evals/
           </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3"
+              /></svg
+            >evals.json
+          </div>
         </div>
         <p class="caption"></p>
       </section>
@@ -2610,7 +2622,7 @@
 
 <p class="ref-kicker">Mapa</p>
 <h3>Del testing a la página publicada</h3>
-<svg aria-label="Flujo de evidence-artifact: capturar en el pack durante Stage 2, construir, publicar, registrar y enlazar en Stage 3, con una rama de retest que reusa la misma url" class="dg" role="img" viewBox="0 0 1200 400">
+<div aria-label="Flujo de evidence-artifact: capturar en el pack durante Stage 2, construir, publicar, registrar y enlazar en Stage 3, con una rama de retest que reusa la misma url" class="ref-scroll" role="region" tabindex="0"><svg aria-label="Flujo de evidence-artifact: capturar en el pack durante Stage 2, construir, publicar, registrar y enlazar en Stage 3, con una rama de retest que reusa la misma url" class="dg wide" role="img" viewBox="0 0 1200 400">
 <defs><marker id="ea-a" markerHeight="7" markerWidth="7" orient="auto" refX="9" refY="5" viewBox="0 0 10 10"><path class="ar" d="M0 0L10 5L0 10z"></path></marker></defs>
 <text class="t-l" x="0" y="14">STAGE 2 · SE TESTEA</text>
 <rect class="bx-soft" height="74" rx="10" width="190" x="0" y="26"></rect>
@@ -2660,7 +2672,7 @@
 <text class="t-s" x="714" y="300">round, currentRound, rounds[]</text>
 <text class="t-s" x="714" y="318">se publica con la url que ya trae el pack</text>
 <text class="t-s" x="0" y="370">Lo que entra al pack durante Stage 2 nunca se reescribe de memoria al cierre.</text>
-</svg>
+</svg></div>
 <div class="ref-notes">Sección "The flow" del SKILL.md, reproducida en el diagrama. Bug antes que historia: Compact Rule "Give a bug its own pack... Build and publish bug pages before the story page".</div>
 
     </template>
@@ -2917,7 +2929,8 @@ datos personales -&gt; cajas "redact"</pre>
       "En references/ abre la guía del momento. workflow.md da el paso a paso, pack-schema.md el formato del pack y privacy.md lo que no puede mostrarse.",
       "scripts/build.py renderiza el pack en HTML con Python y Pillow, sin llamadas de red. test_build.py trae sus pruebas de regresión.",
       "templates/ guarda la página aprobada con su CSS y JavaScript compartidos. Solo se tocan cuando la persona dueña pide un cambio de diseño.",
-      "evals/evals.json reúne pedidos para comprobar cuándo debe activarse esta skill. Es independiente de las pruebas del producto."
+      "La carpeta evals/ permite comprobar cuándo debería activarse esta skill. Es independiente de las pruebas del producto.",
+      "evals.json contiene pedidos con su comportamiento esperado. Armar y publicar la página de evidencia de un ticket corresponde a esta skill. Filar el bug en Jira le toca a /sprint-testing."
     ]
   },
   {
@@ -3497,8 +3510,8 @@ datos personales -&gt; cajas "redact"</pre>
       ],
       [
         "Persona dueña",
-        "Publicada en privado",
-        "El agente informa las url como privadas. La persona dueña las comparte desde el menú Share de la página."
+        "Puede abrirla el equipo?",
+        "Todavía no. El agente informa las url como publicadas en privado y la persona dueña las comparte desde el menú Share de la página."
       ],
       [
         "Conductor",
