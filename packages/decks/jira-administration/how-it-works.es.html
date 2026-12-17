@@ -2184,6 +2184,9 @@
         }
       }
 
+      #reader[open] {
+        grid-template-columns: minmax(0, 1fr);
+      }
       #reading .ref-figure {
         overflow-x: auto;
         margin: 1em 0;
@@ -2454,7 +2457,10 @@
           </svg>
         </div>
         <h1 style="--len: 20">/jira-<span>administration</span></h1>
-        <p>El agente alinea los Components de Jira con la app o repunta el repo a otro sitio, y escribe solo con tu aprobación.</p>
+        <p>
+          El agente alinea los Components de Jira con la app o repunta el repo a otro sitio, y
+          escribe solo con tu aprobación.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
             <button id="m-exp" aria-pressed="true">Explícita</button>
@@ -2667,1347 +2673,1842 @@
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
     <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
-<p>Agentic QA · Skill de workflow</p>
-    <h3 class="ref-mono"><span>/</span>jira-administration</h3>
-    <p>Dos tareas de administración que tocan a todo el proyecto: alinear los <b>Components</b> de Jira con los módulos reales de la app, y repuntar el repo a un <b>sitio nuevo de Atlassian</b> después de una migración. En las dos, la IA lee primero, te muestra el plan y no escribe nada hasta que digas que sí.</p>
-    <div>
-      <span class="ref-chip">Un modo por corrida</span>
-      <span class="ref-chip">Lee antes de tocar</span>
-      <span class="ref-chip">Escribe solo con tu OK</span>
-    </div>
-    <div class="ref-notes">Deck de la skill jira-administration. Reúne lo que antes eran dos comandos sueltos, jira-components y jira-instance-migration, que sobreviven solo como frases que la activan. Las dos tareas son raras y de alto impacto: un error se nota recién semanas después, en un filtro que no discrimina o en un campo que recibió datos que no eran suyos. </div>
+      <p>Agentic QA · Skill de workflow</p>
+      <h3 class="ref-mono"><span>/</span>jira-administration</h3>
+      <p>
+        Dos tareas de administración que tocan a todo el proyecto: alinear los <b>Components</b> de
+        Jira con los módulos reales de la app, y repuntar el repo a un
+        <b>sitio nuevo de Atlassian</b> después de una migración. En las dos, la IA lee primero, te
+        muestra el plan y no escribe nada hasta que digas que sí.
+      </p>
+      <div>
+        <span class="ref-chip">Un modo por corrida</span>
+        <span class="ref-chip">Lee antes de tocar</span>
+        <span class="ref-chip">Escribe solo con tu OK</span>
+      </div>
+      <div class="ref-notes">
+        Deck de la skill jira-administration. Reúne lo que antes eran dos comandos sueltos,
+        jira-components y jira-instance-migration, que sobreviven solo como frases que la activan.
+        Las dos tareas son raras y de alto impacto: un error se nota recién semanas después, en un
+        filtro que no discrimina o en un campo que recibió datos que no eran suyos.
+      </div>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla">
-<p class="ref-kicker">Decidir</p>
-    <h3>Cambia algo de la <span>estructura</span> de Jira?</h3>
-    <div>
-      <div class="ref-card">
-        <p class="ref-lbl">Usala para</p>
-        <ul>
-          <li>Reconciliar los <b>Components</b> del proyecto con los módulos funcionales de la app: crear los que faltan y renombrar los viejos.</li>
-          <li>Repuntar el repo a otra instancia de Atlassian tras una migración de sitio, y <b>regenerar los catálogos</b> que esa migración invalidó.</li>
-        </ul>
-        <p>Se activa también con <i>"sync Jira components"</i>, <i>"cambió la URL de Jira"</i>, <i>"repoint jira"</i> o <i>"migrar la instancia de jira"</i>.</p>
-      </div>
+      <p class="ref-kicker">Decidir</p>
+      <h3>Cambia algo de la <span>estructura</span> de Jira?</h3>
       <div>
-        <p class="ref-lbl">No es para esto: va a</p>
-        <table>
-          <tr><td>Ponerle un component a un issue puntual</td><td>la skill de testing que crea el issue, vía <span class="ref-mono">/acli</span></td></tr>
-          <tr><td>Operar tickets: crear, transicionar, comentar</td><td>/acli</td></tr>
-          <tr><td>Refrescar catálogos sin cambio de instancia</td><td><span class="ref-mono">bun run jira:sync-*</span>, directo</td></tr>
-          <tr><td>Provisionar Jira por primera vez</td><td><span class="ref-mono">docs/core/setup/jira-xray.html</span> (sitio de docs)</td></tr>
-        </table>
-        <p>Cada modo tiene su propio "no es para esto". Components no toca catálogos ni la instancia; la migración no da de alta un Jira nuevo.</p>
+        <div class="ref-card">
+          <p class="ref-lbl">Usala para</p>
+          <ul>
+            <li>
+              Reconciliar los <b>Components</b> del proyecto con los módulos funcionales de la app:
+              crear los que faltan y renombrar los viejos.
+            </li>
+            <li>
+              Repuntar el repo a otra instancia de Atlassian tras una migración de sitio, y
+              <b>regenerar los catálogos</b> que esa migración invalidó.
+            </li>
+          </ul>
+          <p>
+            Se activa también con <i>"sync Jira components"</i>, <i>"cambió la URL de Jira"</i>,
+            <i>"repoint jira"</i> o <i>"migrar la instancia de jira"</i>.
+          </p>
+        </div>
+        <div>
+          <p class="ref-lbl">No es para esto: va a</p>
+          <table>
+            <tr>
+              <td>Ponerle un component a un issue puntual</td>
+              <td>
+                la skill de testing que crea el issue, vía <span class="ref-mono">/acli</span>
+              </td>
+            </tr>
+            <tr>
+              <td>Operar tickets: crear, transicionar, comentar</td>
+              <td>/acli</td>
+            </tr>
+            <tr>
+              <td>Refrescar catálogos sin cambio de instancia</td>
+              <td><span class="ref-mono">bun run jira:sync-*</span>, directo</td>
+            </tr>
+            <tr>
+              <td>Provisionar Jira por primera vez</td>
+              <td><span class="ref-mono">docs/core/setup/jira-xray.html</span> (sitio de docs)</td>
+            </tr>
+          </table>
+          <p>
+            Cada modo tiene su propio "no es para esto". Components no toca catálogos ni la
+            instancia; la migración no da de alta un Jira nuevo.
+          </p>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">Fuentes: la descripción del SKILL.md y los "Not for" de las descripciones en references/components.md y references/instance-migration.md. Que cada skill de testing complete los components de los issues que crea viene de la doctrina de defectos: components es obligatorio en cada bug, defect, improvement y Test.</div>
+      <div class="ref-notes">
+        Fuentes: la descripción del SKILL.md y los "Not for" de las descripciones en
+        references/components.md y references/instance-migration.md. Que cada skill de testing
+        complete los components de los issues que crea viene de la doctrina de defectos: components
+        es obligatorio en cada bug, defect, improvement y Test.
+      </div>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Mapa de la skill">
-<p class="ref-kicker">Mapa</p>
-    <h3>Un modo por corrida, y el mismo <span>sello</span> en los dos</h3>
-    <h4>El primer token elige el modo; si no nombra ninguno, pregunta</h4>
-    <div>
-      <div class="ref-card"><p>Router</p><p>Qué modo?</p><p>components<br>instance-migration</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Siempre</p><p>Carga <span class="ref-mono">/acli</span></p><p>y valida credenciales<br>antes de operar</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Nunca</p><p>Los dos juntos</p><p>ni cae de uno<br>en el otro</p></div>
-    </div>
-    <h4>Modo components</h4>
-    <div>
-      <div class="ref-card"><p>Fase 1</p><p>Mapa de módulos</p><p>código + backlog</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 2</p><p>Components vivos</p><p>--list con issues</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 3</p><p>Plan + dry run</p><p>esperar tu OK</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 4</p><p>Aplicar y verificar</p><p>--apply · --list</p></div>
-    </div>
-    <h4>Modo instance-migration</h4>
-    <div>
-      <div class="ref-card"><p>Fase 0</p><p>Las dos instancias</p><p>confirmadas</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 1</p><p>Auditoría</p><p>tabla antes de editar</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fases 2 y 3</p><p>Aplicar y verificar</p><p>yaml · acli</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 4</p><p>Catálogos</p><p>regenerar y probar</p></div>
-      <span>→</span>
-      <div class="ref-card"><p>Fase 5</p><p>Commit</p><p>push según la política de git</p></div>
-    </div>
-    <div class="ref-notes">Fuente: Mode routing y Compact Rules del SKILL.md, más las fases de cada reference. Los recuadros amarillos son los puntos donde decidís vos. Cada modo carga solo su propia reference y corre solo sus propias verificaciones: nunca las del otro.</div>
+      <p class="ref-kicker">Mapa</p>
+      <h3>Un modo por corrida, y el mismo <span>sello</span> en los dos</h3>
+      <h4>El primer token elige el modo; si no nombra ninguno, pregunta</h4>
+      <div>
+        <div class="ref-card">
+          <p>Router</p>
+          <p>Qué modo?</p>
+          <p>components<br />instance-migration</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Siempre</p>
+          <p>Carga <span class="ref-mono">/acli</span></p>
+          <p>y valida credenciales<br />antes de operar</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Nunca</p>
+          <p>Los dos juntos</p>
+          <p>ni cae de uno<br />en el otro</p>
+        </div>
+      </div>
+      <h4>Modo components</h4>
+      <div>
+        <div class="ref-card">
+          <p>Fase 1</p>
+          <p>Mapa de módulos</p>
+          <p>código + backlog</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 2</p>
+          <p>Components vivos</p>
+          <p>--list con issues</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 3</p>
+          <p>Plan + dry run</p>
+          <p>esperar tu OK</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 4</p>
+          <p>Aplicar y verificar</p>
+          <p>--apply · --list</p>
+        </div>
+      </div>
+      <h4>Modo instance-migration</h4>
+      <div>
+        <div class="ref-card">
+          <p>Fase 0</p>
+          <p>Las dos instancias</p>
+          <p>confirmadas</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 1</p>
+          <p>Auditoría</p>
+          <p>tabla antes de editar</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fases 2 y 3</p>
+          <p>Aplicar y verificar</p>
+          <p>yaml · acli</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 4</p>
+          <p>Catálogos</p>
+          <p>regenerar y probar</p>
+        </div>
+        <span>→</span>
+        <div class="ref-card">
+          <p>Fase 5</p>
+          <p>Commit</p>
+          <p>push según la política de git</p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        Fuente: Mode routing y Compact Rules del SKILL.md, más las fases de cada reference. Los
+        recuadros amarillos son los puntos donde decidís vos. Cada modo carga solo su propia
+        reference y corre solo sus propias verificaciones: nunca las del otro.
+      </div>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="El contrato sellado">
-<p class="ref-kicker">Contrato</p>
-    <h3>Leer, mostrar, esperar, <span>recién ahí</span> escribir</h3>
-    <div>
-      <div class="ref-figure" tabindex="0" role="group"><svg class="ref-dg" viewBox="0 0 640 400" role="img" aria-label="El contrato de mutación: leer, plan, aprobación explícita, mutación">
-        <defs><marker id="ja-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ref-ar" d="M0 0L10 5L0 10z"/></marker></defs>
-        <rect class="ref-bx" x="10" y="20" width="270" height="76" rx="10"/>
-        <text class="ref-t-l" x="28" y="44">1 · LEER EL ESTADO VIVO</text>
-        <text class="ref-t-s" x="28" y="68">components con sus issues,</text>
-        <text class="ref-t-s" x="28" y="86">o la instancia a la que apunta el repo</text>
-        <path class="ref-ln" d="M145 96L145 130" marker-end="url(#ja-a4)"/>
-        <rect class="ref-bx" x="10" y="132" width="270" height="76" rx="10"/>
-        <text class="ref-t-l" x="28" y="156">2 · MOSTRAR EL PLAN</text>
-        <text class="ref-t-s" x="28" y="180">tabla de renames y creates,</text>
-        <text class="ref-t-s" x="28" y="198">o tabla de cambia / no cambia</text>
-        <path class="ref-ln" d="M145 208L145 242" marker-end="url(#ja-a4)"/>
-        <rect class="ref-bx-warn" x="10" y="244" width="270" height="62" rx="10"/>
-        <text class="ref-t-b" x="28" y="270">3 · Tu aprobación explícita</text>
-        <text class="ref-t-s" x="28" y="292">en la misma corrida</text>
-        <path class="ref-ln" d="M145 306L145 340" marker-end="url(#ja-a4)"/>
-        <rect class="ref-bx-good" x="10" y="342" width="270" height="50" rx="10"/>
-        <text class="ref-t-b" x="28" y="373">4 · Mutación</text>
-        <path class="ref-ln-d" d="M280 275L360 275" marker-end="url(#ja-a4)"/>
-        <rect class="ref-bx-bad" x="362" y="236" width="268" height="80" rx="10"/>
-        <text class="ref-t-b" x="378" y="262">Silencio o duda</text>
-        <text class="ref-t-s" x="378" y="286">frena y pregunta otra vez;</text>
-        <text class="ref-t-s" x="378" y="304">no hay "seguro que quiso decir sí"</text>
-        <rect class="ref-bx-soft" x="362" y="20" width="268" height="188" rx="10"/>
-        <text class="ref-t-l" x="378" y="44">QUÉ CUENTA COMO MUTACIÓN</text>
-        <text class="ref-t-s" x="378" y="70">crear, renombrar o borrar</text>
-        <text class="ref-t-s" x="378" y="90">components en Jira</text>
-        <text class="ref-t-s" x="378" y="118">editar archivos del repo</text>
-        <text class="ref-t-s" x="378" y="146">repuntar la sesión de</text>
-        <text class="ref-t-m" x="378" y="166">acli</text>
-        <text class="ref-t-s" x="378" y="194">publicar catálogos con push</text>
-      </svg></div>
+      <p class="ref-kicker">Contrato</p>
+      <h3>Leer, mostrar, esperar, <span>recién ahí</span> escribir</h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl">Sin credenciales, parada total</p><p>Si falta <span class="ref-mono">ATLASSIAN_EMAIL</span> o <span class="ref-mono">ATLASSIAN_API_TOKEN</span>, te nombra la variable, te señala <span class="ref-mono">.env</span> y <span class="ref-mono">.env.example</span> y pide reiniciar la sesión. Sin atajos, sin corrida parcial (Regla #10).</p></div>
-        <div class="ref-card"><p class="ref-lbl">El host vive en un solo lugar</p><p><span class="ref-mono">.agents/project.yaml</span> → <span class="ref-mono">issue_tracker.atlassian_url</span>. Un <span class="ref-mono">ATLASSIAN_URL</span> viejo en <span class="ref-mono">.env</span> o en el entorno es contaminación: se <b>borra</b>, no se actualiza.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Repo sin onboarding</p><p>Si <span class="ref-mono">project.project_name</span> es <span class="ref-mono">null</span>, el repo es un template: <span class="ref-mono">atlassian_url</span> y <span class="ref-mono">project_key</span> quedan en <span class="ref-mono">null</span> y lo dice en el reporte.</p></div>
+        <div class="ref-figure" tabindex="0" role="group">
+          <svg
+            class="ref-dg"
+            viewBox="0 0 640 400"
+            role="img"
+            aria-label="El contrato de mutación: leer, plan, aprobación explícita, mutación"
+          >
+            <defs>
+              <marker
+                id="ja-a4"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="ref-ar" d="M0 0L10 5L0 10z" />
+              </marker>
+            </defs>
+            <rect class="ref-bx" x="10" y="20" width="270" height="76" rx="10" />
+            <text class="ref-t-l" x="28" y="44">1 · LEER EL ESTADO VIVO</text>
+            <text class="ref-t-s" x="28" y="68">components con sus issues,</text>
+            <text class="ref-t-s" x="28" y="86">o la instancia a la que apunta el repo</text>
+            <path class="ref-ln" d="M145 96L145 130" marker-end="url(#ja-a4)" />
+            <rect class="ref-bx" x="10" y="132" width="270" height="76" rx="10" />
+            <text class="ref-t-l" x="28" y="156">2 · MOSTRAR EL PLAN</text>
+            <text class="ref-t-s" x="28" y="180">tabla de renames y creates,</text>
+            <text class="ref-t-s" x="28" y="198">o tabla de cambia / no cambia</text>
+            <path class="ref-ln" d="M145 208L145 242" marker-end="url(#ja-a4)" />
+            <rect class="ref-bx-warn" x="10" y="244" width="270" height="62" rx="10" />
+            <text class="ref-t-b" x="28" y="270">3 · Tu aprobación explícita</text>
+            <text class="ref-t-s" x="28" y="292">en la misma corrida</text>
+            <path class="ref-ln" d="M145 306L145 340" marker-end="url(#ja-a4)" />
+            <rect class="ref-bx-good" x="10" y="342" width="270" height="50" rx="10" />
+            <text class="ref-t-b" x="28" y="373">4 · Mutación</text>
+            <path class="ref-ln-d" d="M280 275L360 275" marker-end="url(#ja-a4)" />
+            <rect class="ref-bx-bad" x="362" y="236" width="268" height="80" rx="10" />
+            <text class="ref-t-b" x="378" y="262">Silencio o duda</text>
+            <text class="ref-t-s" x="378" y="286">frena y pregunta otra vez;</text>
+            <text class="ref-t-s" x="378" y="304">no hay "seguro que quiso decir sí"</text>
+            <rect class="ref-bx-soft" x="362" y="20" width="268" height="188" rx="10" />
+            <text class="ref-t-l" x="378" y="44">QUÉ CUENTA COMO MUTACIÓN</text>
+            <text class="ref-t-s" x="378" y="70">crear, renombrar o borrar</text>
+            <text class="ref-t-s" x="378" y="90">components en Jira</text>
+            <text class="ref-t-s" x="378" y="118">editar archivos del repo</text>
+            <text class="ref-t-s" x="378" y="146">repuntar la sesión de</text>
+            <text class="ref-t-m" x="378" y="166">acli</text>
+            <text class="ref-t-s" x="378" y="194">publicar catálogos con push</text>
+          </svg>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Sin credenciales, parada total</p>
+            <p>
+              Si falta <span class="ref-mono">ATLASSIAN_EMAIL</span> o
+              <span class="ref-mono">ATLASSIAN_API_TOKEN</span>, te nombra la variable, te señala
+              <span class="ref-mono">.env</span> y <span class="ref-mono">.env.example</span> y pide
+              reiniciar la sesión. Sin atajos, sin corrida parcial (Regla #10).
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">El host vive en un solo lugar</p>
+            <p>
+              <span class="ref-mono">.agents/project.yaml</span> →
+              <span class="ref-mono">issue_tracker.atlassian_url</span>. Un
+              <span class="ref-mono">ATLASSIAN_URL</span> viejo en
+              <span class="ref-mono">.env</span> o en el entorno es contaminación: se <b>borra</b>,
+              no se actualiza.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Repo sin onboarding</p>
+            <p>
+              Si <span class="ref-mono">project.project_name</span> es
+              <span class="ref-mono">null</span>, el repo es un template:
+              <span class="ref-mono">atlassian_url</span> y
+              <span class="ref-mono">project_key</span> quedan en
+              <span class="ref-mono">null</span> y lo dice en el reporte.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Compact Rules del SKILL.md. La regla del host único viene del ancla de identidad de instancia de AGENTS.md: una segunda copia del host es justamente la que se pone vieja. En un template, la skill no fabrica un commit para tapar que el valor está vacío.</div>
+      <div class="ref-notes">
+        Fuente: Compact Rules del SKILL.md. La regla del host único viene del ancla de identidad de
+        instancia de AGENTS.md: una segunda copia del host es justamente la que se pone vieja. En un
+        template, la skill no fabrica un commit para tapar que el valor está vacío.
+      </div>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Salvaguardas">
-<p class="ref-kicker">Salvaguardas</p>
-    <h3>Lo que <span>nunca</span> hace</h3>
-    <table><thead><tr><th>#</th><th>Regla</th></tr></thead>
-      <tr><td><b>R1</b></td><td>Escribir en Jira, en el repo o en la sesión de <span class="ref-mono">acli</span> sin tu aprobación explícita, dada en la misma corrida. Una rutina sin nadie solo cuenta el brief como aprobación si nombra el modo, el project key y, en una migración, los dos hosts; si no, hace solo lo de lectura y se detiene antes de escribir.</td></tr>
-      <tr><td><b>R2</b></td><td>Combinar los dos modos, o adivinar uno a partir de un "arreglá Jira" sin más.</td></tr>
-      <tr><td><b>R3</b></td><td>Borrar y recrear un component con issues asignados: para eso está el rename.</td></tr>
-      <tr><td><b>R4</b></td><td>Actualizar un <span class="ref-mono">ATLASSIAN_URL</span> en <span class="ref-mono">.env</span> o en el entorno: se borra, porque una segunda copia es la que se pone vieja.</td></tr>
-      <tr><td><b>R5</b></td><td>Adivinar el sitio de destino, o seguir si no responde 200.</td></tr>
-      <tr><td><b>R6</b></td><td>Usar <span class="ref-mono">--upex</span> para migrar tu propia instancia.</td></tr>
-      <tr><td><b>R7</b></td><td>Escribir un host o un project key en un repo template, o fabricar un commit para tapar que está vacío.</td></tr>
-    </table>
-    <div>
-      <p><b>Sin atajos:</b> credenciales faltantes, parada total.</p>
-      <p><b>Sin éxito falso:</b> un exit 0 no prueba que el catálogo esté completo.</p>
-      <p><b>Sin saltarse la política de git:</b> los catálogos publicados viajan.</p>
-    </div>
-    <div class="ref-notes">Reglas tomadas de las Compact Rules del SKILL.md y de los hard gates de cada reference. Se apoya en las Reglas críticas #10 (credenciales de MCP: parar), #5 (push a ramas protegidas según la política de git del proyecto) y #16 (un código de éxito describe la llamada, no el resultado: por eso cada modo verifica en el destino).</div>
+      <p class="ref-kicker">Salvaguardas</p>
+      <h3>Lo que <span>nunca</span> hace</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 64px">#</th>
+            <th>Regla</th>
+          </tr>
+        </thead>
+        <tr>
+          <td><b>R1</b></td>
+          <td>
+            Escribir en Jira, en el repo o en la sesión de <span class="ref-mono">acli</span> sin tu
+            aprobación explícita, dada en la misma corrida. Una rutina sin nadie solo cuenta el
+            brief como aprobación si nombra el modo, el project key y, en una migración, los dos
+            hosts; si no, hace solo lo de lectura y se detiene antes de escribir.
+          </td>
+        </tr>
+        <tr>
+          <td><b>R2</b></td>
+          <td>Combinar los dos modos, o adivinar uno a partir de un "arreglá Jira" sin más.</td>
+        </tr>
+        <tr>
+          <td><b>R3</b></td>
+          <td>Borrar y recrear un component con issues asignados: para eso está el rename.</td>
+        </tr>
+        <tr>
+          <td><b>R4</b></td>
+          <td>
+            Actualizar un <span class="ref-mono">ATLASSIAN_URL</span> en
+            <span class="ref-mono">.env</span> o en el entorno: se borra, porque una segunda copia
+            es la que se pone vieja.
+          </td>
+        </tr>
+        <tr>
+          <td><b>R5</b></td>
+          <td>Adivinar el sitio de destino, o seguir si no responde 200.</td>
+        </tr>
+        <tr>
+          <td><b>R6</b></td>
+          <td>Usar <span class="ref-mono">--upex</span> para migrar tu propia instancia.</td>
+        </tr>
+        <tr>
+          <td><b>R7</b></td>
+          <td>
+            Escribir un host o un project key en un repo template, o fabricar un commit para tapar
+            que está vacío.
+          </td>
+        </tr>
+      </table>
+      <div>
+        <p><b>Sin atajos:</b> credenciales faltantes, parada total.</p>
+        <p><b>Sin éxito falso:</b> un exit 0 no prueba que el catálogo esté completo.</p>
+        <p><b>Sin saltarse la política de git:</b> los catálogos publicados viajan.</p>
+      </div>
+      <div class="ref-notes">
+        Reglas tomadas de las Compact Rules del SKILL.md y de los hard gates de cada reference. Se
+        apoya en las Reglas críticas #10 (credenciales de MCP: parar), #5 (push a ramas protegidas
+        según la política de git del proyecto) y #16 (un código de éxito describe la llamada, no el
+        resultado: por eso cada modo verifica en el destino).
+      </div>
     </template>
     <template id="doc6" data-phase="1" data-doc="6" data-label="Components · Qué y por qué">
-<p class="ref-kicker">Modo components</p>
-    <h3>Un component es un <span>módulo</span> de la app</h3>
-    <div>
+      <p class="ref-kicker">Modo components</p>
+      <h3>Un component es un <span>módulo</span> de la app</h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl">La convención</p><p>Un component = un módulo funcional de la aplicación que corre, derivado de su superficie real (rutas, features). No sale de la taxonomía de planificación: un Epic es una unidad de trabajo, un component es una unidad del sistema.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Por qué importa</p><p>Es obligatorio en cada bug, defect, improvement y Test, y es la clave de agrupación de los tableros de cobertura. Un filtro sirve en la medida en que discrimina.</p></div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">La convención</p>
+            <p>
+              Un component = un módulo funcional de la aplicación que corre, derivado de su
+              superficie real (rutas, features). No sale de la taxonomía de planificación: un Epic
+              es una unidad de trabajo, un component es una unidad del sistema.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Por qué importa</p>
+            <p>
+              Es obligatorio en cada bug, defect, improvement y Test, y es la clave de agrupación de
+              los tableros de cobertura. Un filtro sirve en la medida en que discrimina.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Por qué un script y no <span class="ref-mono">acli</span></p>
+            <p>
+              <span class="ref-mono">acli</span> no puede crear, renombrar ni borrar components. Por
+              eso el modo maneja <span class="ref-mono">scripts/sync-jira-components.ts</span>, que
+              habla con la API REST directo (también
+              <span class="ref-mono">bun run jira:components</span>).
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Por qué un plan y no autodetección</p>
+            <p>
+              Decidir qué rutas son un mismo módulo y con qué nombre es juicio, no mecánica. La IA
+              escribe el plan, una persona lo aprueba y el script ejecuta solo lo aprobado.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Rename no es create</p>
+            <p>
+              Borrar y recrear con otro nombre deja huérfanos todos los issues asignados. El rename
+              conserva cada asignación: así migra un component viejo a la convención sin editar
+              issues en masa.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Por qué un script y no <span class="ref-mono">acli</span></p><p><span class="ref-mono">acli</span> no puede crear, renombrar ni borrar components. Por eso el modo maneja <span class="ref-mono">scripts/sync-jira-components.ts</span>, que habla con la API REST directo (también <span class="ref-mono">bun run jira:components</span>).</p></div>
-        <div class="ref-card"><p class="ref-lbl">Por qué un plan y no autodetección</p><p>Decidir qué rutas son un mismo módulo y con qué nombre es juicio, no mecánica. La IA escribe el plan, una persona lo aprueba y el script ejecuta solo lo aprobado.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Rename no es create</p><p>Borrar y recrear con otro nombre deja huérfanos todos los issues asignados. El rename conserva cada asignación: así migra un component viejo a la convención sin editar issues en masa.</p></div>
+      <div class="ref-notes">
+        Fuentes: el encabezado de scripts/sync-jira-components.ts, el "Hard gate" de
+        references/components.md y la Parte 3 de
+        agentic-qa-core/references/defect-management-doctrine.md. El deck de gestión de defectos de
+        sprint-testing muestra el mismo modelo de tres ejes desde el lado del que reporta.
       </div>
-    </div>
-    <div class="ref-notes">Fuentes: el encabezado de scripts/sync-jira-components.ts, el "Hard gate" de references/components.md y la Parte 3 de agentic-qa-core/references/defect-management-doctrine.md. El deck de gestión de defectos de sprint-testing muestra el mismo modelo de tres ejes desde el lado del que reporta.</div>
     </template>
     <template id="doc7" data-phase="1" data-doc="7" data-label="Components · Fases 1 y 2">
-<p class="ref-kicker">Modo components</p>
-    <h3>Lo que existe, lo que viene y lo que <span>ya hay</span></h3>
-    <div>
+      <p class="ref-kicker">Modo components</p>
+      <h3>Lo que existe, lo que viene y lo que <span>ya hay</span></h3>
       <div>
-        <p class="ref-lbl">Fase 1 · La IA propone, no decide</p>
-        <table>
-          <tr><td><b>1a · El código</b></td><td>La superficie real de la app. En Next.js App Router: <span class="ref-mono">app/**/page.tsx</span> y <span class="ref-mono">app/api/**/route.ts</span>; en otros stacks, su router o sus controllers. Agrupa con el vocabulario del producto: <span class="ref-mono">/checkout/cart</span> y <span class="ref-mono">/checkout/payment</span> son <span class="ref-mono">Checkout</span>.</td></tr>
-          <tr><td><b>1b · El backlog</b></td><td>Epics y Stories con áreas que el código todavía no tiene. Un component se puede declarar <b>antes</b> del código: una feature en refinamiento ya tiene Stories y Tests que lo necesitan.</td></tr>
-          <tr><td><b>1c · La propuesta</b></td><td>Cada módulo con lo que absorbe (rutas o Epic), marcado como existente o adelantado, para que corrijas la agrupación.</td></tr>
-        </table>
-        <p>Usar solo el código es el error fácil: borra en silencio todo lo planificado.</p>
+        <div>
+          <p class="ref-lbl">Fase 1 · La IA propone, no decide</p>
+          <table>
+            <tr>
+              <td><b>1a · El código</b></td>
+              <td>
+                La superficie real de la app. En Next.js App Router:
+                <span class="ref-mono">app/**/page.tsx</span> y
+                <span class="ref-mono">app/api/**/route.ts</span>; en otros stacks, su router o sus
+                controllers. Agrupa con el vocabulario del producto:
+                <span class="ref-mono">/checkout/cart</span> y
+                <span class="ref-mono">/checkout/payment</span> son
+                <span class="ref-mono">Checkout</span>.
+              </td>
+            </tr>
+            <tr>
+              <td><b>1b · El backlog</b></td>
+              <td>
+                Epics y Stories con áreas que el código todavía no tiene. Un component se puede
+                declarar <b>antes</b> del código: una feature en refinamiento ya tiene Stories y
+                Tests que lo necesitan.
+              </td>
+            </tr>
+            <tr>
+              <td><b>1c · La propuesta</b></td>
+              <td>
+                Cada módulo con lo que absorbe (rutas o Epic), marcado como existente o adelantado,
+                para que corrijas la agrupación.
+              </td>
+            </tr>
+          </table>
+          <p>Usar solo el código es el error fácil: borra en silencio todo lo planificado.</p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Choque de nombres</p>
+            <p>
+              Si el producto tiene <i>Tests</i>, <i>Runs</i> o <i>Bugs</i> como features, choca con
+              el vocabulario de QA. Propone prefijar con el nombre del producto (<span
+                class="ref-mono"
+                >Bunkai Tests</span
+              >), y el prefijo entra en el plan que aprobás: nunca se aplica solo.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Fase 2 · Components vivos</p>
+            <pre>
+bun scripts/sync-jira-components.ts \
+  --list --project {{PROJECT_KEY}}</pre>
+            <p>
+              Lista cada component <b>con su cantidad de issues</b>, que es lo que está en juego.
+              Cada módulo propuesto queda como: ya existe (skip), existe con otro nombre (rename) o
+              falta (create).
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Choque de nombres</p><p>Si el producto tiene <i>Tests</i>, <i>Runs</i> o <i>Bugs</i> como features, choca con el vocabulario de QA. Propone prefijar con el nombre del producto (<span class="ref-mono">Bunkai Tests</span>), y el prefijo entra en el plan que aprobás: nunca se aplica solo.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Fase 2 · Components vivos</p><pre>bun scripts/sync-jira-components.ts \
-  --list --project {{PROJECT_KEY}}</pre><p>Lista cada component <b>con su cantidad de issues</b>, que es lo que está en juego. Cada módulo propuesto queda como: ya existe (skip), existe con otro nombre (rename) o falta (create).</p></div>
+      <div class="ref-notes">
+        Fuente: Fases 1 y 2 de references/components.md. Adelantar un component es barato y seguro:
+        create es aditivo, rename re-etiqueta sin tocar asignaciones, y el modo se vuelve a correr
+        cuando el mapa cambia. Si el módulo sale con otro nombre es un rename; si nunca sale, es una
+        fila sin uso. El backlog se lee con bun run jira:sync-issues pull --dry-run o con lo ya
+        sincronizado en .context/PBI/epics/.
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fases 1 y 2 de references/components.md. Adelantar un component es barato y seguro: create es aditivo, rename re-etiqueta sin tocar asignaciones, y el modo se vuelve a correr cuando el mapa cambia. Si el módulo sale con otro nombre es un rename; si nunca sale, es una fila sin uso. El backlog se lee con bun run jira:sync-issues pull --dry-run o con lo ya sincronizado en .context/PBI/epics/.</div>
     </template>
     <template id="doc8" data-phase="1" data-doc="8" data-label="Components · Fases 3 y 4">
-<p class="ref-kicker">Modo components</p>
-    <h3>Un plan en JSON, un dry run y un <span>sí</span></h3>
-    <div>
+      <p class="ref-kicker">Modo components</p>
+      <h3>Un plan en JSON, un dry run y un <span>sí</span></h3>
       <div>
-        <p class="ref-lbl">Fase 3 · El plan, en <span class="ref-mono">.context/reports/jira-components-plan.json</span></p>
-        <pre>{
+        <div>
+          <p class="ref-lbl">
+            Fase 3 · El plan, en
+            <span class="ref-mono">.context/reports/jira-components-plan.json</span>
+          </p>
+          <pre>
+{
   "project": "&lt;KEY&gt;",
   "rename": [{ "from": "Bugs &amp; Defect Heatmap",
                "to": "Bunkai Bugs" }],
   "create": [{ "name": "Bunkai Auth",
                "description": "Login, registration, sessions" }]
 }</pre>
-        <p>Te lo muestra como tabla: renames separados de creates, y <b>cada rename con su cantidad de issues</b>.</p>
-      </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Dry run, por defecto</p><p>Sin <span class="ref-mono">--apply</span> el script solo muestra lo que resolvería. Un rename cuyo origen ya no está, o cuyo destino ya existe, queda como skip documentado: re-correr un plan aplicado a medias es normal.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Esperar la aprobación</p><p>Podés cambiar la agrupación, los nombres o el prefijo. Regenera el plan y lo vuelve a mostrar hasta que lo apruebes.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Fase 4 · Aplicar y verificar</p><pre>bun scripts/sync-jira-components.ts \
+          <p>
+            Te lo muestra como tabla: renames separados de creates, y
+            <b>cada rename con su cantidad de issues</b>.
+          </p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Dry run, por defecto</p>
+            <p>
+              Sin <span class="ref-mono">--apply</span> el script solo muestra lo que resolvería. Un
+              rename cuyo origen ya no está, o cuyo destino ya existe, queda como skip documentado:
+              re-correr un plan aplicado a medias es normal.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Esperar la aprobación</p>
+            <p>
+              Podés cambiar la agrupación, los nombres o el prefijo. Regenera el plan y lo vuelve a
+              mostrar hasta que lo apruebes.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Fase 4 · Aplicar y verificar</p>
+            <pre>
+bun scripts/sync-jira-components.ts \
   .context/reports/jira-components-plan.json --apply
 bun scripts/sync-jira-components.ts \
-  --list --project {{PROJECT_KEY}}</pre><p>La lista viva tiene que coincidir con el plan aprobado, con los renames mostrando sus issues intactos.</p></div>
+  --list --project {{PROJECT_KEY}}</pre>
+            <p>
+              La lista viva tiene que coincidir con el plan aprobado, con los renames mostrando sus
+              issues intactos.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fases 3 y 4 de references/components.md y el uso documentado en el encabezado del script. El reporte final trae la lista de components resultante, qué se renombró, qué se creó, qué se salteó y cualquier skip cuyo motivo convenga revisar.</div>
+      <div class="ref-notes">
+        Fuente: Fases 3 y 4 de references/components.md y el uso documentado en el encabezado del
+        script. El reporte final trae la lista de components resultante, qué se renombró, qué se
+        creó, qué se salteó y cualquier skip cuyo motivo convenga revisar.
+      </div>
     </template>
-    <template id="doc9" data-phase="2" data-doc="9" data-label="Migración · Por qué no es buscar y reemplazar">
-<p class="ref-kicker">Modo instance-migration</p>
-    <h3>La falla no es un 404: es un <span>200 OK</span></h3>
-    <div>
-      <div class="ref-figure" tabindex="0" role="group"><svg class="ref-dg" viewBox="0 0 640 380" role="img" aria-label="Cómo un catálogo viejo escribe en el campo equivocado después de una migración">
-        <defs><marker id="ja-a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ref-ar" d="M0 0L10 5L0 10z"/></marker></defs>
-        <rect class="ref-bx-acc" x="10" y="20" width="260" height="90" rx="10"/>
-        <text class="ref-t-l" x="28" y="44">CATÁLOGO SIN REGENERAR</text>
-        <text class="ref-t-m" x="28" y="70">acceptance_test_plan</text>
-        <text class="ref-t-s" x="28" y="94">→ id A (del sitio viejo)</text>
-        <path class="ref-ln" d="M270 65L360 65" marker-end="url(#ja-a8)"/>
-        <rect class="ref-bx-bad" x="362" y="20" width="268" height="90" rx="10"/>
-        <text class="ref-t-l" x="378" y="44">SITIO NUEVO</text>
-        <text class="ref-t-s" x="378" y="70">el id A existe, pero</text>
-        <text class="ref-t-b" x="378" y="94">es otro campo</text>
-        <path class="ref-ln" d="M496 110L496 150" marker-end="url(#ja-a8)"/>
-        <rect class="ref-bx-bad" x="300" y="152" width="330" height="70" rx="10"/>
-        <text class="ref-t-b" x="316" y="180">200 OK, sin error</text>
-        <text class="ref-t-s" x="316" y="204">el plan se escribe en un campo ajeno</text>
-        <rect class="ref-bx-soft" x="10" y="152" width="260" height="70" rx="10"/>
-        <text class="ref-t-s" x="28" y="180">un id inexistente daría 404</text>
-        <text class="ref-t-s" x="28" y="204">y alguien lo notaría</text>
-        <rect class="ref-bx-warn" x="10" y="262" width="620" height="100" rx="10"/>
-        <text class="ref-t-l" x="28" y="288">SEGUNDA FALLA SILENCIOSA</text>
-        <text class="ref-t-s" x="28" y="314">la configuración del repo y la sesión de acli son independientes:</text>
-        <text class="ref-t-s" x="28" y="336">el REST pega en el sitio nuevo y acli sigue leyendo el viejo,</text>
-        <text class="ref-t-s" x="28" y="354">sin ningún error que lo avise</text>
-      </svg></div>
+    <template
+      id="doc9"
+      data-phase="2"
+      data-doc="9"
+      data-label="Migración · Por qué no es buscar y reemplazar"
+    >
+      <p class="ref-kicker">Modo instance-migration</p>
+      <h3>La falla no es un 404: es un <span>200 OK</span></h3>
       <div>
-        <div class="ref-card"><p class="ref-lbl">La mitad fácil</p><p>Repuntar la URL del sitio. Es una línea en <span class="ref-mono">.agents/project.yaml</span> y un login de <span class="ref-mono">acli</span>.</p></div>
-        <div class="ref-card"><p class="ref-lbl">La mitad que evita la corrupción</p><p>Regenerar los catálogos de <span class="ref-mono">.agents/</span>. Una migración de sitio reasigna los ids de los custom fields en vez de conservarlos.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Antes, del lado de Xray</p><p>Una mudanza completa entre sitios sigue el runbook de <span class="ref-mono">/xray-cli</span> y cierra con este modo.</p></div>
+        <div class="ref-figure" tabindex="0" role="group">
+          <svg
+            class="ref-dg"
+            viewBox="0 0 640 380"
+            role="img"
+            aria-label="Cómo un catálogo viejo escribe en el campo equivocado después de una migración"
+          >
+            <defs>
+              <marker
+                id="ja-a8"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="ref-ar" d="M0 0L10 5L0 10z" />
+              </marker>
+            </defs>
+            <rect class="ref-bx-acc" x="10" y="20" width="260" height="90" rx="10" />
+            <text class="ref-t-l" x="28" y="44">CATÁLOGO SIN REGENERAR</text>
+            <text class="ref-t-m" x="28" y="70">acceptance_test_plan</text>
+            <text class="ref-t-s" x="28" y="94">→ id A (del sitio viejo)</text>
+            <path class="ref-ln" d="M270 65L360 65" marker-end="url(#ja-a8)" />
+            <rect class="ref-bx-bad" x="362" y="20" width="268" height="90" rx="10" />
+            <text class="ref-t-l" x="378" y="44">SITIO NUEVO</text>
+            <text class="ref-t-s" x="378" y="70">el id A existe, pero</text>
+            <text class="ref-t-b" x="378" y="94">es otro campo</text>
+            <path class="ref-ln" d="M496 110L496 150" marker-end="url(#ja-a8)" />
+            <rect class="ref-bx-bad" x="300" y="152" width="330" height="70" rx="10" />
+            <text class="ref-t-b" x="316" y="180">200 OK, sin error</text>
+            <text class="ref-t-s" x="316" y="204">el plan se escribe en un campo ajeno</text>
+            <rect class="ref-bx-soft" x="10" y="152" width="260" height="70" rx="10" />
+            <text class="ref-t-s" x="28" y="180">un id inexistente daría 404</text>
+            <text class="ref-t-s" x="28" y="204">y alguien lo notaría</text>
+            <rect class="ref-bx-warn" x="10" y="262" width="620" height="100" rx="10" />
+            <text class="ref-t-l" x="28" y="288">SEGUNDA FALLA SILENCIOSA</text>
+            <text class="ref-t-s" x="28" y="314">
+              la configuración del repo y la sesión de acli son independientes:
+            </text>
+            <text class="ref-t-s" x="28" y="336">
+              el REST pega en el sitio nuevo y acli sigue leyendo el viejo,
+            </text>
+            <text class="ref-t-s" x="28" y="354">sin ningún error que lo avise</text>
+          </svg>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">La mitad fácil</p>
+            <p>
+              Repuntar la URL del sitio. Es una línea en
+              <span class="ref-mono">.agents/project.yaml</span> y un login de
+              <span class="ref-mono">acli</span>.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">La mitad que evita la corrupción</p>
+            <p>
+              Regenerar los catálogos de <span class="ref-mono">.agents/</span>. Una migración de
+              sitio reasigna los ids de los custom fields en vez de conservarlos.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Antes, del lado de Xray</p>
+            <p>
+              Una mudanza completa entre sitios sigue el runbook de
+              <span class="ref-mono">/xray-cli</span> y cierra con este modo.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-notes">Fuente: "Why this is not a find-and-replace" de references/instance-migration.md. El slug del diagrama es ilustrativo: cualquier campo del catálogo corre el mismo riesgo. El cierre de la mudanza de Xray con este modo está en xray-cli/SKILL.md y en su references/migration-runbook.md.</div>
+      <div class="ref-notes">
+        Fuente: "Why this is not a find-and-replace" de references/instance-migration.md. El slug
+        del diagrama es ilustrativo: cualquier campo del catálogo corre el mismo riesgo. El cierre
+        de la mudanza de Xray con este modo está en xray-cli/SKILL.md y en su
+        references/migration-runbook.md.
+      </div>
     </template>
     <template id="doc10" data-phase="2" data-doc="10" data-label="Migración · Fases 0 y 1">
-<p class="ref-kicker">Modo instance-migration</p>
-    <h3>De dónde a dónde, y qué <span>no</span> se toca</h3>
-    <div>
+      <p class="ref-kicker">Modo instance-migration</p>
+      <h3>De dónde a dónde, y qué <span>no</span> se toca</h3>
       <div>
-        <p class="ref-lbl">Fase 0 · Resolver las dos instancias</p>
-        <table>
-          <tr><td><b>Origen</b></td><td>Lo detecta, no lo pregunta primero: <span class="ref-mono">atlassian_url</span> del yaml, la sesión de <span class="ref-mono">acli</span> y <span class="ref-mono">bun run --silent jira:url</span>. Si no coinciden, el repo ya está a medio migrar: es una reparación y te pregunta cuál es el "antes" real.</td></tr>
-          <tr><td><b>Destino</b></td><td>Nunca lo adivina. Si no vino en la invocación, pregunta: un sitio que el repo nunca contactó no se puede detectar.</td></tr>
-          <tr><td><b>Sondas</b></td><td>Dos sondas que no abren el <span class="ref-mono">.env</span>: <span class="ref-mono">test -n "${ATLASSIAN_URL+x}"</span> tiene que decir <span class="ref-mono">unset</span> y <span class="ref-mono">bunx varlock load --agent --filter ATLASSIAN_URL</span> tiene que imprimir <span class="ref-mono">{}</span>. Un hit es contaminación a limpiar, nunca evidencia.</td></tr>
-        </table>
-        <p>Confirma <span class="ref-mono">&lt;origen&gt; → &lt;destino&gt;</span> en una línea, espera, y prueba <span class="ref-mono">/rest/api/3/myself</span> en el destino: cualquier cosa distinta de <b>200</b> frena el modo.</p>
+        <div>
+          <p class="ref-lbl">Fase 0 · Resolver las dos instancias</p>
+          <table>
+            <tr>
+              <td><b>Origen</b></td>
+              <td>
+                Lo detecta, no lo pregunta primero: <span class="ref-mono">atlassian_url</span> del
+                yaml, la sesión de <span class="ref-mono">acli</span> y
+                <span class="ref-mono">bun run --silent jira:url</span>. Si no coinciden, el repo ya
+                está a medio migrar: es una reparación y te pregunta cuál es el "antes" real.
+              </td>
+            </tr>
+            <tr>
+              <td><b>Destino</b></td>
+              <td>
+                Nunca lo adivina. Si no vino en la invocación, pregunta: un sitio que el repo nunca
+                contactó no se puede detectar.
+              </td>
+            </tr>
+            <tr>
+              <td><b>Sondas</b></td>
+              <td>
+                Dos sondas que no abren el <span class="ref-mono">.env</span>:
+                <span class="ref-mono">test -n "${ATLASSIAN_URL+x}"</span> tiene que decir
+                <span class="ref-mono">unset</span> y
+                <span class="ref-mono">bunx varlock load --agent --filter ATLASSIAN_URL</span> tiene
+                que imprimir <span class="ref-mono">{}</span>. Un hit es contaminación a limpiar,
+                nunca evidencia.
+              </td>
+            </tr>
+          </table>
+          <p>
+            Confirma <span class="ref-mono">&lt;origen&gt; → &lt;destino&gt;</span> en una línea,
+            espera, y prueba <span class="ref-mono">/rest/api/3/myself</span> en el destino:
+            cualquier cosa distinta de <b>200</b> frena el modo.
+          </p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Fase 1 · Auditar antes de editar</p>
+            <p>
+              Barre el repo buscando el host de origen y clasifica cada hit en "cambia" o "no
+              cambia". La tabla se te muestra <b>antes</b> de tocar nada.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">No cambia</p>
+            <ul>
+              <li>
+                Un dominio alias que redirige al sitio activo. Pero no se ve desde el repo:
+                confirmalo a mano.
+              </li>
+              <li>Registros históricos: reescribirlos falsifica el pasado.</li>
+              <li>Código cuyo patrón ya generaliza (una regex, no un literal).</li>
+              <li><span class="ref-mono">.context/PBI/</span>: el sync lo reconstruye.</li>
+            </ul>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Ni en una lista ni en la otra</p>
+            <p>
+              Un workflow de CI, un README, <span class="ref-mono">.mcp.json</span>: pregunta antes
+              de tocarlo.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Fase 1 · Auditar antes de editar</p><p>Barre el repo buscando el host de origen y clasifica cada hit en "cambia" o "no cambia". La tabla se te muestra <b>antes</b> de tocar nada.</p></div>
-        <div class="ref-card"><p class="ref-lbl">No cambia</p><ul><li>Un dominio alias que redirige al sitio activo. Pero no se ve desde el repo: confirmalo a mano.</li><li>Registros históricos: reescribirlos falsifica el pasado.</li><li>Código cuyo patrón ya generaliza (una regex, no un literal).</li><li><span class="ref-mono">.context/PBI/</span>: el sync lo reconstruye.</li></ul></div>
-        <div class="ref-card"><p class="ref-lbl">Ni en una lista ni en la otra</p><p>Un workflow de CI, un README, <span class="ref-mono">.mcp.json</span>: pregunta antes de tocarlo.</p></div>
+      <div class="ref-notes">
+        Fuente: Fases 0 y 1 de references/instance-migration.md. Migrar a una instancia vacía o a
+        medio provisionar regenera catálogos vacíos y los publica, que es peor que no hacer nada:
+        por eso la prueba de alcance va antes de cualquier cambio. Los dos hosts se normalizan al
+        host pelado, sin esquema ni barra final.
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fases 0 y 1 de references/instance-migration.md. Migrar a una instancia vacía o a medio provisionar regenera catálogos vacíos y los publica, que es peor que no hacer nada: por eso la prueba de alcance va antes de cualquier cambio. Los dos hosts se normalizan al host pelado, sin esquema ni barra final.</div>
     </template>
     <template id="doc11" data-phase="2" data-doc="11" data-label="Migración · Fases 2 y 3">
-<p class="ref-kicker">Modo instance-migration</p>
-    <h3>Repuntar en orden y <span>probarlo</span> en el destino</h3>
-    <div>
+      <p class="ref-kicker">Modo instance-migration</p>
+      <h3>Repuntar en orden y <span>probarlo</span> en el destino</h3>
       <div>
-        <p class="ref-lbl">Fase 2 · Aplicar</p>
-        <table>
-          <tr><td>1</td><td><span class="ref-mono">atlassian_url: https://&lt;destino&gt;</span> en <span class="ref-mono">.agents/project.yaml</span>, primero: es lo que todo lo demás lee. <span class="ref-mono">bun run --silent jira:url</span> tiene que devolver el destino.</td></tr>
-          <tr><td>2</td><td><b>Borrar</b> cualquier <span class="ref-mono">ATLASSIAN_URL</span> viejo que hayan encontrado las sondas, y lo que lo exporte al proceso.</td></tr>
-          <tr><td>3</td><td>Re-login de <span class="ref-mono">acli</span> con el sitio que da <span class="ref-mono">bun run --silent jira:url --slug</span>: si el yaml quedó mal, el login falla fuerte.</td></tr>
-        </table>
-        <div class="ref-card"><p class="ref-lbl">La sesión de acli es de la máquina</p><p>Vive en la configuración global de <span class="ref-mono">acli</span> de la máquina. El re-login repunta <b>todos</b> los repos de esta máquina, no solo este. Si todavía necesitás el sitio viejo para otro repo, te avisa antes.</p></div>
+        <div>
+          <p class="ref-lbl">Fase 2 · Aplicar</p>
+          <table>
+            <tr>
+              <td>1</td>
+              <td>
+                <span class="ref-mono">atlassian_url: https://&lt;destino&gt;</span> en
+                <span class="ref-mono">.agents/project.yaml</span>, primero: es lo que todo lo demás
+                lee. <span class="ref-mono">bun run --silent jira:url</span> tiene que devolver el
+                destino.
+              </td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>
+                <b>Borrar</b> cualquier <span class="ref-mono">ATLASSIAN_URL</span> viejo que hayan
+                encontrado las sondas, y lo que lo exporte al proceso.
+              </td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>
+                Re-login de <span class="ref-mono">acli</span> con el sitio que da
+                <span class="ref-mono">bun run --silent jira:url --slug</span>: si el yaml quedó
+                mal, el login falla fuerte.
+              </td>
+            </tr>
+          </table>
+          <div class="ref-card">
+            <p class="ref-lbl">La sesión de acli es de la máquina</p>
+            <p>
+              Vive en la configuración global de <span class="ref-mono">acli</span> de la máquina.
+              El re-login repunta <b>todos</b> los repos de esta máquina, no solo este. Si todavía
+              necesitás el sitio viejo para otro repo, te avisa antes.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Fase 3 · Verificar, como tabla</p>
+            <ul>
+              <li>
+                El yaml, <span class="ref-mono">bun run --silent jira:url</span> y la sesión de
+                <span class="ref-mono">acli</span> nombran el destino.
+              </li>
+              <li>
+                La sonda <span class="ref-mono">test -n "${ATLASSIAN_URL+x}"</span> dice
+                <span class="ref-mono">unset</span>.
+              </li>
+              <li>
+                <span class="ref-mono">/rest/api/3/myself</span> en la URL resuelta devuelve 200.
+              </li>
+            </ul>
+            <p>Si algo no coincide, la migración falló: lo dice y frena.</p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Higiene de secretos</p>
+            <p>
+              Nunca abre el <span class="ref-mono">.env</span>, ni filtrado por clave (ni
+              <span class="ref-mono">cat</span>, <span class="ref-mono">grep</span> o
+              <span class="ref-mono">source</span>): hasta un grep exacto deja
+              <span class="ref-mono">ATLASSIAN_API_TOKEN</span> en la terminal y en el transcript.
+              Usa el par por nombre dentro de <span class="ref-mono">bunx varlock run</span> y
+              comprueba presencia con
+              <span class="ref-mono">bunx varlock load --agent</span> (valores redactados). Tampoco
+              guarda un backup del <span class="ref-mono">.env</span> dentro del repo, porque el
+              <span class="ref-mono">.gitignore</span> suele cubrir el nombre exacto y no los
+              sufijos.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Fase 3 · Verificar, como tabla</p><ul><li>El yaml, <span class="ref-mono">bun run --silent jira:url</span> y la sesión de <span class="ref-mono">acli</span> nombran el destino.</li><li>La sonda <span class="ref-mono">test -n "${ATLASSIAN_URL+x}"</span> dice <span class="ref-mono">unset</span>.</li><li><span class="ref-mono">/rest/api/3/myself</span> en la URL resuelta devuelve 200.</li></ul><p>Si algo no coincide, la migración falló: lo dice y frena.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Higiene de secretos</p><p>Nunca abre el <span class="ref-mono">.env</span>, ni filtrado por clave (ni <span class="ref-mono">cat</span>, <span class="ref-mono">grep</span> o <span class="ref-mono">source</span>): hasta un grep exacto deja <span class="ref-mono">ATLASSIAN_API_TOKEN</span> en la terminal y en el transcript. Usa el par por nombre dentro de <span class="ref-mono">bunx varlock run</span> y comprueba presencia con <span class="ref-mono">bunx varlock load --agent</span> (valores redactados). Tampoco guarda un backup del <span class="ref-mono">.env</span> dentro del repo, porque el <span class="ref-mono">.gitignore</span> suele cubrir el nombre exacto y no los sufijos.</p></div>
+      <div class="ref-notes">
+        Fuente: Fases 2 y 3 de references/instance-migration.md. El chequeo del resolver no es
+        redundante con el del yaml: es el único que prueba que la herramienta coincide con el
+        archivo, y avisa por stderr si una variable vieja lo contradice. Para cazar un ATLASSIAN_URL
+        heredado: bun run vars:env:check o bun run setup:doctor. En un repo template, atlassian_url
+        queda en null.
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fases 2 y 3 de references/instance-migration.md. El chequeo del resolver no es redundante con el del yaml: es el único que prueba que la herramienta coincide con el archivo, y avisa por stderr si una variable vieja lo contradice. Para cazar un ATLASSIAN_URL heredado: bun run vars:env:check o bun run setup:doctor. En un repo template, atlassian_url queda en null.</div>
     </template>
     <template id="doc12" data-phase="3" data-doc="12" data-label="Migración · Fase 4 · Catálogos">
-<p class="ref-kicker">Modo instance-migration</p>
-    <h3>La parte que se saltea es la que <span>corrompe</span></h3>
-    <div>
+      <p class="ref-kicker">Modo instance-migration</p>
+      <h3>La parte que se saltea es la que <span>corrompe</span></h3>
       <div>
-        <table><thead><tr><th>Catálogo</th><th>Se regenera con</th></tr></thead>
-          <tr><td>.agents/jira-fields.json</td><td><span class="ref-mono">bun run jira:sync-fields --force</span><br><span>sin <span class="ref-mono">--force</span> frena: catálogo ya poblado</span></td></tr>
-          <tr><td>.agents/jira-link-types.json</td><td><span class="ref-mono">bun run jira:sync-link-types</span><br><span>no tiene <span class="ref-mono">--force</span>, y lo traga en silencio</span></td></tr>
-          <tr><td>.agents/jira-workflows.json</td><td><span class="ref-mono">bun run jira:sync-workflows</span><br><span>idempotente: <span class="ref-mono">--force</span> no suma nada</span></td></tr>
-        </table>
-        <div class="ref-card"><p class="ref-lbl">Antes de sincronizar: el manifiesto</p><p><span class="ref-mono">.agents/jira-required.yaml</span> no tiene ids, pero es la <b>entrada</b>: <span class="ref-mono">jira:sync-workflows</span> cataloga solo los work types que declara. Si quedó atrás, el catálogo sale amputado y con exit 0. Lo compara con upstream (<span class="ref-mono">bun run jira:baseline</span> avisa) y te deja decidir por work type.</p></div>
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>Catálogo</th>
+                <th>Se regenera con</th>
+              </tr>
+            </thead>
+            <tr>
+              <td>.agents/jira-fields.json</td>
+              <td>
+                <span class="ref-mono">bun run jira:sync-fields --force</span><br /><span
+                  >sin <span class="ref-mono">--force</span> frena: catálogo ya poblado</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>.agents/jira-link-types.json</td>
+              <td>
+                <span class="ref-mono">bun run jira:sync-link-types</span><br /><span
+                  >no tiene <span class="ref-mono">--force</span>, y lo traga en silencio</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>.agents/jira-workflows.json</td>
+              <td>
+                <span class="ref-mono">bun run jira:sync-workflows</span><br /><span
+                  >idempotente: <span class="ref-mono">--force</span> no suma nada</span
+                >
+              </td>
+            </tr>
+          </table>
+          <div class="ref-card">
+            <p class="ref-lbl">Antes de sincronizar: el manifiesto</p>
+            <p>
+              <span class="ref-mono">.agents/jira-required.yaml</span> no tiene ids, pero es la
+              <b>entrada</b>: <span class="ref-mono">jira:sync-workflows</span> cataloga solo los
+              work types que declara. Si quedó atrás, el catálogo sale amputado y con exit 0. Lo
+              compara con upstream (<span class="ref-mono">bun run jira:baseline</span> avisa) y te
+              deja decidir por work type.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Probar que los ids se movieron</p>
+            <p>
+              El diff de <span class="ref-mono">.agents/</span> tiene que mostrar ids cambiados. Y
+              un id cambiado no es un id correcto: dos slugs pueden intercambiarse. Pregunta al
+              sitio vivo qué es cada id y lo compara con el nombre catalogado.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Lo que más se escapa</p>
+            <p>
+              Campos de selección con <span class="ref-mono">options</span> vacías, ids literales de
+              <span class="ref-mono">customfield_</span>, de status o de transición fuera de
+              <span class="ref-mono">.agents/</span>, y variables que fijan un id por encima del
+              catálogo.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl"><span class="ref-mono">--upex</span> casi nunca</p>
+            <p>
+              Baja el catálogo de referencia de los autores del boilerplate, con ids de
+              <b>su</b> sitio. Para tu migración, nunca: es un andamio para quien no tiene permiso
+              de Administer.
+            </p>
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ref-card"><p class="ref-lbl">Probar que los ids se movieron</p><p>El diff de <span class="ref-mono">.agents/</span> tiene que mostrar ids cambiados. Y un id cambiado no es un id correcto: dos slugs pueden intercambiarse. Pregunta al sitio vivo qué es cada id y lo compara con el nombre catalogado.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Lo que más se escapa</p><p>Campos de selección con <span class="ref-mono">options</span> vacías, ids literales de <span class="ref-mono">customfield_</span>, de status o de transición fuera de <span class="ref-mono">.agents/</span>, y variables que fijan un id por encima del catálogo.</p></div>
-        <div class="ref-card"><p class="ref-lbl"><span class="ref-mono">--upex</span> casi nunca</p><p>Baja el catálogo de referencia de los autores del boilerplate, con ids de <b>su</b> sitio. Para tu migración, nunca: es un andamio para quien no tiene permiso de Administer.</p></div>
+      <div class="ref-notes">
+        Fuente: Fase 4 de references/instance-migration.md. Si el manifiesto necesita cambios, va
+        primero y después los syncs: en el otro orden los catálogos se regeneran dos veces.
+        jira:sync-workflows pide el project key si el yaml lo tiene en null y lo persiste; en un
+        template hay que revertir esa línea. El updater nunca pisa jira-required.yaml, por eso se
+        queda atrás en silencio.
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fase 4 de references/instance-migration.md. Si el manifiesto necesita cambios, va primero y después los syncs: en el otro orden los catálogos se regeneran dos veces. jira:sync-workflows pide el project key si el yaml lo tiene en null y lo persiste; en un template hay que revertir esa línea. El updater nunca pisa jira-required.yaml, por eso se queda atrás en silencio.</div>
     </template>
     <template id="doc13" data-phase="3" data-doc="13" data-label="Migración · Fase 5 y reporte">
-<p class="ref-kicker">Modo instance-migration</p>
-    <h3>Commits separados y lo que <span>solo una persona</span> puede ver</h3>
-    <div>
+      <p class="ref-kicker">Modo instance-migration</p>
+      <h3>Commits separados y lo que <span>solo una persona</span> puede ver</h3>
       <div>
-        <p class="ref-lbl">Fase 5 · Commit</p>
-        <pre>chore(jira): sync jira-required.yaml work types with upstream
+        <div>
+          <p class="ref-lbl">Fase 5 · Commit</p>
+          <pre>
+chore(jira): sync jira-required.yaml work types with upstream
 chore(jira): point atlassian_url at the &lt;target&gt; instance
 chore(jira): refresh field, workflow and link-type catalogs for &lt;target&gt;</pre>
-        <p>El del manifiesto va primero y solo si hubo cambio. <span class="ref-mono">.env</span> nunca se commitea. En un template el commit del yaml no tiene contenido: se saltea y lo dice, sin commit vacío.</p>
-        <div class="ref-card"><p class="ref-lbl">Push según la política de git</p><p>Sigue la estrategia de git vía <span class="ref-mono">/git-flow-master</span> y hace push como lo decide la política del proyecto (Regla crítica #5): en un boilerplate, publicar catálogos afecta a cada proyecto que después corra <span class="ref-mono">--upex</span>.</p></div>
+          <p>
+            El del manifiesto va primero y solo si hubo cambio.
+            <span class="ref-mono">.env</span> nunca se commitea. En un template el commit del yaml
+            no tiene contenido: se saltea y lo dice, sin commit vacío.
+          </p>
+          <div class="ref-card">
+            <p class="ref-lbl">Push según la política de git</p>
+            <p>
+              Sigue la estrategia de git vía <span class="ref-mono">/git-flow-master</span> y hace
+              push como lo decide la política del proyecto (Regla crítica #5): en un boilerplate,
+              publicar catálogos afecta a cada proyecto que después corra
+              <span class="ref-mono">--upex</span>.
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="ref-lbl">El reporte de cierre</p>
+          <table>
+            <tr>
+              <td>Config</td>
+              <td>antes y después de cada punto, y el id de un campo como prueba</td>
+            </tr>
+            <tr>
+              <td>Verificación</td>
+              <td>cuántos ids se contrastaron con el sitio vivo y cuántos no coinciden</td>
+            </tr>
+            <tr>
+              <td><b>A mano</b></td>
+              <td>el dominio alias ya resuelve al destino?</td>
+            </tr>
+            <tr>
+              <td><b>A mano</b></td>
+              <td>si el manifiesto estaba atrás, lo que lo atrasó lo va a volver a atrasar</td>
+            </tr>
+            <tr>
+              <td><b>Al equipo</b></td>
+              <td>
+                cada persona repite el login de <span class="ref-mono">acli</span> en su máquina:
+                una sesión vieja devuelve datos del sitio viejo sin error
+              </td>
+            </tr>
+          </table>
+        </div>
       </div>
-      <div>
-        <p class="ref-lbl">El reporte de cierre</p>
-        <table>
-          <tr><td>Config</td><td>antes y después de cada punto, y el id de un campo como prueba</td></tr>
-          <tr><td>Verificación</td><td>cuántos ids se contrastaron con el sitio vivo y cuántos no coinciden</td></tr>
-          <tr><td><b>A mano</b></td><td>el dominio alias ya resuelve al destino?</td></tr>
-          <tr><td><b>A mano</b></td><td>si el manifiesto estaba atrás, lo que lo atrasó lo va a volver a atrasar</td></tr>
-          <tr><td><b>Al equipo</b></td><td>cada persona repite el login de <span class="ref-mono">acli</span> en su máquina: una sesión vieja devuelve datos del sitio viejo sin error</td></tr>
-        </table>
+      <div class="ref-notes">
+        Fuente: Fase 5 y "Closing report" de references/instance-migration.md. La configuración del
+        repo y el refresco de catálogos son responsabilidades distintas, por eso son commits
+        distintos. Si el equipo consume el catálogo de referencia con --upex, nadie debería correrlo
+        hasta que upstream publique sus catálogos post-migración.
       </div>
-    </div>
-    <div class="ref-notes">Fuente: Fase 5 y "Closing report" de references/instance-migration.md. La configuración del repo y el refresco de catálogos son responsabilidades distintas, por eso son commits distintos. Si el equipo consume el catálogo de referencia con --upex, nadie debería correrlo hasta que upstream publique sus catálogos post-migración.</div>
     </template>
     <template id="doc14" data-phase="3" data-doc="14" data-label="Qué lee y qué deja">
-<p class="ref-kicker">Entradas y salidas</p>
-    <h3>Qué lee, qué <span>deja</span></h3>
-    <div>
-      <div class="ref-card">
-        <p class="ref-lbl">Lee</p>
-        <ul>
-          <li><span class="ref-mono">.agents/project.yaml</span>: el host, el project key y si el repo ya tiene onboarding.</li>
-          <li><span class="ref-mono">ATLASSIAN_EMAIL</span> y <span class="ref-mono">ATLASSIAN_API_TOKEN</span>, por nombre dentro de <span class="ref-mono">bunx varlock run</span>; el <span class="ref-mono">.env</span> no se abre nunca.</li>
-          <li><b>components:</b> el código de la app objetivo y su backlog (<span class="ref-mono">.context/PBI/epics/</span>).</li>
-          <li><b>migración:</b> <span class="ref-mono">.agents/jira-required.yaml</span> contra el de upstream, y el sitio vivo para verificar cada id.</li>
-        </ul>
+      <p class="ref-kicker">Entradas y salidas</p>
+      <h3>Qué lee, qué <span>deja</span></h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Lee</p>
+          <ul>
+            <li>
+              <span class="ref-mono">.agents/project.yaml</span>: el host, el project key y si el
+              repo ya tiene onboarding.
+            </li>
+            <li>
+              <span class="ref-mono">ATLASSIAN_EMAIL</span> y
+              <span class="ref-mono">ATLASSIAN_API_TOKEN</span>, por nombre dentro de
+              <span class="ref-mono">bunx varlock run</span>; el
+              <span class="ref-mono">.env</span> no se abre nunca.
+            </li>
+            <li>
+              <b>components:</b> el código de la app objetivo y su backlog (<span class="ref-mono"
+                >.context/PBI/epics/</span
+              >).
+            </li>
+            <li>
+              <b>migración:</b> <span class="ref-mono">.agents/jira-required.yaml</span> contra el
+              de upstream, y el sitio vivo para verificar cada id.
+            </li>
+          </ul>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Deja</p>
+          <ul>
+            <li>
+              <b>components:</b>
+              <span class="ref-mono">.context/reports/jira-components-plan.json</span> y, con tu OK,
+              los components en Jira.
+            </li>
+            <li>
+              <b>migración:</b> <span class="ref-mono">atlassian_url</span> en el yaml y los
+              catálogos <span class="ref-mono">jira-fields.json</span>,
+              <span class="ref-mono">jira-workflows.json</span> y
+              <span class="ref-mono">jira-link-types.json</span>.
+            </li>
+            <li>Una sesión de <span class="ref-mono">acli</span> repuntada en esta máquina.</li>
+            <li>En el chat: el reporte, con lo que requiere una persona marcado aparte.</li>
+          </ul>
+        </div>
       </div>
-      <div class="ref-card">
-        <p class="ref-lbl">Deja</p>
-        <ul>
-          <li><b>components:</b> <span class="ref-mono">.context/reports/jira-components-plan.json</span> y, con tu OK, los components en Jira.</li>
-          <li><b>migración:</b> <span class="ref-mono">atlassian_url</span> en el yaml y los catálogos <span class="ref-mono">jira-fields.json</span>, <span class="ref-mono">jira-workflows.json</span> y <span class="ref-mono">jira-link-types.json</span>.</li>
-          <li>Una sesión de <span class="ref-mono">acli</span> repuntada en esta máquina.</li>
-          <li>En el chat: el reporte, con lo que requiere una persona marcado aparte.</li>
-        </ul>
+      <p>
+        Herramientas: <span class="ref-mono">/acli</span> antes de cualquier operación de Jira,
+        <span class="ref-mono">scripts/sync-jira-components.ts</span>, los
+        <span class="ref-mono">bun run jira:*</span> que declara
+        <span class="ref-mono">package.json</span>, y
+        <span class="ref-mono">/git-flow-master</span> para commitear.
+      </p>
+      <div class="ref-notes">
+        Fuentes: Compact Rules del SKILL.md, los Prerequisites de references/components.md, las
+        Fases 2, 4 y 5 de references/instance-migration.md, y la tabla de reportes de
+        .context/reports/README.md, que atribuye el plan de components a este modo.
       </div>
-    </div>
-    <p>Herramientas: <span class="ref-mono">/acli</span> antes de cualquier operación de Jira, <span class="ref-mono">scripts/sync-jira-components.ts</span>, los <span class="ref-mono">bun run jira:*</span> que declara <span class="ref-mono">package.json</span>, y <span class="ref-mono">/git-flow-master</span> para commitear.</p>
-    <div class="ref-notes">Fuentes: Compact Rules del SKILL.md, los Prerequisites de references/components.md, las Fases 2, 4 y 5 de references/instance-migration.md, y la tabla de reportes de .context/reports/README.md, que atribuye el plan de components a este modo.</div>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Cierre">
-<p class="ref-kicker">Cierre</p>
-    <h3>Invocación y <span>handoffs</span></h3>
-    <div>
-      <div class="ref-card">
-        <p class="ref-lbl">Cómo se invoca</p>
-        <p>Explícita: <b>Claude Code y OpenCode:</b> <span class="ref-mono">/jira-administration components</span> o <span class="ref-mono">/jira-administration instance-migration</span>. Lo que sigue al modo pasa tal cual: <span class="ref-mono">components BK ../bunkai</span>, <span class="ref-mono">instance-migration old.atlassian.net new.atlassian.net</span>.<br><b>Codex:</b> <span class="ref-mono">$jira-administration components</span> o <span class="ref-mono">$jira-administration instance-migration</span>.<br><b>Pi:</b> <span class="ref-mono">/skill:jira-administration components</span> o <span class="ref-mono">/skill:jira-administration instance-migration</span>.<br><b>Implícita:</b> sin nombrar la skill, con una frase como «sincroniza los components de Jira»: el agente la reconoce por la descripción.</p>
+      <p class="ref-kicker">Cierre</p>
+      <h3>Invocación y <span>handoffs</span></h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Cómo se invoca</p>
+          <p>
+            Explícita: <b>Claude Code y OpenCode:</b>
+            <span class="ref-mono">/jira-administration components</span> o
+            <span class="ref-mono">/jira-administration instance-migration</span>. Lo que sigue al
+            modo pasa tal cual: <span class="ref-mono">components BK ../bunkai</span>,
+            <span class="ref-mono">instance-migration old.atlassian.net new.atlassian.net</span
+            >.<br /><b>Codex:</b> <span class="ref-mono">$jira-administration components</span> o
+            <span class="ref-mono">$jira-administration instance-migration</span>.<br /><b>Pi:</b>
+            <span class="ref-mono">/skill:jira-administration components</span> o
+            <span class="ref-mono">/skill:jira-administration instance-migration</span>.<br /><b
+              >Implícita:</b
+            >
+            sin nombrar la skill, con una frase como «sincroniza los components de Jira»: el agente
+            la reconoce por la descripción.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Antes</p>
+          <p>
+            Al adoptar el repo, después de <span class="ref-mono">bun run jira:sync-fields</span>,
+            <span class="ref-mono">jira:sync-workflows</span> y
+            <span class="ref-mono">jira:sync-link-types</span>, viene el modo
+            <span class="ref-mono">components</span>.<br /><span
+              ><span class="ref-mono">/xray-cli</span></span
+            >: una mudanza de sitio de Xray cierra con
+            <span class="ref-mono">instance-migration</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Después</p>
+          <p>
+            Las skills de testing completan el component de cada issue que reportan:
+            <span>gestión de defectos</span>.<br /><span class="ref-mono">/git-flow-master</span>:
+            commitea y abre el PR de la migración.
+          </p>
+        </div>
       </div>
       <div class="ref-card">
-        <p class="ref-lbl">Antes</p>
-        <p>Al adoptar el repo, después de <span class="ref-mono">bun run jira:sync-fields</span>, <span class="ref-mono">jira:sync-workflows</span> y <span class="ref-mono">jira:sync-link-types</span>, viene el modo <span class="ref-mono">components</span>.<br><span><span class="ref-mono">/xray-cli</span></span>: una mudanza de sitio de Xray cierra con <span class="ref-mono">instance-migration</span>.</p>
+        <p class="ref-lbl">Lo que te llevás</p>
+        <p>
+          Components que reflejan la app real sin perder una sola asignación · una migración que no
+          escribe en silencio en el campo equivocado · cada cambio visto y aprobado antes de
+          existir.
+        </p>
       </div>
-      <div class="ref-card">
-        <p class="ref-lbl">Después</p>
-        <p>Las skills de testing completan el component de cada issue que reportan: <span>gestión de defectos</span>.<br><span class="ref-mono">/git-flow-master</span>: commitea y abre el PR de la migración.</p>
+      <p>
+        Canon: <span class="ref-mono">.agents/skills/jira-administration/SKILL.md</span> y sus
+        <span class="ref-mono">references/</span>. La convención de components la fija
+        <span class="ref-mono">agentic-qa-core/references/defect-management-doctrine.md</span>.
+      </p>
+      <div class="ref-notes">
+        Fin del recorrido. El orden de adopción (catálogos primero, components después) viene de la
+        tabla de proyecto nuevo de agentic-qa-onboard/SKILL.md. El modo sin argumentos también
+        funciona: components resuelve el key desde .agents/project.yaml y pregunta por el repo
+        objetivo; instance-migration detecta el origen y pregunta el destino.
       </div>
-    </div>
-    <div class="ref-card">
-      <p class="ref-lbl">Lo que te llevás</p>
-      <p>Components que reflejan la app real sin perder una sola asignación · una migración que no escribe en silencio en el campo equivocado · cada cambio visto y aprobado antes de existir.</p>
-    </div>
-    <p>Canon: <span class="ref-mono">.agents/skills/jira-administration/SKILL.md</span> y sus <span class="ref-mono">references/</span>. La convención de components la fija <span class="ref-mono">agentic-qa-core/references/defect-management-doctrine.md</span>.</p>
-    <div class="ref-notes">Fin del recorrido. El orden de adopción (catálogos primero, components después) viene de la tabla de proyecto nuevo de agentic-qa-onboard/SKILL.md. El modo sin argumentos también funciona: components resuelve el key desde .agents/project.yaml y pregunta por el repo objetivo; instance-migration detecta el origen y pregunta el destino.</div>
     </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "kind": "open",
-    "words": [
-      "<b>Directa.<\/b> La persona pide un modo: <code>/jira-administration components<\/code> o <code>/jira-administration instance-migration<\/code>. Lo que sigue al modo pasa tal cual a la guía de ese modo.",
-      "<b>Otras rutas.<\/b> Tras mudar un sitio de Xray, <code>/xray-cli<\/code> cierra con <code>/jira-administration instance-migration<\/code>. Al adoptar el repo, <code>/agentic-qa-onboard<\/code> ubica el modo <code>components<\/code> después de los tres catálogos de Jira."
-    ]
-  },
-  {
-    "title": "Archivos",
-    "kind": "open",
-    "words": [
-      "El agente lee <b>SKILL.md<\/b> para elegir el modo con el primer token de los argumentos y conocer el contrato: leer, mostrar el plan, esperar la aprobación y recién después escribir.",
-      "En <b>references/<\/b> carga solo la guía del modo elegido: <code>components.md<\/code> o <code>instance-migration.md<\/code>. Nunca las dos en una corrida.",
-      "La carpeta <b>evals/<\/b> permite comprobar cuándo debería activarse la skill. Estas evaluaciones se hacen aparte de las pruebas del producto.",
-      "<b>evals.json<\/b> reúne siete pedidos. Sincronizar components activa la skill. Poner un component a un issue puntual no: eso es de <code>/acli<\/code>."
-    ]
-  },
-  {
-    "title": "Mapa · Elegir",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada."
-    ],
-    "doc": 3
-  },
-  {
-    "kind": "chat",
-    "title": "Modo",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 0,
-    "doc": 3,
-    "cargo": "",
-    "frames": [
-      [
-        "Con modo",
-        "/jira-administration components DEMO ../demo-app",
-        "El agente toma components como modo y pasa DEMO y la ruta a la guía."
-      ],
-      [
-        "Sin argumentos",
-        "/jira-administration instance-migration",
-        "Modo instance-migration. Detecto el origen y te pregunto el destino."
-      ],
-      [
-        "Sin modo",
-        "Arregla Jira",
-        "Qué modo necesitas: components o instance-migration?"
-      ]
-    ],
-    "words": [
-      "El primer token de los argumentos elige el modo. El resto pasa sin cambios a la guía de ese modo.",
-      "Sin más argumentos, el agente detecta lo que puede: components resuelve la clave desde el yaml y pregunta por el repo. instance-migration detecta el origen y pregunta el destino.",
-      "Un pedido como «arregla Jira» no elige modo. El agente pregunta y no empieza hasta tener la respuesta."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Requisitos",
-    "meta": [
-      "jira / workspace"
-    ],
-    "phase": 0,
-    "doc": 4,
-    "cargo": "components",
-    "frames": [
-      [
-        "acli jira auth status",
-        "✓ Jira   ·   authenticated"
-      ],
-      [
-        "bun run --silent jira:url",
-        "https://demo.atlassian.net"
-      ],
-      [
-        "bunx varlock load --agent",
-        "✕ ATLASSIAN_API_TOKEN falta · el modo se detiene"
-      ]
-    ],
-    "words": [
-      "El agente carga <code>/acli<\/code> antes de cualquier operación de Jira y comprueba la sesión.",
-      "El host sale solo de <code>issue_tracker.atlassian_url<\/code> en el yaml. <code>jira:url<\/code> muestra lo que el tooling resuelve.",
-      "Si falta <code>ATLASSIAN_EMAIL<\/code> o <code>ATLASSIAN_API_TOKEN<\/code>, el agente se detiene, nombra la variable, señala <code>.env<\/code> y <code>.env.example<\/code> y pide reiniciar la sesión. No abre el <code>.env<\/code> ni sigue con un atajo."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Anclas del repo",
-    "meta": [
-      ".agents/project.yaml",
-      ".agents"
-    ],
-    "phase": 0,
-    "doc": 4,
-    "cargo": "project.yaml",
-    "frames": [
-      [
-        "project.yaml",
-        "project:",
-        "  project_name: Demo",
-        "issue_tracker:",
-        "  atlassian_url: https://demo.atlassian.net",
-        "4"
-      ],
-      [
-        "project.yaml",
-        "project:",
-        "  project_name: Demo",
-        "  project_key: DEMO",
-        "issue_tracker:",
-        "3"
-      ],
-      [
-        "project.yaml",
-        "project:",
-        "  project_name: null",
-        "  project_key: null",
-        "issue_tracker:",
-        "  atlassian_url: null",
-        "2"
-      ]
-    ],
-    "words": [
-      "El host de Atlassian vive solo en este archivo. Un <code>ATLASSIAN_URL<\/code> viejo en <code>.env<\/code> o en el entorno es contaminación: se borra, no se actualiza.",
-      "El agente lee aquí el project key antes de proponer nada. Los argumentos pueden traer otro.",
-      "Si <code>project_name<\/code> es <code>null<\/code>, el repo es un template sin onboarding. El agente deja <code>atlassian_url<\/code> y <code>project_key<\/code> en <code>null<\/code>, lo dice en el reporte y no crea un commit para taparlo."
-    ]
-  },
-  {
-    "title": "Repaso · Elegir",
-    "kind": "quiz",
-    "name": "Elegir",
-    "phase": 0,
-    "questions": [
-      [
-        "Qué elige el modo?",
-        [
-          "La primera palabra de los argumentos",
-          "El archivo que cambió último",
-          "El agente, según el repo"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            kind: 'open',
+            words: [
+              '<b>Directa.<\/b> La persona pide un modo: <code>/jira-administration components<\/code> o <code>/jira-administration instance-migration<\/code>. Lo que sigue al modo pasa tal cual a la guía de ese modo.',
+              '<b>Otras rutas.<\/b> Tras mudar un sitio de Xray, <code>/xray-cli<\/code> cierra con <code>/jira-administration instance-migration<\/code>. Al adoptar el repo, <code>/agentic-qa-onboard<\/code> ubica el modo <code>components<\/code> después de los tres catálogos de Jira.',
+            ],
+          },
+          {
+            title: 'Archivos',
+            kind: 'open',
+            words: [
+              'El agente lee <b>SKILL.md<\/b> para elegir el modo con el primer token de los argumentos y conocer el contrato: leer, mostrar el plan, esperar la aprobación y recién después escribir.',
+              'En <b>references/<\/b> carga solo la guía del modo elegido: <code>components.md<\/code> o <code>instance-migration.md<\/code>. Nunca las dos en una corrida.',
+              'La carpeta <b>evals/<\/b> permite comprobar cuándo debería activarse la skill. Estas evaluaciones se hacen aparte de las pruebas del producto.',
+              '<b>evals.json<\/b> reúne siete pedidos. Sincronizar components activa la skill. Poner un component a un issue puntual no: eso es de <code>/acli<\/code>.',
+            ],
+          },
+          {
+            title: 'Mapa · Elegir',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada.',
+            ],
+            doc: 3,
+          },
+          {
+            kind: 'chat',
+            title: 'Modo',
+            meta: ['QA · Chat', '/jira-administration'],
+            phase: 0,
+            doc: 3,
+            cargo: '',
+            frames: [
+              [
+                'Con modo',
+                '/jira-administration components DEMO ../demo-app',
+                'El agente toma components como modo y pasa DEMO y la ruta a la guía.',
+              ],
+              [
+                'Sin argumentos',
+                '/jira-administration instance-migration',
+                'Modo instance-migration. Detecto el origen y te pregunto el destino.',
+              ],
+              ['Sin modo', 'Arregla Jira', 'Qué modo necesitas: components o instance-migration?'],
+            ],
+            words: [
+              'El primer token de los argumentos elige el modo. El resto pasa sin cambios a la guía de ese modo.',
+              'Sin más argumentos, el agente detecta lo que puede: components resuelve la clave desde el yaml y pregunta por el repo. instance-migration detecta el origen y pregunta el destino.',
+              'Un pedido como «arregla Jira» no elige modo. El agente pregunta y no empieza hasta tener la respuesta.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Requisitos',
+            meta: ['jira / workspace'],
+            phase: 0,
+            doc: 4,
+            cargo: 'components',
+            frames: [
+              ['acli jira auth status', '✓ Jira   ·   authenticated'],
+              ['bun run --silent jira:url', 'https://demo.atlassian.net'],
+              ['bunx varlock load --agent', '✕ ATLASSIAN_API_TOKEN falta · el modo se detiene'],
+            ],
+            words: [
+              'El agente carga <code>/acli<\/code> antes de cualquier operación de Jira y comprueba la sesión.',
+              'El host sale solo de <code>issue_tracker.atlassian_url<\/code> en el yaml. <code>jira:url<\/code> muestra lo que el tooling resuelve.',
+              'Si falta <code>ATLASSIAN_EMAIL<\/code> o <code>ATLASSIAN_API_TOKEN<\/code>, el agente se detiene, nombra la variable, señala <code>.env<\/code> y <code>.env.example<\/code> y pide reiniciar la sesión. No abre el <code>.env<\/code> ni sigue con un atajo.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Anclas del repo',
+            meta: ['.agents/project.yaml', '.agents'],
+            phase: 0,
+            doc: 4,
+            cargo: 'project.yaml',
+            frames: [
+              [
+                'project.yaml',
+                'project:',
+                '  project_name: Demo',
+                'issue_tracker:',
+                '  atlassian_url: https://demo.atlassian.net',
+                '4',
+              ],
+              [
+                'project.yaml',
+                'project:',
+                '  project_name: Demo',
+                '  project_key: DEMO',
+                'issue_tracker:',
+                '3',
+              ],
+              [
+                'project.yaml',
+                'project:',
+                '  project_name: null',
+                '  project_key: null',
+                'issue_tracker:',
+                '  atlassian_url: null',
+                '2',
+              ],
+            ],
+            words: [
+              'El host de Atlassian vive solo en este archivo. Un <code>ATLASSIAN_URL<\/code> viejo en <code>.env<\/code> o en el entorno es contaminación: se borra, no se actualiza.',
+              'El agente lee aquí el project key antes de proponer nada. Los argumentos pueden traer otro.',
+              'Si <code>project_name<\/code> es <code>null<\/code>, el repo es un template sin onboarding. El agente deja <code>atlassian_url<\/code> y <code>project_key<\/code> en <code>null<\/code>, lo dice en el reporte y no crea un commit para taparlo.',
+            ],
+          },
+          {
+            title: 'Repaso · Elegir',
+            kind: 'quiz',
+            name: 'Elegir',
+            phase: 0,
+            questions: [
+              [
+                'Qué elige el modo?',
+                [
+                  'La primera palabra de los argumentos',
+                  'El archivo que cambió último',
+                  'El agente, según el repo',
+                ],
+                0,
+                'El primer token nombra el modo. Sin coincidencia, el agente pregunta.',
+              ],
+              [
+                'Falta ATLASSIAN_API_TOKEN. Qué sigue?',
+                [
+                  'Pedir el valor por el chat',
+                  'Detenerse y nombrar la variable',
+                  'Seguir solo con lectura',
+                ],
+                1,
+                'Es una parada total: el agente señala .env y .env.example y pide reiniciar la sesión. Sin atajos ni corrida parcial.',
+              ],
+              [
+                'Qué hace con un template sin onboarding?',
+                [
+                  'Escribe un host de ejemplo',
+                  'Deja atlassian_url y project_key en null',
+                  'Crea un commit vacío',
+                ],
+                1,
+                'Lo dice en el reporte. Un host escrito antes del onboarding es una conjetura.',
+              ],
+            ],
+            summary:
+              'El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada.',
+          },
+          {
+            title: 'Mapa · Components',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación.',
+            ],
+            doc: 6,
+          },
+          {
+            kind: 'chat',
+            title: 'Propuesta',
+            meta: ['QA · Chat', '/jira-administration'],
+            phase: 1,
+            doc: 7,
+            cargo: 'módulos',
+            frames: [
+              [
+                'Del código',
+                '/jira-administration components DEMO ../demo-app',
+                'Checkout: /checkout/cart y /checkout/payment. Auth: /auth/login y /auth/register.',
+              ],
+              [
+                'Del backlog',
+                '/jira-administration components DEMO ../demo-app',
+                'Notifications: sin ruta todavía, pero con Stories en DEMO-31. Queda marcado como adelantado.',
+              ],
+              [
+                'Choque de nombres',
+                'Mi producto tiene Tests y Runs como features',
+                'Chocan con el vocabulario de QA. Propongo prefijar con Demo: Demo Tests y Demo Runs.',
+              ],
+            ],
+            words: [
+              'El agente lee la superficie real de la app: en Next.js App Router, <code>app/**/page.tsx<\/code> y <code>app/api/**/route.ts<\/code>. Agrupa con el vocabulario del producto, no por directorio.',
+              'Lee también los Epics y Stories. Un component puede declararse antes del código, porque una feature en refinamiento ya tiene Stories y Tests que lo necesitan.',
+              'Si el producto tiene Tests, Runs o Bugs como features, chocan con QA. El agente propone el prefijo y este entra en el plan que apruebas. Nunca se aplica solo.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Components vivos',
+            meta: ['jira / components'],
+            phase: 1,
+            doc: 7,
+            cargo: 'módulos',
+            frames: [
+              [
+                'bun scripts/sync-jira-components.ts --list --project DEMO',
+                '3 components   ·   23 issues en total',
+              ],
+            ],
+            words: [
+              'El agente lista cada component con su cantidad de issues. Esos conteos son lo que está en juego: un component con asignaciones no se puede borrar y recrear sin dejar huérfanos.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Clasificación',
+            meta: ['DEMO', 'Components', 'Proyecto'],
+            phase: 1,
+            doc: 7,
+            cargo: 'conteos',
+            frames: [
+              ['Bugs &amp; Defect Heatmap', '9 issues → rename'],
+              ['Checkout', '14 issues → skip'],
+              ['Demo Auth', 'falta → create'],
+            ],
+            words: [
+              'Un nombre ambiguo con issues asignados pasa a <b>rename<\/b>. El rename conserva cada asignación.',
+              'Si el módulo ya existe con el nombre correcto, el agente lo salta (<b>skip<\/b>).',
+              'Si falta, es un <b>create<\/b>. Crear solo añade. Un módulo que nunca sale al aire es una fila sin uso.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Plan en JSON',
+            meta: ['.context/reports', 'reports'],
+            phase: 1,
+            doc: 8,
+            cargo: 'plan.json',
+            frames: [
+              [
+                'jira-components-plan.json',
+                '{',
+                '  "project": "DEMO",',
+                '  "rename": [{ "from": "Bugs & Defect Heatmap",',
+                '               "to": "Demo Bugs" }],',
+                '  "create": []',
+                '}',
+                '4',
+              ],
+              [
+                'jira-components-plan.json',
+                '{',
+                '  "rename": [{ "from": "Bugs & Defect Heatmap",',
+                '               "to": "Demo Bugs" }],',
+                '  "create": [{ "name": "Demo Auth",',
+                '               "description": "Login, registration" }]',
+                '}',
+                '4',
+              ],
+            ],
+            words: [
+              'El plan lleva el project key y los renames. Cada rename aparece con su cantidad de issues en la tabla que ve la persona.',
+              'Los creates añaden el nombre y una descripción. Todo vive en <code>.context/reports/jira-components-plan.json<\/code>.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Dry run',
+            meta: ['jira / components'],
+            phase: 1,
+            doc: 8,
+            cargo: 'plan.json',
+            frames: [
+              [
+                'bun scripts/sync-jira-components.ts .context/reports/jira-components-plan.json',
+                'dry run · rename 1 · create 1 · skip 0',
+              ],
+            ],
+            words: [
+              'Sin <code>--apply<\/code> el script solo muestra lo que resolvería. Un rename sin origen o con destino ya existente queda como skip documentado. Re-correr un plan aplicado a medias es normal.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Aprobación',
+            meta: ['QA · Chat', '/jira-administration'],
+            phase: 1,
+            doc: 8,
+            cargo: 'dry run',
+            frames: [
+              [
+                'Cambios',
+                'Agrupa Auth y Registro como un solo component',
+                'Plan regenerado y mostrado otra vez. Sigo sin escribir.',
+              ],
+              [
+                'Silencio',
+                '(sin respuesta)',
+                'Sin aprobación: el plan y el dry run van al reporte y no ejecuto la fase 4.',
+              ],
+              ['Aprobado', 'Sí, aplícalo', 'Aprobado en esta corrida. Aplico el plan.'],
+            ],
+            words: [
+              'La persona puede cambiar la agrupación, los nombres o el prefijo. El agente regenera el plan y lo muestra de nuevo hasta que lo aprueba.',
+              'Sin nadie para aprobar, el agente entrega el plan y el dry run en el reporte y se detiene antes de escribir. Un brief solo cuenta como aprobación si nombra el modo y el project key.',
+              'Con un sí dado dentro de esta misma corrida, el agente pasa a aplicar.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Aplicar',
+            meta: ['jira / components'],
+            phase: 1,
+            doc: 8,
+            cargo: 'plan aprobado',
+            frames: [
+              [
+                'bun scripts/sync-jira-components.ts .context/reports/jira-components-plan.json --apply',
+                '✓ 1 renamed · 1 created · 0 skipped',
+              ],
+            ],
+            words: [
+              'Solo ahora el script escribe en Jira: renombra y crea lo que dice el plan aprobado, nada más.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Verificar',
+            meta: ['DEMO', 'Components', 'Verificado'],
+            phase: 1,
+            doc: 8,
+            cargo: 'Components',
+            frames: [
+              ['Demo Bugs', '9 issues · rename'],
+              ['Checkout', '14 issues · skip'],
+              ['Demo Auth', '0 issues · create'],
+            ],
+            words: [
+              'El agente vuelve a listar. La lista viva debe coincidir con el plan, y el rename muestra sus 9 issues intactos.',
+              'Lo que ya existía sigue igual.',
+              'Lo creado aparece vacío. El reporte trae la lista final, lo renombrado, creado y saltado, y cualquier skip cuyo motivo convenga revisar. Aquí termina el modo components.',
+            ],
+          },
+          {
+            title: 'Repaso · Components',
+            kind: 'quiz',
+            name: 'Components',
+            phase: 1,
+            questions: [
+              [
+                'Qué conserva un rename?',
+                [
+                  'Las asignaciones de issues',
+                  'Solo el nombre viejo',
+                  'Nada: equivale a borrar y crear',
+                ],
+                0,
+                'Por eso un component viejo migra a la convención sin editar issues en masa.',
+              ],
+              [
+                'Por qué un plan y no autodetección?',
+                [
+                  'Porque acli es lento',
+                  'Agrupar rutas es juicio y una persona debe aprobarlo',
+                  'Porque el script no lee el código',
+                ],
+                1,
+                'La IA escribe el plan, una persona lo aprueba y el script ejecuta solo lo aprobado.',
+              ],
+              [
+                'Qué hace el script sin --apply?',
+                ['Escribe en Jira', 'Muestra lo que resolvería', 'Borra components sin issues'],
+                1,
+                'El dry run es el modo por defecto. --apply es un segundo paso deliberado.',
+              ],
+            ],
+            summary:
+              'El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación.',
+          },
+          {
+            title: 'Mapa · Migración',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli.',
+            ],
+            doc: 9,
+          },
+          {
+            kind: 'term',
+            title: 'Origen',
+            meta: ['repo / jira'],
+            phase: 2,
+            doc: 10,
+            cargo: '',
+            frames: [
+              [
+                'grep -n atlassian_url .agents/project.yaml',
+                '14:   atlassian_url: https://old-demo.atlassian.net',
+              ],
+              ['acli jira auth status | grep -i site', 'site: old-demo.atlassian.net'],
+              ['bun run --silent jira:url', 'https://old-demo.atlassian.net'],
+              ['test -n "${ATLASSIAN_URL+x}" && echo set || echo unset', 'unset'],
+            ],
+            words: [
+              'El agente lee primero el origen en el yaml, la fuente de verdad.',
+              'Después la sesión de acli, que es global de la máquina.',
+              'Y lo que el tooling resuelve de verdad. Si las tres lecturas no coinciden, el repo ya está a medio migrar: es una reparación y se pregunta cuál es el «antes» real.',
+              'Una sonda sin abrir el <code>.env<\/code>: <code>ATLASSIAN_URL<\/code> debe decir <code>unset<\/code>. Un hit es contaminación a limpiar, nunca evidencia del sitio actual.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Confirmar',
+            meta: ['QA · Chat', '/jira-administration'],
+            phase: 2,
+            doc: 10,
+            cargo: 'dos hosts',
+            frames: [
+              [
+                'Origen y destino',
+                '/jira-administration instance-migration old-demo.atlassian.net new-demo.atlassian.net',
+                'Migrando old-demo → new-demo. Cambian dos lugares: project.yaml y la sesión global de acli. Confirmas?',
+              ],
+              [
+                'Sin destino',
+                '/jira-administration instance-migration',
+                'Detecté el origen old-demo.atlassian.net. A qué sitio migramos?',
+              ],
+              [
+                'Sin respuesta',
+                '(sin respuesta)',
+                'Sin confirmación, las fases 0 y 1 corren solo en lectura y el reporte con la auditoría es el punto de parada.',
+              ],
+            ],
+            words: [
+              'El agente normaliza ambos hosts, sin esquema ni barra final, y confirma en una línea antes de editar.',
+              'El destino nunca se adivina: un sitio que el repo jamás contactó no se puede detectar.',
+              'Sin nadie que confirme, el agente solo audita y reporta. Un brief vale como aprobación únicamente si nombra el modo, el project key y los dos hosts.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Alcance del destino',
+            meta: ['jira / rest'],
+            phase: 2,
+            doc: 10,
+            cargo: 'destino',
+            frames: [
+              [
+                'GET https://new-demo.atlassian.net/rest/api/3/myself',
+                'HTTP 200   ·   destino accesible',
+              ],
+              [
+                'GET https://empty-demo.atlassian.net/rest/api/3/myself',
+                '✕ HTTP 403 · el modo termina',
+              ],
+            ],
+            words: [
+              'Antes de seguir, el agente comprueba que el destino responde y está poblado. Migrar a una instancia vacía regenera catálogos vacíos y los publica, que es peor que no hacer nada.',
+              'Cualquier respuesta distinta de 200 termina el modo. No hay reintento por otro camino.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Auditoría',
+            meta: ['repo / grep'],
+            phase: 2,
+            doc: 10,
+            cargo: 'tabla de hits',
+            frames: [
+              ['grep -rn "old-demo" .agents', '.agents/project.yaml:14   →   cambia'],
+              [
+                'grep -rn "old-demo" docs .context',
+                'docs/retro-sprint-9.md:3   →   no cambia (histórico)',
+              ],
+              ['grep -rn "old-demo" .github', '.github/workflows/jira.yml:22   →   pregunta antes'],
+            ],
+            words: [
+              'El agente barre el repo buscando el host de origen y clasifica cada hit. El <code>atlassian_url<\/code> del yaml cambia: es el único lugar donde se escribe el host.',
+              'No cambian los registros históricos (reescribirlos falsifica el pasado), el código cuyo patrón ya generaliza ni el caché regenerable <code>.context/PBI/<\/code>. Un dominio alias tampoco, pero el repo no muestra a dónde apunta: se confirma a mano.',
+              'Lo que no cabe en ninguna lista (un workflow de CI, un README, <code>.mcp.json<\/code>) se pregunta antes de tocarlo. La tabla se muestra antes de editar.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Repuntar el yaml',
+            meta: ['.agents/project.yaml', '.agents'],
+            phase: 2,
+            doc: 11,
+            cargo: 'host destino',
+            frames: [
+              [
+                'project.yaml',
+                'issue_tracker:',
+                '  atlassian_url: https://new-demo.atlassian.net',
+                '  issue_tracker_cli: acli',
+                '2',
+              ],
+            ],
+            words: [
+              'Con la aprobación, el agente escribe primero <code>atlassian_url: https://&lt;destino&gt;<\/code> en el yaml, porque todo lo demás lo lee. Borra cualquier <code>ATLASSIAN_URL<\/code> viejo en lugar de actualizarlo: una segunda copia es la que se pone vieja.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Sesión de acli',
+            meta: ['jira / acli'],
+            phase: 2,
+            doc: 11,
+            cargo: 'sesión acli',
+            frames: [
+              ['bun run --silent jira:url', 'https://new-demo.atlassian.net'],
+              ['bun run --silent jira:url --slug', 'new-demo.atlassian.net'],
+            ],
+            words: [
+              '<code>jira:url<\/code> debe devolver el destino: prueba que el yaml quedó escrito.',
+              'El login de acli toma el sitio de <code>jira:url --slug<\/code> y el par de credenciales por nombre, dentro de <code>bunx varlock run<\/code>. Si el yaml estuviera mal, el login fallaría en voz alta. La sesión es de la máquina: repuntarla cambia todos los repos que la usan.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Verificación',
+            meta: ['jira / verify'],
+            phase: 2,
+            doc: 11,
+            cargo: '',
+            frames: [
+              [
+                'grep -n atlassian_url .agents/project.yaml',
+                '14:   atlassian_url: https://new-demo.atlassian.net',
+              ],
+              ['bun run --silent jira:url', 'https://new-demo.atlassian.net'],
+              ['acli jira auth status | grep -i site', 'site: new-demo.atlassian.net'],
+              ['test -n "${ATLASSIAN_URL+x}" && echo set || echo unset', 'unset'],
+            ],
+            words: [
+              '1 · El yaml nombra el destino.',
+              '2 · <code>jira:url<\/code> lo confirma. Es la única comprobación que prueba que el resolver coincide con el archivo, y avisa por stderr si una variable vieja lo contradice.',
+              '3 · La sesión de acli nombra el mismo sitio.',
+              '4 · La sonda debe decir <code>unset<\/code>: una variable heredada es invisible en cualquier archivo. Con un GET a <code>/rest/api/3/myself<\/code> en 200, el agente reporta las cinco comprobaciones como tabla. Si algo no coincide, la migración falló y se detiene.',
+            ],
+          },
+          {
+            title: 'Repaso · Migración',
+            kind: 'quiz',
+            name: 'Migración',
+            phase: 2,
+            questions: [
+              [
+                'Cuántos lugares guardan el host del repo?',
+                [
+                  'Uno: atlassian_url en el yaml',
+                  'Dos: el yaml y el .env',
+                  'Tres: yaml, .env y el entorno',
+                ],
+                0,
+                'Un ATLASSIAN_URL viejo se borra, no se actualiza: una segunda copia es la que se pone vieja.',
+              ],
+              [
+                'El destino responde 403. Qué hace el agente?',
+                ['Reintenta por otro camino', 'Termina el modo', 'Sigue y verifica después'],
+                1,
+                'Cualquier cosa distinta de 200 termina el modo. Migrar a una instancia vacía es peor que no migrar.',
+              ],
+              [
+                'Qué prueba la sonda de ATLASSIAN_URL?',
+                [
+                  'Que el yaml está bien escrito',
+                  'Que ningún valor heredado contradice al yaml',
+                  'Que el destino responde',
+                ],
+                1,
+                'Una variable heredada sobrevive a cada reinicio y es invisible en los archivos.',
+              ],
+            ],
+            summary:
+              'El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli.',
+          },
+          {
+            title: 'Mapa · Catálogos',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte.',
+            ],
+            doc: 12,
+          },
+          {
+            kind: 'edit',
+            title: 'Manifiesto',
+            meta: ['.agents/jira-required.yaml', '.agents'],
+            phase: 3,
+            doc: 12,
+            cargo: 'jira-required',
+            frames: [
+              ['jira-required.yaml', 'work_types:', '  epic:', '  story:', '  bug:', '4'],
+              [
+                'jira-required.yaml',
+                'work_types:',
+                '  epic:',
+                '  story:',
+                '  bug:',
+                '  improvement:',
+                '5',
+              ],
+            ],
+            words: [
+              'El manifiesto no tiene ids, pero es la entrada de la regeneración: <code>jira:sync-workflows<\/code> cataloga solo los work types que declara. Uno atrasado da un catálogo amputado y exit 0.',
+              'El agente lo compara con el de upstream, también los bloques anidados, y reporta la diferencia. Upstream fija el contrato base y el proyecto sus adaptaciones: cada work type lo decide una persona. Sin nadie, conserva el local, anota el delta y no corre ningún sync.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Catálogos',
+            meta: ['jira / catalogs'],
+            phase: 3,
+            doc: 12,
+            cargo: 'catálogos',
+            frames: [
+              ['bun run jira:sync-fields --force', '✓ jira-fields.json   ·   42 fields'],
+              ['bun run jira:sync-link-types', '✓ jira-link-types.json   ·   11 types'],
+              ['bun run jira:sync-workflows', '✓ jira-workflows.json   ·   4 work types'],
+            ],
+            words: [
+              '<code>jira:sync-fields<\/code> exige <code>--force<\/code>: su guarda de catálogo poblado frena sin él.',
+              '<code>jira:sync-link-types<\/code> no tiene <code>--force<\/code> y lo traga en silencio, por eso no se enseña.',
+              '<code>jira:sync-workflows<\/code> es idempotente: <code>--force<\/code> no suma nada. <code>--upex<\/code> baja un catálogo con ids de otro sitio: solo es un andamio sin permiso de Administer, nunca un paso de la migración.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Ids contra el sitio',
+            meta: ['jira / catalogs'],
+            phase: 3,
+            doc: 12,
+            cargo: '',
+            frames: [
+              [
+                'git diff .agents/jira-fields.json | grep \'"id"\'',
+                '- "id": "customfield_10201"   + "id": "customfield_10388"',
+              ],
+              [
+                "jq -s -r '…' .agents/jira-fields.json live-fields.json",
+                '✕ acceptance_test_plan   catalog=Test Plan   live=Sprint goal',
+              ],
+              ["jq -r '… OPTIONS EMPTY' .agents/jira-fields.json", 'sin campos con options vacías'],
+              [
+                'grep -rnE "customfield_[0-9]{4,}" --include="*.ts" .',
+                'sin hits fuera de .agents/',
+              ],
+            ],
+            words: [
+              'El diff de <code>.agents/<\/code> debe mostrar ids cambiados. Cero cambios significa que el sync no llegó al sitio nuevo.',
+              'Un id cambiado no es un id correcto: dos slugs pueden intercambiar ids y ambos siguen resolviendo. El agente pregunta al sitio vivo qué es cada id y lo compara con el nombre catalogado. Cada fila impresa es un desajuste que se resuelve antes de commitear.',
+              'Un campo de selección con <code>options<\/code> vacías parece catalogado y no lo es. El agente lo reporta y confirma si alguna skill resuelve esas opciones.',
+              'Por último, un id literal de <code>customfield_<\/code>, de status o de transición fuera de <code>.agents/<\/code> es un bug latente. Se reporta y se clasifica, nunca se reescribe en silencio.',
+            ],
+          },
+          {
+            kind: 'term',
+            title: 'Commits',
+            meta: ['repo / git'],
+            phase: 3,
+            doc: 13,
+            cargo: '',
+            frames: [
+              [
+                'git commit -m "chore(jira): sync jira-required.yaml work types with upstream"',
+                '1 file changed · solo si hubo cambio',
+              ],
+              [
+                'git commit -m "chore(jira): point atlassian_url at the new-demo instance"',
+                '1 file changed',
+              ],
+              [
+                'git commit -m "chore(jira): refresh field, workflow and link-type catalogs for new-demo"',
+                '3 files changed',
+              ],
+              ['git status --short', 'sin cambios · atlassian_url sigue en null'],
+            ],
+            words: [
+              'Si el manifiesto cambió, ese commit va primero porque los catálogos se generan desde él.',
+              'La configuración del repo y el refresco de catálogos son responsabilidades distintas, por eso son commits separados. El <code>.env<\/code> nunca se commitea.',
+              'El tercero publica los catálogos. En un boilerplate eso llega a todo proyecto que después corra <code>--upex<\/code>. El push sigue la estrategia de git vía <code>/git-flow-master<\/code> y lo decide la política del proyecto.',
+              'En un template, el commit del yaml no tiene contenido: se salta y lo dice, sin commit vacío.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Reporte de cierre',
+            meta: ['QA · Chat', 'Agente'],
+            phase: 3,
+            doc: 13,
+            cargo: '2 commits',
+            frames: [
+              [
+                'Datos',
+                'Qué quedó?',
+                'Config antes y después, manifiesto contra upstream, conteos de catálogos y un id antes y después: 120 ids contrastados, 0 desajustes.',
+              ],
+              [
+                'A mano',
+                'Y lo que no se ve?',
+                'Dos cosas piden a una persona: si el dominio alias ya resuelve al destino, y que el manifiesto puede volver a atrasarse sin que nada lo bloquee.',
+              ],
+              [
+                'Al equipo',
+                'Quién más debe actuar?',
+                'Cada persona repite el login de acli en su máquina: una sesión vieja devuelve datos del sitio viejo sin error.',
+              ],
+            ],
+            words: [
+              'El agente entrega siete puntos. Los primeros cuatro son datos: config antes y después, manifiesto, conteos y un id antes y después con su verificación.',
+              'Los últimos tres requieren a una persona. El repo no puede mostrar si el dominio alias ya resuelve al destino, ni impide que el manifiesto se atrase de nuevo.',
+              'El equipo repite el login de acli en cada máquina. Si consume el catálogo de referencia con <code>--upex<\/code>, nadie debe correrlo hasta que upstream publique sus catálogos post-migración.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Siguientes skills',
+            meta: ['QA · Chat', 'Agente'],
+            phase: 3,
+            doc: 15,
+            cargo: 'Reporte',
+            frames: [
+              [
+                'Commit y push',
+                '/git-flow-master',
+                'Commitea con la estrategia del proyecto. El push lo decide la política de git.',
+              ],
+              [
+                'Re-login',
+                '/acli',
+                'Cada persona vuelve a autenticarse. Una sesión vieja devuelve datos del sitio viejo.',
+              ],
+              [
+                'Components en uso',
+                '/sprint-testing DEMO-42',
+                'Cada issue que se reporta lleva el component del módulo afectado.',
+              ],
+            ],
+            words: [
+              'Con los commits listos, <code>/git-flow-master<\/code> sigue la estrategia del proyecto. El push lo decide <code>git_strategy.policy.direct_push_to_protected<\/code>.',
+              'La operación de autenticación de <code>/acli<\/code> repunta la sesión de cada persona, y también permite volver al sitio viejo para otro repo.',
+              'Con los components alineados, las skills de testing completan el component de cada issue que reportan. Es obligatorio en bugs, defects, improvements y Tests.',
+            ],
+          },
+          {
+            title: 'Repaso · Cerrar',
+            kind: 'quiz',
+            name: 'Cerrar',
+            phase: 3,
+            questions: [
+              [
+                'Por qué el manifiesto va antes de los syncs?',
+                [
+                  'Los catálogos se generan desde él',
+                  'Porque contiene los ids',
+                  'Porque lo pide acli',
+                ],
+                0,
+                'En el otro orden los catálogos se regeneran dos veces.',
+              ],
+              [
+                'Qué demuestra la comparación contra el sitio vivo?',
+                [
+                  'Que el diff fue grande',
+                  'Que cada id nombra el campo que dice',
+                  'Que acli tiene sesión',
+                ],
+                1,
+                'Un id cambiado no es un id correcto: dos slugs pueden intercambiarse.',
+              ],
+              [
+                'Cuándo se usa --upex?',
+                [
+                  'Casi nunca: solo como andamio sin permiso de Administer',
+                  'Siempre al migrar',
+                  'Cuando el manifiesto está al día',
+                ],
+                0,
+                'Trae ids del sitio de los autores. Hay que reemplazarlo en cuanto alguien pueda correr el sync real.',
+              ],
+            ],
+            summary:
+              'El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte.',
+          },
         ],
-        0,
-        "El primer token nombra el modo. Sin coincidencia, el agente pregunta."
-      ],
-      [
-        "Falta ATLASSIAN_API_TOKEN. Qué sigue?",
-        [
-          "Pedir el valor por el chat",
-          "Detenerse y nombrar la variable",
-          "Seguir solo con lectura"
-        ],
-        1,
-        "Es una parada total: el agente señala .env y .env.example y pide reiniciar la sesión. Sin atajos ni corrida parcial."
-      ],
-      [
-        "Qué hace con un template sin onboarding?",
-        [
-          "Escribe un host de ejemplo",
-          "Deja atlassian_url y project_key en null",
-          "Crea un commit vacío"
-        ],
-        1,
-        "Lo dice en el reporte. Un host escrito antes del onboarding es una conjetura."
-      ]
-    ],
-    "summary": "El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada."
-  },
-  {
-    "title": "Mapa · Components",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación."
-    ],
-    "doc": 6
-  },
-  {
-    "kind": "chat",
-    "title": "Propuesta",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "módulos",
-    "frames": [
-      [
-        "Del código",
-        "/jira-administration components DEMO ../demo-app",
-        "Checkout: /checkout/cart y /checkout/payment. Auth: /auth/login y /auth/register."
-      ],
-      [
-        "Del backlog",
-        "/jira-administration components DEMO ../demo-app",
-        "Notifications: sin ruta todavía, pero con Stories en DEMO-31. Queda marcado como adelantado."
-      ],
-      [
-        "Choque de nombres",
-        "Mi producto tiene Tests y Runs como features",
-        "Chocan con el vocabulario de QA. Propongo prefijar con Demo: Demo Tests y Demo Runs."
-      ]
-    ],
-    "words": [
-      "El agente lee la superficie real de la app: en Next.js App Router, <code>app/**/page.tsx<\/code> y <code>app/api/**/route.ts<\/code>. Agrupa con el vocabulario del producto, no por directorio.",
-      "Lee también los Epics y Stories. Un component puede declararse antes del código, porque una feature en refinamiento ya tiene Stories y Tests que lo necesitan.",
-      "Si el producto tiene Tests, Runs o Bugs como features, chocan con QA. El agente propone el prefijo y este entra en el plan que apruebas. Nunca se aplica solo."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Components vivos",
-    "meta": [
-      "jira / components"
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "módulos",
-    "frames": [
-      [
-        "bun scripts/sync-jira-components.ts --list --project DEMO",
-        "3 components   ·   23 issues en total"
-      ]
-    ],
-    "words": [
-      "El agente lista cada component con su cantidad de issues. Esos conteos son lo que está en juego: un component con asignaciones no se puede borrar y recrear sin dejar huérfanos."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Clasificación",
-    "meta": [
-      "DEMO",
-      "Components",
-      "Proyecto"
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "conteos",
-    "frames": [
-      [
-        "Bugs &amp; Defect Heatmap",
-        "9 issues → rename"
-      ],
-      [
-        "Checkout",
-        "14 issues → skip"
-      ],
-      [
-        "Demo Auth",
-        "falta → create"
-      ]
-    ],
-    "words": [
-      "Un nombre ambiguo con issues asignados pasa a <b>rename<\/b>. El rename conserva cada asignación.",
-      "Si el módulo ya existe con el nombre correcto, el agente lo salta (<b>skip<\/b>).",
-      "Si falta, es un <b>create<\/b>. Crear solo añade. Un módulo que nunca sale al aire es una fila sin uso."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Plan en JSON",
-    "meta": [
-      ".context/reports",
-      "reports"
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "plan.json",
-    "frames": [
-      [
-        "jira-components-plan.json",
-        "{",
-        "  \"project\": \"DEMO\",",
-        "  \"rename\": [{ \"from\": \"Bugs & Defect Heatmap\",",
-        "               \"to\": \"Demo Bugs\" }],",
-        "  \"create\": []",
-        "}",
-        "4"
-      ],
-      [
-        "jira-components-plan.json",
-        "{",
-        "  \"rename\": [{ \"from\": \"Bugs & Defect Heatmap\",",
-        "               \"to\": \"Demo Bugs\" }],",
-        "  \"create\": [{ \"name\": \"Demo Auth\",",
-        "               \"description\": \"Login, registration\" }]",
-        "}",
-        "4"
-      ]
-    ],
-    "words": [
-      "El plan lleva el project key y los renames. Cada rename aparece con su cantidad de issues en la tabla que ve la persona.",
-      "Los creates añaden el nombre y una descripción. Todo vive en <code>.context/reports/jira-components-plan.json<\/code>."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Dry run",
-    "meta": [
-      "jira / components"
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "plan.json",
-    "frames": [
-      [
-        "bun scripts/sync-jira-components.ts .context/reports/jira-components-plan.json",
-        "dry run · rename 1 · create 1 · skip 0"
-      ]
-    ],
-    "words": [
-      "Sin <code>--apply<\/code> el script solo muestra lo que resolvería. Un rename sin origen o con destino ya existente queda como skip documentado. Re-correr un plan aplicado a medias es normal."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Aprobación",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "dry run",
-    "frames": [
-      [
-        "Cambios",
-        "Agrupa Auth y Registro como un solo component",
-        "Plan regenerado y mostrado otra vez. Sigo sin escribir."
-      ],
-      [
-        "Silencio",
-        "(sin respuesta)",
-        "Sin aprobación: el plan y el dry run van al reporte y no ejecuto la fase 4."
-      ],
-      [
-        "Aprobado",
-        "Sí, aplícalo",
-        "Aprobado en esta corrida. Aplico el plan."
-      ]
-    ],
-    "words": [
-      "La persona puede cambiar la agrupación, los nombres o el prefijo. El agente regenera el plan y lo muestra de nuevo hasta que lo aprueba.",
-      "Sin nadie para aprobar, el agente entrega el plan y el dry run en el reporte y se detiene antes de escribir. Un brief solo cuenta como aprobación si nombra el modo y el project key.",
-      "Con un sí dado dentro de esta misma corrida, el agente pasa a aplicar."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Aplicar",
-    "meta": [
-      "jira / components"
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "plan aprobado",
-    "frames": [
-      [
-        "bun scripts/sync-jira-components.ts .context/reports/jira-components-plan.json --apply",
-        "✓ 1 renamed · 1 created · 0 skipped"
-      ]
-    ],
-    "words": [
-      "Solo ahora el script escribe en Jira: renombra y crea lo que dice el plan aprobado, nada más."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Verificar",
-    "meta": [
-      "DEMO",
-      "Components",
-      "Verificado"
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "Components",
-    "frames": [
-      [
-        "Demo Bugs",
-        "9 issues · rename"
-      ],
-      [
-        "Checkout",
-        "14 issues · skip"
-      ],
-      [
-        "Demo Auth",
-        "0 issues · create"
-      ]
-    ],
-    "words": [
-      "El agente vuelve a listar. La lista viva debe coincidir con el plan, y el rename muestra sus 9 issues intactos.",
-      "Lo que ya existía sigue igual.",
-      "Lo creado aparece vacío. El reporte trae la lista final, lo renombrado, creado y saltado, y cualquier skip cuyo motivo convenga revisar. Aquí termina el modo components."
-    ]
-  },
-  {
-    "title": "Repaso · Components",
-    "kind": "quiz",
-    "name": "Components",
-    "phase": 1,
-    "questions": [
-      [
-        "Qué conserva un rename?",
-        [
-          "Las asignaciones de issues",
-          "Solo el nombre viejo",
-          "Nada: equivale a borrar y crear"
-        ],
-        0,
-        "Por eso un component viejo migra a la convención sin editar issues en masa."
-      ],
-      [
-        "Por qué un plan y no autodetección?",
-        [
-          "Porque acli es lento",
-          "Agrupar rutas es juicio y una persona debe aprobarlo",
-          "Porque el script no lee el código"
-        ],
-        1,
-        "La IA escribe el plan, una persona lo aprueba y el script ejecuta solo lo aprobado."
-      ],
-      [
-        "Qué hace el script sin --apply?",
-        [
-          "Escribe en Jira",
-          "Muestra lo que resolvería",
-          "Borra components sin issues"
-        ],
-        1,
-        "El dry run es el modo por defecto. --apply es un segundo paso deliberado."
-      ]
-    ],
-    "summary": "El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación."
-  },
-  {
-    "title": "Mapa · Migración",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli."
-    ],
-    "doc": 9
-  },
-  {
-    "kind": "term",
-    "title": "Origen",
-    "meta": [
-      "repo / jira"
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "",
-    "frames": [
-      [
-        "grep -n atlassian_url .agents/project.yaml",
-        "14:   atlassian_url: https://old-demo.atlassian.net"
-      ],
-      [
-        "acli jira auth status | grep -i site",
-        "site: old-demo.atlassian.net"
-      ],
-      [
-        "bun run --silent jira:url",
-        "https://old-demo.atlassian.net"
-      ],
-      [
-        "test -n \"${ATLASSIAN_URL+x}\" && echo set || echo unset",
-        "unset"
-      ]
-    ],
-    "words": [
-      "El agente lee primero el origen en el yaml, la fuente de verdad.",
-      "Después la sesión de acli, que es global de la máquina.",
-      "Y lo que el tooling resuelve de verdad. Si las tres lecturas no coinciden, el repo ya está a medio migrar: es una reparación y se pregunta cuál es el «antes» real.",
-      "Una sonda sin abrir el <code>.env<\/code>: <code>ATLASSIAN_URL<\/code> debe decir <code>unset<\/code>. Un hit es contaminación a limpiar, nunca evidencia del sitio actual."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Confirmar",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "dos hosts",
-    "frames": [
-      [
-        "Origen y destino",
-        "/jira-administration instance-migration old-demo.atlassian.net new-demo.atlassian.net",
-        "Migrando old-demo → new-demo. Cambian dos lugares: project.yaml y la sesión global de acli. Confirmas?"
-      ],
-      [
-        "Sin destino",
-        "/jira-administration instance-migration",
-        "Detecté el origen old-demo.atlassian.net. A qué sitio migramos?"
-      ],
-      [
-        "Sin respuesta",
-        "(sin respuesta)",
-        "Sin confirmación, las fases 0 y 1 corren solo en lectura y el reporte con la auditoría es el punto de parada."
-      ]
-    ],
-    "words": [
-      "El agente normaliza ambos hosts, sin esquema ni barra final, y confirma en una línea antes de editar.",
-      "El destino nunca se adivina: un sitio que el repo jamás contactó no se puede detectar.",
-      "Sin nadie que confirme, el agente solo audita y reporta. Un brief vale como aprobación únicamente si nombra el modo, el project key y los dos hosts."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Alcance del destino",
-    "meta": [
-      "jira / rest"
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "destino",
-    "frames": [
-      [
-        "GET https://new-demo.atlassian.net/rest/api/3/myself",
-        "HTTP 200   ·   target reachable"
-      ],
-      [
-        "GET https://empty-demo.atlassian.net/rest/api/3/myself",
-        "✕ HTTP 403 · el modo termina"
-      ]
-    ],
-    "words": [
-      "Antes de seguir, el agente comprueba que el destino responde y está poblado. Migrar a una instancia vacía regenera catálogos vacíos y los publica, que es peor que no hacer nada.",
-      "Cualquier respuesta distinta de 200 termina el modo. No hay reintento por otro camino."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Auditoría",
-    "meta": [
-      "repo / grep"
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "tabla de hits",
-    "frames": [
-      [
-        "grep -rn \"old-demo\" .agents",
-        ".agents/project.yaml:14   →   cambia"
-      ],
-      [
-        "grep -rn \"old-demo\" docs .context",
-        "docs/retro-sprint-9.md:3   →   no cambia (histórico)"
-      ],
-      [
-        "grep -rn \"old-demo\" .github",
-        ".github/workflows/jira.yml:22   →   pregunta antes"
-      ]
-    ],
-    "words": [
-      "El agente barre el repo buscando el host de origen y clasifica cada hit. El <code>atlassian_url<\/code> del yaml cambia: es el único lugar donde se escribe el host.",
-      "No cambian los registros históricos (reescribirlos falsifica el pasado), el código cuyo patrón ya generaliza ni el caché regenerable <code>.context/PBI/<\/code>. Un dominio alias tampoco, pero el repo no muestra a dónde apunta: se confirma a mano.",
-      "Lo que no cabe en ninguna lista (un workflow de CI, un README, <code>.mcp.json<\/code>) se pregunta antes de tocarlo. La tabla se muestra antes de editar."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Repuntar el yaml",
-    "meta": [
-      ".agents/project.yaml",
-      ".agents"
-    ],
-    "phase": 2,
-    "doc": 11,
-    "cargo": "host destino",
-    "frames": [
-      [
-        "project.yaml",
-        "issue_tracker:",
-        "  atlassian_url: https://new-demo.atlassian.net",
-        "  issue_tracker_cli: acli",
-        "2"
-      ]
-    ],
-    "words": [
-      "Con la aprobación, el agente escribe primero <code>atlassian_url: https://&lt;destino&gt;<\/code> en el yaml, porque todo lo demás lo lee. Borra cualquier <code>ATLASSIAN_URL<\/code> viejo en lugar de actualizarlo: una segunda copia es la que se pone vieja."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Sesión de acli",
-    "meta": [
-      "jira / acli"
-    ],
-    "phase": 2,
-    "doc": 11,
-    "cargo": "sesión acli",
-    "frames": [
-      [
-        "bun run --silent jira:url",
-        "https://new-demo.atlassian.net"
-      ],
-      [
-        "bun run --silent jira:url --slug",
-        "new-demo.atlassian.net"
-      ]
-    ],
-    "words": [
-      "<code>jira:url<\/code> debe devolver el destino: prueba que el yaml quedó escrito.",
-      "El login de acli toma el sitio de <code>jira:url --slug<\/code> y el par de credenciales por nombre, dentro de <code>bunx varlock run<\/code>. Si el yaml estuviera mal, el login fallaría en voz alta. La sesión es de la máquina: repuntarla cambia todos los repos que la usan."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Verificación",
-    "meta": [
-      "jira / verify"
-    ],
-    "phase": 2,
-    "doc": 11,
-    "cargo": "",
-    "frames": [
-      [
-        "grep -n atlassian_url .agents/project.yaml",
-        "14:   atlassian_url: https://new-demo.atlassian.net"
-      ],
-      [
-        "bun run --silent jira:url",
-        "https://new-demo.atlassian.net"
-      ],
-      [
-        "acli jira auth status | grep -i site",
-        "site: new-demo.atlassian.net"
-      ],
-      [
-        "test -n \"${ATLASSIAN_URL+x}\" && echo set || echo unset",
-        "unset"
-      ]
-    ],
-    "words": [
-      "1 · El yaml nombra el destino.",
-      "2 · <code>jira:url<\/code> lo confirma. Es la única comprobación que prueba que el resolver coincide con el archivo, y avisa por stderr si una variable vieja lo contradice.",
-      "3 · La sesión de acli nombra el mismo sitio.",
-      "4 · La sonda debe decir <code>unset<\/code>: una variable heredada es invisible en cualquier archivo. Con un GET a <code>/rest/api/3/myself<\/code> en 200, el agente reporta las cinco comprobaciones como tabla. Si algo no coincide, la migración falló y se detiene."
-    ]
-  },
-  {
-    "title": "Repaso · Migración",
-    "kind": "quiz",
-    "name": "Migración",
-    "phase": 2,
-    "questions": [
-      [
-        "Cuántos lugares guardan el host del repo?",
-        [
-          "Uno: atlassian_url en el yaml",
-          "Dos: el yaml y el .env",
-          "Tres: yaml, .env y el entorno"
-        ],
-        0,
-        "Un ATLASSIAN_URL viejo se borra, no se actualiza: una segunda copia es la que se pone vieja."
-      ],
-      [
-        "El destino responde 403. Qué hace el agente?",
-        [
-          "Reintenta por otro camino",
-          "Termina el modo",
-          "Sigue y verifica después"
-        ],
-        1,
-        "Cualquier cosa distinta de 200 termina el modo. Migrar a una instancia vacía es peor que no migrar."
-      ],
-      [
-        "Qué prueba la sonda de ATLASSIAN_URL?",
-        [
-          "Que el yaml está bien escrito",
-          "Que ningún valor heredado contradice al yaml",
-          "Que el destino responde"
-        ],
-        1,
-        "Una variable heredada sobrevive a cada reinicio y es invisible en los archivos."
-      ]
-    ],
-    "summary": "El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli."
-  },
-  {
-    "title": "Mapa · Catálogos",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte."
-    ],
-    "doc": 12
-  },
-  {
-    "kind": "edit",
-    "title": "Manifiesto",
-    "meta": [
-      ".agents/jira-required.yaml",
-      ".agents"
-    ],
-    "phase": 3,
-    "doc": 12,
-    "cargo": "jira-required",
-    "frames": [
-      [
-        "jira-required.yaml",
-        "work_types:",
-        "  epic:",
-        "  story:",
-        "  bug:",
-        "4"
-      ],
-      [
-        "jira-required.yaml",
-        "work_types:",
-        "  epic:",
-        "  story:",
-        "  bug:",
-        "  improvement:",
-        "5"
-      ]
-    ],
-    "words": [
-      "El manifiesto no tiene ids, pero es la entrada de la regeneración: <code>jira:sync-workflows<\/code> cataloga solo los work types que declara. Uno atrasado da un catálogo amputado y exit 0.",
-      "El agente lo compara con el de upstream, también los bloques anidados, y reporta la diferencia. Upstream fija el contrato base y el proyecto sus adaptaciones: cada work type lo decide una persona. Sin nadie, conserva el local, anota el delta y no corre ningún sync."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Catálogos",
-    "meta": [
-      "jira / catalogs"
-    ],
-    "phase": 3,
-    "doc": 12,
-    "cargo": "catálogos",
-    "frames": [
-      [
-        "bun run jira:sync-fields --force",
-        "✓ jira-fields.json   ·   42 fields"
-      ],
-      [
-        "bun run jira:sync-link-types",
-        "✓ jira-link-types.json   ·   11 types"
-      ],
-      [
-        "bun run jira:sync-workflows",
-        "✓ jira-workflows.json   ·   4 work types"
-      ]
-    ],
-    "words": [
-      "<code>jira:sync-fields<\/code> exige <code>--force<\/code>: su guarda de catálogo poblado frena sin él.",
-      "<code>jira:sync-link-types<\/code> no tiene <code>--force<\/code> y lo traga en silencio, por eso no se enseña.",
-      "<code>jira:sync-workflows<\/code> es idempotente: <code>--force<\/code> no suma nada. <code>--upex<\/code> baja un catálogo con ids de otro sitio: solo es un andamio sin permiso de Administer, nunca un paso de la migración."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Ids contra el sitio",
-    "meta": [
-      "jira / catalogs"
-    ],
-    "phase": 3,
-    "doc": 12,
-    "cargo": "",
-    "frames": [
-      [
-        "git diff .agents/jira-fields.json | grep '\"id\"'",
-        "- \"id\": \"customfield_10201\"   + \"id\": \"customfield_10388\""
-      ],
-      [
-        "jq -s -r '…' .agents/jira-fields.json live-fields.json",
-        "✕ acceptance_test_plan   catalog=Test Plan   live=Sprint goal"
-      ],
-      [
-        "jq -r '… OPTIONS EMPTY' .agents/jira-fields.json",
-        "sin campos con options vacías"
-      ],
-      [
-        "grep -rnE \"customfield_[0-9]{4,}\" --include=\"*.ts\" .",
-        "sin hits fuera de .agents/"
-      ]
-    ],
-    "words": [
-      "El diff de <code>.agents/<\/code> debe mostrar ids cambiados. Cero cambios significa que el sync no llegó al sitio nuevo.",
-      "Un id cambiado no es un id correcto: dos slugs pueden intercambiar ids y ambos siguen resolviendo. El agente pregunta al sitio vivo qué es cada id y lo compara con el nombre catalogado. Cada fila impresa es un desajuste que se resuelve antes de commitear.",
-      "Un campo de selección con <code>options<\/code> vacías parece catalogado y no lo es. El agente lo reporta y confirma si alguna skill resuelve esas opciones.",
-      "Por último, un id literal de <code>customfield_<\/code>, de status o de transición fuera de <code>.agents/<\/code> es un bug latente. Se reporta y se clasifica, nunca se reescribe en silencio."
-    ]
-  },
-  {
-    "kind": "term",
-    "title": "Commits",
-    "meta": [
-      "repo / git"
-    ],
-    "phase": 3,
-    "doc": 13,
-    "cargo": "",
-    "frames": [
-      [
-        "git commit -m \"chore(jira): sync jira-required.yaml work types with upstream\"",
-        "1 file changed · solo si hubo cambio"
-      ],
-      [
-        "git commit -m \"chore(jira): point atlassian_url at the new-demo instance\"",
-        "1 file changed"
-      ],
-      [
-        "git commit -m \"chore(jira): refresh field, workflow and link-type catalogs for new-demo\"",
-        "3 files changed"
-      ],
-      [
-        "git status --short",
-        "sin cambios · atlassian_url sigue en null"
-      ]
-    ],
-    "words": [
-      "Si el manifiesto cambió, ese commit va primero porque los catálogos se generan desde él.",
-      "La configuración del repo y el refresco de catálogos son responsabilidades distintas, por eso son commits separados. El <code>.env<\/code> nunca se commitea.",
-      "El tercero publica los catálogos. En un boilerplate eso llega a todo proyecto que después corra <code>--upex<\/code>. El push sigue la estrategia de git vía <code>/git-flow-master<\/code> y lo decide la política del proyecto.",
-      "En un template, el commit del yaml no tiene contenido: se salta y lo dice, sin commit vacío."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Reporte de cierre",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 3,
-    "doc": 13,
-    "cargo": "2 commits",
-    "frames": [
-      [
-        "Datos",
-        "Qué quedó?",
-        "Config antes y después, manifiesto contra upstream, conteos de catálogos y un id antes y después: 120 ids contrastados, 0 desajustes."
-      ],
-      [
-        "A mano",
-        "Y lo que no se ve?",
-        "Dos cosas piden a una persona: si el dominio alias ya resuelve al destino, y que el manifiesto puede volver a atrasarse sin que nada lo bloquee."
-      ],
-      [
-        "Al equipo",
-        "Quién más debe actuar?",
-        "Cada persona repite el login de acli en su máquina: una sesión vieja devuelve datos del sitio viejo sin error."
-      ]
-    ],
-    "words": [
-      "El agente entrega siete puntos. Los primeros cuatro son datos: config antes y después, manifiesto, conteos y un id antes y después con su verificación.",
-      "Los últimos tres requieren a una persona. El repo no puede mostrar si el dominio alias ya resuelve al destino, ni impide que el manifiesto se atrase de nuevo.",
-      "El equipo repite el login de acli en cada máquina. Si consume el catálogo de referencia con <code>--upex<\/code>, nadie debe correrlo hasta que upstream publique sus catálogos post-migración."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Siguientes skills",
-    "meta": [
-      "QA · Chat",
-      "/jira-administration"
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "Reporte",
-    "frames": [
-      [
-        "Commit y push",
-        "/git-flow-master",
-        "Commitea con la estrategia del proyecto. El push lo decide la política de git."
-      ],
-      [
-        "Re-login",
-        "/acli",
-        "Cada persona vuelve a autenticarse. Una sesión vieja devuelve datos del sitio viejo."
-      ],
-      [
-        "Components en uso",
-        "/sprint-testing DEMO-42",
-        "Cada issue que se reporta lleva el component del módulo afectado."
-      ]
-    ],
-    "words": [
-      "Con los commits listos, <code>/git-flow-master<\/code> sigue la estrategia del proyecto. El push lo decide <code>git_strategy.policy.direct_push_to_protected<\/code>.",
-      "La operación de autenticación de <code>/acli<\/code> repunta la sesión de cada persona, y también permite volver al sitio viejo para otro repo.",
-      "Con los components alineados, las skills de testing completan el component de cada issue que reportan. Es obligatorio en bugs, defects, improvements y Tests."
-    ]
-  },
-  {
-    "title": "Repaso · Cerrar",
-    "kind": "quiz",
-    "name": "Cerrar",
-    "phase": 3,
-    "questions": [
-      [
-        "Por qué el manifiesto va antes de los syncs?",
-        [
-          "Los catálogos se generan desde él",
-          "Porque contiene los ids",
-          "Porque lo pide acli"
-        ],
-        0,
-        "En el otro orden los catálogos se regeneran dos veces."
-      ],
-      [
-        "Qué demuestra la comparación contra el sitio vivo?",
-        [
-          "Que el diff fue grande",
-          "Que cada id nombra el campo que dice",
-          "Que acli tiene sesión"
-        ],
-        1,
-        "Un id cambiado no es un id correcto: dos slugs pueden intercambiarse."
-      ],
-      [
-        "Cuándo se usa --upex?",
-        [
-          "Casi nunca: solo como andamio sin permiso de Administer",
-          "Siempre al migrar",
-          "Cuando el manifiesto está al día"
-        ],
-        0,
-        "Trae ids del sitio de los autores. Hay que reemplazarlo en cuanto alguien pueda correr el sync real."
-      ]
-    ],
-    "summary": "El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte."
-  }
-],
         phases = [
-  [
-    "Elegir",
-    "Modo y requisitos",
-    "El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada.",
-    3
-  ],
-  [
-    "Components",
-    "Plan y aplicación",
-    "El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación.",
-    8
-  ],
-  [
-    "Migración",
-    "Repuntar y verificar",
-    "El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli.",
-    18
-  ],
-  [
-    "Catálogos",
-    "Regenerar y entregar",
-    "El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte.",
-    27
-  ]
-];
+          [
+            'Elegir',
+            'Modo y requisitos',
+            'El agente elige un modo, carga /acli y comprueba que puede operar antes de leer nada.',
+            3,
+          ],
+          [
+            'Components',
+            'Plan y aplicación',
+            'El agente deriva los módulos de la app, propone un plan y solo lo aplica con tu aprobación.',
+            8,
+          ],
+          [
+            'Migración',
+            'Repuntar y verificar',
+            'El agente confirma origen y destino, audita el repo y repunta el yaml y la sesión de acli.',
+            18,
+          ],
+          [
+            'Catálogos',
+            'Regenerar y entregar',
+            'El agente regenera los catálogos, prueba que los ids se movieron y deja el reporte.',
+            27,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -4045,8 +4546,9 @@ chore(jira): refresh field, workflow and link-type catalogs for &lt;target&gt;</
         Pi: '/skill:jira-administration components DEMO ../demo-app',
       };
       const implicit = {
-        sentence: "Alinea los Components de Jira del proyecto DEMO con los módulos reales de nuestra app",
-        via: "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /xray-cli cierra una mudanza de sitio con ella.",
+        sentence:
+          'Alinea los Components de Jira del proyecto DEMO con los módulos reales de nuestra app',
+        via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /xray-cli cierra una mudanza de sitio con ella.',
       };
       let mode = 0,
         at = 0;
