@@ -432,6 +432,35 @@
         color: var(--text);
         background: var(--tint);
       }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
       .logos svg {
         width: 1.44rem;
         height: 1.44rem;
@@ -665,6 +694,13 @@
         .logos svg {
           width: 1.55rem;
           height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
         }
         .chat {
           padding: 1rem 0.9rem 0.7rem;
@@ -2317,7 +2353,12 @@
         <h1>/sprint-<span>testing</span></h1>
         <p>El agente prueba historias, verifica correcciones y entrega evidencia.</p>
         <div class="chat">
+          <div class="mode" role="group" aria-label="Forma de invocar">
+            <button id="m-exp" aria-pressed="true">Explícita</button>
+            <button id="m-imp" aria-pressed="false">Implícita</button>
+          </div>
           <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
           <div class="bar">
             <span id="example">Ejemplo · Claude Code</span
             ><button id="demo" aria-label="Ver cómo se invoca">
@@ -3052,10 +3093,10 @@
       <div class="ref-grid ref-g2 ref-mt-m">
         <div class="ref-mk ref-sm">
           Claude Code &gt; /sprint-testing single-issue UPEX-277 &gt; /sprint-testing sprint-wide 12
-          &gt; /sprint-testing UPEX-277 &larr; pregunta el modo OpenCode · Codex &gt; cargá la skill
-          sprint-testing, modo single-issue, issue UPEX-277 &gt; cargá la skill sprint-testing, modo
-          sprint-wide, sprint 12 Pi &gt; /skill:sprint-testing single-issue UPEX-277 &gt;
-          /skill:sprint-testing sprint-wide 12 También la disparan frases como &gt; QA this user
+          &gt; /sprint-testing UPEX-277 &larr; pregunta el modo OpenCode &gt; /sprint-testing single-issue
+          UPEX-277 &gt; /sprint-testing sprint-wide 12 Codex &gt; $sprint-testing single-issue
+          UPEX-277 &gt; $sprint-testing sprint-wide 12 Pi &gt; /skill:sprint-testing single-issue
+          UPEX-277 &gt; /skill:sprint-testing sprint-wide 12 También la disparan frases como &gt; QA this user
           story · retest bug UPEX-445 &gt; process sprint 5 · resume sprint testing
         </div>
         <div class="ref-stack">
@@ -3086,9 +3127,8 @@
         </div>
       </div>
       <div class="ref-notes">
-        Una sola forma de invocar en cada host: skill más modo. En Claude Code es el slash; en
-        OpenCode y Codex se nombra la skill y el modo en prosa; en Pi es /skill:sprint-testing más
-        el modo. No hay archivos de comando aparte. El resto de los argumentos (el KEY, el número de
+        Una sola forma de invocar en cada host: skill más modo. En Claude Code y en OpenCode es el
+        slash; en Codex es $sprint-testing más el modo; en Pi es /skill:sprint-testing más el modo. No hay archivos de comando aparte. El resto de los argumentos (el KEY, el número de
         sprint) se reenvía tal cual. Un worker de una flota arranca con /sprint-testing KEY fleet
         worker y su brief: el prompt ya responde el modo.
       </div>
@@ -4899,27 +4939,49 @@
       }
       const prompts = [
         '/sprint-testing single-issue DEMO-42',
-        'Usa sprint-testing en modo single-issue para DEMO-42',
-        'Usa sprint-testing en modo single-issue para DEMO-42',
+        '/sprint-testing single-issue DEMO-42',
+        '$sprint-testing single-issue DEMO-42',
         '/skill:sprint-testing single-issue DEMO-42',
       ];
+      const implicit = {
+        sentence: 'Necesito probar la historia DEMO-42 de este sprint antes de que pase a release',
+        via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /sprint-conductor la llama de esta forma.',
+      };
+      let mode = 0,
+        at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
       function type(i) {
+        at = i;
         logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
-        $('example').textContent = 'Ejemplo · ' + logos[i].querySelector('span').textContent;
+        $('example').textContent = mode
+          ? 'Ejemplo · cualquier agente'
+          : 'Ejemplo · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const text = mode ? implicit.sentence : prompts[i];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
-        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        const cut = text.indexOf(ticket.textContent);
+        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
           if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
-            run.animate(seq, { duration: 1050, easing: 'steps(' + prompts[i].length + ',end)' });
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
           else enter(run);
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
       const reader = $('reader'),
         topic = $('topic'),
         reading = $('reading');

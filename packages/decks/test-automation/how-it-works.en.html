@@ -432,6 +432,35 @@
         color: var(--text);
         background: var(--tint);
       }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
       .logos svg {
         width: 1.44rem;
         height: 1.44rem;
@@ -665,6 +694,13 @@
         .logos svg {
           width: 1.55rem;
           height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
         }
         .chat {
           padding: 1rem 0.9rem 0.7rem;
@@ -2317,7 +2353,12 @@
         <h1>/test-<span>automation</span></h1>
         <p>The agent automates approved cases or explains existing tests.</p>
         <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
           <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
           <div class="bar">
             <span id="example">Example · Claude Code</span
             ><button id="demo" aria-label="See how it starts">
@@ -2686,14 +2727,11 @@
 <span class="ref-p">&gt;</span> <span class="ref-c">/test-automation explain &lt;scope&gt;</span>     <span class="ref-cmt"># explain</span></pre>
         </div>
         <div class="ref-card">
-          <h4>OpenCode and Codex</h4>
+          <h4>OpenCode, Codex and Pi</h4>
           <p>
-            They have no slash commands, so you ask in prose:
-            <i
-              >"Load the <span class="ref-mono">test-automation</span> skill,
-              <span class="ref-mono">explain</span> mode, on
-              <span class="ref-mono">&lt;scope&gt;</span>"</i
-            >. The <b>first token</b> that matches a mode IS the mode and the rest is forwarded;
+            OpenCode uses the same slash:
+            <span class="ref-mono">/test-automation explain &lt;scope&gt;</span>. Codex uses
+            <span class="ref-mono">$test-automation explain &lt;scope&gt;</span>. The <b>first token</b> that matches a mode IS the mode and the rest is forwarded;
             with no match, <span class="ref-mono">automate</span> applies, and if the request could
             be either, the skill asks. In Pi:
             <span class="ref-mono">/skill:test-automation explain &lt;scope&gt;</span>.
@@ -3939,7 +3977,7 @@
           <p>
             <span class="ref-kbd">/test-automation</span> (<span class="ref-mono">automate</span>
             mode) or <span class="ref-kbd">/test-automation explain</span> in Claude Code; in
-            OpenCode and Codex, in prose: <i>"load the test-automation skill, explain mode"</i>; in
+            OpenCode the same; in Codex, <span class="ref-kbd">$test-automation explain</span>; in
             Pi, <span class="ref-kbd">/skill:test-automation explain</span>. Also through phrases
             like <i>"automate ticket"</i>, <i>"create API test"</i>, <i>"break-down-tests"</i>.
             Always loaded BEFORE writing test code.
@@ -4929,27 +4967,49 @@
       }
       const prompts = [
         '/test-automation automate DEMO-42',
-        'Use test-automation in automate mode for DEMO-42',
-        'Use test-automation in automate mode for DEMO-42',
+        '/test-automation automate DEMO-42',
+        '$test-automation automate DEMO-42',
         '/skill:test-automation automate DEMO-42',
       ];
+      const implicit = {
+        sentence: 'Automate the login flow we already tested in DEMO-42 with Playwright',
+        via: "The agent recognizes the request from the skill's description. Other skills trigger it this way too, for example when /test-documentation hands over the work.",
+      };
+      let mode = 0,
+        at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
       function type(i) {
+        at = i;
         logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
-        $('example').textContent = 'Example · ' + logos[i].querySelector('span').textContent;
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const text = mode ? implicit.sentence : prompts[i];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
-        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        const cut = text.indexOf(ticket.textContent);
+        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
           if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
-            run.animate(seq, { duration: 1050, easing: 'steps(' + prompts[i].length + ',end)' });
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
           else enter(run);
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
 
       const reader = $('reader'),
         topic = $('topic'),
