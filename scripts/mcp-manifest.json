@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "scope": "boilerplate maintenance only: never delivered to a project (see BOILERPLATE_TEST_PATHS in cli/lib/boilerplate-only.ts)",
+  "servers": {
+    "context7": {
+      "transport": "stdio",
+      "reason": "Needs no key, so it asks for nothing. Its remote endpoint is an alternative documented in INSTALLER.md.",
+      "variables": []
+    },
+    "dbhub": {
+      "transport": "stdio",
+      "reason": "Connects to the project's own database from the person's machine; no provider offers a remote server for it.",
+      "variables": [
+        "DBHUB_TYPE",
+        "DBHUB_HOST",
+        "DBHUB_PORT",
+        "DBHUB_DATABASE",
+        "DBHUB_USER",
+        "DBHUB_PASSWORD"
+      ]
+    },
+    "openapi": {
+      "transport": "stdio",
+      "reason": "Reads the project's own OpenAPI file and calls its own API from the person's machine.",
+      "variables": ["API_BASE_URL", "OPENAPI_SPEC_PATH"]
+    }
+  },
+  "remote": ["exa", "tavily", "postman", "atlassian"],
+  "optionalRecipes": ["Slack"],
+  "forbidden": ["supabase", "n8n", "NEXT_PUBLIC_"]
+}

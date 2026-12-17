@@ -1,0 +1,69 @@
+# ============================================
+# Boilerplate maintenance: MCP manifest check
+# ============================================
+# Purpose: keep scripts/mcp-manifest.json, the shipped MCP configs, the
+# installer's maps and INSTALLER.md in step. This file, scripts/mcp-manifest.json
+# and scripts/mcp-manifest-check.ts are boilerplate-only (TEMPLATE_EXCLUDES in
+# packages/create-agentic-qa/src/prepare.ts and BOILERPLATE_TEST_PATHS in
+# cli/lib/boilerplate-only.ts): a project created from the template never gets them.
+
+name: MCP Manifest
+run-name: ${{ github.actor }} triggered the MCP manifest check on ${{ github.ref_name }}
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'scripts/mcp-manifest*'
+      - '.mcp.json'
+      - 'opencode.jsonc'
+      - '.codex/config.toml'
+      - '.pi/mcp.json'
+      - 'cli/install.ts'
+      - 'cli/lib/harness-level-mcps.ts'
+      - 'cli/lib/variables-manifest.ts'
+      - 'cli/lib/agent-compatibility-contracts.ts'
+      - 'INSTALLER.md'
+      - '.github/workflows/mcp-manifest.yml'
+  pull_request:
+    paths:
+      - 'scripts/mcp-manifest*'
+      - '.mcp.json'
+      - 'opencode.jsonc'
+      - '.codex/config.toml'
+      - '.pi/mcp.json'
+      - 'cli/install.ts'
+      - 'cli/lib/harness-level-mcps.ts'
+      - 'cli/lib/variables-manifest.ts'
+      - 'cli/lib/agent-compatibility-contracts.ts'
+      - 'INSTALLER.md'
+      - '.github/workflows/mcp-manifest.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mcp-manifest-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
+jobs:
+  McpManifest:
+    name: mcp manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Check the MCP manifest
+        run: bun scripts/mcp-manifest-check.ts

@@ -229,6 +229,37 @@ A value with a `#` must be quoted in `.env` (`PASSWORD="pass#word"`): varlock cu
 
 Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance) and CLI logins (`acli auth login`, `resend login`).
 
+### Remote MCP servers: sign in once, no key to paste
+
+The rule: a server with a remote (HTTP) endpoint and OAuth is connected at harness level, once per machine, and works the same in a local session and in the cloud. Only a server that has to run on your machine (DBHub, OpenAPI) stays in the project files and reads variables. The list below is `HARNESS_LEVEL_MCPS` in `cli/lib/harness-level-mcps.ts`; each row links the provider's own setup page.
+
+| Server | Endpoint | Sign-in | Provider docs |
+|---|---|---|---|
+| `exa` | `https://mcp.exa.ai/mcp` | works with no key at a free rate; OAuth (the `?login` URL) for team billing and agent tools | https://exa.ai/docs/get-started/exa-mcp |
+| `tavily` | `https://mcp.tavily.com/mcp/` | OAuth in the browser | https://docs.tavily.com/documentation/mcp |
+| `postman` | `https://mcp.postman.com/mcp` | OAuth on the US server; the EU server needs a Postman API key | https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/postman-mcp-remote-server |
+| `atlassian` | `https://mcp.atlassian.com/v2/mcp` | OAuth 2.1; a site admin may have to approve the first connection | https://developer.atlassian.com/cloud/rovo-mcp/guides/getting-started/ |
+
+Connect one (replace `<name>` and `<url>` with a row):
+
+```
+claude mcp add --scope user --transport http <name> <url>     # then /mcp inside a session to sign in
+codex mcp add <name> --url <url> && codex mcp login <name>    # OAuth; shared by the Codex CLI and desktop app
+```
+
+OpenCode and Pi have their own commands: `HARNESS_LEVEL_HOWTO` in the same file, also printed by `bun run setup:doctor`. Claude Code and Codex document the same flow at https://code.claude.com/docs/en/mcp and https://developers.openai.com/codex/mcp. Atlassian's `ATLASSIAN_API_TOKEN` stays in `.env` anyway: the REST scripts and CI use it, and Atlassian recommends a token for CI.
+
+`context7` ships as a local server that needs no key, so it asks for nothing. Its remote endpoint (`https://mcp.context7.com/mcp`, key optional, OAuth on `/mcp/oauth`: https://context7.com/docs/resources/all-clients) is an alternative you can connect at harness level.
+
+#### Optional recipe: Slack
+
+This boilerplate ships no Slack MCP. If your project wants one, pick a route and keep it in your own project files:
+
+- **Official Slack MCP** (OAuth, no token to paste): `https://mcp.slack.com/mcp`. Each client must be backed by a Slack app that is internal or Marketplace-published, and a workspace admin approves it. Claude Code: `claude plugin install slack`. Setup: https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/
+- **Community stdio server** (`slack-mcp-server`, https://github.com/korotovsky/slack-mcp-server): add it to your own `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`, launched through the `.env` loader like `dbhub`, and declare its variables (`SLACK_MCP_XOXP_TOKEN` for the Slack token, `SLACK_MCP_REACTION_TOOL` for the channels it may react in) in your own `.env.schema`. The installer never asks for them.
+
+CI notifications are a different thing: `SLACK_WEBHOOK_URL` is a GitHub Actions secret for the suite workflows, and it stays.
+
 ### Secret manager (advanced)
 
 Optional, for a team that shares its secrets in a vault instead of each person's `.env` (ADR-0010). `.env` keeps working for everyone else, and a non-empty `.env` / `.env.local` value always wins over the vault.

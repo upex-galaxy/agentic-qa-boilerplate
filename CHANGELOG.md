@@ -16,6 +16,13 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (the installer asks only for what this boilerplate uses, and says why)
+- **Every variable the installer asks for now carries a short "why we ask" line** in English and Spanish (`why` in `VAR_MANIFEST`): what it is and why it is needed. It shows on the day-0 card, on each MCP variable card and in the `bun setup --variables` prompt. `validateVarManifest` rejects an entry without both lines, or one over 140 characters.
+- **The Slack bot MCP (`slack-aurora`) leaves the boilerplate**, with `SLACK_MCP_XOXP_TOKEN` and `SLACK_MCP_REACTION_TOOL`. It is now an optional recipe in `INSTALLER.md` (the official Slack MCP with OAuth, or the community server a project adds itself). `SLACK_WEBHOOK_URL`, the CI notification secret, stays.
+- **Remote MCP servers are documented with their endpoint, sign-in and install commands** (`INSTALLER.md`, from `HARNESS_LEVEL_MCPS`): Exa, Tavily, Postman and the new Atlassian Rovo entry connect once per machine with OAuth at harness level, so no key is pasted. Only servers that must run on the machine (DBHub, OpenAPI) stay in the project files and read variables.
+- **The installer never asks for a variable of an MCP server it does not ship.** A name that neither `MCP_SERVER_SECRETS` nor `VAR_MANIFEST` knows (an adopted repo's own server) is reported as project-owned and left for the person to write in `.env`.
+- **Boilerplate maintenance only, never delivered to a project:** `scripts/mcp-manifest.json` lists the shipped MCP servers, their variables, the remote servers and the names that belong to the Dev boilerplate; `scripts/mcp-manifest-check.ts` and the `MCP Manifest` workflow fail CI when the four MCP configs, `MCP_SERVER_SECRETS`, `KNOWN_MCP_IDS`, `HARNESS_LEVEL_MCPS` or `INSTALLER.md` drift from it. The three files sit in `BOILERPLATE_TEST_PATHS` and `TEMPLATE_EXCLUDES`, and a test scaffolds every tracked file to prove none of them (nor a reference to them) survives.
+
 ### Changed (DBHub 2 and its workflow skill)
 - **The DBHub MCP moves from `@bytebase/dbhub` 1.2.1 to 2.1.0** in every harness config. With the single source `dbhub.toml` ships, the tools are now `execute_sql` and `search_objects`, without the `_primary` suffix; a second `[[sources]]` block brings back `{tool}_{source_id}` for every source. The DB doctrine, the `db` capability (which needs both names from one server, since the claude.ai Supabase connector also has an `execute_sql`) and the DBHub docs pages say so.
 - **The upstream `dbhub` skill is a project-level community skill**: the explore-then-query workflow, loaded before `[DB_TOOL]`. Gitignored like the other T3 skills.

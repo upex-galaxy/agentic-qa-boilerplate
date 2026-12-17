@@ -120,7 +120,7 @@ import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { runVariablesFlow } from './lib/variables-flow.ts';
-import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
+import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor, whyWeAsk } from './lib/variables-manifest.ts';
 import { runSetupPreflight } from './preflight.ts';
 
 // ============================================================================
@@ -280,7 +280,6 @@ const ENGRAM_COMPONENT = 'engram';
 // cli/lib/harness-level-mcps.ts).
 const CANONICAL_MCPS = [
   'context7',
-  'slack-aurora',
   'dbhub',
   'openapi',
 ] as const;
@@ -557,18 +556,14 @@ const SECRET_NAME_HINTS = ['TOKEN', 'KEY', 'SECRET', 'PASSWORD'];
 // must edit `dbhub.toml` manually based on the target project's database
 // (sqlserver/postgres/mysql/sqlite/mariadb). Marked as `placeholder` always.
 export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
-  'context7': [],
-  // The Slack bot MCP. SLACK_MCP_REACTION_TOOL is a channel allowlist, not a
-  // secret, but the configs reference it, so it is declared here too; empty is
-  // a valid value (reactions off).
-  'slack-aurora': ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'],
+  context7: [],
   // All six that `dbhub.toml` interpolates. PORT and TYPE were missing until
   // 2026-09-20: the configs referenced them, this hand-written map did not, so
   // the installer never prompted for them and a fresh project hit a dbhub that
   // would not connect. Found by the generator's scan-vs-declared cross-check,
   // which is the whole reason that cross-check exists.
-  'dbhub': ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'],
-  'openapi': ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
+  dbhub: ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'],
+  openapi: ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
 };
 
 // Vars discovered from committed MCP configs that the installer should NOT
@@ -578,6 +573,19 @@ export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
 // `bun run setup:doctor` with their scope. Derived from the manifest so a new
 // project var never needs a hand-list entry to be deferred.
 const INSTALLER_DEFERRED_VARS = new Set<string>(VAR_MANIFEST.filter(s => s.scope !== 'core').map(s => s.name));
+
+const SHIPPED_MCP_VARS = new Set<string>(Object.values(MCP_SERVER_SECRETS).flat());
+const MANIFEST_VAR_NAMES = new Set<string>(VAR_MANIFEST.map(s => s.name));
+
+/**
+ * A variable that a project's MCP config names but that neither this boilerplate's
+ * shipped servers nor the variables manifest know: it belongs to a server the
+ * project added (an adopted repo's own Supabase, for example). The installer
+ * never asks for it; it only reports the name.
+ */
+export function isUndistributedMcpVar(name: string): boolean {
+  return !SHIPPED_MCP_VARS.has(name) && !MANIFEST_VAR_NAMES.has(name);
+}
 
 // The OFFERED set (manifest `critical: true`) is owned by the day-0 credentials
 // step. configureMcps skips any of these it encounters so the user is asked
@@ -1697,7 +1705,8 @@ export async function appendVarsToEnv(vars: Record<string, string>): Promise<voi
  * installer's own runs ask through the page instead (`askVar`).
  */
 export async function promptForVar(name: string): Promise<string> {
-  const message = `${name} (Enter to skip — fill later in .env):`;
+  const why = whyLine(name);
+  const message = `${name}${why ? ` — ${why}` : ''} (Enter to skip — fill later in .env):`;
   const entered = isSecretName(name)
     ? await tui.password({ message, mask: '*' })
     : await tui.text({ message });
@@ -1705,16 +1714,24 @@ export async function promptForVar(name: string): Promise<string> {
   return String(entered ?? '').trim();
 }
 
+/** The manifest's one-line "why we ask" for a variable, in the run's language; undefined for a name it does not know. */
+export function whyLine(name: string): string | undefined {
+  const es = whyWeAsk(name, 'es');
+  const en = whyWeAsk(name, 'en');
+  return es === null || en === null ? undefined : tr(es, en);
+}
+
 /** One variable through the run: masked when the manifest marks it secret. Empty = skipped. */
 async function askVar(name: string, opts: { title?: string, why?: string, kicker?: string } = {}): Promise<string> {
   const later = tr('Lo haré después', 'I will do it later');
+  const reason = opts.why ?? whyLine(name);
   if (isSecretName(name)) {
     const v = await ask<string>({
       id: `var-${name}`,
       kind: 'secret',
       kicker: opts.kicker ?? tr('Secreto', 'Secret'),
       title: opts.title ?? name,
-      ...(opts.why ? { why: opts.why } : {}),
+      ...(reason ? { why: reason } : {}),
       spec: { varName: name, label: tr('Valor', 'Value'), cta: tr('Guardar', 'Save'), secondary: [{ value: '__later__', label: later }] },
       default: '__later__',
     });
@@ -1725,7 +1742,7 @@ async function askVar(name: string, opts: { title?: string, why?: string, kicker
     kind: 'text',
     kicker: opts.kicker ?? '.env',
     title: opts.title ?? name,
-    ...(opts.why ? { why: opts.why } : {}),
+    ...(reason ? { why: reason } : {}),
     spec: { fields: [{ id: name, label: name, hint: tr('Vacío = lo completas después en .env.', 'Empty = fill it later in .env.') }], cta: tr('Guardar', 'Save') },
     default: [''],
   });
@@ -1876,9 +1893,11 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const stillPending: string[] = [];
   const toAsk: string[] = [];
   const inShell: string[] = [];
+  const projectOwned: string[] = [];
 
   for (const name of required) {
     if ((envValues[name] ?? '').trim().length > 0) { continue; }
+    if (isUndistributedMcpVar(name)) { projectOwned.push(name); stillPending.push(name); continue; }
     const fromProcessEnv = process.env[name];
     if (fromProcessEnv && fromProcessEnv.trim().length > 0) { inShell.push(name); continue; }
     // OFFERED credentials are owned by the day-0 step, which asks the whole set
@@ -1930,6 +1949,9 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const deferred = stillPending.filter(n => INSTALLER_DEFERRED_VARS.has(n));
   if (deferred.length > 0) {
     out.dim(tr(`Para después (dependen de tu backend, base de datos o herramientas): ${deferred.join(', ')}. \`bun run setup:doctor\` las lista con su alcance.`, `For later (they depend on your backend, database or tools): ${deferred.join(', ')}. \`bun run setup:doctor\` lists them with their scope.`));
+  }
+  if (projectOwned.length > 0) {
+    out.dim(tr(`Variables de servidores MCP que este boilerplate no distribuye (los agregó el proyecto), no se preguntan: ${projectOwned.join(', ')}. Escríbelas en .env si las necesitas.`, `Variables of MCP servers this boilerplate does not ship (the project added them) are not asked: ${projectOwned.join(', ')}. Write them in .env if you need them.`));
   }
   state.pendingEnvVars = stillPending;
 
@@ -1998,7 +2020,7 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
       title: tr('Cuál es tu sitio de Atlassian y con qué correo entras?', 'What is your Atlassian site and which email do you sign in with?'),
       g: 'jira',
       why: tr('El sitio queda en <code>.agents/project.yaml</code> (no es secreto). El correo va a <code>.env</code>. Vacío = lo completas después y la fase de Jira se salta.', 'The site goes to <code>.agents/project.yaml</code> (it is not a secret). The email goes to <code>.env</code>. Empty = you fill it later and the Jira phase is skipped.'),
-      spec: { fields: plain.map(spec => ({ id: spec.name, ...fieldOf(spec.name) })), cta: tr('Guardar', 'Save') },
+      spec: { fields: plain.map(spec => ({ id: spec.name, ...fieldOf(spec.name), ...(whyLine(spec.name) ? { hint: whyLine(spec.name) } : {}) })), cta: tr('Guardar', 'Save') },
       default: plain.map(() => ''),
     });
     plain.forEach((spec, i) => {
@@ -2020,8 +2042,8 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
     const value = await askVar(spec.name, {
       title: isToken ? tr('Pega tu token de API de Atlassian', 'Paste your Atlassian API token') : spec.name,
       why: isToken
-        ? tr('Lo creas en <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Crear token de API. Copia el valor completo: Atlassian lo muestra una sola vez.', 'Create it at <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Create API token. Copy the whole value: Atlassian shows it only once.')
-        : spec.obtainHint,
+        ? `${whyLine(spec.name) ?? ''} ${tr('Lo creas en <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Crear token de API. Copia el valor completo: Atlassian lo muestra una sola vez.', 'Create it at <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Create API token. Copy the whole value: Atlassian shows it only once.')}`.trim()
+        : [whyLine(spec.name), spec.obtainHint].filter(Boolean).join(' '),
     });
     if (value.length > 0) {
       newValues[spec.name] = value;

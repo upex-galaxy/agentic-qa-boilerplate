@@ -437,6 +437,9 @@ export const TEMPLATE_EXCLUDES = [
   // regression-testing skill (references/github-pages-setup.md).
   '.github/workflows/pages.yml',
   '.github/workflows/pages-squash.yml',
+  // The MCP manifest check: boilerplate maintenance, so its workflow, script and
+  // manifest (scripts/mcp-manifest*, listed below) never reach a project.
+  '.github/workflows/mcp-manifest.yml',
   // Jira catalogs are cached from the boilerplate's source workspace and must
   // not travel to a new project (otherwise `jira:sync-fields` errors with
   // "already populated" on first install).
@@ -467,6 +470,8 @@ export const TEMPLATE_EXCLUDES = [
   'scripts/lib/fixtures/git-policy-plan',
   'scripts/lib/heavy-e2e.ts',
   'scripts/lib/ui-up-transcript.ts',
+  'scripts/mcp-manifest-check.ts',
+  'scripts/mcp-manifest.json',
   'scripts/ui-record-up.ts',
   'scripts/ui-replay.ts',
   'scripts/ui-setup-fixture.ts',
