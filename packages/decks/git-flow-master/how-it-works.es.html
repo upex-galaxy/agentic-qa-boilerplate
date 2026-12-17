@@ -2224,6 +2224,7 @@
         #reading .ref-wf-row { flex-direction: column; }
         #reading .ref-wf-arr { transform: rotate(90deg); }
       }
+      #reading .ref-grid:has(> svg.ref-dg) { grid-template-columns: minmax(0, 1fr); }
     </style>
   </head>
   <body>
@@ -3295,7 +3296,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
       [
         "Heredada",
         "commit and push DEMO-42",
-        "La estrategia viene del template. ¿Ejecuto Strategy Setup? (Y/N)"
+        "La estrategia viene del template. Ejecuto Strategy Setup? (Y/N)"
       ],
       [
         "Respuesta no",
@@ -3321,7 +3322,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
     "phase": 0,
     "questions": [
       [
-        "¿Qué fuente manda para conocer la estrategia?",
+        "Qué fuente manda para conocer la estrategia?",
         [
           "El bloque git_strategy: de project.yaml",
           "El nombre de la rama actual",
@@ -3331,7 +3332,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Primero el bloque, después las señales del layout y, solo al final, preguntar."
       ],
       [
-        "¿Qué prueba un 404 en la protección clásica de una rama?",
+        "Qué prueba un 404 en la protección clásica de una rama?",
         [
           "Que la rama está sin proteger",
           "Nada: los rulesets pueden proteger la rama",
@@ -3341,7 +3342,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Un repo con rulesets responde 404 ahí y aun así exige PR y aprobaciones por otro endpoint."
       ],
       [
-        "¿Qué ocurre si la persona rechaza el Strategy Setup?",
+        "Qué ocurre si la persona rechaza el Strategy Setup?",
         [
           "Escribe el bloque igual",
           "Sigue con la estrategia heredada sin escribirlo",
@@ -3508,7 +3509,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
     "phase": 1,
     "questions": [
       [
-        "¿Cómo corta la rama el agente?",
+        "Cómo corta la rama el agente?",
         [
           "git switch -c <rama> origin/<base>",
           "git checkout main y luego git checkout -b",
@@ -3518,7 +3519,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "No cambia a la base primero: en un checkout compartido eso mueve archivos bajo otras sesiones."
       ],
       [
-        "¿Qué cierra todo mensaje de commit?",
+        "Qué cierra todo mensaje de commit?",
         [
           "Co-Authored-By",
           "Los trailers Worktree: y Session:",
@@ -3528,7 +3529,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Registran el árbol y la sesión que lo produjeron. Son forensia, no atribución."
       ],
       [
-        "Un hook rechaza el commit. ¿Qué hace el agente?",
+        "Un hook rechaza el commit. Qué hace el agente?",
         [
           "git commit --amend",
           "Arregla la causa y crea un commit nuevo",
@@ -3739,7 +3740,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
     "phase": 2,
     "questions": [
       [
-        "direct_push_to_protected falta o es null. ¿Cómo se lee?",
+        "direct_push_to_protected falta o es null. Cómo se lee?",
         [
           "Como forbidden: va por PR",
           "Como allowed",
@@ -3749,7 +3750,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Un valor o bloque ausente se comporta como forbidden."
       ],
       [
-        "¿Cuándo usa el agente gh pr merge --auto?",
+        "Cuándo usa el agente gh pr merge --auto?",
         [
           "Siempre",
           "Cuando verify --merge dice que el host exige los checks",
@@ -3759,7 +3760,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "En una base sin checks obligatorios, --auto fusionaría de inmediato, en rojo o no."
       ],
       [
-        "A profundidad standard, ¿quién prueba?",
+        "A profundidad standard, quién prueba?",
         [
           "La misma sesión que escribió el cambio",
           "Otra sesión o un subagente",
@@ -3910,7 +3911,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
     "phase": 3,
     "questions": [
       [
-        "Aparece un conflicto. ¿Qué hace primero el agente?",
+        "Aparece un conflicto. Qué hace primero el agente?",
         [
           "git reset --hard",
           "Diagnosticar y clasificar",
@@ -3920,7 +3921,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Un diagnóstico equivocado cuesta horas; los destructivos son decisión de la persona."
       ],
       [
-        "Un cambio supera unas 400 líneas. ¿Qué corre antes de programar?",
+        "Un cambio supera unas 400 líneas. Qué corre antes de programar?",
         [
           "El árbol de decisión de PRs encadenados",
           "Nada",
@@ -3930,7 +3931,7 @@ Session: bulk-assign-w2 (c0ffee12)</div>
         "Devuelve una de cuatro hojas con su traza: single-pr, stacked-to-main, feature-branch-chain o size-exception."
       ],
       [
-        "Se fusionó una promoción a producción. ¿Quién recibe el handoff?",
+        "Se fusionó una promoción a producción. Quién recibe el handoff?",
         [
           "/test-documentation post-promotion",
           "/sprint-testing",
