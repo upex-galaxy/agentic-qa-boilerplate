@@ -2178,6 +2178,22 @@
       #topic {
         width: 1px;
       }
+      .wire span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46%;
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
       #reading .ref-dim {
         opacity: 0.8;
       }
@@ -3210,20 +3226,20 @@
         "What does the agent record about a secret hardcoded in the code?",
         [
           "The value, masked",
-          "The path, as a HIGH risk",
-          "Nothing"
+          "Nothing",
+          "The path, as a HIGH risk"
         ],
-        1,
+        2,
         "The value appears in no output. The path travels as a seed for the Master Test Plan."
       ],
       [
         "What does the agent need to move to Phase 2?",
         [
-          "The session to end",
           "The gate passed and the person confirming",
+          "The session to end",
           "Tests to exist"
         ],
-        1,
+        0,
         "Every phase waits for an explicit \"Phase N complete\". Phases never chain on their own."
       ]
     ],
@@ -3470,11 +3486,11 @@
       [
         "What does the agent do with a P95 under 500 ms that no test backs?",
         [
-          "Documents it as a requirement",
           "Records it in discovery-gaps",
+          "Documents it as a requirement",
           "Drops it silently"
         ],
-        1,
+        0,
         "A number with no evidence is a gap, not a requirement."
       ],
       [
@@ -3491,10 +3507,10 @@
         "What happens with the API contract in this phase?",
         [
           "An OpenAPI is written by hand",
-          "Only the spec location is noted",
-          "The API map is generated"
+          "The API map is generated",
+          "Only the spec location is noted"
         ],
-        1,
+        2,
         "The types belong to bun run api:sync and the API map to project-context."
       ]
     ],
@@ -3755,30 +3771,30 @@
         "Who wins when the /qa page and the code disagree?",
         [
           "The /qa page",
-          "The code",
-          "The README"
+          "The README",
+          "The code"
         ],
-        1,
+        2,
         "The page is a hint. The mismatch goes to discovery-gaps."
       ],
       [
         "Which CI commands does the agent record?",
         [
-          "The local scripts",
           "The exact ones from the workflows",
+          "The local scripts",
           "The ones in the docs"
         ],
-        1,
+        0,
         "The workflows win over local scripts, which can drift."
       ],
       [
         "Which backend fact does test-framework-adaptation need most?",
         [
-          "The real login flow",
           "The dependency list",
+          "The real login flow",
           "The folder tree"
         ],
-        0,
+        1,
         "It gives the tests a concrete authentication contract."
       ]
     ],
@@ -3934,20 +3950,20 @@
         "What happens when tracker access is missing?",
         [
           "The phase aborts",
-          "A gap is noted in project-config.md",
-          "Fields are invented"
+          "Fields are invented",
+          "A gap is noted in project-config.md"
         ],
-        1,
+        2,
         "Fields and statuses are never invented: the reason stays in Discovery Gaps."
       ],
       [
         "Where does the work continue after discovery?",
         [
-          "In the same session",
           "In project-context refresh-all, in a clean session",
+          "In the same session",
           "/regression-testing"
         ],
-        1,
+        0,
         "Generating the business maps needs its own budget and its own approvals."
       ]
     ],
@@ -4272,7 +4288,7 @@
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> SHOP</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =

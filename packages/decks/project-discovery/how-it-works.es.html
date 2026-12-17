@@ -2178,6 +2178,22 @@
       #topic {
         width: 1px;
       }
+      .wire span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46%;
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
       #reading .ref-dim {
         opacity: 0.8;
       }
@@ -3210,20 +3226,20 @@
         "Qué registra el agente de un secreto escrito en el código?",
         [
           "El valor, enmascarado",
-          "La ruta, como riesgo HIGH",
-          "Nada"
+          "Nada",
+          "La ruta, como riesgo HIGH"
         ],
-        1,
+        2,
         "El valor no aparece en ninguna salida. La ruta viaja como semilla del Master Test Plan."
       ],
       [
         "Qué necesita el agente para pasar a la Fase 2?",
         [
-          "Que termine la sesión",
           "La puerta superada y la confirmación de la persona",
+          "Que termine la sesión",
           "Que existan tests"
         ],
-        1,
+        0,
         "Cada fase espera un \"Phase N complete\" explícito. Nunca se encadenan solas."
       ]
     ],
@@ -3470,11 +3486,11 @@
       [
         "Qué hace el agente con un P95 menor a 500 ms sin prueba que lo respalde?",
         [
-          "Lo documenta como requisito",
           "Lo registra en discovery-gaps",
+          "Lo documenta como requisito",
           "Lo omite sin avisar"
         ],
-        1,
+        0,
         "Un número sin evidencia es un gap, no un requisito."
       ],
       [
@@ -3491,10 +3507,10 @@
         "Qué se hace con el contrato de la API en esta fase?",
         [
           "Se redacta un OpenAPI a mano",
-          "Solo se anota dónde está la spec",
-          "Se genera el mapa de API"
+          "Se genera el mapa de API",
+          "Solo se anota dónde está la spec"
         ],
-        1,
+        2,
         "Los tipos son de bun run api:sync y el mapa de API, de project-context."
       ]
     ],
@@ -3755,30 +3771,30 @@
         "Quién gana si la página /qa y el código no coinciden?",
         [
           "La página /qa",
-          "El código",
-          "El README"
+          "El README",
+          "El código"
         ],
-        1,
+        2,
         "La página es una pista. El desacuerdo va a discovery-gaps."
       ],
       [
         "Qué comandos de CI registra el agente?",
         [
-          "Los scripts locales",
           "Los exactos de los workflows",
+          "Los scripts locales",
           "Los de la documentación"
         ],
-        1,
+        0,
         "Los workflows mandan sobre los scripts locales, que pueden desviarse."
       ],
       [
         "Qué dato del backend necesita más test-framework-adaptation?",
         [
-          "El flujo de login real",
           "La lista de dependencias",
+          "El flujo de login real",
           "El árbol de carpetas"
         ],
-        0,
+        1,
         "Le da un contrato concreto para la autenticación de las pruebas."
       ]
     ],
@@ -3798,7 +3814,7 @@
     "meta": [
       "SHOP-1",
       "Lectura de prueba",
-      "Open"
+      "Abierto"
     ],
     "frames": [
       [
@@ -3934,20 +3950,20 @@
         "Qué pasa si falta acceso al tracker?",
         [
           "La fase aborta",
-          "Se anota un gap en project-config.md",
-          "Se inventan los campos"
+          "Se inventan los campos",
+          "Se anota un gap en project-config.md"
         ],
-        1,
+        2,
         "Nunca se inventan campos ni estados: el motivo queda en Discovery Gaps."
       ],
       [
         "Dónde sigue el trabajo tras discovery?",
         [
-          "En la misma sesión",
           "En project-context refresh-all, en una sesión limpia",
+          "En la misma sesión",
           "/regression-testing"
         ],
-        1,
+        0,
         "Generar los mapas de negocio necesita su propio presupuesto y sus propias aprobaciones."
       ]
     ],
@@ -4017,7 +4033,7 @@
         Pi: '/skill:project-discovery ../shop',
       };
       const implicit = {
-        sentence: "Hacé el onboarding del repo ../shop: descubrí su arquitectura y dejá documentado el dominio",
+        sentence: "Haz el onboarding del repo ../shop: descubre su arquitectura y deja documentado el dominio",
         via: "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así, por ejemplo cuando /agentic-qa-onboard deriva un repo nuevo a esta skill.",
       };
       let mode = 0,
@@ -4272,7 +4288,7 @@
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> SHOP</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =

@@ -1,0 +1,11 @@
+{
+  "unit": "project-discovery",
+  "files": [
+    "packages/decks/project-discovery/how-it-works.es.html",
+    "packages/decks/project-discovery/how-it-works.en.html"
+  ],
+  "duration_min": 27,
+  "checks": "pass: format:check, lint:check, docs:check; review.cjs parity true, no errors, no hscroll; hop and token checks pass",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
