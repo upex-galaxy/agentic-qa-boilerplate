@@ -2143,6 +2143,19 @@
         text-overflow: ellipsis;
         max-width: 46%;
       }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .track {
+          grid-template-columns: 0.9fr 2.2fr 0.9fr;
+        }
+        .wire span {
+          max-width: 64%;
+        }
+      }
       .x-jobs {
         display: grid;
         gap: 0.5rem;
@@ -3237,7 +3250,7 @@
     ],
     "phase": 0,
     "doc": 3,
-    "cargo": "regression · staging"
+    "cargo": "regression"
   },
   {
     "kind": "term",
@@ -3299,7 +3312,7 @@
     ],
     "phase": 0,
     "doc": 5,
-    "cargo": "regression · staging"
+    "cargo": "regression"
   },
   {
     "kind": "jira",
@@ -3335,7 +3348,7 @@
     ],
     "phase": 0,
     "doc": 6,
-    "cargo": "staging-2026-07-06"
+    "cargo": "staging 07-06"
   },
   {
     "title": "Checkpoint · Prepare",
@@ -3477,7 +3490,7 @@
     ],
     "phase": 1,
     "doc": 7,
-    "cargo": "RUN_ID 8840123"
+    "cargo": "RUN 8840123"
   },
   {
     "kind": "ci",
@@ -3641,7 +3654,7 @@
     ],
     "phase": 2,
     "doc": 10,
-    "cargo": "test-outcomes.json"
+    "cargo": "outcomes.json"
   },
   {
     "kind": "report",
@@ -4035,7 +4048,7 @@
     ],
     "phase": 3,
     "doc": 20,
-    "cargo": "RUN 8840123 · NO-GO"
+    "cargo": "NO-GO 8840123"
   },
   {
     "title": "Checkpoint · Decide",
