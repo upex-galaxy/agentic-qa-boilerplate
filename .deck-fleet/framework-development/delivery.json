@@ -1,0 +1,11 @@
+{
+  "unit": "framework-development",
+  "files": [
+    "packages/decks/framework-development/how-it-works.es.html",
+    "packages/decks/framework-development/how-it-works.en.html"
+  ],
+  "duration_min": 25,
+  "checks": "pass: format:check, lint:check, docs:check, pre-push hook",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}

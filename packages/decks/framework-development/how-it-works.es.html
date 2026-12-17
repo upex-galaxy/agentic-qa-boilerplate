@@ -2170,6 +2170,31 @@
         }
       }
 
+      .titlebar strong,
+      .titlebar small {
+        flex: none;
+        white-space: nowrap;
+      }
+      .titlebar span {
+        min-width: 0;
+      }
+      #reading .ref-n,
+      #reading .ref-wf-lane {
+        display: block;
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading .ref-t {
+        display: block;
+        color: var(--text);
+        font-weight: 650;
+      }
+      #reading .ref-lane-good {
+        color: var(--aqua);
+      }
+      #reading .ref-lane-bad {
+        color: var(--error);
+      }
       #reading code {
         font-family: var(--mono);
         font-size: 0.94em;
