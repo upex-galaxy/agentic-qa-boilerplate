@@ -2171,7 +2171,14 @@
       }
 
       .opening h1 {
-        font-size: min(6.4rem, 8vw);
+        font-size: min(6.4rem, 9vw);
+      }
+      [data-step='2'] .source:first-child {
+        color: var(--ink);
+      }
+      [data-step='2'] .fork path:first-child {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
       }
       #sample {
         min-width: 0;
@@ -3158,7 +3165,7 @@
    ]
   ],
   "words": [
-   "El agente explica que el repo es solo de QA. La app bajo prueba vive en otro repositorio, que <code>project.yaml</code> apunta. Los valores del ejemplo son ficticios.",
+   "El agente explica que el repo es solo de QA. La app bajo prueba vive en otro repositorio, al que apunta <code>project.yaml</code>. Los valores del ejemplo son ficticios.",
    "El stack está fijo a propósito: Playwright, KATA, Allure, TypeScript y bun. KATA depende de Playwright, así que el agente no sugiere cambiarlo."
   ],
   "phase": 1,
