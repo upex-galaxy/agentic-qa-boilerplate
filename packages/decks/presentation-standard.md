@@ -53,7 +53,7 @@ Use `screenFor` to render a recognizable application window. Reuse the closest f
 | `web`, `form`, `save` | Address, field, user-visible state, network event and follow-up read |
 | `db` | Query, record identity, original value, result and cleanup |
 
-For a tool change, preserve the outgoing window. In `transfer`, reduce both windows into previews and move a labeled token from the source to the destination. Carry the actual ticket, commit, fixture, query key or decision. Keep the token label to one line of at most 20 characters, so it still travels on a phone; the destination window shows the full name. Expand the destination, then run its action. For a change inside the same tool, keep the frame in place and update the relevant field, line, card or result. Keep all mockups illustrative and inert.
+For a tool change, preserve the outgoing window. In `transfer`, reduce both windows into previews and move a labeled token from the source to the destination. Carry the actual ticket, commit, fixture, query key or decision. Keep the token label on one line of about 15 characters or fewer, so it still travels on a phone; the destination window shows the full name. Guard the token with `white-space: nowrap` and a responsive `max-width` (46% on desktop, 56% up to 960 px, 64% up to 720 px), and check that no hop shows an ellipsis at 390 or 768. Expand the destination, then run its action. For a change inside the same tool, keep the frame in place and update the relevant field, line, card or result. Keep all mockups illustrative and inert.
 
 | Motion | Pilot timing and purpose |
 | --- | --- |
