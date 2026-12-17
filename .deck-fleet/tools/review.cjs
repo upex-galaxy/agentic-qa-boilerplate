@@ -8,7 +8,7 @@ const [es, en] = process.argv.slice(2)
     for (const [lang, file] of [['es', es], ['en', en]]) {
       const p = await b.newPage({ offline: true, reducedMotion: 'reduce' }); const errors = [];
       p.on('pageerror', e => errors.push(`pageerror ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error') { errors.push(`console ${m.text()}`); } });
-      p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) { errors.push(`net ${r.url()}`); } });
+      p.on('request', (r) => { if (!/^(?:file|data|blob):/.test(r.url())) { errors.push(`net ${r.url()}`); } });
       await p.goto(`file://${file}`);
       const shape = await p.evaluate(() => ({ n: slides.length, phases: (typeof phases !== 'undefined' ? phases.map(x => x.id || x.key || x.name) : null), kinds: slides.map(s => s.kind) }));
       const res = {};
