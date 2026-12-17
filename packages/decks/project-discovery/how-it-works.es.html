@@ -2172,6 +2172,12 @@
       #reading .ref-wf-node.ref-bad .ref-n {
         color: var(--error);
       }
+      h1 {
+        font-size: min(6.4rem, calc((100vw - 2.4rem) / 9.4));
+      }
+      #topic {
+        width: 1px;
+      }
       #reading .ref-dim {
         opacity: 0.8;
       }
@@ -2664,9 +2670,7 @@
     
       
         <p class="ref-lbl">Una sección <span class="ref-mono">term-&lt;slug&gt;</span> por entidad (ejemplo)</p>
-        <pre>Business name | Code identifier | UI label | Table  | Found in
-Customer      | user            | Cliente  | users  | prisma/schema.prisma
-Purchase      | order           | Compra   | orders | prisma/schema.prisma</pre>
+        <table><thead><tr><th>Business name</th><th>Code identifier</th><th>UI label</th><th>Table</th><th>Found in</th></tr></thead><tbody><tr><td>Customer</td><td>user</td><td>Cliente</td><td>users</td><td>prisma/schema.prisma</td></tr><tr><td>Purchase</td><td>order</td><td>Compra</td><td>orders</td><td>prisma/schema.prisma</td></tr></tbody></table>
         <p>Esa fila es el puente entre cómo habla el código y cómo habla el negocio. Las etiquetas salen de los archivos i18n que se publican, no del JSX.</p>
         <p class="ref-dim">Atributos, relaciones y estados <b>no</b> van acá: la sección apunta a <span class="ref-mono">business-data-context</span> o deja el gap mientras ese mapa sea placeholder.</p>
       
@@ -3066,7 +3070,7 @@ Purchase      | order           | Compra   | orders | prisma/schema.prisma</pre>
         "| Hardcoded secret | HIGH | src/legacy/pay.ts |",
         " ",
         " ",
-        "4"
+        "3"
       ]
     ],
     "words": [
