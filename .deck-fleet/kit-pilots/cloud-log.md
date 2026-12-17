@@ -5,3 +5,4 @@
 - fix round 1 (conductor review): prompts keyed by host name; every logo clicked, then Codex, Implicit, Explicit in ES and EN: pass
 - hop.cjs prints "same" for same-app hops in the unchanged pilot flow (12 sprint-testing, 9 test-automation); not touched by this unit
 - repository checks: npx prettier --check on the 4 decks: pass (bun not used)
+- tuteo fix (conductor review): Automatiza; other new ES text checked, no voseo
