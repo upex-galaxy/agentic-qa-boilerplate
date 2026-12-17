@@ -7,3 +7,4 @@ The conductor appends here when one worker finds an error that can repeat in oth
 3. **Phone header.** A long skill name in the header is truncated with an ellipsis so the counter and Detalle/Details keep a visible gap.
 4. **Tool names in scaled previews.** Short app names (`Visor`, `Viewer`) avoid letter-by-letter wrapping in the scaled handoff previews.
 5. **Production text in Detalle/Details.** Copy the production deck text as is. Change it only where it contradicts the current skill, and list each change with its reason in `feedback.md`.
+6. **Cover prompts keyed by host, not by index.** The first version of the pilot cover put the `$` prompt on OpenCode instead of Codex because the prompts array was indexed. Key the explicit prompts by the host name of each logo button (Claude Code `/name`, Codex `$name`, OpenCode `/name`, Pi `/skill:name`). Check: click every logo in Explicit, then Codex → Implicit → Explicit, in ES and EN, and read the typed text each time.
