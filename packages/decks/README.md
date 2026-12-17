@@ -32,16 +32,35 @@ them. Edit decks here only; the published site is regenerated on push.
 
 A skill covered by a category deck gets no folder of its own: its human explanation is the category deck. When a deck is retired, delete its folder and repoint every link to the deck that replaced it.
 
+## Per-skill decks follow the presentation standard
+
+Every per-skill `how-it-works.{es,en}.html` is built on
+`packages/decks/presentation-standard.md` (it arrives with the kit branch `skill-presentation-lead`) and on the
+approved pilots, `sprint-testing/how-it-works.{es,en}.html` and
+`test-automation/how-it-works.{es,en}.html`. Read both before building or
+editing one; the player, styles, icons and tool frames come from the pilots.
+
+The shape of a deck, in order:
+
+- **Cover**: the huge `/skill-name`, the purpose, a typed example prompt with an Explicit / Implicit toggle and one logo per supported harness.
+- **Origin**: where the task comes from, direct request first, then the verified callers.
+- **Folder tree**: the skill's real files, revealed one node per step.
+- **Phase map**: every phase as a connected node, focused one at a time.
+- **Tool walkthroughs**: each phase opens into the application window the agent works in, with a visible handoff of the carried object between tools.
+- **Checkpoints**: several questions per phase, one at a time, with explained answers and a retry.
+- **Detail panel** (optional): the reference topics of the skill, opened from the header.
+- **Twins**: the ES and EN files stay identical in structure, and both are verified at 1440, 768 and 390 px wide, in light and dark.
+
+The scale-to-fit 1440x900 canvas of older decks is not the contract any more; the standard defines the responsive behavior.
+
 ## Adding a new deck
 
 1. Create `packages/decks/<folder>/<slug>.<lang>.html` (self-contained: CSS + JS
-   inlined; decks are written in Spanish and use `.es.html`, technical terms
-   stay in English; an English twin sits next to it as `.en.html`,
-   same slides and same shell). A
-   workflow deck is `how-it-works.es.html`, mirrors the shell of an existing
-   deck, and keeps the scale-to-fit canvas at 1440x900 (the desktop reference
-   viewport): any smaller viewport gets the canvas scaled down, so a slide that
-   fits at 1440x900 also fits on a laptop (1366x768, 1280x800) or a phone.
+   inlined; technical terms stay in English; each deck ships as an ES and EN
+   twin, `.es.html` and `.en.html`, with the same slides, phase IDs, reveal
+   counts and correct answers). A per-skill deck is `how-it-works.{es,en}.html`
+   and follows the presentation standard (see the next section), copying the
+   player from the approved pilots instead of reinventing it.
 2. Register a card in `packages/pages-home/index.html` (the homepage catalog is
    hardcoded HTML).
 3. If the deck has an English twin, add an `English version` link under its

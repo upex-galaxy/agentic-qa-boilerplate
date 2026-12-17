@@ -1,0 +1,1 @@
+{"unit":"readme-qa","files":["packages/decks/README.md"],"duration_min":3,"checks":"pass: docs:check; fail (pre-existing, untouched file): format:check packages/pages-home/test-management.es.html","verified_widths":[],"blocked":null}
