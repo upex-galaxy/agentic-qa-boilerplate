@@ -4180,15 +4180,15 @@
           );
         }
       }
-      const prompts = [
-        '/regression-testing regression staging',
-        '$regression-testing regression staging',
-        '/regression-testing regression staging',
-        '/skill:regression-testing regression staging',
-      ];
+      const prompts = {
+        'Claude Code': '/regression-testing regression staging',
+        Codex: '$regression-testing regression staging',
+        OpenCode: '/regression-testing regression staging',
+        Pi: '/skill:regression-testing regression staging',
+      };
       const implicit = {
         sentence: 'Run the regression suite on staging and tell me if we can release',
-        via: 'The agent recognizes the request from the skill's description. Other skills also trigger it this way: /sprint-testing hands off to it in its Stage 6.',
+        via: 'The agent recognizes the request from the skill\'s description. Other skills also trigger it this way: /sprint-testing hands off to it in its Stage 6.',
       };
       let mode = 0,
         at = 0;
@@ -4202,7 +4202,8 @@
         $('typed').classList.toggle('nat', !!mode);
         $('via').hidden = !mode;
         $('via').textContent = implicit.via;
-        const text = mode ? implicit.sentence : prompts[i];
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'staging';

@@ -1,0 +1,4 @@
+LESSON: In the cover JS strings, an apostrophe inside a single-quoted string (EN "skill's") breaks the entire script and the deck shows nothing; detect with review.cjs ("slides is not defined") or a pageerror listener, fix by escaping it (skill\'s) or using different wording.
+CONFLICT: The production Detail table and closing card said OpenCode and Codex have no slash commands and are invoked in prose. Contradicts standard §2.1 (OpenCode `/name`, Codex `$name`). Rewrote those rows, the source note and the closing card, and added the implicit sentence to the note.
+STANDARD: The implicit caller line names /sprint-testing, whose Stage 6 hands off to regression-testing (SKILL.md of sprint-testing). The SKILL.md has no disable-model-invocation, so Implicit is enabled.
+DOUBT: /sprint-testing routes to it at Stage 6 rather than "calling" it programmatically; reword the via line if Ely wants a stricter claim.
