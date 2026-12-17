@@ -3,7 +3,7 @@
   "files": {
     ".agents/skills/edd/SKILL.md": "6f17d8f0eef96724ca566e89e899ca5eb54028aadb76551dfce8cdb98b6fcfd0",
     ".agents/skills/edd/evals/evals.json": "2cd6867dc1ec2703d8dbdf20dbd4b01773a19e56da415b6aa970f264200dc2b1",
-    ".agents/skills/edd/references/contract.md": "16c2e9a1266f90b4c2d04dbc2cb90b554534a0e6595ee072b4a48427047fdbf4",
+    ".agents/skills/edd/references/contract.md": "82328b7c0767dfa0e4de823ee2db0e45fe79bd637df4649588ef6cc5e8128456",
     ".agents/skills/edd/references/flows.md": "846f209bc20c3625f4569d37a4bfd57796e272720e75437ccce892a5f67aff79",
     ".agents/skills/edd/references/gotchas.md": "95e50482731ef5704c1ad56efc725b919ce85751dd0d741b5c1c7c4609da8e25",
     ".agents/skills/edd/references/human-gates.md": "8b4ca7a331373965509ae4d4201698e03009acc92a08adf9258c85b1d919bdfd",
