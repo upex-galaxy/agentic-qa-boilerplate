@@ -1,0 +1,1 @@
+{"unit":"bug-screenshot-annotation","files":["packages/decks/bug-screenshot-annotation/how-it-works.es.html","packages/decks/bug-screenshot-annotation/how-it-works.en.html"],"duration_min":5,"checks":"pass: prettier, docs:check; lint:check not run (no node_modules)","verified_widths":[1440,768,390],"blocked":null}

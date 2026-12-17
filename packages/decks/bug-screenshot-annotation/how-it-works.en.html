@@ -414,6 +414,35 @@
         vertical-align: -0.15em;
         margin-left: 0.1em;
       }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
       .logos {
         display: flex;
         gap: 0.55rem;
@@ -665,6 +694,13 @@
         .logos svg {
           width: 1.55rem;
           height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
         }
         .chat {
           padding: 1rem 0.9rem 0.7rem;
@@ -2659,7 +2695,12 @@
         <h1>/bug-<span>screenshot-annotation</span></h1>
         <p>The agent marks a visual bug on an existing screenshot, entirely on this machine.</p>
         <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
           <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
           <div class="bar">
             <span id="example">Example · Claude Code</span
             ><button id="demo" aria-label="See how it starts">
@@ -3045,7 +3086,7 @@ Bug annotations:
     <div class="ref-cols">
       <div class="ref-card">
         <p class="ref-lbl">How to invoke it</p>
-        <p><b>Claude Code:</b> <span class="ref-mono">/bug-screenshot-annotation</span> plus the screenshot and the bug key.<br><b>OpenCode and Codex:</b> load the skill <span class="ref-mono">bug-screenshot-annotation</span> and name the screenshot and the bug.<br><b>Pi:</b> <span class="ref-mono">/skill:bug-screenshot-annotation</span></p>
+        <p><b>Explicit:</b> <span class="ref-mono">/bug-screenshot-annotation</span> plus the screenshot and the bug key, in Claude Code, OpenCode and any other agent. <b>Codex:</b> <span class="ref-mono">$bug-screenshot-annotation</span>. <b>Pi:</b> <span class="ref-mono">/skill:bug-screenshot-annotation</span>.<br><b>Implicit:</b> ask in your own words to mark up a visual bug screenshot and the agent picks the skill from its description.</p>
         <p>It has no modes. Normally <span class="ref-mono">/sprint-testing</span> loads it on its own, in Stage 2.</p>
       </div>
       <div class="ref-card">
@@ -3108,24 +3149,52 @@ Bug annotations:
           );
         }
       }
-      const prompts = ["/bug-screenshot-annotation DEMO-57 found while testing DEMO-42", "Use bug-screenshot-annotation on DEMO-57, found while testing DEMO-42", "Use bug-screenshot-annotation on DEMO-57, found while testing DEMO-42", "/skill:bug-screenshot-annotation DEMO-57 found while testing DEMO-42"];
+      const prompts = {
+        'Claude Code': '/bug-screenshot-annotation DEMO-57 found while testing DEMO-42',
+        Codex: '$bug-screenshot-annotation DEMO-57 found while testing DEMO-42',
+        OpenCode: '/bug-screenshot-annotation DEMO-57 found while testing DEMO-42',
+        Pi: '/skill:bug-screenshot-annotation DEMO-57 found while testing DEMO-42',
+      };
+      const implicit = {
+        sentence: 'Mark the two overlapping elements on the DEMO-57 screenshot, I found it while testing DEMO-42',
+        via: 'The agent recognizes the request from the skill description. Other skills also trigger it this way: /sprint-testing loads it on its own in Stage 2 when a finding is visual.',
+      };
+      let mode = 0,
+        at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
       function type(i) {
+        at = i;
         logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
-        $('example').textContent = 'Example · ' + logos[i].querySelector('span').textContent;
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
-        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        const cut = text.indexOf(ticket.textContent);
+        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
           if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
-            run.animate(seq, { duration: 1050, easing: 'steps(' + prompts[i].length + ',end)' });
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
           else enter(run);
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
 
       const reader = $('reader'),
         topic = $('topic'),
