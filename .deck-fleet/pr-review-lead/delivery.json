@@ -1,0 +1,11 @@
+{
+  "unit": "pr-review-lead",
+  "files": [
+    "packages/decks/pr-review-lead/how-it-works.es.html",
+    "packages/decks/pr-review-lead/how-it-works.en.html"
+  ],
+  "duration_min": 13,
+  "checks": "pass: format:check, lint:check, docs:check",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
