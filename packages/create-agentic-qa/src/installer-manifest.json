@@ -80,7 +80,7 @@
     {
       "name": "API keys (.env)",
       "required": false,
-      "purpose": "The project MCP servers that read keys (slack-aurora, dbhub, openapi) connect once their values are in .env; web search and similar servers run at harness level and keep their keys outside .env.",
+      "purpose": "The project MCP servers that read keys (dbhub, openapi) connect once their values are in .env; web search and similar servers run at harness level and keep their keys outside .env.",
       "installHint": "See .env.example in the project root after scaffolding."
     }
   ],
@@ -217,11 +217,6 @@
         "name": "context7",
         "envVars": [],
         "purpose": "Library documentation MCP — fetches official current docs for any library."
-      },
-      {
-        "name": "slack-aurora",
-        "envVars": ["SLACK_MCP_XOXP_TOKEN", "SLACK_MCP_REACTION_TOOL"],
-        "purpose": "Slack bot MCP — read channels, post and react from the agent (optional; token in .env)."
       },
       {
         "name": "dbhub",

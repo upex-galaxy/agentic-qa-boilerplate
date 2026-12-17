@@ -367,11 +367,26 @@ export function evidenceUnchosen(doc: Record<string, unknown> | null, schemaText
   return shipped !== undefined && shipped !== null && canonical(ev) === canonical(shipped);
 }
 
+/**
+ * Paths the starter test evidence always covers when the project chose
+ * Supabase (`stack.database.provider: supabase`): the session middleware and the
+ * migration files. Opt-in, never a default: a project on another database or
+ * none has no `supabase/` folder to watch (owner decision D4, 2026-12-17).
+ */
 export const CORE_ALWAYS_PATHS = ['middleware.ts', 'supabase/migrations/**'];
+
+export function supabaseChosen(projectYaml: string | null): boolean {
+  if (projectYaml === null) { return false; }
+  try {
+    const doc = parseYaml(projectYaml) as { stack?: { database?: { provider?: unknown } } } | null;
+    return doc?.stack?.database?.provider === 'supabase';
+  }
+  catch { return false; }
+}
 
 export const ROOT_SOURCE_GLOB = '*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}';
 
-export function coreTestPaths(files: string[] | null): string[] {
+export function coreTestPaths(files: string[] | null, supabase = false): string[] {
   const keys = new Set<string>([ROOT_SOURCE_GLOB, ...APP_DIRS.map(d => `${d}/**`)]);
   for (const f of files ?? []) {
     if (!SOURCE_FILE.test(f) || CORE_GATE_PATHS.some(g => globMatch(g, f)) || globMatch(ROOT_SOURCE_GLOB, f)) { continue; }
@@ -382,7 +397,7 @@ export function coreTestPaths(files: string[] | null): string[] {
   }
   const derived = [...keys].sort();
   const probe = (p: string): string => p.replace(/\*\*$/, 'x.sql');
-  return [...derived, ...CORE_ALWAYS_PATHS.filter(p => !derived.some(k => globMatch(k, probe(p))))];
+  return supabase ? [...derived, ...CORE_ALWAYS_PATHS.filter(p => !derived.some(k => globMatch(k, probe(p))))] : derived;
 }
 
 function yamlScalar(s: string): string {
@@ -408,7 +423,7 @@ export function coreEvidenceBlock(deps: Pick<SetupDeps, 'readFile' | 'listFiles'
   try { current = loadContract(read, PROJECT_YAML).contract; }
   catch { current = null; }
   const statics = (current?.static ?? declaredStatic(text) ?? defaultStatic(read)).map(c => `    - { id: ${yamlScalar(c.id)}, cmd: ${yamlScalar(c.cmd)}, where: [${c.where.join(', ')}] }`);
-  const paths = coreTestPaths(deps.listFiles?.() ?? null);
+  const paths = coreTestPaths(deps.listFiles?.() ?? null, supabaseChosen(read(PROJECT_YAML)));
   const pathLines = (list: string[]): string[] => ['      paths:', ...list.map(p => `        - ${yamlScalar(p)}`)];
   const playwright = (current?.agentic ?? []).filter(c => c.kind === 'test-run' && c.tool === 'playwright' && typeof c.cmd === 'string' && c.id !== 'app-tests');
   return [

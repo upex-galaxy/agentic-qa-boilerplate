@@ -37,6 +37,12 @@ export interface HarnessLevelMcp {
   urlHost: string
   /** One line for a human: what the capability is for. */
   purpose: string
+  /** The server's MCP endpoint, as its provider documents it. */
+  url: string
+  /** How a person signs in, as the provider documents it. */
+  auth: string
+  /** The provider's own setup page. */
+  docs: string
 }
 
 export const HARNESS_LEVEL_MCPS: readonly HarnessLevelMcp[] = [
@@ -46,6 +52,9 @@ export const HARNESS_LEVEL_MCPS: readonly HarnessLevelMcp[] = [
     formerEnvVar: null,
     urlHost: 'mcp.exa.ai',
     purpose: 'web search, first choice: semantic search and page fetch for spikes, fixes and doc checks ([WEB_SEARCH_TOOL])',
+    url: 'https://mcp.exa.ai/mcp',
+    auth: 'works with no key at a free rate; sign in with OAuth (the `?login` URL) for team billing and agent tools',
+    docs: 'https://exa.ai/docs/get-started/exa-mcp',
   },
   {
     id: 'tavily',
@@ -53,6 +62,9 @@ export const HARNESS_LEVEL_MCPS: readonly HarnessLevelMcp[] = [
     formerEnvVar: 'TAVILY_API_KEY',
     urlHost: 'mcp.tavily.com',
     purpose: 'web search, second choice: community fixes, error lookups, non-doc research ([WEB_SEARCH_TOOL])',
+    url: 'https://mcp.tavily.com/mcp/',
+    auth: 'OAuth in the browser; no key in the URL',
+    docs: 'https://docs.tavily.com/documentation/mcp',
   },
   {
     id: 'postman',
@@ -60,6 +72,19 @@ export const HARNESS_LEVEL_MCPS: readonly HarnessLevelMcp[] = [
     formerEnvVar: 'POSTMAN_API_KEY',
     urlHost: 'mcp.postman.com',
     purpose: 'Postman collections (the [API_TOOL] fallback)',
+    url: 'https://mcp.postman.com/mcp',
+    auth: 'OAuth in the browser on the US server (the EU server needs a Postman API key)',
+    docs: 'https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/postman-mcp-remote-server',
+  },
+  {
+    id: 'atlassian',
+    capability: null,
+    formerEnvVar: null,
+    urlHost: 'mcp.atlassian.com',
+    purpose: 'Jira and Confluence from the agent, optional (acli and the REST scripts keep their own login)',
+    url: 'https://mcp.atlassian.com/v2/mcp',
+    auth: 'OAuth 2.1 in the browser; a site admin may have to approve the first connection',
+    docs: 'https://developer.atlassian.com/cloud/rovo-mcp/guides/getting-started/',
   },
 ];
 

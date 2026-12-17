@@ -248,9 +248,9 @@ function codexPayload(sessionId: string, prompt: string): string {
 // ---------------------------------------------------------------------------
 
 /** The set this boilerplate ships (and the strict per-host shapes cover). */
-const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi'];
+const BOILERPLATE_IDS = ['context7', 'dbhub', 'openapi'];
 /**
- * A downstream set: no `dbhub`, no `slack-aurora`, plus servers the contract
+ * A downstream set: no `dbhub`, plus servers the contract
  * has no shape for (`tavily` and `postman` left the shipped set with ADR-0005,
  * `playwright` left it when browser automation became `playwright-cli` only;
  * they are now what a project that keeps them looks like; `supabase` never had
@@ -259,7 +259,6 @@ const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi'];
 const PROJECT_IDS = ['context7', 'tavily', 'playwright', 'openapi', 'postman', 'supabase'];
 
 /** Each stdio server that needs `.env` values starts through the `.env` loader (MCP_ENV_LOADER_*). */
-const SLACK_VARS = ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'];
 const DBHUB_VARS = ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'];
 const OPENAPI_VARS = ['API_BASE_URL', 'OPENAPI_SPEC_PATH'];
 const SUPABASE_VARS = ['SUPABASE_ACCESS_TOKEN'];
@@ -276,18 +275,18 @@ function loaderLiteral(names: string[]): string {
  * forwards its names through `env_vars`, which a desktop launch leaves empty.
  */
 function withoutLoader(text: string): string {
-  return [SLACK_VARS, DBHUB_VARS, OPENAPI_VARS, SUPABASE_VARS]
+  return [DBHUB_VARS, OPENAPI_VARS, SUPABASE_VARS]
     .reduce((acc, names) => acc.replaceAll(`args = [${loaderLiteral(names)}, `, `env_vars = ${JSON.stringify(names)}\nargs = ["x", `), text);
 }
 
 const MCP_SERVERS: Record<string, unknown> = {
-  'context7': { command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] },
-  'tavily': {
+  context7: { command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] },
+  tavily: {
     type: 'http',
     url: 'https://mcp.tavily.com/mcp/',
     headers: { Authorization: 'Bearer ${TAVILY_API_KEY}' },
   },
-  'playwright': {
+  playwright: {
     command: 'bunx',
     args: [
       '@playwright/mcp@0.0.79',
@@ -301,25 +300,20 @@ const MCP_SERVERS: Record<string, unknown> = {
       '1920x1080',
     ],
   },
-  'slack-aurora': {
-    command: 'bun',
-    args: [...loader(SLACK_VARS), 'bun', 'x', '-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
-    env: { SLACK_MCP_ADD_MESSAGE_TOOL: 'true' },
-  },
-  'dbhub': {
+  dbhub: {
     command: 'bun',
     args: [...loader(DBHUB_VARS), 'bun', 'x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
   },
-  'openapi': {
+  openapi: {
     command: 'bun',
     args: [...loader(OPENAPI_VARS), 'bun', 'x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
   },
-  'postman': {
+  postman: {
     type: 'http',
     url: 'https://mcp.postman.com/mcp',
     headers: { Authorization: 'Bearer ${POSTMAN_API_KEY}' },
   },
-  'supabase': {
+  supabase: {
     command: 'bun',
     args: [...loader(SUPABASE_VARS), 'bunx', '-y', '@supabase/mcp-server-supabase@latest', '--read-only'],
     env: { LOG_LEVEL: 'error' },
@@ -328,12 +322,12 @@ const MCP_SERVERS: Record<string, unknown> = {
 
 // Comments and trailing commas on purpose: this is what Prettier writes.
 const OPENCODE_SERVERS: Record<string, string> = {
-  'context7': `    "context7": {
+  context7: `    "context7": {
       "type": "local",
       "command": ["bun", "x", "-y", "@upstash/context7-mcp@4.0.3"],
       "enabled": true,
     },`,
-  'tavily': `    "tavily": {
+  tavily: `    "tavily": {
       "type": "remote",
       "url": "https://mcp.tavily.com/mcp/",
       "enabled": true,
@@ -341,7 +335,7 @@ const OPENCODE_SERVERS: Record<string, string> = {
         "Authorization": "Bearer {env:TAVILY_API_KEY}",
       },
     },`,
-  'playwright': `    "playwright": {
+  playwright: `    "playwright": {
       "type": "local",
       "command": [
         "bunx",
@@ -357,26 +351,18 @@ const OPENCODE_SERVERS: Record<string, string> = {
       ],
       "enabled": true,
     },`,
-  'slack-aurora': `    "slack-aurora": {
-      "type": "local",
-      "command": ["bun", ${loaderLiteral(SLACK_VARS)}, "-y", "slack-mcp-server@latest", "--transport", "stdio"],
-      "enabled": true,
-      "environment": {
-        "SLACK_MCP_ADD_MESSAGE_TOOL": "true",
-      },
-    },`,
-  'dbhub': `    "dbhub": {
+  dbhub: `    "dbhub": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"],
       "enabled": true,
     },`,
-  'openapi': `    // schema-read-only: no token here
+  openapi: `    // schema-read-only: no token here
     "openapi": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"],
       "enabled": true,
     },`,
-  'postman': `    "postman": {
+  postman: `    "postman": {
       "type": "remote",
       "url": "https://mcp.postman.com/mcp",
       "enabled": true,
@@ -384,7 +370,7 @@ const OPENCODE_SERVERS: Record<string, string> = {
         "Authorization": "Bearer {env:POSTMAN_API_KEY}",
       },
     },`,
-  'supabase': `    "supabase": {
+  supabase: `    "supabase": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(SUPABASE_VARS)}, "-y", "@supabase/mcp-server-supabase@latest", "--read-only"],
       "enabled": true,
@@ -395,49 +381,40 @@ const OPENCODE_SERVERS: Record<string, string> = {
 };
 
 const CODEX_SERVERS: Record<string, string> = {
-  'context7': `[mcp_servers.context7]
+  context7: `[mcp_servers.context7]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = ["x", "-y", "@upstash/context7-mcp@4.0.3"]
 `,
-  'tavily': `[mcp_servers.tavily]
+  tavily: `[mcp_servers.tavily]
 url = "https://mcp.tavily.com/mcp/"
 bearer_token_env_var = "TAVILY_API_KEY"
 enabled = true
 `,
-  'playwright': `[mcp_servers.playwright]
+  playwright: `[mcp_servers.playwright]
 command = "bunx"
 enabled = true
 args = ["@playwright/mcp@0.0.79", "--caps", "vision,pdf,testing,tracing,tabs", "--timeout-action", "10000", "--timeout-navigation", "30000", "--viewport-size", "1920x1080"]
 `,
-  'slack-aurora': `[mcp_servers.slack-aurora]
-command = "bun"
-enabled = true
-startup_timeout_sec = 30
-args = [${loaderLiteral(SLACK_VARS)}, "-y", "slack-mcp-server@latest", "--transport", "stdio"]
-
-[mcp_servers.slack-aurora.env]
-SLACK_MCP_ADD_MESSAGE_TOOL = "true"
-`,
-  'dbhub': `[mcp_servers.dbhub]
+  dbhub: `[mcp_servers.dbhub]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = [${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"]
 `,
-  'openapi': `[mcp_servers.openapi]
+  openapi: `[mcp_servers.openapi]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = [${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"]
 `,
-  'postman': `[mcp_servers.postman]
+  postman: `[mcp_servers.postman]
 url = "https://mcp.postman.com/mcp"
 bearer_token_env_var = "POSTMAN_API_KEY"
 enabled = true
 `,
-  'supabase': `[mcp_servers.supabase]
+  supabase: `[mcp_servers.supabase]
 command = "bun"
 enabled = true
 args = [${loaderLiteral(SUPABASE_VARS)}, "-y", "@supabase/mcp-server-supabase@latest", "--read-only"]

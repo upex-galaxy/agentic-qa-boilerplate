@@ -272,7 +272,7 @@ describe('installer Codex lifecycle', () => {
   test.skipIf(!HAS_ALL_HARNESSES || !MAINTAINER_CHECKOUT)('discovers the MCP environment contracts from the loader filter on every host, and exposes launch guidance', async () => {
     // Each server names what it reads in its `.env` loader's `--filter`, the
     // same list on every host: the six DBHUB_* dbhub.toml interpolates,
-    // the two SLACK_MCP_*, the OpenAPI pair. None is core scope (project or
+    // the OpenAPI pair. None is core scope (project or
     // tooling), so the installer defers them to `bun run setup:doctor` instead
     // of prompting. No remote server's key appears: those run at harness level.
     const expected = [
@@ -284,8 +284,6 @@ describe('installer Codex lifecycle', () => {
       'DBHUB_TYPE',
       'DBHUB_USER',
       'OPENAPI_SPEC_PATH',
-      'SLACK_MCP_REACTION_TOOL',
-      'SLACK_MCP_XOXP_TOKEN',
     ];
     expect(await discoverRequiredEnvVars(['codex'], REPO_ROOT)).toEqual(expected);
     expect(await discoverRequiredEnvVars(['claude-code'], REPO_ROOT)).toEqual(expected);

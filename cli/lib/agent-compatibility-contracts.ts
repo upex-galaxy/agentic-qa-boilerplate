@@ -44,7 +44,6 @@ import { isSecretKey, looksLikeSecret, readSecretValues, redactAll, REDACTED, re
  */
 export const KNOWN_MCP_IDS = [
   'context7',
-  'slack-aurora',
   'dbhub',
   'openapi',
 ] as const;
@@ -264,19 +263,8 @@ const server = canonical;
 
 const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
   // No `.env` dependency, so no loader: wrapping it would only add a hop.
-  'context7': server({ transport: 'stdio', command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] }),
-  'slack-aurora': server({
-    transport: 'stdio',
-    command: 'bun',
-    args: ['x', '-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
-    // The server reads these two names itself and `.env` is the only place
-    // they live: the reaction allowlist is a list of workspace channel ids,
-    // never a committed value.
-    envLoader: true,
-    dependsOn: ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'],
-    literalEnv: { SLACK_MCP_ADD_MESSAGE_TOOL: 'true' },
-  }),
-  'dbhub': server({
+  context7: server({ transport: 'stdio', command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] }),
+  dbhub: server({
     transport: 'stdio',
     command: 'bun',
     args: ['x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
@@ -287,7 +275,7 @@ const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
     envLoader: true,
     dependsOn: ['DBHUB_DATABASE', 'DBHUB_HOST', 'DBHUB_PASSWORD', 'DBHUB_PORT', 'DBHUB_TYPE', 'DBHUB_USER'],
   }),
-  'openapi': server({
+  openapi: server({
     transport: 'stdio',
     command: 'bun',
     args: ['x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],

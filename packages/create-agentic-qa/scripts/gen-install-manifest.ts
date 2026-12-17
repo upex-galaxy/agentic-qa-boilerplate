@@ -76,7 +76,6 @@ const PURPOSES: Record<string, string> = {
   'context7': 'Library documentation MCP — fetches official current docs for any library.',
   'dbhub': 'DBHub MCP — direct DB queries and schema introspection for test data validation.',
   'openapi': 'OpenAPI MCP — explore API endpoints and contract testing from the agent.',
-  'slack-aurora': 'Slack bot MCP — read channels, post and react from the agent (optional; token in .env).',
 
   // Community project-level skills (PROJECT_LEVEL_SKILLS)
   'playwright-cli': 'Browser automation CLI — screenshots, traces, video, session management, request mocking.',

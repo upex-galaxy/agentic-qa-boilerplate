@@ -4,31 +4,6 @@
       "command": "bun",
       "args": ["x", "-y", "@upstash/context7-mcp@4.0.3"]
     },
-    "slack-aurora": {
-      "command": "bun",
-      "args": [
-        "x",
-        "-p",
-        "varlock@1.20.0",
-        "varlock",
-        "run",
-        "--no-redact-stdout",
-        "--inject",
-        "vars",
-        "--filter",
-        "SLACK_MCP_XOXP_TOKEN,SLACK_MCP_REACTION_TOOL",
-        "--",
-        "bun",
-        "x",
-        "-y",
-        "slack-mcp-server@latest",
-        "--transport",
-        "stdio"
-      ],
-      "env": {
-        "SLACK_MCP_ADD_MESSAGE_TOOL": "true"
-      }
-    },
     "dbhub": {
       "command": "bun",
       "args": [

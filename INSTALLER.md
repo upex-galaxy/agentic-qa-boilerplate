@@ -80,7 +80,7 @@ Right after the GitHub step the installer asks three questions: the branching st
 
 On a project whose strategy nobody has chosen yet, a delivery preset question comes first. All three native presets (`continuous`, `semi-continuous`, `team-review`) are selectable out of the box and run on PR + Branch Ruleset with zero admin-bypass (`direct_push_to_protected: forbidden`, `admin_bypass: false`), and the question shows how many collaborators the GitHub repository has. `continuous` (preselected) sets merge `auto` and no approvals on every protected branch, with `promote: continuous` along integration chains. `semi-continuous` sets merge `auto` on integration branches and `human-approves` (1 approval) on production. `team-review` sets `human-approves` (1 approval) on every protected branch. `custom` keeps the three questions and records no preset. From a terminal, `bun run git:policy setup --preset continuous|semi-continuous|team-review` does the same.
 
-What each answer ships on a new project: Continuous writes the core evidence contract plus the `delivery` extra, and `branch-policy` only when there is an integration branch. `custom` writes the core contract only. The core contract replaces an `evidence` block only when nobody chose it: the block is missing, or it is still the template's as `.agents/project.schema.yaml` ships it, and the strategy has not been chosen yet. It keeps every static check of the block it replaces (with no block, the `package.json` scripts), and its test runs `bun test` over every tracked folder that holds source files, plus the usual app folders (`app`, `src`, `components`, `lib`, `pages`, `server`, `tests`) even before they exist, the root source files and `supabase/migrations/**`. An existing or edited contract is never rewritten. The other extras are opt-in: `INSTALL_EXTRAS=promote-tiers,deployments` (any subset) reaches setup as `--extras`; any other value stops the step with the valid values. `promote-tiers` writes a starter `evidence.promote` block (`promote-regression`, the project's `unit` command, and `promote-smoke`, no command yet), which only the depth preset reads, so a project that asks for it keeps the template's contract. `deployments` prints how to map `evidence.github_environments` and writes no mapping. Extras and what turns each one on: `.agents/skills/edd/references/contract.md`.
+What each answer ships on a new project: Continuous writes the core evidence contract plus the `delivery` extra, and `branch-policy` only when there is an integration branch. `custom` writes the core contract only. The core contract replaces an `evidence` block only when nobody chose it: the block is missing, or it is still the template's as `.agents/project.schema.yaml` ships it, and the strategy has not been chosen yet. It keeps every static check of the block it replaces (with no block, the `package.json` scripts), and its test runs `bun test` over every tracked folder that holds source files, plus the usual app folders (`app`, `src`, `components`, `lib`, `pages`, `server`, `tests`) even before they exist, the root source files and, only when `stack.database.provider` is `supabase`, `middleware.ts` and `supabase/migrations/**`. An existing or edited contract is never rewritten. The other extras are opt-in: `INSTALL_EXTRAS=promote-tiers,deployments` (any subset) reaches setup as `--extras`; any other value stops the step with the valid values. `promote-tiers` writes a starter `evidence.promote` block (`promote-regression`, the project's `unit` command, and `promote-smoke`, no command yet), which only the depth preset reads, so a project that asks for it keeps the template's contract. `deployments` prints how to map `evidence.github_environments` and writes no mapping. Extras and what turns each one on: `.agents/skills/edd/references/contract.md`.
 
 The installer never writes to GitHub. To apply the plan, run `bun run git:policy setup` in a terminal. If you administer the repository it shows the dry run and asks before it writes anything (the default answer is no). If you do not, it prints a hand-off for an admin, as a prompt for their AI agent and as the equivalent `gh api` commands for this repository. A non-interactive run asks nothing and only prints the plan.
 
@@ -228,6 +228,37 @@ tooling   CI-only secrets (Slack, private report portal) → GitHub Actions, pus
 A value with a `#` must be quoted in `.env` (`PASSWORD="pass#word"`): varlock cuts an unquoted value at the first `#`.
 
 Not in `.env` at all: MCP servers that run at harness level (web search, Postman; connect them once per machine, see the installer's closing guidance) and CLI logins (`acli auth login`, `resend login`).
+
+### Remote MCP servers: sign in once, no key to paste
+
+The rule: a server with a remote (HTTP) endpoint and OAuth is connected at harness level, once per machine, and works the same in a local session and in the cloud. Only a server that has to run on your machine (DBHub, OpenAPI) stays in the project files and reads variables. The list below is `HARNESS_LEVEL_MCPS` in `cli/lib/harness-level-mcps.ts`; each row links the provider's own setup page.
+
+| Server | Endpoint | Sign-in | Provider docs |
+|---|---|---|---|
+| `exa` | `https://mcp.exa.ai/mcp` | works with no key at a free rate; OAuth (the `?login` URL) for team billing and agent tools | https://exa.ai/docs/get-started/exa-mcp |
+| `tavily` | `https://mcp.tavily.com/mcp/` | OAuth in the browser | https://docs.tavily.com/documentation/mcp |
+| `postman` | `https://mcp.postman.com/mcp` | OAuth on the US server; the EU server needs a Postman API key | https://learning.postman.com/docs/reference/postman-api/postman-mcp-server/postman-mcp-remote-server |
+| `atlassian` | `https://mcp.atlassian.com/v2/mcp` | OAuth 2.1; a site admin may have to approve the first connection | https://developer.atlassian.com/cloud/rovo-mcp/guides/getting-started/ |
+
+Connect one (replace `<name>` and `<url>` with a row):
+
+```
+claude mcp add --scope user --transport http <name> <url>     # then /mcp inside a session to sign in
+codex mcp add <name> --url <url> && codex mcp login <name>    # OAuth; shared by the Codex CLI and desktop app
+```
+
+OpenCode and Pi have their own commands: `HARNESS_LEVEL_HOWTO` in the same file, also printed by `bun run setup:doctor`. Claude Code and Codex document the same flow at https://code.claude.com/docs/en/mcp and https://developers.openai.com/codex/mcp. Atlassian's `ATLASSIAN_API_TOKEN` stays in `.env` anyway: the REST scripts and CI use it, and Atlassian recommends a token for CI.
+
+`context7` ships as a local server that needs no key, so it asks for nothing. Its remote endpoint (`https://mcp.context7.com/mcp`, key optional, OAuth on `/mcp/oauth`: https://context7.com/docs/resources/all-clients) is an alternative you can connect at harness level.
+
+#### Optional recipe: Slack
+
+This boilerplate ships no Slack MCP. If your project wants one, pick a route and keep it in your own project files:
+
+- **Official Slack MCP** (OAuth, no token to paste): `https://mcp.slack.com/mcp`. Each client must be backed by a Slack app that is internal or Marketplace-published, and a workspace admin approves it. Claude Code: `claude plugin install slack`. Setup: https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/
+- **Community stdio server** (`slack-mcp-server`, https://github.com/korotovsky/slack-mcp-server): add it to your own `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`, launched through the `.env` loader like `dbhub`, and declare its variables (`SLACK_MCP_XOXP_TOKEN` for the Slack token, `SLACK_MCP_REACTION_TOOL` for the channels it may react in) in your own `.env.schema`. The installer never asks for them.
+
+CI notifications are a different thing: `SLACK_WEBHOOK_URL` is a GitHub Actions secret for the suite workflows, and it stays.
 
 ### Secret manager (advanced)
 

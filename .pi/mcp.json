@@ -6,33 +6,6 @@
       "exposure": "deferred",
       "description": "Official library and framework docs: resolve a library id, then query its docs"
     },
-    "slack-aurora": {
-      "command": "bun",
-      "args": [
-        "x",
-        "-p",
-        "varlock@1.20.0",
-        "varlock",
-        "run",
-        "--no-redact-stdout",
-        "--inject",
-        "vars",
-        "--filter",
-        "SLACK_MCP_XOXP_TOKEN,SLACK_MCP_REACTION_TOOL",
-        "--",
-        "bun",
-        "x",
-        "-y",
-        "slack-mcp-server@latest",
-        "--transport",
-        "stdio"
-      ],
-      "env": {
-        "SLACK_MCP_ADD_MESSAGE_TOOL": "true"
-      },
-      "exposure": "deferred",
-      "description": "Slack workspace: read channels and threads, post as the project bot"
-    },
     "dbhub": {
       "command": "bun",
       "args": [
