@@ -356,7 +356,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, 9.6vw);
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -491,7 +491,8 @@
         stroke-linecap: round;
       }
       [data-step='0'] .source:first-child,
-      [data-step='1'] .source:nth-child(2) {
+      [data-step='1'] .source:first-child,
+      [data-step='2'] .source:nth-child(2) {
         color: var(--ink);
       }
       .fork {
@@ -508,11 +509,12 @@
         stroke-dashoffset: 1;
       }
       [data-step='0'] .fork path:first-child,
-      [data-step='1'] .fork path {
+      [data-step='1'] .fork path:first-child,
+      [data-step='2'] .fork path {
         stroke-dashoffset: 0;
         stroke: var(--violet);
       }
-      [data-step='1'] .fork path:first-child {
+      [data-step='2'] .fork path:first-child {
         stroke: var(--edge);
       }
       .routes strong {
@@ -2169,6 +2171,58 @@
           font-size: 0.88rem;
         }
       }
+      @media (max-width: 720px) {
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+      #sample {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ref-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3em 1em;
+        margin: 0.6em 0;
+      }
+      .ref-wmap {
+        display: grid;
+        gap: 0.2em;
+      }
+      .ref-wnode > .ref-wd,
+      .ref-wnode > .ref-wg {
+        margin: 0.15em 0;
+      }
+      .wire span {
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+      .app-orca .testrow,
+      .app-sboard .testrow {
+        padding-block: 0.5rem;
+      }
       .app-orca .testrow strong small,
       .app-sboard .testrow strong small {
         display: block;
@@ -2357,7 +2411,10 @@
           </svg>
         </div>
         <h1>/sprint-<span>conductor</span></h1>
-        <p>The agent conducts a fleet of testers, one per ticket, and follows the whole sprint from one place: the Sprint Board.</p>
+        <p>
+          The agent conducts a fleet of testers, one per ticket, and follows the whole sprint from
+          one place: the Sprint Board.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Way to invoke">
             <button id="m-exp" aria-pressed="true">Explicit</button>
@@ -2571,1266 +2628,1429 @@
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
     <template id="doc1" data-phase="0" data-doc="1" data-label="Cover">
-    
       <p class="ref-eyebrow">AGENTIC QA · WORKFLOW SKILL</p>
       <h3 class="ref-h1 ref-mono"><span class="ref-grad">/</span>sprint-conductor</h3>
-      <p class="ref-lede ref-mt-m">One session drives a fleet of testers, one per ticket, and the owner watches the whole sprint from <b>a single fixed point</b>: the Sprint Board.</p>
+      <p class="ref-lede ref-mt-m">
+        One session drives a fleet of testers, one per ticket, and the owner watches the whole
+        sprint from <b>a single fixed point</b>: the Sprint Board.
+      </p>
       <div class="ref-row ref-wrap ref-mt-l">
         <span class="ref-chip">Orca required</span>
         <span class="ref-chip">Sentinel: zero tokens while nothing happens</span>
         <span class="ref-chip">The conductor never tests</span>
       </div>
-    
-    <div class="ref-notes">Deck for the /sprint-conductor skill: how it boots, how it watches the test environment, how it closes each worker and how it resumes after a restart. It is a thin skill: almost everything it does already has its canon in sprint-testing, in the Sprint Board and in agent-orchestration, and the skill points there.</div>
+
+      <div class="ref-notes">
+        Deck for the /sprint-conductor skill: how it boots, how it watches the test environment, how
+        it closes each worker and how it resumes after a restart. It is a thin skill: almost
+        everything it does already has its canon in sprint-testing, in the Sprint Board and in
+        agent-orchestration, and the skill points there.
+      </div>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Conductor map">
-    <p class="ref-kicker">The full map · deck index</p>
-    <h3 class="ref-h2 ref-md">Boot, <span class="ref-grad">watch</span>, close and resume</h3>
-    <div class="ref-wmap">
-      <div class="ref-wrow">
-        <span class="ref-wlbl">Entry</span>
-        <span class="ref-wchip"><b>/sprint-conductor 7</b> the sprint</span>
-        <span class="ref-wchip"><b>--cap 3</b> worker cap</span>
-        <span class="ref-wchip"><b>--no-watch</b> no sentinel</span>
-        <span class="ref-wchip"><b>--resume</b> after a restart</span>
+      <p class="ref-kicker">The full map · deck index</p>
+      <h3 class="ref-h2 ref-md">Boot, <span class="ref-grad">watch</span>, close and resume</h3>
+      <div class="ref-wmap">
+        <div class="ref-wrow">
+          <span class="ref-wlbl">Entry</span>
+          <span class="ref-wchip"><b>/sprint-conductor 7</b> the sprint</span>
+          <span class="ref-wchip"><b>--cap 3</b> worker cap</span>
+          <span class="ref-wchip"><b>--no-watch</b> no sentinel</span>
+          <span class="ref-wchip"><b>--resume</b> after a restart</span>
+        </div>
+        <div class="ref-wrow">
+          <div class="ref-wnode ref-stop">
+            <span class="ref-wn">Gate</span>
+            <div class="ref-wt">Orca</div>
+            <div class="ref-wd">binary + reachable runtime</div>
+            <div class="ref-wg">fails: one line and it stops</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">Boot</span>
+            <div class="ref-wt">Seven steps</div>
+            <div class="ref-wd">board · pre-flight · Run · sentinel · what is pending</div>
+            <div class="ref-wg">one status screen</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">Loop</span>
+            <div class="ref-wt">Watch pass</div>
+            <div class="ref-wd">one pass per sentinel wake</div>
+            <div class="ref-wg">every decision is left on the board</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">Single</span>
+            <div class="ref-wt">Close</div>
+            <div class="ref-wd">re-reads the state · a subagent verifies artifacts</div>
+            <div class="ref-wg">the report is not the proof</div>
+          </div>
+        </div>
+        <div class="ref-wrow">
+          <span class="ref-wlbl">Workers</span>
+          <div class="ref-wnode ref-out">
+            <span class="ref-wn">sprint-testing</span>
+            <div class="ref-wd">
+              one worker per ticket, <span class="ref-mono">fleet worker</span> mode, runs until
+              <span class="ref-mono">worker_done</span>
+            </div>
+          </div>
+          <div class="ref-wnode ref-out">
+            <span class="ref-wn">Board</span>
+            <div class="ref-wd">
+              each worker writes its TCs, bugs and evidence with
+              <span class="ref-mono">--by worker</span>
+            </div>
+          </div>
+          <div class="ref-wnode ref-out">
+            <span class="ref-wn">Mailbox</span>
+            <div class="ref-wd">done, questions and escalations; no heartbeats</div>
+          </div>
+        </div>
       </div>
-      <div class="ref-wrow">
-        <div class="ref-wnode ref-stop"><span class="ref-wn">Gate</span><div class="ref-wt">Orca</div><div class="ref-wd">binary + reachable runtime</div><div class="ref-wg">fails: one line and it stops</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">Boot</span><div class="ref-wt">Seven steps</div><div class="ref-wd">board · pre-flight · Run · sentinel · what is pending</div><div class="ref-wg">one status screen</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">Loop</span><div class="ref-wt">Watch pass</div><div class="ref-wd">one pass per sentinel wake</div><div class="ref-wg">every decision is left on the board</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">Single</span><div class="ref-wt">Close</div><div class="ref-wd">re-reads the state · a subagent verifies artifacts</div><div class="ref-wg">the report is not the proof</div></div>
+      <p class="ref-small ref-dim ref-mt-m">
+        Conductor session in
+        <span class="ref-mono">.session/sprint-conductor/sprint-&lt;N&gt;/</span>: kickoff, passes
+        and refinements. The briefs and launch.txt stay in the sprint-testing session.
+      </p>
+      <div class="ref-notes">
+        The deck index. The skill repeats nothing: briefs, rounds and claims belong to
+        fleet-conductor.md; the board belongs to sprint-board.md; transport belongs to
+        agent-orchestration.
       </div>
-      <div class="ref-wrow">
-        <span class="ref-wlbl">Workers</span>
-        <div class="ref-wnode ref-out"><span class="ref-wn">sprint-testing</span><div class="ref-wd">one worker per ticket, <span class="ref-mono">fleet worker</span> mode, runs until <span class="ref-mono">worker_done</span></div></div>
-        <div class="ref-wnode ref-out"><span class="ref-wn">Board</span><div class="ref-wd">each worker writes its TCs, bugs and evidence with <span class="ref-mono">--by worker</span></div></div>
-        <div class="ref-wnode ref-out"><span class="ref-wn">Mailbox</span><div class="ref-wd">done, questions and escalations; no heartbeats</div></div>
-      </div>
-    </div>
-    <p class="ref-small ref-dim ref-mt-m">Conductor session in <span class="ref-mono">.session/sprint-conductor/sprint-&lt;N&gt;/</span>: kickoff, passes and refinements. The briefs and launch.txt stay in the sprint-testing session.</p>
-    <div class="ref-notes">The deck index. The skill repeats nothing: briefs, rounds and claims belong to fleet-conductor.md; the board belongs to sprint-board.md; transport belongs to agent-orchestration.</div>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Who does what">
-    <p class="ref-kicker">Roles · and where each rule lives</p>
-    <h3 class="ref-h2 ref-md">A thin skill that <span class="ref-grad">points</span> instead of copying</h3>
-    <table class="ref-tt ref-sm ref-mt-m">
-      <thead><tr><th>Who</th><th>Does</th><th>Never does</th></tr></thead>
-      <tbody>
-        <tr><td><b>Owner</b></td><td>decides on the board or in the chat; a mirrored chat answer does not close a gating question</td><td>read terminals</td></tr>
-        <tr><td><b>Conductor</b></td><td>boots, watches, launches, answers, closes; owns the shared state and the sprint log</td><td>test or investigate a ticket; write to a developer without an order from the owner</td></tr>
-        <tr><td><b>Worker</b></td><td>one ticket end to end with <span class="ref-mono">/sprint-testing</span>, no checkpoints</td><td>log in, sync the whole tracker, write the sprint log</td></tr>
-      </tbody>
-    </table>
-    <div class="ref-grid ref-g3 ref-mt-m">
-      <div class="ref-card"><p class="ref-lbl">The WHAT</p><p class="ref-small ref-mt-s"><span class="ref-mono">fleet-conductor.md</span>: briefs, launch.txt, rounds, claims, dashboard.</p></div>
-      <div class="ref-card"><p class="ref-lbl">The board</p><p class="ref-small ref-mt-s"><span class="ref-mono">sprint-board.md</span>: commands per stage, the four channels, the sentinel.</p></div>
-      <div class="ref-card ref-card-accent"><p class="ref-lbl">The HOW</p><p class="ref-small ref-mt-s"><span class="ref-mono">agent-orchestration</span>: Run, native launch, mailbox, close.</p></div>
-    </div>
-    <div class="ref-notes">The line between fixture and finding: seeding data and checking with a query that a fixture exists is the conductor's job; what a case asserts and the code behind it belong to the worker.</div>
+      <p class="ref-kicker">Roles · and where each rule lives</p>
+      <h3 class="ref-h2 ref-md">
+        A thin skill that <span class="ref-grad">points</span> instead of copying
+      </h3>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>Who</th>
+            <th>Does</th>
+            <th>Never does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Owner</b></td>
+            <td>
+              decides on the board or in the chat; a mirrored chat answer does not close a gating
+              question
+            </td>
+            <td>read terminals</td>
+          </tr>
+          <tr>
+            <td><b>Conductor</b></td>
+            <td>
+              boots, watches, launches, answers, closes; owns the shared state and the sprint log
+            </td>
+            <td>
+              test or investigate a ticket; write to a developer without an order from the owner
+            </td>
+          </tr>
+          <tr>
+            <td><b>Worker</b></td>
+            <td>
+              one ticket end to end with <span class="ref-mono">/sprint-testing</span>, no
+              checkpoints
+            </td>
+            <td>log in, sync the whole tracker, write the sprint log</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-grid ref-g3 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">The WHAT</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">fleet-conductor.md</span>: briefs, launch.txt, rounds, claims,
+            dashboard.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">The board</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">sprint-board.md</span>: commands per stage, the four channels,
+            the sentinel.
+          </p>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">The HOW</p>
+          <p class="ref-small ref-mt-s">
+            <span class="ref-mono">agent-orchestration</span>: Run, native launch, mailbox, close.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        The line between fixture and finding: seeding data and checking with a query that a fixture
+        exists is the conductor's job; what a case asserts and the code behind it belong to the
+        worker.
+      </div>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="Orca required">
-    <p class="ref-kicker">The gate · before anything else</p>
-    <h3 class="ref-h2 ref-md">Without Orca, <span class="ref-grad">one line</span> and it stops</h3>
-    <div class="ref-grid ref-g2 ref-mt-m">
-      <div class="ref-stack">
-        <div class="ref-card"><p class="ref-lbl">State C · ready</p><p class="ref-small ref-mt-s">Binary present and runtime reachable: it continues with Phase 0.</p></div>
-        <div class="ref-card"><p class="ref-lbl">State B · binary without runtime</p><p class="ref-small ref-mt-s">Open the app once and test again once; if it still does not respond, it is state A.</p></div>
-        <div class="ref-card ref-card-accent"><p class="ref-lbl">State A · no binary</p><p class="ref-small ref-mt-s">One line only: the conductor runs on Orca, there is no runtime on this machine, and the sprint runs with <span class="ref-mono">/sprint-testing</span> sprint-wide with N executors, which writes the lines to paste. It writes nothing else.</p></div>
+      <p class="ref-kicker">The gate · before anything else</p>
+      <h3 class="ref-h2 ref-md">
+        Without Orca, <span class="ref-grad">one line</span> and it stops
+      </h3>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-stack">
+          <div class="ref-card">
+            <p class="ref-lbl">State C · ready</p>
+            <p class="ref-small ref-mt-s">
+              Binary present and runtime reachable: it continues with Phase 0.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">State B · binary without runtime</p>
+            <p class="ref-small ref-mt-s">
+              Open the app once and test again once; if it still does not respond, it is state A.
+            </p>
+          </div>
+          <div class="ref-card ref-card-accent">
+            <p class="ref-lbl">State A · no binary</p>
+            <p class="ref-small ref-mt-s">
+              One line only: the conductor runs on Orca, there is no runtime on this machine, and
+              the sprint runs with <span class="ref-mono">/sprint-testing</span> sprint-wide with N
+              executors, which writes the lines to paste. It writes nothing else.
+            </p>
+          </div>
+        </div>
+        <div class="ref-callout">
+          <h4>The one exception to the silence</h4>
+          <p>
+            Every other workflow skill still stays quiet about the orchestrator when it is missing.
+            This one names it because the owner invoked it to run on Orca. The fleet without Orca
+            still exists, and it belongs to <span class="ref-mono">sprint-testing</span>.
+          </p>
+        </div>
       </div>
-      <div class="ref-callout"><h4>The one exception to the silence</h4><p>Every other workflow skill still stays quiet about the orchestrator when it is missing. This one names it because the owner invoked it to run on Orca. The fleet without Orca still exists, and it belongs to <span class="ref-mono">sprint-testing</span>.</p></div>
-    </div>
-    <div class="ref-notes">The gate is the same as in agent-orchestration: binary plus reachable runtime, never "the vendor skill is installed". On Linux, outside an Orca terminal, the binary is orca-ide.</div>
+      <div class="ref-notes">
+        The gate is the same as in agent-orchestration: binary plus reachable runtime, never "the
+        vendor skill is installed". On Linux, outside an Orca terminal, the binary is orca-ide.
+      </div>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Boot in seven steps">
-    <p class="ref-kicker">Boot · a single pass</p>
-    <h3 class="ref-h2 ref-md">Seven steps and <span class="ref-grad">one screen</span> of status</h3>
-    <table class="ref-tt ref-sm ref-mt-m">
-      <thead><tr><th>#</th><th>Does</th><th>Details in</th></tr></thead>
-      <tbody>
-        <tr><td>1</td><td>loads this skill, sprint-testing with its two fleet references, agent-orchestration and its stubs</td><td><span class="ref-mono">agent-orchestration</span></td></tr>
-        <tr><td>2</td><td>resolves the sprint and the board; <span class="ref-mono">sync --discover</span>; starts the server if it does not respond</td><td><span class="ref-mono">sprint-board.md</span> §1</td></tr>
-        <tr><td>3</td><td>the conductor's pre-flight</td><td><span class="ref-mono">boot-and-resume.md</span> §2</td></tr>
-        <tr><td>4</td><td>links or creates the Run and tests the reply address once</td><td><span class="ref-mono">boot-and-resume.md</span> §3</td></tr>
-        <tr><td>5</td><td>arms the sentinel in the background, with its baseline</td><td><span class="ref-mono">sprint-board.md</span> §7</td></tr>
-        <tr><td>6</td><td>reads the mailbox, the inbox, the unread dock batches and notes, and the <span class="ref-mono">listen --since</span> replay; first watch pass</td><td><span class="ref-mono">watch-pass.md</span></td></tr>
-        <tr><td>7</td><td>one screen: counts, who is waiting on whom, numbered decisions</td><td><span class="ref-mono">SKILL.md</span></td></tr>
-      </tbody>
-    </table>
-    <p class="ref-small ref-dim ref-mt-m">It asks the owner only two things: the sprint, if the board and the tracker disagree, and the worker cap, if there are more tickets than the cap and none was given.</p>
-    <div class="ref-notes">The cap the owner gives applies to this session and is never saved as a new default. Everything else is decided and reported.</div>
+      <p class="ref-kicker">Boot · a single pass</p>
+      <h3 class="ref-h2 ref-md">
+        Seven steps and <span class="ref-grad">one screen</span> of status
+      </h3>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Does</th>
+            <th>Details in</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>
+              loads this skill, sprint-testing with its two fleet references, agent-orchestration
+              and its stubs
+            </td>
+            <td><span class="ref-mono">agent-orchestration</span></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>
+              resolves the sprint and the board; <span class="ref-mono">sync --discover</span>;
+              starts the server if it does not respond
+            </td>
+            <td><span class="ref-mono">sprint-board.md</span> §1</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>the conductor's pre-flight</td>
+            <td><span class="ref-mono">boot-and-resume.md</span> §2</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>links or creates the Run and tests the reply address once</td>
+            <td><span class="ref-mono">boot-and-resume.md</span> §3</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>arms the sentinel in the background, with its baseline</td>
+            <td><span class="ref-mono">sprint-board.md</span> §7</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>
+              reads the mailbox, the inbox, the unread dock batches and notes, and the
+              <span class="ref-mono">listen --since</span> replay; first watch pass
+            </td>
+            <td><span class="ref-mono">watch-pass.md</span></td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>one screen: counts, who is waiting on whom, numbered decisions</td>
+            <td><span class="ref-mono">SKILL.md</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-small ref-dim ref-mt-m">
+        It asks the owner only two things: the sprint, if the board and the tracker disagree, and
+        the worker cap, if there are more tickets than the cap and none was given.
+      </p>
+      <div class="ref-notes">
+        The cap the owner gives applies to this session and is never saved as a new default.
+        Everything else is decided and reported.
+      </div>
     </template>
     <template id="doc6" data-phase="0" data-doc="6" data-label="Conductor pre-flight">
-    <p class="ref-kicker">Boot · before EACH launch</p>
-    <h3 class="ref-h2 ref-md">Whatever has a single correct value is measured by <span class="ref-grad">the conductor</span></h3>
-    <div class="ref-grid ref-g2 ref-mt-m">
-      <div class="ref-card"><p class="ref-lbl">Tokens and browser states</p><p class="ref-small ref-mt-s">The conductor generates them, renewing only the expired ones. The credential is tested first with the API login: three failed attempts and it asks.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Sibling repos: the fetch is a gate</p><p class="ref-small ref-mt-s">Two comparisons, remote against remote and local tree against what is deployed. A failing fetch leaves the counts at 0 over stale refs: it is escalated, never counted.</p></div>
-      <div class="ref-card"><p class="ref-lbl">API schema</p><p class="ref-small ref-mt-s">It is synced from an up-to-date tree, or the skip is written in every brief with the real date of the last sync.</p></div>
-      <div class="ref-card ref-card-accent"><p class="ref-lbl">Deployed build and fixtures</p><p class="ref-small ref-mt-s">The build per repo is recorded as the baseline in <span class="ref-mono">kickoff.md</span>. Data a case needs that does not exist is asked about now, not when a worker discovers it.</p></div>
-    </div>
-    <div class="ref-notes">A worker in fleet mode trusts its brief and does not measure again. So a false sentence from the pre-flight is false in every brief at once, and nobody notices.</div>
+      <p class="ref-kicker">Boot · before EACH launch</p>
+      <h3 class="ref-h2 ref-md">
+        Whatever has a single correct value is measured by
+        <span class="ref-grad">the conductor</span>
+      </h3>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Tokens and browser states</p>
+          <p class="ref-small ref-mt-s">
+            The conductor generates them, renewing only the expired ones. The credential is tested
+            first with the API login: three failed attempts and it asks.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Sibling repos: the fetch is a gate</p>
+          <p class="ref-small ref-mt-s">
+            Two comparisons, remote against remote and local tree against what is deployed. A
+            failing fetch leaves the counts at 0 over stale refs: it is escalated, never counted.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">API schema</p>
+          <p class="ref-small ref-mt-s">
+            It is synced from an up-to-date tree, or the skip is written in every brief with the
+            real date of the last sync.
+          </p>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Deployed build and fixtures</p>
+          <p class="ref-small ref-mt-s">
+            The build per repo is recorded as the baseline in
+            <span class="ref-mono">kickoff.md</span>. Data a case needs that does not exist is asked
+            about now, not when a worker discovers it.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        A worker in fleet mode trusts its brief and does not measure again. So a false sentence from
+        the pre-flight is false in every brief at once, and nobody notices.
+      </div>
     </template>
     <template id="doc7" data-phase="1" data-doc="7" data-label="Watch pass">
-    <p class="ref-kicker">Loop · one pass per sentinel wake</p>
-    <h3 class="ref-h2 ref-md">The test environment is the truth, <span class="ref-grad">the tracker is a hint</span></h3>
-    <div class="ref-wmap">
-      <div class="ref-wrow">
-        <div class="ref-wnode"><span class="ref-wn">1</span><div class="ref-wt">Guard</div><div class="ref-wd">board CURRENT · what died overnight</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">2</span><div class="ref-wt">Detect</div><div class="ref-wd"><span class="ref-mono">arrivals --sync</span>: NEW, RECHECK, UNTRACKED</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode ref-stop"><span class="ref-wn">3</span><div class="ref-wt">Triage</div><div class="ref-wd">deploy check · fixtures · cap · live collisions</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">4</span><div class="ref-wt">Launch</div><div class="ref-wd">pre-flight · brief · native launch</div></div>
-        <span class="ref-warr">→</span>
-        <div class="ref-wnode"><span class="ref-wn">5-6</span><div class="ref-wt">Reads and report</div><div class="ref-wd">owner · mailbox · finished · redeploy · one line</div></div>
+      <p class="ref-kicker">Loop · one pass per sentinel wake</p>
+      <h3 class="ref-h2 ref-md">
+        The test environment is the truth, <span class="ref-grad">the tracker is a hint</span>
+      </h3>
+      <div class="ref-wmap">
+        <div class="ref-wrow">
+          <div class="ref-wnode">
+            <span class="ref-wn">1</span>
+            <div class="ref-wt">Guard</div>
+            <div class="ref-wd">board CURRENT · what died overnight</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">2</span>
+            <div class="ref-wt">Detect</div>
+            <div class="ref-wd">
+              <span class="ref-mono">arrivals --sync</span>: NEW, RECHECK, UNTRACKED
+            </div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode ref-stop">
+            <span class="ref-wn">3</span>
+            <div class="ref-wt">Triage</div>
+            <div class="ref-wd">deploy check · fixtures · cap · live collisions</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">4</span>
+            <div class="ref-wt">Launch</div>
+            <div class="ref-wd">pre-flight · brief · native launch</div>
+          </div>
+          <span class="ref-warr">→</span>
+          <div class="ref-wnode">
+            <span class="ref-wn">5-6</span>
+            <div class="ref-wt">Reads and report</div>
+            <div class="ref-wd">owner · mailbox · finished · redeploy · one line</div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="ref-grid ref-g2 ref-mt-m">
-      <div class="ref-card"><p class="ref-lbl">Idempotent</p><p class="ref-small ref-mt-s">Every decision is recorded with <span class="ref-mono">board arrival launched|held|skipped --by conductor</span>. A missed pass costs nothing: the ticket shows up in the next one.</p></div>
-      <div class="ref-card ref-card-accent"><p class="ref-lbl">The deploy check is never skipped</p><p class="ref-small ref-mt-s">The change's commit inside the deployed build, and the change's files read: a part the pipeline does not deploy is not proven by a green deploy.</p></div>
-    </div>
-    <div class="ref-notes">The wake reasons and what each one asks for are in sprint-board.md §7. An empty pass prints one line; at the end, the sentinel is re-armed in the same turn.</div>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Idempotent</p>
+          <p class="ref-small ref-mt-s">
+            Every decision is recorded with
+            <span class="ref-mono">board arrival launched|held|skipped --by conductor</span>. A
+            missed pass costs nothing: the ticket shows up in the next one.
+          </p>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">The deploy check is never skipped</p>
+          <p class="ref-small ref-mt-s">
+            The change's commit inside the deployed build, and the change's files read: a part the
+            pipeline does not deploy is not proven by a green deploy.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        The wake reasons and what each one asks for are in sprint-board.md §7. An empty pass prints
+        one line; at the end, the sentinel is re-armed in the same turn.
+      </div>
     </template>
     <template id="doc8" data-phase="1" data-doc="8" data-label="Redeploy mid-round">
-    <p class="ref-kicker">Watch pass · every pass compares the build</p>
-    <h3 class="ref-h2 ref-md">If the environment changes, <span class="ref-grad">every worker</span> finds out</h3>
-    <div class="ref-grid ref-g3 ref-mt-m">
-      <div class="ref-card"><p class="ref-lbl">Same build</p><p class="ref-small ref-mt-s">Nothing to do.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Changed, no workers</p><p class="ref-small ref-mt-s">The baseline is updated in <span class="ref-mono">kickoff.md</span>.</p></div>
-      <div class="ref-card ref-card-accent"><p class="ref-lbl">Changed, with live workers</p><p class="ref-small ref-mt-s">Fetch only, never a fast-forward of a sibling repo. One notice to each worker: repo, old and new build, and whether the files of its own change moved.</p></div>
-    </div>
-    <div class="ref-callout ref-mt-m"><h4>Measured in the originating fleet</h4><p>The environment was redeployed with four workers running and only one noticed, on its own.</p></div>
-    <div class="ref-notes">"Your files moved" means re-running the affected cases; "no changes" means carrying on and naming the new build in the ATR.</div>
+      <p class="ref-kicker">Watch pass · every pass compares the build</p>
+      <h3 class="ref-h2 ref-md">
+        If the environment changes, <span class="ref-grad">every worker</span> finds out
+      </h3>
+      <div class="ref-grid ref-g3 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Same build</p>
+          <p class="ref-small ref-mt-s">Nothing to do.</p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Changed, no workers</p>
+          <p class="ref-small ref-mt-s">
+            The baseline is updated in <span class="ref-mono">kickoff.md</span>.
+          </p>
+        </div>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Changed, with live workers</p>
+          <p class="ref-small ref-mt-s">
+            Fetch only, never a fast-forward of a sibling repo. One notice to each worker: repo, old
+            and new build, and whether the files of its own change moved.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout ref-mt-m">
+        <h4>Measured in the originating fleet</h4>
+        <p>
+          The environment was redeployed with four workers running and only one noticed, on its own.
+        </p>
+      </div>
+      <div class="ref-notes">
+        "Your files moved" means re-running the affected cases; "no changes" means carrying on and
+        naming the new build in the ATR.
+      </div>
     </template>
     <template id="doc9" data-phase="2" data-doc="9" data-label="Closing a worker">
-    <p class="ref-kicker">Close · the report is a claim, the proof is separate</p>
-    <h3 class="ref-h2 ref-md">The conductor <span class="ref-grad">re-reads</span> and a subagent verifies</h3>
-    <div class="ref-grid ref-g2 ref-mt-m">
-      <ul class="ref-big ref-tight">
-        <li><b>Own re-read.</b> The ticket's final state, with a bounded poll, from the conductor's session.</li>
-        <li><b>One subagent per worker.</b> It verifies TCs, ATR, traceability, evidence page, bug images.</li>
-        <li><b>Module learnings.</b> Workers leave them as candidates; the conductor publishes them once per module, and two closes of the same Epic run one after the other, never in parallel.</li>
-        <li><b>Sprint log.</b> Only the conductor writes it.</li>
-        <li><b>Cost footer</b> read before closing the terminal.</li>
-      </ul>
-      <div class="ref-card ref-card-accent"><p class="ref-lbl">Why the report is not enough</p><p class="ref-small ref-mt-s">In the originating fleet a subagent reported the approved status "straight from the tracker"; ten minutes later the tracker was still in the previous status. Someone else's "verified" is never the proof.</p></div>
-    </div>
-    <div class="ref-notes">When every issue in the round has closed, the status screen says "round complete" and the next one is formed. A round is a concurrency group inside a wave; a wave is a tracker status bucket.</div>
+      <p class="ref-kicker">Close · the report is a claim, the proof is separate</p>
+      <h3 class="ref-h2 ref-md">
+        The conductor <span class="ref-grad">re-reads</span> and a subagent verifies
+      </h3>
+      <div class="ref-grid ref-g2 ref-mt-m">
+        <ul class="ref-big ref-tight">
+          <li>
+            <b>Own re-read.</b> The ticket's final state, with a bounded poll, from the conductor's
+            session.
+          </li>
+          <li>
+            <b>One subagent per worker.</b> It verifies TCs, ATR, traceability, evidence page, bug
+            images.
+          </li>
+          <li>
+            <b>Module learnings.</b> Workers leave them as candidates; the conductor publishes them
+            once per module, and two closes of the same Epic run one after the other, never in
+            parallel.
+          </li>
+          <li><b>Sprint log.</b> Only the conductor writes it.</li>
+          <li><b>Cost footer</b> read before closing the terminal.</li>
+        </ul>
+        <div class="ref-card ref-card-accent">
+          <p class="ref-lbl">Why the report is not enough</p>
+          <p class="ref-small ref-mt-s">
+            In the originating fleet a subagent reported the approved status "straight from the
+            tracker"; ten minutes later the tracker was still in the previous status. Someone else's
+            "verified" is never the proof.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        When every issue in the round has closed, the status screen says "round complete" and the
+        next one is formed. A round is a concurrency group inside a wave; a wave is a tracker status
+        bucket.
+      </div>
     </template>
     <template id="doc10" data-phase="3" data-doc="10" data-label="Resuming after a restart">
-    <p class="ref-kicker">--resume · a restart kills every process</p>
-    <h3 class="ref-h2 ref-md">Resume without repeating a write <span class="ref-grad">that already landed</span></h3>
-    <table class="ref-tt ref-sm ref-mt-m">
-      <thead><tr><th>#</th><th>Step</th></tr></thead>
-      <tbody>
-        <tr><td>1</td><td>find the workers by the label in their title (what comes before the last <span class="ref-mono">--term_</span>), never by the old handle that follows; update roster and board; rename each tab and each session (also in Claude Code) with the new handle; re-link the dispatches</td></tr>
-        <tr><td>2</td><td>start the board server</td></tr>
-        <tr><td>3</td><td>re-arm the sentinel with the SAME baseline; then <span class="ref-mono">watcher list</span>: restart and re-register what is not running, clear what is no longer used</td></tr>
-        <tr><td>4</td><td>replay what the owner did with <span class="ref-mono">listen --since</span>, plus the inbox and <span class="ref-mono">sweep read --unconsumed</span> for the dock</td></tr>
-        <tr><td>5</td><td>read the mailbox</td></tr>
-        <tr><td>6</td><td>one message per live worker: named browser session, from the last VERIFIED step</td></tr>
-        <tr><td>7</td><td>no new launch until everyone answers</td></tr>
-      </tbody>
-    </table>
-    <div class="ref-notes">Measured in the originating fleet: after a restart all workers resumed without repeating writes, but one first drove another's browser session, because a call without a session name falls into the shared default session.</div>
+      <p class="ref-kicker">--resume · a restart kills every process</p>
+      <h3 class="ref-h2 ref-md">
+        Resume without repeating a write <span class="ref-grad">that already landed</span>
+      </h3>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Step</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>
+              find the workers by the label in their title (what comes before the last
+              <span class="ref-mono">--term_</span>), never by the old handle that follows; update
+              roster and board; rename each tab and each session (also in Claude Code) with the new
+              handle; re-link the dispatches
+            </td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>start the board server</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>
+              re-arm the sentinel with the SAME baseline; then
+              <span class="ref-mono">watcher list</span>: restart and re-register what is not
+              running, clear what is no longer used
+            </td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>
+              replay what the owner did with <span class="ref-mono">listen --since</span>, plus the
+              inbox and <span class="ref-mono">sweep read --unconsumed</span> for the dock
+            </td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>read the mailbox</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>one message per live worker: named browser session, from the last VERIFIED step</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>no new launch until everyone answers</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-notes">
+        Measured in the originating fleet: after a restart all workers resumed without repeating
+        writes, but one first drove another's browser session, because a call without a session name
+        falls into the shared default session.
+      </div>
     </template>
     <template id="doc11" data-phase="3" data-doc="11" data-label="What it never does">
-    <p class="ref-kicker">Limits · each one paid for in a real fleet</p>
-    <h3 class="ref-h2 ref-md">The conductor coordinates; <span class="ref-grad">it does not test</span></h3>
-    <div class="ref-grid ref-g3 ref-mt-m">
-      <div class="ref-card"><p class="ref-lbl">Does not investigate</p><p class="ref-small ref-mt-s">Reading the controller and querying the database for a case is the worker's job, since it has more context and writes the ATR.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Does not write to developers</p><p class="ref-small ref-mt-s">It drafts on the board and the owner sends, unless explicitly ordered for that message.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Does not watch by hand</p><p class="ref-small ref-mt-s">No homemade monitors and no reading the mailbox in a loop: the sentinel and the runtime notify.</p></div>
-    </div>
-    <p class="ref-small ref-dim ref-mt-m">It also never commits or prints credentials, and it reports to the owner in counts and tables that name who to ask. Launched by a routine, it sends nothing: a message to a developer stays as a draft on the board, a ticket with a broken dependency is held, and a subagent failure is skipped with its reason noted.</p>
-    <div class="ref-notes">The full rules are in the compact_rules block of SKILL.md, which the REGISTRY copies verbatim into every briefing.</div>
+      <p class="ref-kicker">Limits · each one paid for in a real fleet</p>
+      <h3 class="ref-h2 ref-md">
+        The conductor coordinates; <span class="ref-grad">it does not test</span>
+      </h3>
+      <div class="ref-grid ref-g3 ref-mt-m">
+        <div class="ref-card">
+          <p class="ref-lbl">Does not investigate</p>
+          <p class="ref-small ref-mt-s">
+            Reading the controller and querying the database for a case is the worker's job, since
+            it has more context and writes the ATR.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Does not write to developers</p>
+          <p class="ref-small ref-mt-s">
+            It drafts on the board and the owner sends, unless explicitly ordered for that message.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Does not watch by hand</p>
+          <p class="ref-small ref-mt-s">
+            No homemade monitors and no reading the mailbox in a loop: the sentinel and the runtime
+            notify.
+          </p>
+        </div>
+      </div>
+      <p class="ref-small ref-dim ref-mt-m">
+        It also never commits or prints credentials, and it reports to the owner in counts and
+        tables that name who to ask. Launched by a routine, it sends nothing: a message to a
+        developer stays as a draft on the board, a ticket with a broken dependency is held, and a
+        subagent failure is skipped with its reason noted.
+      </p>
+      <div class="ref-notes">
+        The full rules are in the compact_rules block of SKILL.md, which the REGISTRY copies
+        verbatim into every briefing.
+      </div>
     </template>
     <template id="doc12" data-phase="3" data-doc="12" data-label="Close">
-    
       <p class="ref-kicker">Take away</p>
-      <h3 class="ref-h2 ref-md">A sprint run as a fleet, seen from <span class="ref-grad">a single place</span></h3>
+      <h3 class="ref-h2 ref-md">
+        A sprint run as a fleet, seen from <span class="ref-grad">a single place</span>
+      </h3>
       <div class="ref-grid ref-g3 ref-mt-m">
-        <div class="ref-card"><p class="ref-lbl">Boot</p><p class="ref-small ref-mt-s">Seven steps, the conductor's pre-flight and one status screen.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Watch pass</p><p class="ref-small ref-mt-s">One pass per wake, the deploy check always, every decision on the board.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Close and resume</p><p class="ref-small ref-mt-s">Own re-read, a subagent that verifies, and a resume that does not repeat writes.</p></div>
+        <div class="ref-card">
+          <p class="ref-lbl">Boot</p>
+          <p class="ref-small ref-mt-s">
+            Seven steps, the conductor's pre-flight and one status screen.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Watch pass</p>
+          <p class="ref-small ref-mt-s">
+            One pass per wake, the deploy check always, every decision on the board.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Close and resume</p>
+          <p class="ref-small ref-mt-s">
+            Own re-read, a subagent that verifies, and a resume that does not repeat writes.
+          </p>
+        </div>
       </div>
-      <p class="ref-small ref-dim ref-mt-m">Try it: <span class="ref-mono">/sprint-conductor</span></p>
-    
-    <div class="ref-notes">All the content comes from the SKILL.md of sprint-conductor and its references; when in doubt, SKILL.md rules.</div>
+      <p class="ref-small ref-dim ref-mt-m">
+        Try it: <span class="ref-mono">/sprint-conductor</span>
+      </p>
+
+      <div class="ref-notes">
+        All the content comes from the SKILL.md of sprint-conductor and its references; when in
+        doubt, SKILL.md rules.
+      </div>
     </template>
 
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "The skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocation",
-    "words": [
-      "<b>Direct.<\/b> A person types <code>/sprint-conductor 7<\/code>. The agent conducts sprint 7 from the Sprint Board: it boots, watches the test environment and closes each round.",
-      "<b>Implicit.<\/b> A sentence like “boot the conductor for sprint 7” triggers the skill from its description. No other skill calls it: <code>/sprint-testing<\/code> is the worker it launches, not its origin.",
-      "<b>Re-entry.<\/b> The sentinel wakes the conductor on every change, and <code>--resume<\/code> picks it up after a reboot. Both return to the same session; neither is a new invocation."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Files",
-    "words": [
-      "The agent reads <b>SKILL.md<\/b>: the Orca gate, the compact rules, the phases and the dispatch table. It is short on purpose, because almost everything points to another skill.",
-      "<b>references/<\/b> holds three guides: <code>boot-and-resume.md<\/code> at boot and resume, <code>watch-pass.md<\/code> on every sentinel wake and <code>round-close.md<\/code> when a worker finishes.",
-      "The <b>evals/<\/b> folder checks when the skill should trigger, separately from product tests.",
-      "<b>evals.json<\/b> gathers requests and expected behavior: booting, resuming after a reboot or closing a round must trigger it. A single ticket or a queue run in one session belongs to another skill."
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Map · Boot",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone."
-    ]
-  },
-  {
-    "title": "Orca gate",
-    "kind": "chat",
-    "meta": [
-      "Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "State C · ready",
-        "/sprint-conductor 7 --cap 3",
-        "Binary present and runtime reachable. Continue with Phase 0."
-      ],
-      [
-        "State B · no runtime",
-        "/sprint-conductor 7 --cap 3",
-        "The runtime does not answer. Open the app once and check again once."
-      ],
-      [
-        "State A · no binary",
-        "/sprint-conductor 7 --cap 3",
-        "It runs on Orca and no reachable runtime is here. Use /sprint-testing sprint-wide with N executors."
-      ]
-    ],
-    "words": [
-      "With <code>/sprint-conductor 7 --cap 3<\/code>, the agent first runs the <code>agent-orchestration<\/code> gate: binary present and runtime reachable. If both answer, it continues.",
-      "If the binary exists but the runtime does not answer, it opens the app once and checks once more. If it still does not answer, it falls to state A.",
-      "With no binary, the agent says one line and stops, writing nothing. It is the one workflow skill that names the orchestrator, because the owner invoked it to run on Orca."
-    ],
-    "phase": 0,
-    "doc": 4,
-    "cargo": ""
-  },
-  {
-    "title": "Session and plan",
-    "kind": "edit",
-    "meta": [
-      ".session/sprint-conductor",
-      "sprint-7"
-    ],
-    "frames": [
-      [
-        "kickoff.md",
-        "# Kickoff — sprint 7",
-        "board: sprint-7 · cap: 3",
-        "Run: run-7 · watch: armed",
-        "live workers: DEMO-12",
-        "4"
-      ],
-      [
-        "plan.md",
-        "# Plan · sprint 7",
-        "cap: 3",
-        "board: sprint-7 · Run: run-7",
-        "watch: on",
-        "2"
-      ],
-      [
-        "passes.md",
-        "# Passes · sprint 7",
-        "watch 09:02 (change): 1 new",
-        "DEMO-12 launched",
-        "watch 09:41 (owner-answer)",
-        "3"
-      ]
-    ],
-    "words": [
-      "The agent looks for the sprint 7 <code>kickoff.md<\/code> in the primary checkout’s session folder. If it exists, it reads it with the tail of <code>passes.md<\/code>, says it found earlier state and resumes. Restarting or aborting is up to the person or whoever launched the conductor.",
-      "With no earlier state, it writes <code>plan.md<\/code>: the sprint, the worker cap, the board slug, the Run and whether the watch is on. The briefs and <code>launch.txt<\/code> live in the <code>sprint-testing<\/code> session.",
-      "<code>passes.md<\/code> gets one line per watch pass, always appended. The next session knows what happened without rebuilding it."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "sprint-7"
-  },
-  {
-    "title": "Sprint and board",
-    "kind": "sboard",
-    "meta": [
-      "Sprint 7",
-      "QA queue"
-    ],
-    "frames": [
-      [
-        "Sprint 7",
-        "CURRENT",
-        "matches the tracker"
-      ],
-      [
-        "DEMO-12",
-        "NEW",
-        "sync --discover"
-      ],
-      [
-        "DEMO-15",
-        "NEW",
-        "add: arrived late"
-      ]
-    ],
-    "words": [
-      "The agent resolves the sprint with <code>board sprints<\/code>. If the current board and the tracker agree, it uses it. If they differ or no board exists, that is one of the two questions it takes to the owner.",
-      "Then it runs <code>sync --discover<\/code>: sprint tickets already in the test environment enter the board as new.",
-      "A ticket that arrives late is added with <code>add<\/code>. If the board page does not answer, the agent starts the server before going on."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "Sprint 7"
-  },
-  {
-    "title": "Pre-flight",
-    "kind": "term",
-    "meta": [
-      "qa / pre-flight"
-    ],
-    "frames": [
-      [
-        "ls .auth",
-        "staging-editor.json   staging-viewer.json"
-      ],
-      [
-        "git -C backend fetch origin main staging",
-        "exit 0"
-      ],
-      [
-        "git -C backend rev-list --count origin/main..origin/staging",
-        "0   ·   remote vs remote"
-      ],
-      [
-        "git -C backend rev-list --count HEAD..origin/main",
-        "✕ 41   ·   local tree behind"
-      ]
-    ],
-    "words": [
-      "The conductor mints the tokens and browser states that are missing or stale; no worker logs in. It proves each credential with the API login before any browser login and stops after three failed attempts.",
-      "Then it fetches each sibling repository and reads the exit code. A failed fetch leaves the counts at 0 over stale refs, so without exit 0 the agent escalates to the owner and counts nothing.",
-      "It compares remote against remote: the deployed and integration branches. That comparison alone says nothing about the local tree the workers read.",
-      "It also compares the local tree against what is deployed. Above 0, it pulls before seeding or names the commit the workers read. The result goes into every brief, because a fleet-mode worker trusts it."
-    ],
-    "phase": 0,
-    "doc": 6,
-    "cargo": "pre-flight"
-  },
-  {
-    "title": "Run and sentinel",
-    "kind": "orca",
-    "meta": [
-      "Run run-7",
-      "Sprint 7"
-    ],
-    "frames": [
-      [
-        "Run run-7",
-        "LIVE",
-        "bound from kickoff.md"
-      ],
-      [
-        "probe",
-        "READY",
-        "send + check returned"
-      ],
-      [
-        "sentinel",
-        "LIVE",
-        "baseline sprint-7 · background"
-      ]
-    ],
-    "words": [
-      "The agent looks for the sprint’s Run id in <code>kickoff.md<\/code>, the roster or the board timeline. If it finds one, it binds to it; if not, it creates one with the sprint as its objective.",
-      "Before any worker depends on it, it probes the reply direction once: a throwaway <code>send<\/code> and a <code>check<\/code> that returns it. If that fails, it says so in every brief.",
-      "It arms the sentinel as a background task with <code>board sentinel --baseline<\/code>, one per board, and re-arms it after every wake. <code>--no-watch<\/code> skips it."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "run-7"
-  },
-  {
-    "title": "Status screen",
-    "kind": "chat",
-    "meta": [
-      "Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "In the test environment",
-        "Status screen",
-        "DEMO-12 launched · DEMO-15 held (deploy) · DEMO-18 skipped (no criteria)"
-      ],
-      [
-        "Who waits on whom",
-        "Status screen",
-        "Waiting on the owner: 0 · the owner waits on developers: 1 · waiting on a deploy: 1"
-      ],
-      [
-        "Decisions",
-        "Status screen",
-        "1. The editor role is missing in staging. Do you approve creating the test user?"
-      ],
-      [
-        "Boot facts",
-        "Status screen",
-        "Board up · sentinel armed · Run run-7 · pre-flight with no deviations"
-      ]
-    ],
-    "words": [
-      "After the boot steps, the agent sends one screen in the owner’s language, with counts and tables and no narrative. First, what is in the test environment, with one reason per ticket.",
-      "Then who waits on whom: workers waiting on the owner, the owner waiting on developers and tickets waiting on a deploy.",
-      "Each open decision is numbered, with its options and the person to ask, so one line answers it. A message to a developer goes out only on the owner’s explicit order.",
-      "It closes with the boot facts: the board address, whether the sentinel is armed, the Run id, the pre-flight result and every deviation."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "First status"
-  },
-  {
-    "title": "Checkpoint · Boot",
-    "kind": "quiz",
-    "name": "Boot",
-    "phase": 0,
-    "questions": [
-      [
-        "With no Orca binary, what does the agent do?",
-        [
-          "Runs /sprint-testing sprint-wide on its own",
-          "Says one line and stops, writing nothing",
-          "Installs Orca and retries"
+          {
+            title: 'The skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocation',
+            words: [
+              '<b>Direct.<\/b> A person types <code>/sprint-conductor 7<\/code>. The agent conducts sprint 7 from the Sprint Board: it boots, watches the test environment and closes each round.',
+              '<b>Implicit.<\/b> A sentence like “boot the conductor for sprint 7” triggers the skill from its description, without typing its name. <code>/sprint-testing<\/code> is the worker it launches, not its origin.',
+              '<b>Re-entry.<\/b> The sentinel wakes the conductor on every change, and <code>--resume<\/code> picks it up after a reboot. Both return to the same session; neither is a new invocation.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Files',
+            words: [
+              'The agent reads <b>SKILL.md<\/b>: the Orca gate, the compact rules, the phases and the dispatch table. It is short on purpose, because almost everything points to another skill.',
+              '<b>references/<\/b> holds three guides: <code>boot-and-resume.md<\/code> at boot and resume, <code>watch-pass.md<\/code> on every sentinel wake and <code>round-close.md<\/code> when a worker finishes.',
+              'The <b>evals/<\/b> folder checks when the skill should trigger, separately from product tests.',
+              '<b>evals.json<\/b> gathers requests and expected behavior: booting, resuming after a reboot or closing a round must trigger it. A single ticket or a queue run in one session belongs to another skill.',
+            ],
+            kind: 'open',
+          },
+          {
+            title: 'Map · Boot',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone.',
+            ],
+          },
+          {
+            title: 'Orca gate',
+            kind: 'chat',
+            meta: ['Chat', 'Agent'],
+            frames: [
+              [
+                'State C · ready',
+                '/sprint-conductor 7 --cap 3',
+                'Binary present and runtime reachable. Continue with Phase 0.',
+              ],
+              [
+                'State B · no runtime',
+                '/sprint-conductor 7 --cap 3',
+                'The runtime does not answer. Open the app once and check again once.',
+              ],
+              [
+                'State A · no binary',
+                '/sprint-conductor 7 --cap 3',
+                'It runs on Orca and no reachable runtime is here. Use /sprint-testing sprint-wide with N executors.',
+              ],
+            ],
+            words: [
+              'With <code>/sprint-conductor 7 --cap 3<\/code>, the agent first runs the <code>agent-orchestration<\/code> gate: binary present and runtime reachable. If both answer, it continues.',
+              'If the binary exists but the runtime does not answer, it opens the app once and checks once more. If it still does not answer, it falls to state A.',
+              'With no binary, the agent says one line and stops, writing nothing. It is the one workflow skill that names the orchestrator, because the owner invoked it to run on Orca.',
+            ],
+            phase: 0,
+            doc: 4,
+            cargo: '',
+          },
+          {
+            title: 'Session and plan',
+            kind: 'edit',
+            meta: ['.session/sprint-conductor', 'sprint-7'],
+            frames: [
+              [
+                'kickoff.md',
+                '# Kickoff — sprint 7',
+                'board: sprint-7 · cap: 3',
+                'Run: run-7 · watch: armed',
+                'live workers: DEMO-12',
+                '4',
+              ],
+              [
+                'plan.md',
+                '# Plan · sprint 7',
+                'cap: 3',
+                'board: sprint-7 · Run: run-7',
+                'watch: on',
+                '2',
+              ],
+              [
+                'passes.md',
+                '# Passes · sprint 7',
+                'watch 09:02 (change): 1 new',
+                'DEMO-12 launched',
+                'watch 09:41 (owner-answer)',
+                '3',
+              ],
+            ],
+            words: [
+              'The agent looks for the sprint 7 <code>kickoff.md<\/code> in the primary checkout’s session folder. If it exists, it reads it with the tail of <code>passes.md<\/code>, says it found earlier state and resumes. Restarting or aborting is up to the person or whoever launched the conductor.',
+              'With no earlier state, it writes <code>plan.md<\/code>: the sprint, the worker cap, the board slug, the Run and whether the watch is on. The briefs and <code>launch.txt<\/code> live in the <code>sprint-testing<\/code> session.',
+              '<code>passes.md<\/code> gets one line per watch pass, always appended. The next session knows what happened without rebuilding it.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'sprint-7',
+          },
+          {
+            title: 'Sprint and board',
+            kind: 'sboard',
+            meta: ['Sprint 7', 'QA queue'],
+            frames: [
+              ['Sprint 7', 'CURRENT', 'matches the tracker'],
+              ['DEMO-12', 'NEW', 'sync --discover'],
+              ['DEMO-15', 'NEW', 'add: arrived late'],
+            ],
+            words: [
+              'The agent resolves the sprint with <code>board sprints<\/code>. If the current board and the tracker agree, it uses it. If they differ or no board exists, that is one of the two questions it takes to the owner.',
+              'Then it runs <code>sync --discover<\/code>: sprint tickets already in the test environment enter the board as new.',
+              'A ticket that arrives late is added with <code>add<\/code>. If the board page does not answer, the agent starts the server before going on.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'Sprint 7',
+          },
+          {
+            title: 'Pre-flight',
+            kind: 'term',
+            meta: ['qa / pre-flight'],
+            frames: [
+              ['ls .auth', 'staging-editor.json   staging-viewer.json'],
+              ['git -C backend fetch origin main staging', 'exit 0'],
+              [
+                'git -C backend rev-list --count origin/main..origin/staging',
+                '0   ·   remote vs remote',
+              ],
+              ['git -C backend rev-list --count HEAD..origin/main', '✕ 41   ·   local tree behind'],
+            ],
+            words: [
+              'The conductor mints the tokens and browser states that are missing or stale; no worker logs in. It proves each credential with the API login before any browser login and stops after three failed attempts.',
+              'Then it fetches each sibling repository and reads the exit code. A failed fetch leaves the counts at 0 over stale refs, so without exit 0 the agent escalates to the owner and counts nothing.',
+              'It compares remote against remote: the deployed and integration branches. That comparison alone says nothing about the local tree the workers read.',
+              'It also compares the local tree against what is deployed. Above 0, it pulls before seeding or names the commit the workers read. The result goes into every brief, because a fleet-mode worker trusts it.',
+            ],
+            phase: 0,
+            doc: 6,
+            cargo: 'pre-flight',
+          },
+          {
+            title: 'Run and sentinel',
+            kind: 'orca',
+            meta: ['Run run-7', 'Sprint 7'],
+            frames: [
+              ['run id', 'LIVE', 'bound from kickoff.md'],
+              ['probe', 'READY', 'send + check returned'],
+              ['sentinel', 'LIVE', 'baseline sprint-7 · background'],
+            ],
+            words: [
+              'The agent looks for the sprint’s Run id in <code>kickoff.md<\/code>, the roster or the board timeline. If it finds one, it binds to it; if not, it creates one with the sprint as its objective.',
+              'Before any worker depends on it, it probes the reply direction once: a throwaway <code>send<\/code> and a <code>check<\/code> that returns it. If that fails, it says so in every brief.',
+              'It arms the sentinel as a background task with <code>board sentinel --baseline<\/code>, one per board, and re-arms it after every wake. <code>--no-watch<\/code> skips it.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'run-7',
+          },
+          {
+            title: 'Status screen',
+            kind: 'chat',
+            meta: ['Chat', 'Agent'],
+            frames: [
+              [
+                'In the test environment',
+                '/sprint-conductor 7 --cap 3',
+                'DEMO-12 launched · DEMO-15 held (deploy) · DEMO-18 skipped (no criteria)',
+              ],
+              [
+                'Who waits on whom',
+                '/sprint-conductor 7 --cap 3',
+                'Waiting on the owner: 0 · the owner waits on developers: 1 · waiting on a deploy: 1',
+              ],
+              [
+                'Decisions',
+                '/sprint-conductor 7 --cap 3',
+                '1. The editor role is missing in staging. Do you approve creating the test user?',
+              ],
+              [
+                'Boot facts',
+                '/sprint-conductor 7 --cap 3',
+                'Board up · sentinel armed · Run run-7 · pre-flight with no deviations',
+              ],
+            ],
+            words: [
+              'After the boot steps, the agent sends one screen in the owner’s language, with counts and tables and no narrative. First, what is in the test environment, with one reason per ticket.',
+              'Then who waits on whom: workers waiting on the owner, the owner waiting on developers and tickets waiting on a deploy.',
+              'Each open decision is numbered, with its options and the person to ask, so one line answers it. A message to a developer goes out only on the owner’s explicit order.',
+              'It closes with the boot facts: the board address, whether the sentinel is armed, the Run id, the pre-flight result and every deviation.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'status',
+          },
+          {
+            title: 'Checkpoint · Boot',
+            kind: 'quiz',
+            name: 'Boot',
+            phase: 0,
+            questions: [
+              [
+                'With no Orca binary, what does the agent do?',
+                [
+                  'Runs /sprint-testing sprint-wide on its own',
+                  'Says one line and stops, writing nothing',
+                  'Installs Orca and retries',
+                ],
+                1,
+                'It is the one workflow skill that names the orchestrator. Without Orca, /sprint-testing runs the sprint with N executors.',
+              ],
+              [
+                'A sibling repository fetch fails and the counts read 0. What follows?',
+                [
+                  'Fast-forward anyway',
+                  'Write “0 drift” in every brief',
+                  'Escalate to the owner: without exit 0 the count is worthless',
+                ],
+                2,
+                'The counts are computed over stale refs. They count only after a fetch that exited 0 in this session.',
+              ],
+              [
+                'What does the conductor ask the owner at boot?',
+                [
+                  'The sprint if the board and tracker differ, and the cap if tickets exceed it',
+                  'Which ticket to test first',
+                  'What time to arm the sentinel',
+                ],
+                0,
+                'Everything else is decided and reported. The cap holds for this session and is never saved as a default.',
+              ],
+            ],
+            summary:
+              'The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone.',
+          },
+          {
+            title: 'Map · Watch',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it.',
+            ],
+          },
+          {
+            title: 'Detect',
+            kind: 'term',
+            meta: ['qa / board'],
+            frames: [
+              [
+                'bun run board arrivals --sync',
+                'NEW DEMO-12   RECHECK DEMO-15   UNTRACKED DEMO-21',
+              ],
+              ['bun run board add DEMO-21', 'DEMO-21 added to sprint-7'],
+              ['bun run board arrivals --sync', 'NEW DEMO-12   NEW DEMO-21   RECHECK DEMO-15'],
+            ],
+            words: [
+              'On every wake, <code>arrivals --sync<\/code> syncs the board and lists new tickets (NEW), tickets to check again (RECHECK) and sprint tickets in the test environment that are not on the board (UNTRACKED).',
+              'An UNTRACKED ticket with no QA owner that fits this QA is assigned in the tracker and enters with <code>board add<\/code>. If another QA owns it, the agent skips it and mentions it once.',
+              'It repeats <code>arrivals<\/code>. If it answers <code>untracked: not checked<\/code>, that search did not run and its silence proves nothing: it queries the tracker before concluding nothing arrived. With no NEW or RECHECK, it goes straight to the reads.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'arrivals',
+          },
+          {
+            title: 'Deploy check',
+            kind: 'gh',
+            meta: ['Fix profile updates', '184'],
+            frames: [
+              ['CONTAINED', 'a91c2e7', 'b30f421', 'ahead', 'The change is in the deployed build.'],
+              [
+                'NOT CONTAINED',
+                'a91c2e7',
+                '35cb132',
+                'behind',
+                'The change is missing. The ticket is held.',
+              ],
+              [
+                'UNVERIFIED',
+                'a91c2e7',
+                '—',
+                'unknown',
+                'A background job is not proven by a green deploy.',
+              ],
+            ],
+            words: [
+              'A tracker status is a hint; the deployed build is the truth. The agent checks that the change’s commit is contained in what the environment runs and reads the change’s files.',
+              'If the change is missing, the ticket goes to <code>held<\/code> with what is missing, and returns as RECHECK on every pass.',
+              'A part the pipeline does not deploy, such as a background job, is not proven by a green deploy; a scheduled one is proven only after its next run. A ticket key in a commit message is not code either.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-12',
+          },
+          {
+            title: 'Triage',
+            kind: 'sboard',
+            meta: ['Sprint 7', 'Pass decisions'],
+            frames: [
+              ['DEMO-15', 'HELD', 'deploy · waits on developer'],
+              ['DEMO-18', 'SKIPPED', 'no criteria'],
+              ['DEMO-21', 'HELD', 'fleet full · cap 3'],
+              ['DEMO-12', 'LAUNCHED', 'no collision · fixtures ok'],
+            ],
+            words: [
+              'Every new or RECHECK ticket goes through triage. If the change is not deployed, the agent leaves it <code>held<\/code> and notes what is missing and who it waits on.',
+              'What does not deserve a worker, such as a ticket with no criteria or a configuration with nothing observable, is recorded as <code>skipped<\/code> with its reason.',
+              'The cap counts every live worker, an ad-hoc retest included. With the fleet full, the ticket stays <code>held<\/code> and returns on the next pass.',
+              'With no collision against a live worker (the same entity with a write) and the fixtures already asked about, the ticket launches. Every decision is recorded on the board, so a missed pass costs nothing.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-12',
+          },
+          {
+            title: 'Launch the worker',
+            kind: 'orca',
+            meta: ['Run run-7', 'Sprint 7 workers'],
+            frames: [
+              ['brief.md', 'READY', 'deployed build and fixtures'],
+              ['launch.txt', 'READY', 'regenerated whole'],
+              ['DEMO-12--term_a1', 'LIVE', 'tab renamed · prompt delivered'],
+            ],
+            words: [
+              'Before launching, the agent repeats the pre-flight and writes the ticket’s brief with three lines this path adds: the deployed build per repository, the module’s recorded fixtures and the board block.',
+              'It regenerates <code>launch.txt<\/code> whole with the new line and checks it. A broken syntax is caught here and not on a worker’s screen.',
+              'It launches natively, renames the tab to <code>&lt;KEY&gt;--&lt;handle&gt;<\/code> and confirms on screen the agent footer and the delivered prompt. A harness error is reported, not retried blindly. Then it records <code>board start<\/code> and <code>arrival ... launched<\/code>.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'brief.md',
+          },
+          {
+            title: 'Pass reads',
+            kind: 'term',
+            meta: ['qa / board'],
+            frames: [
+              ['bun run board inbox', '1 owner answer since the last pass'],
+              ['bun run board sweep read --unconsumed --json', '1 batch   ·   id b-31'],
+              ['bun run board sweep consume b-31 --by conductor', 'consumed'],
+            ],
+            words: [
+              'On every pass the agent first reads what the owner answered on the board with <code>inbox<\/code> and the bounded <code>listen --since<\/code> replay, relays it to its worker and closes each question.',
+              'It also reads the Decision dock with <code>sweep read --unconsumed --json<\/code> and the Run mailbox. It acts on each batch or note.',
+              'With <code>sweep consume<\/code> it marks what it handled. A question that gates something is not resolved by a chat answer: the board waits for the owner’s own record.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'dock batch',
+          },
+          {
+            title: 'Redeploy',
+            kind: 'orca',
+            meta: ['Run run-7', 'Live workers'],
+            frames: [
+              ['backend', 'CHANGED', 'a91c2e7 → b30f421 · fetch only'],
+              ['DEMO-12--term_a1', 'MOVED', 'your files moved: re-run the cases'],
+              ['DEMO-18--term_b2', 'LIVE', 'unchanged: carry on and name the build'],
+            ],
+            words: [
+              'Every pass compares each repository’s deployed build with the <code>kickoff.md<\/code> baseline. If it changed with live workers, the agent fetches only, never fast-forwards, and lists the files that changed between the two builds.',
+              'It tells every live worker once, by mailbox and with a terminal pointer: repository, old and new commit, time and whether its own change’s files moved. If they moved, it re-runs the affected cases.',
+              'If its files did not change, it carries on and names the new build in the ATR. On the source fleet the environment redeployed with four workers running and only one noticed. Then it updates <code>kickoff.md<\/code>.',
+            ],
+            phase: 1,
+            doc: 8,
+            cargo: 'b30f421',
+          },
+          {
+            title: 'Pass line',
+            kind: 'edit',
+            meta: ['.session/sprint-conductor', 'sprint-7'],
+            frames: [
+              [
+                'passes.md',
+                '# Passes · sprint 7',
+                'watch 09:02 (change): 1 new',
+                'DEMO-12 launched',
+                'watch 09:41 (owner-answer)',
+                '3',
+              ],
+              [
+                'passes.md',
+                '# Passes · sprint 7',
+                'watch 09:41 (owner-answer): relayed',
+                'watch 10:24 (recheck-sweep): 0 new,',
+                '2 recheck held (deploy), mailbox empty',
+                '4',
+              ],
+              [
+                'kickoff.md',
+                '# Kickoff — sprint 7',
+                'deployed build: backend b30f421',
+                'deviations: none',
+                'next: DEMO-15 deploy',
+                '2',
+              ],
+            ],
+            words: [
+              'Every pass ends with a line in <code>passes.md<\/code>: the wake reason, how many tickets are new or RECHECK and what it decided. It is always appended.',
+              'An empty pass prints one line and ends. A pass whose step fails logs it and moves on, so none blocks. The agent makes no commits and prints no credentials.',
+              'In the same turn it re-arms the sentinel with the same baseline. A new build lands in <code>kickoff.md<\/code>, the base that later passes compare against.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'passes.md',
+          },
+          {
+            title: 'Checkpoint · Watch',
+            kind: 'quiz',
+            name: 'Watch',
+            phase: 1,
+            questions: [
+              [
+                'A ticket is Ready for QA and its change is not in the deployed build. What does the agent do?',
+                [
+                  'Launches it: the tracker status rules',
+                  'Holds it and records what is missing',
+                  'Skips it',
+                ],
+                1,
+                'A tracker status is a hint. The ticket returns as RECHECK on every pass.',
+              ],
+              [
+                'The cap is 3 and 3 workers are live, an ad-hoc retest included. A ticket arrives.',
+                [
+                  'It is held, fleet full, and returns as RECHECK',
+                  'It launches anyway',
+                  'It is skipped',
+                ],
+                0,
+                'The cap counts every live worker. The ticket shows up again on the next pass.',
+              ],
+              [
+                'The environment redeploys with live workers. What does the agent do?',
+                [
+                  'Restarts the workers',
+                  'Fast-forwards and tells them at the end',
+                  'Fetches only and tells every live worker',
+                ],
+                2,
+                'The notice gives the repository, the old and new build and whether its change’s files moved.',
+              ],
+            ],
+            summary:
+              'The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it.',
+          },
+          {
+            title: 'Map · Close',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round.',
+            ],
+          },
+          {
+            title: 'Read-back',
+            kind: 'jira',
+            meta: ['DEMO-12', 'Edit profile', 'QA Approved'],
+            frames: [
+              ['Worker report', 'Final status: QA Approved'],
+              ['Conductor read-back', 'poll 30 s · QA Approved'],
+              ['If it never lands', 'poll 120 s · still In test'],
+            ],
+            words: [
+              'When a worker reports done, the agent does not take the report as proof. It notes the final status the worker says it left on the ticket.',
+              'It reads the status from its own session, with a bounded poll for the expected value, on the copy refreshed with <code>jira:sync-issues get<\/code>. A Story with a deferred case is never moved here without the owner’s own OK.',
+              'If the poll ends without that value, the worker’s transition did not land. The agent says so and re-runs the transition only after the close subagent confirms the verification gate.',
+            ],
+            phase: 2,
+            doc: 9,
+            cargo: 'DEMO-12',
+          },
+          {
+            title: 'Close subagent',
+            kind: 'chat',
+            meta: ['Subagent', 'Close DEMO-12'],
+            frames: [
+              [
+                'Artifacts',
+                'Verify the artifacts, not the report',
+                'ATR ok · traceability ok · evidence page ok · bugs 1, images 1/1',
+              ],
+              [
+                'A row fails',
+                'Report with evidence, do not fix',
+                'evidence page: missing. The conductor asks the worker by mailbox.',
+              ],
+              [
+                'Result',
+                'Return a count table',
+                'DEMO-12 · status read back: QA Approved · TCs 4/5 (1 deferred, 0 failed)',
+              ],
+            ],
+            words: [
+              'The agent dispatches one subagent per finished worker, with the seven-component briefing. It verifies the cases, the ATR, traceability, the evidence page and the bug images: what leaves a trace, not the report.',
+              'If a row fails, the subagent reports it with its evidence and does not fix it. The agent asks the worker by mailbox or, if it is already closed, decides with the owner.',
+              'The answer is a count table: status read back, cases, artifacts, module learnings, sprint record and board verdict. Closes in the same Epic run one after another.',
+            ],
+            phase: 2,
+            doc: 9,
+            cargo: 'DEMO-12',
+          },
+          {
+            title: 'Sprint record',
+            kind: 'edit',
+            meta: ['.session', 'sprint-7'],
+            frames: [
+              [
+                'progress.md',
+                '# Sprint 7 · progress',
+                'DEMO-12 · PASSED',
+                'DEMO-15 · held (deploy)',
+                'DEMO-18 · skipped',
+                '2',
+              ],
+              [
+                'plan.md',
+                '# Sprint 7 · queue',
+                'DEMO-12   DONE',
+                'DEMO-15   PENDING',
+                'DEMO-18   SKIPPED',
+                '2',
+              ],
+              [
+                'updates.md',
+                '# Staged updates',
+                'DEMO-21 joined the sprint',
+                'test plan: late arrival',
+                'cleared after apply',
+                '2',
+              ],
+            ],
+            words: [
+              'The sprint record has one writer: the conductor. For the closed ticket it adds its <code>progress.md<\/code> entry and leaves the result in the sprint test plan.',
+              'It moves the queue row off <code>PENDING<\/code> and archives the ticket’s sub-scope. If it waits for an owner OK, the row and the report say so and the sub-scope stays; with a refused OK, the row reads <code>BLOCKED<\/code>.',
+              'It applies the staged update list: each launched ticket that was not in the sprint test plan joins it, and the list is cleared. Module learnings are published once per module.',
+            ],
+            phase: 2,
+            doc: 9,
+            cargo: 'progress.md',
+          },
+          {
+            title: 'Verdict',
+            kind: 'term',
+            meta: ['qa / board'],
+            frames: [
+              ['bun run board verdict DEMO-12 PASSED --by conductor', 'verdict recorded'],
+              ['bun run board worker DEMO-12 --state done --by conductor', 'worker DEMO-12 · done'],
+              [
+                'bun run board hold DEMO-30 --reason other "waiting for owner OK" --on owner --by conductor',
+                'hold recorded · verdict BLOCKED',
+              ],
+            ],
+            words: [
+              'The agent records the ticket’s verdict on the board, reconciled with what it read in the tracker.',
+              'Then it marks the worker done, so the board and the tracker tell the same story.',
+              'A ticket waiting for the owner’s OK carries <code>BLOCKED<\/code> and a hold on the owner, never <code>PASSED<\/code>. A refused OK takes the same verdict, with the hold on whoever owes the precondition.',
+            ],
+            phase: 2,
+            doc: 9,
+            cargo: 'verdict',
+          },
+          {
+            title: 'Close worker and round',
+            kind: 'orca',
+            meta: ['Run run-7', 'Round 1'],
+            frames: [
+              ['DEMO-12--term_a1', 'DONE', 'cost footer read'],
+              ['DEMO-12--term_a1', 'CLOSED', 'claims released · worktree removed'],
+              ['Ronda 1', 'COMPLETE', 'the next one forms'],
+            ],
+            words: [
+              'With the subagent back, the agent reads the cost footer off the worker’s terminal before closing it.',
+              'It closes the worker, removes its worktree after the orphan audit and releases its claims. A worker whose artifacts fail stays open until it answers. One waiting for an owner OK may be closed.',
+              'When every issue of the round is closed, waiting for an OK or blocked on a refused OK, the status screen says “round complete” and the next one forms. A round is a concurrency group inside a wave.',
+            ],
+            phase: 2,
+            doc: 9,
+            cargo: 'closed',
+          },
+          {
+            title: 'Checkpoint · Close',
+            kind: 'quiz',
+            name: 'Close',
+            phase: 2,
+            questions: [
+              [
+                'A subagent reports “approved status, straight from the tracker”. What does the conductor do?',
+                [
+                  'Takes it as verified',
+                  'Reads the status back itself, with a bounded poll',
+                  'Closes the worker and retries later',
+                ],
+                1,
+                'Someone else’s “verified” is never proof: on the source fleet, ten minutes later the tracker was still on the earlier status.',
+              ],
+              [
+                'Two workers of the same Epic finish in the same pass. How do they close?',
+                ['One after the other', 'In parallel to save time', 'Only the first one closes'],
+                0,
+                'Both publish the Epic’s Module Context (QA) section. The second reads what the first published.',
+              ],
+              [
+                'A ticket waits for the owner’s deferral OK. What verdict does it carry?',
+                ['PASSED', 'FAILED', 'BLOCKED, with a hold on the owner'],
+                2,
+                'PASSED comes only once the owner’s own OK exists and the subagent opened it.',
+              ],
+            ],
+            summary:
+              'The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round.',
+          },
+          {
+            title: 'Map · Resume',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits.',
+            ],
+          },
+          {
+            title: 'Find the workers',
+            kind: 'orca',
+            meta: ['Run run-7', 'After the reboot'],
+            frames: [
+              ['DEMO-12--term_a1f', 'STALE', 'the old handle follows --term_'],
+              ['DEMO-12--term_c7e', 'LIVE', 'tab and session renamed'],
+              ['sentinel', 'LIVE', 'same baseline · re-armed'],
+            ],
+            words: [
+              'A reboot kills the board, the sentinel and the sessions. The agent finds each worker by the label in its tab title, the part before the last <code>--term_<\/code>, never by the old handle.',
+              'It updates the roster and the board with the new handle, renames every tab and every session (Claude Code included) and re-binds the dispatches. If a worker came back at lower effort, it reports it: relaunching is the owner’s call.',
+              'It restarts the board if it does not answer and re-arms the sentinel with the SAME baseline. Without background tasks, it lists the scheduled passes first and never adds a duplicate.',
+            ],
+            phase: 3,
+            doc: 10,
+            cargo: 'new handle',
+          },
+          {
+            title: 'Restore the watch',
+            kind: 'term',
+            meta: ['qa / board'],
+            frames: [
+              ['bun run board watcher list', '! sentinel not running   ·   board running'],
+              ['bun run board listen --since 09:41', 'owner-answer · DEMO-15 · 09:58'],
+              ['bun run board sweep read --unconsumed --json', '1 note   ·   id n-07'],
+            ],
+            words: [
+              'With <code>watcher list<\/code>, the agent restarts and re-registers every process that is not running, and clears with <code>watcher clear<\/code> the ones this run no longer uses.',
+              'It replays what the owner did while everything was down with <code>inbox<\/code> and the bounded <code>listen --since<\/code> replay, from the last pass or last id seen.',
+              'It reads the unconsumed dock batches and notes with <code>sweep read --unconsumed --json<\/code> and the Run mailbox. It launches nothing yet.',
+            ],
+            phase: 3,
+            doc: 10,
+            cargo: '--since',
+          },
+          {
+            title: 'Resume message',
+            kind: 'chat',
+            meta: ['Chat', 'DEMO-12--term_c7e'],
+            frames: [
+              [
+                'One message per worker',
+                'Resume after the reboot. Pass your named browser session on EVERY call, read Live Progress and resume from the last VERIFIED step.',
+                'Resuming from TC-03. I will not repeat writes already in Jira.',
+              ],
+              [
+                'No launch yet',
+                'Message sent to 3 live workers',
+                '2 of 3 confirmed. No new launch until all of them answer.',
+              ],
+            ],
+            words: [
+              'The agent sends one message per live worker, by mailbox with a terminal pointer: pass the named browser session on every call, read Live Progress and resume from the last verified step without repeating a tracker write.',
+              'Without that name, a call falls to the shared default session: on the source fleet one worker first drove another’s session. There is no new launch until every live worker confirmed.',
+            ],
+            phase: 3,
+            doc: 10,
+            cargo: 'resume msg',
+          },
+          {
+            title: 'Nobody at the keyboard',
+            kind: 'sboard',
+            meta: ['Sprint 7', 'Routine'],
+            frames: [
+              ['DEMO-15', 'HELD', 'failed fetch · needs-you on the board'],
+              ['DEMO-24', 'DRAFT', 'developer message · not sent'],
+              ['DEMO-27', 'SKIPPED', 'a subagent failed · reason recorded'],
+            ],
+            words: [
+              'Launched by a routine or a supervising session, the agent has nobody at the keyboard. A failed fetch, a failed credential or a fixture gap leaves the affected tickets <code>held<\/code>, with a <code>needs-you<\/code> card on the board.',
+              'A message to a developer stays a draft on the board: a routine never sends it, and with a launching conductor that conductor relays it.',
+              'A subagent failure skips that ticket with its reason and goes on, with no auto-fix. If a routine finds no earlier state, it starts fresh and says so. A report about the skill itself is drafted locally and not filed.',
+            ],
+            phase: 3,
+            doc: 11,
+            cargo: 'needs-you',
+          },
+          {
+            title: 'Other skills',
+            kind: 'chat',
+            meta: ['Chat', 'Agent'],
+            frames: [
+              [
+                'Tracker',
+                '/acli   ·   /xray-cli',
+                'They read the ticket’s final status and write the sprint record.',
+              ],
+              [
+                'Evidence',
+                '/evidence-artifact',
+                'If the close finds no evidence page, the conductor builds it from the worker’s pack.',
+              ],
+              [
+                'Deploy',
+                '/git-flow-master',
+                'It loads before reading a merge’s state for the deploy check.',
+              ],
+            ],
+            words: [
+              'To read a ticket’s final status and write the sprint record, the agent uses <code>/acli<\/code> or <code>/xray-cli<\/code>, depending on the TMS. The workers it launches run <code>/sprint-testing<\/code> in fleet mode.',
+              'If the close finds a ticket or bug with no evidence page, the conductor builds it with <code>/evidence-artifact<\/code> from the worker’s pack.',
+              'Before reading a merge’s state for the deploy check, it loads <code>/git-flow-master<\/code>. A single ticket or another fleet is not for this skill: those are <code>/sprint-testing<\/code> and <code>/agent-orchestration<\/code>.',
+            ],
+            phase: 3,
+            doc: 12,
+            cargo: '/acli',
+          },
+          {
+            title: 'Limits',
+            kind: 'edit',
+            meta: ['.agents/skills/sprint-conductor', 'sprint-conductor'],
+            frames: [
+              [
+                'SKILL.md',
+                '# compact_rules',
+                '- does not test a ticket',
+                '- does not investigate a ticket',
+                '- fixture vs finding',
+                '3',
+              ],
+              [
+                'SKILL.md',
+                '# compact_rules',
+                '- no message to a developer',
+                '  without the owner’s order',
+                '- never commits, never prints a credential',
+                '3',
+              ],
+              [
+                'SKILL.md',
+                '# compact_rules',
+                '- no homemade monitor',
+                '- never answers a gating question',
+                '- on subagent failure: STOP',
+                '3',
+              ],
+            ],
+            words: [
+              'The conductor coordinates and does not test. It does not investigate a ticket: reading the controller or querying the database for a case is the worker’s job. The line is fixture versus finding.',
+              'It does not write to developers without the owner’s explicit order for that message, makes no commits and prints no credentials. It reports to the owner with counts and tables that name who to ask.',
+              'It does not watch by hand: no homemade monitors and no mailbox polling, because the sentinel and the runtime notify. It does not answer a gating question for the owner or auto-fix a subagent failure.',
+            ],
+            phase: 3,
+            doc: 11,
+            cargo: 'compact_rules',
+          },
+          {
+            title: 'Checkpoint · Resume',
+            kind: 'quiz',
+            name: 'Resume',
+            phase: 3,
+            questions: [
+              [
+                'How does the agent find a worker after a reboot?',
+                [
+                  'By the handle after the last --term_',
+                  'By the label in the title, the part before the last --term_',
+                  'By tab order',
+                ],
+                1,
+                'The handle changes when the runtime restarts; the ticket label does not.',
+              ],
+              [
+                'A routine has a message for a developer. What does it do?',
+                [
+                  'Sends it if urgent',
+                  'Drops it',
+                  'Leaves it as a draft on the board and does not send it',
+                ],
+                2,
+                'A message to a developer goes out only on the owner’s explicit order.',
+              ],
+              [
+                'What separates a fixture from a finding?',
+                [
+                  'Seeding and verifying a fixture is the conductor’s; what a case asserts is the worker’s',
+                  'The conductor investigates code and the worker seeds',
+                  'All of it is the conductor’s',
+                ],
+                0,
+                'The code behind a case and any id the test needs are the worker’s.',
+              ],
+            ],
+            summary:
+              'The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits.',
+          },
         ],
-        1,
-        "It is the one workflow skill that names the orchestrator. Without Orca, /sprint-testing runs the sprint with N executors."
-      ],
-      [
-        "A sibling repository fetch fails and the counts read 0. What follows?",
-        [
-          "Fast-forward anyway",
-          "Write “0 drift” in every brief",
-          "Escalate to the owner: without exit 0 the count is worthless"
-        ],
-        2,
-        "The counts are computed over stale refs. They count only after a fetch that exited 0 in this session."
-      ],
-      [
-        "What does the conductor ask the owner at boot?",
-        [
-          "The sprint if the board and tracker differ, and the cap if tickets exceed it",
-          "Which ticket to test first",
-          "What time to arm the sentinel"
-        ],
-        0,
-        "Everything else is decided and reported. The cap holds for this session and is never saved as a default."
-      ]
-    ],
-    "summary": "The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone."
-  },
-  {
-    "title": "Map · Watch",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it."
-    ]
-  },
-  {
-    "title": "Detect",
-    "kind": "term",
-    "meta": [
-      "qa / board"
-    ],
-    "frames": [
-      [
-        "bun run board arrivals --sync",
-        "NEW DEMO-12   RECHECK DEMO-15   UNTRACKED DEMO-21"
-      ],
-      [
-        "bun run board add DEMO-21",
-        "DEMO-21 added to sprint-7"
-      ],
-      [
-        "bun run board arrivals --sync",
-        "NEW DEMO-12   NEW DEMO-21   RECHECK DEMO-15"
-      ]
-    ],
-    "words": [
-      "On every wake, <code>arrivals --sync<\/code> syncs the board and lists new tickets (NEW), tickets to check again (RECHECK) and sprint tickets in the test environment that are not on the board (UNTRACKED).",
-      "An UNTRACKED ticket with no QA owner that fits this QA is assigned in the tracker and enters with <code>board add<\/code>. If another QA owns it, the agent skips it and mentions it once.",
-      "It repeats <code>arrivals<\/code>. If it answers <code>untracked: not checked<\/code>, that search did not run and its silence proves nothing: it queries the tracker before concluding nothing arrived. With no NEW or RECHECK, it goes straight to the reads."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "arrivals"
-  },
-  {
-    "title": "Deploy check",
-    "kind": "gh",
-    "meta": [
-      "Fix profile updates",
-      "184"
-    ],
-    "frames": [
-      [
-        "CONTAINED",
-        "a91c2e7",
-        "b30f421",
-        "ahead",
-        "The change is in the deployed build."
-      ],
-      [
-        "NOT CONTAINED",
-        "a91c2e7",
-        "35cb132",
-        "behind",
-        "The change is missing. The ticket is held."
-      ],
-      [
-        "UNVERIFIED",
-        "a91c2e7",
-        "—",
-        "unknown",
-        "A background job is not proven by a green deploy."
-      ]
-    ],
-    "words": [
-      "A tracker status is a hint; the deployed build is the truth. The agent checks that the change’s commit is contained in what the environment runs and reads the change’s files.",
-      "If the change is missing, the ticket goes to <code>held<\/code> with what is missing, and returns as RECHECK on every pass.",
-      "A part the pipeline does not deploy, such as a background job, is not proven by a green deploy; a scheduled one is proven only after its next run. A ticket key in a commit message is not code either."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "DEMO-12"
-  },
-  {
-    "title": "Triage",
-    "kind": "sboard",
-    "meta": [
-      "Sprint 7",
-      "Pass decisions"
-    ],
-    "frames": [
-      [
-        "DEMO-15",
-        "HELD",
-        "deploy · waits on developer"
-      ],
-      [
-        "DEMO-18",
-        "SKIPPED",
-        "no criteria"
-      ],
-      [
-        "DEMO-21",
-        "HELD",
-        "fleet full · cap 3"
-      ],
-      [
-        "DEMO-12",
-        "LAUNCHED",
-        "no collision · fixtures ok"
-      ]
-    ],
-    "words": [
-      "Every new or RECHECK ticket goes through triage. If the change is not deployed, the agent leaves it <code>held<\/code> and notes what is missing and who it waits on.",
-      "What does not deserve a worker, such as a ticket with no criteria or a configuration with nothing observable, is recorded as <code>skipped<\/code> with its reason.",
-      "The cap counts every live worker, an ad-hoc retest included. With the fleet full, the ticket stays <code>held<\/code> and returns on the next pass.",
-      "With no collision against a live worker (the same entity with a write) and the fixtures already asked about, the ticket launches. Every decision is recorded on the board, so a missed pass costs nothing."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "DEMO-12"
-  },
-  {
-    "title": "Launch the worker",
-    "kind": "orca",
-    "meta": [
-      "Run run-7",
-      "Sprint 7 workers"
-    ],
-    "frames": [
-      [
-        "brief.md",
-        "READY",
-        "deployed build and fixtures"
-      ],
-      [
-        "launch.txt",
-        "READY",
-        "regenerated whole"
-      ],
-      [
-        "DEMO-12--term_a1",
-        "LIVE",
-        "tab renamed · prompt delivered"
-      ]
-    ],
-    "words": [
-      "Before launching, the agent repeats the pre-flight and writes the ticket’s brief with three lines this path adds: the deployed build per repository, the module’s recorded fixtures and the board block.",
-      "It regenerates <code>launch.txt<\/code> whole with the new line and checks it. A broken syntax is caught here and not on a worker’s screen.",
-      "It launches natively, renames the tab to <code>&lt;KEY&gt;--&lt;handle&gt;<\/code> and confirms on screen the agent footer and the delivered prompt. A harness error is reported, not retried blindly. Then it records <code>board start<\/code> and <code>arrival ... launched<\/code>."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "brief.md"
-  },
-  {
-    "title": "Pass reads",
-    "kind": "term",
-    "meta": [
-      "qa / board"
-    ],
-    "frames": [
-      [
-        "bun run board inbox",
-        "1 owner answer since the last pass"
-      ],
-      [
-        "bun run board sweep read --unconsumed --json",
-        "1 batch   ·   id b-31"
-      ],
-      [
-        "bun run board sweep consume b-31 --by conductor",
-        "consumed"
-      ]
-    ],
-    "words": [
-      "On every pass the agent first reads what the owner answered on the board with <code>inbox<\/code> and the bounded <code>listen --since<\/code> replay, relays it to its worker and closes each question.",
-      "It also reads the Decision dock with <code>sweep read --unconsumed --json<\/code> and the Run mailbox. It acts on each batch or note.",
-      "With <code>sweep consume<\/code> it marks what it handled. A question that gates something is not resolved by a chat answer: the board waits for the owner’s own record."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "dock batch"
-  },
-  {
-    "title": "Redeploy",
-    "kind": "orca",
-    "meta": [
-      "Run run-7",
-      "Live workers"
-    ],
-    "frames": [
-      [
-        "backend",
-        "CHANGED",
-        "a91c2e7 → b30f421 · fetch only"
-      ],
-      [
-        "DEMO-12--term_a1",
-        "MOVED",
-        "your files moved: re-run the cases"
-      ],
-      [
-        "DEMO-18--term_b2",
-        "LIVE",
-        "unchanged: carry on and name the build"
-      ]
-    ],
-    "words": [
-      "Every pass compares each repository’s deployed build with the <code>kickoff.md<\/code> baseline. If it changed with live workers, the agent fetches only, never fast-forwards, and lists the files that changed between the two builds.",
-      "It tells every live worker once, by mailbox and with a terminal pointer: repository, old and new commit, time and whether its own change’s files moved. If they moved, it re-runs the affected cases.",
-      "If its files did not change, it carries on and names the new build in the ATR. On the source fleet the environment redeployed with four workers running and only one noticed. Then it updates <code>kickoff.md<\/code>."
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "b30f421"
-  },
-  {
-    "title": "Pass line",
-    "kind": "edit",
-    "meta": [
-      ".session/sprint-conductor",
-      "sprint-7"
-    ],
-    "frames": [
-      [
-        "passes.md",
-        "# Passes · sprint 7",
-        "watch 09:02 (change): 1 new",
-        "DEMO-12 launched",
-        "watch 09:41 (owner-answer)",
-        "5"
-      ],
-      [
-        "passes.md",
-        "# Passes · sprint 7",
-        "watch 09:41 (owner-answer): relayed",
-        "watch 10:24 (recheck-sweep): 0 new,",
-        "2 recheck held (deploy), mailbox empty",
-        "5"
-      ],
-      [
-        "kickoff.md",
-        "# Kickoff — sprint 7",
-        "deployed build: backend b30f421",
-        "deviations: none",
-        "next: DEMO-15 deploy",
-        "2"
-      ]
-    ],
-    "words": [
-      "Every pass ends with a line in <code>passes.md<\/code>: the wake reason, how many tickets are new or RECHECK and what it decided. It is always appended.",
-      "An empty pass prints one line and ends. A pass whose step fails logs it and moves on, so none blocks. The agent makes no commits and prints no credentials.",
-      "In the same turn it re-arms the sentinel with the same baseline. A new build lands in <code>kickoff.md<\/code>, the base that later passes compare against."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "passes.md"
-  },
-  {
-    "title": "Checkpoint · Watch",
-    "kind": "quiz",
-    "name": "Watch",
-    "phase": 1,
-    "questions": [
-      [
-        "A ticket is Ready for QA and its change is not in the deployed build. What does the agent do?",
-        [
-          "Launches it: the tracker status rules",
-          "Holds it and records what is missing",
-          "Skips it"
-        ],
-        1,
-        "A tracker status is a hint. The ticket returns as RECHECK on every pass."
-      ],
-      [
-        "The cap is 3 and 3 workers are live, an ad-hoc retest included. A ticket arrives.",
-        [
-          "It is held, fleet full, and returns as RECHECK",
-          "It launches anyway",
-          "It is skipped"
-        ],
-        0,
-        "The cap counts every live worker. The ticket shows up again on the next pass."
-      ],
-      [
-        "The environment redeploys with live workers. What does the agent do?",
-        [
-          "Restarts the workers",
-          "Fast-forwards and tells them at the end",
-          "Fetches only and tells every live worker"
-        ],
-        2,
-        "The notice gives the repository, the old and new build and whether its change’s files moved."
-      ]
-    ],
-    "summary": "The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it."
-  },
-  {
-    "title": "Map · Close",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round."
-    ]
-  },
-  {
-    "title": "Read-back",
-    "kind": "jira",
-    "meta": [
-      "DEMO-12",
-      "Edit profile",
-      "QA Approved"
-    ],
-    "frames": [
-      [
-        "Worker report",
-        "Final status: QA Approved"
-      ],
-      [
-        "Conductor read-back",
-        "poll 30 s · QA Approved"
-      ],
-      [
-        "If it never lands",
-        "poll 120 s · still In test"
-      ]
-    ],
-    "words": [
-      "When a worker reports done, the agent does not take the report as proof. It notes the final status the worker says it left on the ticket.",
-      "It reads the status from its own session, with a bounded poll for the expected value, on the copy refreshed with <code>jira:sync-issues get<\/code>. A Story with a deferred case is never moved here without the owner’s own OK.",
-      "If the poll ends without that value, the worker’s transition did not land. The agent says so and re-runs the transition only after the close subagent confirms the verification gate."
-    ],
-    "phase": 2,
-    "doc": 9,
-    "cargo": "DEMO-12"
-  },
-  {
-    "title": "Close subagent",
-    "kind": "chat",
-    "meta": [
-      "Subagent",
-      "Close DEMO-12"
-    ],
-    "frames": [
-      [
-        "Artifacts",
-        "Verify the artifacts, not the report",
-        "ATR ok · traceability ok · evidence page ok · bugs 1, images 1/1"
-      ],
-      [
-        "A row fails",
-        "Report with evidence, do not fix",
-        "evidence page: missing. The conductor asks the worker by mailbox."
-      ],
-      [
-        "Result",
-        "Return a count table",
-        "DEMO-12 · status read back: QA Approved · TCs 4/5 (1 deferred, 0 failed)"
-      ]
-    ],
-    "words": [
-      "The agent dispatches one subagent per finished worker, with the seven-component briefing. It verifies the cases, the ATR, traceability, the evidence page and the bug images: what leaves a trace, not the report.",
-      "If a row fails, the subagent reports it with its evidence and does not fix it. The agent asks the worker by mailbox or, if it is already closed, decides with the owner.",
-      "The answer is a count table: status read back, cases, artifacts, module learnings, sprint record and board verdict. Closes in the same Epic run one after another."
-    ],
-    "phase": 2,
-    "doc": 9,
-    "cargo": "DEMO-12"
-  },
-  {
-    "title": "Sprint record",
-    "kind": "edit",
-    "meta": [
-      ".session",
-      "sprint-7"
-    ],
-    "frames": [
-      [
-        "progress.md",
-        "# Sprint 7 · progress",
-        "DEMO-12 · PASSED",
-        "DEMO-15 · held (deploy)",
-        "DEMO-18 · skipped",
-        "2"
-      ],
-      [
-        "plan.md",
-        "# Sprint 7 · queue",
-        "DEMO-12   DONE",
-        "DEMO-15   PENDING",
-        "DEMO-18   SKIPPED",
-        "2"
-      ],
-      [
-        "updates.md",
-        "# Staged updates",
-        "DEMO-21 joined the sprint",
-        "test plan: late arrival",
-        "cleared after apply",
-        "2"
-      ]
-    ],
-    "words": [
-      "The sprint record has one writer: the conductor. For the closed ticket it adds its <code>progress.md<\/code> entry and leaves the result in the sprint test plan.",
-      "It moves the queue row off <code>PENDING<\/code> and archives the ticket’s sub-scope. If it waits for an owner OK, the row and the report say so and the sub-scope stays; with a refused OK, the row reads <code>BLOCKED<\/code>.",
-      "It applies the staged update list: each launched ticket that was not in the sprint test plan joins it, and the list is cleared. Module learnings are published once per module."
-    ],
-    "phase": 2,
-    "doc": 9,
-    "cargo": "progress.md"
-  },
-  {
-    "title": "Verdict",
-    "kind": "term",
-    "meta": [
-      "qa / board"
-    ],
-    "frames": [
-      [
-        "bun run board verdict DEMO-12 PASSED --by conductor",
-        "verdict recorded"
-      ],
-      [
-        "bun run board worker DEMO-12 --state done --by conductor",
-        "worker DEMO-12 · done"
-      ],
-      [
-        "bun run board hold DEMO-30 --reason other \"waiting for owner OK\" --on owner --by conductor",
-        "hold recorded · verdict BLOCKED"
-      ]
-    ],
-    "words": [
-      "The agent records the ticket’s verdict on the board, reconciled with what it read in the tracker.",
-      "Then it marks the worker done, so the board and the tracker tell the same story.",
-      "A ticket waiting for the owner’s OK carries <code>BLOCKED<\/code> and a hold on the owner, never <code>PASSED<\/code>. A refused OK takes the same verdict, with the hold on whoever owes the precondition."
-    ],
-    "phase": 2,
-    "doc": 9,
-    "cargo": "verdict"
-  },
-  {
-    "title": "Close worker and round",
-    "kind": "orca",
-    "meta": [
-      "Run run-7",
-      "Round 1"
-    ],
-    "frames": [
-      [
-        "DEMO-12--term_a1",
-        "DONE",
-        "cost footer read"
-      ],
-      [
-        "DEMO-12--term_a1",
-        "CLOSED",
-        "claims released · worktree removed"
-      ],
-      [
-        "Ronda 1",
-        "COMPLETE",
-        "the next one forms"
-      ]
-    ],
-    "words": [
-      "With the subagent back, the agent reads the cost footer off the worker’s terminal before closing it.",
-      "It closes the worker, removes its worktree after the orphan audit and releases its claims. A worker whose artifacts fail stays open until it answers. One waiting for an owner OK may be closed.",
-      "When every issue of the round is closed, waiting for an OK or blocked on a refused OK, the status screen says “round complete” and the next one forms. A round is a concurrency group inside a wave."
-    ],
-    "phase": 2,
-    "doc": 9,
-    "cargo": "worker closed"
-  },
-  {
-    "title": "Checkpoint · Close",
-    "kind": "quiz",
-    "name": "Close",
-    "phase": 2,
-    "questions": [
-      [
-        "A subagent reports “approved status, straight from the tracker”. What does the conductor do?",
-        [
-          "Takes it as verified",
-          "Reads the status back itself, with a bounded poll",
-          "Closes the worker and retries later"
-        ],
-        1,
-        "Someone else’s “verified” is never proof: on the source fleet, ten minutes later the tracker was still on the earlier status."
-      ],
-      [
-        "Two workers of the same Epic finish in the same pass. How do they close?",
-        [
-          "One after the other",
-          "In parallel to save time",
-          "Only the first one closes"
-        ],
-        0,
-        "Both publish the Epic’s Module Context (QA) section. The second reads what the first published."
-      ],
-      [
-        "A ticket waits for the owner’s deferral OK. What verdict does it carry?",
-        [
-          "PASSED",
-          "FAILED",
-          "BLOCKED, with a hold on the owner"
-        ],
-        2,
-        "PASSED comes only once the owner’s own OK exists and the subagent opened it."
-      ]
-    ],
-    "summary": "The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round."
-  },
-  {
-    "title": "Map · Resume",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits."
-    ]
-  },
-  {
-    "title": "Find the workers",
-    "kind": "orca",
-    "meta": [
-      "Run run-7",
-      "After the reboot"
-    ],
-    "frames": [
-      [
-        "DEMO-12--term_a1f",
-        "STALE",
-        "the old handle follows --term_"
-      ],
-      [
-        "DEMO-12--term_c7e",
-        "LIVE",
-        "tab and session renamed"
-      ],
-      [
-        "sentinel",
-        "LIVE",
-        "same baseline · re-armed"
-      ]
-    ],
-    "words": [
-      "A reboot kills the board, the sentinel and the sessions. The agent finds each worker by the label in its tab title, the part before the last <code>--term_<\/code>, never by the old handle.",
-      "It updates the roster and the board with the new handle, renames every tab and every session (Claude Code included) and re-binds the dispatches. If a worker came back at lower effort, it reports it: relaunching is the owner’s call.",
-      "It restarts the board if it does not answer and re-arms the sentinel with the SAME baseline. Without background tasks, it lists the scheduled passes first and never adds a duplicate."
-    ],
-    "phase": 3,
-    "doc": 10,
-    "cargo": "new handle"
-  },
-  {
-    "title": "Restore the watch",
-    "kind": "term",
-    "meta": [
-      "qa / board"
-    ],
-    "frames": [
-      [
-        "bun run board watcher list",
-        "! sentinel not running   ·   board running"
-      ],
-      [
-        "bun run board listen --since 09:41",
-        "owner-answer · DEMO-15 · 09:58"
-      ],
-      [
-        "bun run board sweep read --unconsumed --json",
-        "1 note   ·   id n-07"
-      ]
-    ],
-    "words": [
-      "With <code>watcher list<\/code>, the agent restarts and re-registers every process that is not running, and clears with <code>watcher clear<\/code> the ones this run no longer uses.",
-      "It replays what the owner did while everything was down with <code>inbox<\/code> and the bounded <code>listen --since<\/code> replay, from the last pass or last id seen.",
-      "It reads the unconsumed dock batches and notes with <code>sweep read --unconsumed --json<\/code> and the Run mailbox. It launches nothing yet."
-    ],
-    "phase": 3,
-    "doc": 10,
-    "cargo": "listen --since"
-  },
-  {
-    "title": "Resume message",
-    "kind": "chat",
-    "meta": [
-      "Chat",
-      "DEMO-12--term_c7e"
-    ],
-    "frames": [
-      [
-        "One message per worker",
-        "Resume after the reboot. Pass your named browser session on EVERY call, read Live Progress and resume from the last VERIFIED step.",
-        "Resuming from TC-03. I will not repeat writes already in Jira."
-      ],
-      [
-        "No launch yet",
-        "Message sent to 3 live workers",
-        "2 of 3 confirmed. No new launch until all of them answer."
-      ]
-    ],
-    "words": [
-      "The agent sends one message per live worker, by mailbox with a terminal pointer: pass the named browser session on every call, read Live Progress and resume from the last verified step without repeating a tracker write.",
-      "Without that name, a call falls to the shared default session: on the source fleet one worker first drove another’s session. There is no new launch until every live worker confirmed."
-    ],
-    "phase": 3,
-    "doc": 10,
-    "cargo": "resume msg"
-  },
-  {
-    "title": "Nobody at the keyboard",
-    "kind": "sboard",
-    "meta": [
-      "Sprint 7",
-      "Routine"
-    ],
-    "frames": [
-      [
-        "DEMO-15",
-        "HELD",
-        "failed fetch · needs-you on the board"
-      ],
-      [
-        "DEMO-24",
-        "DRAFT",
-        "developer message · not sent"
-      ],
-      [
-        "DEMO-27",
-        "SKIPPED",
-        "a subagent failed · reason recorded"
-      ]
-    ],
-    "words": [
-      "Launched by a routine or a supervising session, the agent has nobody at the keyboard. A failed fetch, a failed credential or a fixture gap leaves the affected tickets <code>held<\/code>, with a <code>needs-you<\/code> card on the board.",
-      "A message to a developer stays a draft on the board: a routine never sends it, and with a launching conductor that conductor relays it.",
-      "A subagent failure skips that ticket with its reason and goes on, with no auto-fix. If a routine finds no earlier state, it starts fresh and says so. A report about the skill itself is drafted locally and not filed."
-    ],
-    "phase": 3,
-    "doc": 11,
-    "cargo": "needs-you"
-  },
-  {
-    "title": "Other skills",
-    "kind": "chat",
-    "meta": [
-      "Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "Tracker",
-        "/acli   ·   /xray-cli",
-        "They read the ticket’s final status and write the sprint record."
-      ],
-      [
-        "Evidence",
-        "/evidence-artifact",
-        "If the close finds no evidence page, the conductor builds it from the worker’s pack."
-      ],
-      [
-        "Deploy",
-        "/git-flow-master",
-        "It loads before reading a merge’s state for the deploy check."
-      ]
-    ],
-    "words": [
-      "To read a ticket’s final status and write the sprint record, the agent uses <code>/acli<\/code> or <code>/xray-cli<\/code>, depending on the TMS. The workers it launches run <code>/sprint-testing<\/code> in fleet mode.",
-      "If the close finds a ticket or bug with no evidence page, the conductor builds it with <code>/evidence-artifact<\/code> from the worker’s pack.",
-      "Before reading a merge’s state for the deploy check, it loads <code>/git-flow-master<\/code>. A single ticket or another fleet is not for this skill: those are <code>/sprint-testing<\/code> and <code>/agent-orchestration<\/code>."
-    ],
-    "phase": 3,
-    "doc": 12,
-    "cargo": "/acli"
-  },
-  {
-    "title": "Limits",
-    "kind": "edit",
-    "meta": [
-      ".agents/skills/sprint-conductor",
-      "SKILL.md"
-    ],
-    "frames": [
-      [
-        "SKILL.md",
-        "# compact_rules",
-        "- does not test a ticket",
-        "- does not investigate a ticket",
-        "- fixture vs finding",
-        "3"
-      ],
-      [
-        "SKILL.md",
-        "# compact_rules",
-        "- no message to a developer",
-        "  without the owner’s order",
-        "- never commits, never prints a credential",
-        "3"
-      ],
-      [
-        "SKILL.md",
-        "# compact_rules",
-        "- no homemade monitor",
-        "- never answers a gating question",
-        "- on subagent failure: STOP",
-        "3"
-      ]
-    ],
-    "words": [
-      "The conductor coordinates and does not test. It does not investigate a ticket: reading the controller or querying the database for a case is the worker’s job. The line is fixture versus finding.",
-      "It does not write to developers without the owner’s explicit order for that message, makes no commits and prints no credentials. It reports to the owner with counts and tables that name who to ask.",
-      "It does not watch by hand: no homemade monitors and no mailbox polling, because the sentinel and the runtime notify. It does not answer a gating question for the owner or auto-fix a subagent failure."
-    ],
-    "phase": 3,
-    "doc": 11,
-    "cargo": "compact_rules"
-  },
-  {
-    "title": "Checkpoint · Resume",
-    "kind": "quiz",
-    "name": "Resume",
-    "phase": 3,
-    "questions": [
-      [
-        "How does the agent find a worker after a reboot?",
-        [
-          "By the handle after the last --term_",
-          "By the label in the title, the part before the last --term_",
-          "By tab order"
-        ],
-        1,
-        "The handle changes when the runtime restarts; the ticket label does not."
-      ],
-      [
-        "A routine has a message for a developer. What does it do?",
-        [
-          "Sends it if urgent",
-          "Drops it",
-          "Leaves it as a draft on the board and does not send it"
-        ],
-        2,
-        "A message to a developer goes out only on the owner’s explicit order."
-      ],
-      [
-        "What separates a fixture from a finding?",
-        [
-          "Seeding and verifying a fixture is the conductor’s; what a case asserts is the worker’s",
-          "The conductor investigates code and the worker seeds",
-          "All of it is the conductor’s"
-        ],
-        0,
-        "The code behind a case and any id the test needs are the worker’s."
-      ]
-    ],
-    "summary": "The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits."
-  }
-],
         phases = [
-  [
-    "Boot",
-    "Gate and shared state",
-    "The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone.",
-    3
-  ],
-  [
-    "Watch",
-    "One pass per wake",
-    "The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it.",
-    11
-  ],
-  [
-    "Close",
-    "Verify, do not believe",
-    "The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round.",
-    20
-  ],
-  [
-    "Resume",
-    "Reboot, routines and limits",
-    "The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits.",
-    27
-  ]
-];
+          [
+            'Boot',
+            'Gate and shared state',
+            'The agent checks Orca, resolves the board and measures what has exactly one correct value before launching anyone.',
+            3,
+          ],
+          [
+            'Watch',
+            'One pass per wake',
+            'The agent detects what reached the test environment, checks the real deployment and launches one worker per ticket that deserves it.',
+            11,
+          ],
+          [
+            'Close',
+            'Verify, do not believe',
+            'The agent reads the final status back and a subagent verifies the artifacts before closing the worker and the round.',
+            20,
+          ],
+          [
+            'Resume',
+            'Reboot, routines and limits',
+            'The agent resumes without repeating writes that already landed, knows what to do with nobody at the keyboard and does not cross its limits.',
+            27,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3868,8 +4088,8 @@
         Pi: '/skill:sprint-conductor 7 --cap 3',
       };
       const implicit = {
-        sentence: "Boot the sprint conductor for sprint 7 and keep watching the test environment",
-        via: "The agent recognizes the request from the skill's description. No other skill calls it today: it triggers from a sentence like this or by its name.",
+        sentence: 'Boot the sprint conductor for sprint 7 and keep watching the test environment',
+        via: "The agent recognizes the request from the skill's description. Other skills can trigger it the same way; /agentic-qa-onboard only points to it.",
       };
       let mode = 0,
         at = 0;
@@ -3978,8 +4198,9 @@
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "From the <span>Orca</span> gate to the end of the round";
-        const overview = "The agent follows this path for each sprint: boot once, watch on every wake, close each worker and resume after a reboot.";
+        const title = 'From the <span>Orca</span> gate to the end of the round';
+        const overview =
+          'The agent follows this path for each sprint: boot once, watch on every wake, close each worker and resume after a reboot.';
         const stage = $('stage');
         stage.className = 'map';
         stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
@@ -4127,7 +4348,7 @@
           view = '';
         const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
         const status = v =>
-          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind|HELD|STALE|MOVED/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated|LIVE|READY|DONE|COMPLETE|LAUNCHED|CURRENT|CLOSED/.test(v) ? 'ok' : ''}">${v}</span>`;
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind|HELD|STALE|MOVED/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated|LIVE|READY|DONE|COMPLETE|LAUNCHED|CURRENT|CLOSED/.test(v) ? 'ok' : ''}">${v}</span>`;
         switch (kind) {
           case 'jira':
             view =
