@@ -1,0 +1,5 @@
+LESSON: In the cover script, key the explicit prompts by the host name read from the logo button (`prompts[logos[i].querySelector('span').textContent]`), never by index. The logo order is Claude Code, Codex, OpenCode, Pi and an index array put `$skill` on OpenCode. Detect: click every logo in Explicit, then Codex, Implicit, Explicit again, and compare the typed text with §2.1. Fix: use the host-name map.
+LESSON: The two pilots had a second prose note about OpenCode and Codex (test-automation "Cómo se invoca" card as well as the Detail invocation topic). Search each deck for `prosa`/`prose`, `Codex` and `OpenCode` in the templates and fix all of them.
+CONFLICT: production Detail text said OpenCode and Codex name the skill in prose; changed to `/skill` for OpenCode, `$skill` for Codex, per §2.1.
+STANDARD: the toggle sits above the typed text; the implicit sentence uses the body font; the example label reads "any agent"; the `#via` line is hidden in Explicit.
+DOUBT: the caller line for test-automation names /test-documentation as the skill that hands over the work, not as a verified implicit invoker.

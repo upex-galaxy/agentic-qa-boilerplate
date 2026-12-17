@@ -4963,12 +4963,12 @@
           );
         }
       }
-      const prompts = [
-        '/test-automation automate DEMO-42',
-        '/test-automation automate DEMO-42',
-        '$test-automation automate DEMO-42',
-        '/skill:test-automation automate DEMO-42',
-      ];
+      const prompts = {
+        'Claude Code': '/test-automation automate DEMO-42',
+        Codex: '$test-automation automate DEMO-42',
+        OpenCode: '/test-automation automate DEMO-42',
+        Pi: '/skill:test-automation automate DEMO-42',
+      };
       const implicit = {
         sentence: 'Automatizá con Playwright el flujo de login que ya probamos en DEMO-42',
         via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así, por ejemplo cuando /test-documentation le pasa el trabajo.',
@@ -4985,7 +4985,8 @@
         $('typed').classList.toggle('nat', !!mode);
         $('via').hidden = !mode;
         $('via').textContent = implicit.via;
-        const text = mode ? implicit.sentence : prompts[i];
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';

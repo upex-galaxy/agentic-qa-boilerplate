@@ -1,2 +1,7 @@
 # cloud-log kit-pilots
 - read + plan: 2026-12-17T22:08Z → 22:25Z (cover edits scripted, prettier check clean)
+- install (playwright + chromium): 2026-12-17T22:14:01Z → 22:14:15Z, no errors
+- build, checkpoint, verify (review.cjs, hop.cjs, own cover captures at 1440/768/390, light/dark): 22:15Z → 22:40Z
+- fix round 1 (conductor review): prompts keyed by host name; every logo clicked, then Codex, Implicit, Explicit in ES and EN: pass
+- hop.cjs prints "same" for same-app hops in the unchanged pilot flow (12 sprint-testing, 9 test-automation); not touched by this unit
+- repository checks: npx prettier --check on the 4 decks: pass (bun not used)

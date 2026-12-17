@@ -4926,12 +4926,12 @@
           );
         }
       }
-      const prompts = [
-        '/sprint-testing single-issue DEMO-42',
-        '/sprint-testing single-issue DEMO-42',
-        '$sprint-testing single-issue DEMO-42',
-        '/skill:sprint-testing single-issue DEMO-42',
-      ];
+      const prompts = {
+        'Claude Code': '/sprint-testing single-issue DEMO-42',
+        Codex: '$sprint-testing single-issue DEMO-42',
+        OpenCode: '/sprint-testing single-issue DEMO-42',
+        Pi: '/skill:sprint-testing single-issue DEMO-42',
+      };
       const implicit = {
         sentence: 'I need to test story DEMO-42 from this sprint before it moves to release',
         via: "The agent recognizes the request from the skill's description. Other skills trigger it this way too: /sprint-conductor calls it like this.",
@@ -4948,7 +4948,8 @@
         $('typed').classList.toggle('nat', !!mode);
         $('via').hidden = !mode;
         $('via').textContent = implicit.via;
-        const text = mode ? implicit.sentence : prompts[i];
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
