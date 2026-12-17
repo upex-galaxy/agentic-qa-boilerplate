@@ -21,7 +21,7 @@ Deliver a single, offline-capable `how-it-works.es.html` and `how-it-works.en.ht
 
 | Position | Reader sees | Interaction |
 | --- | --- | --- |
-| 1 | Huge literal `/skill-name`, purpose, compact agent input and supported harness logos | A logo changes the example prompt and its label. Keep the active logo accessible and preserve source attribution. |
+| 1 | Huge literal `/skill-name`, purpose, compact agent input with an Explicit / Implicit toggle, and supported harness logos | A logo changes the example prompt and its label; the toggle switches between the two ways to call the skill (§2.1). Keep the active logo and toggle state accessible and preserve source attribution. |
 | 2 | Where the task comes from | Reveal a direct request, then verified implicit callers or other entry routes. Distinguish callers from upstream artifacts. |
 | 3 | Actual folder tree and the purpose of each part | Reveal one node per Next. A file list gives access to long directories. |
 | 4 | Full procedure, one strong outcome title, a connected node for each phase | First show every phase. Next focuses the first one. Nodes can jump to a phase. |
@@ -29,6 +29,15 @@ Deliver a single, offline-capable `how-it-works.es.html` and `how-it-works.en.ht
 | Phase end | A checkpoint with several questions | Ask one question at a time, explain each answer, show a score and offer a retry. |
 | Next phase | Same map with the next node highlighted | Move the focus along the route, dim peers and open the next tool on Next. |
 | Last phase | Verified report, unresolved work and who uses the results | Explain combinations with other skills and their conditions before the final checkpoint. Offer restart. |
+
+### 2.1 Explicit and implicit invocation on the cover
+
+The cover input carries a small two-state toggle, **Explícita / Implícita** in Spanish and **Explicit / Implicit** in English, placed on the input's own row (above the typed text or beside the example label), styled like the logo buttons and announced with `aria-pressed`. It is part of the cover, so it never adds a slide or a reveal, and switching it keeps the selected logo.
+
+- **Explicit** shows the skill called by name with a slash: `/skill-name <arguments>` in Claude Code (terminal and desktop app), OpenCode and any other host. The only exception is Codex, which uses `$skill-name <arguments>`. Pi keeps its own `/skill:skill-name <arguments>` form. Use the same fictional arguments across hosts.
+- **Implicit** shows a plain sentence a person would type without naming the skill, written so it matches the skill's `description` (the agent picks the skill from that description). Under it, one short line says that the agent recognizes the request from the skill's description and that other skills can also call it this way, naming one verified caller when the skill has one. The implicit sentence is the same on every host.
+- A skill whose `SKILL.md` sets `disable-model-invocation: true` shows the Implicit state disabled with the reason ("Solo explícita: esta skill no se activa sola" / "Explicit only: this skill never triggers on its own").
+- The default state is Explicit. Reduced motion shows the text without the typing animation. Any invocation note in the Detail topics must agree with these forms; correct an older production note that says a host names the skill in prose.
 
 Choose phases around meaningful decisions or outputs. The pilots use four phases and three questions per checkpoint. Adapt the number of phases and slides to the skill. Show side routes and early exits, including read-only work, where they diverge. Use third person from the agent's point of view. Each caption should explain what the action proves or why the next decision follows. Keep the example subordinate to the skill.
 
