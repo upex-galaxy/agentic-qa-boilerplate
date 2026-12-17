@@ -450,6 +450,35 @@
         height: 1.44rem;
         border-radius: 0.26rem;
       }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed="true"] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
       .routes {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -658,6 +687,13 @@
           gap: 0.3rem;
           flex-direction: column;
           min-width: 44px;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
         }
         .logos svg {
           width: 1.55rem;
@@ -2470,7 +2506,12 @@
           skills read.
         </p>
         <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
           <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
           <div class="bar">
             <span id="example">Example · Claude Code</span
             ><button id="demo" aria-label="See how it starts">
@@ -4947,21 +4988,40 @@
           );
         }
       }
-      const prompts = [
-        "/project-context data",
-        "Use project-context in mode data",
-        "Use project-context in mode data",
-        "/skill:project-context data",
-      ];
+      const prompts = {
+        "Claude Code": "/project-context data",
+        Codex: "$project-context data",
+        OpenCode: "/project-context data",
+        Pi: "/skill:project-context data",
+      };
+      const implicit = {
+        sentence: "Generate the business data map for this project",
+        ticket: "data map",
+        via: "The agent recognizes the request from the skill's description. Other skills trigger it this way too, for example when /sprint-testing checks the maps before testing.",
+      };
+      let mode = 0,
+        at = 0;
       const logos = [...document.querySelectorAll(".logos button")];
       function type(i) {
+        at = i;
         logos.forEach((b, k) => b.setAttribute("aria-pressed", i === k));
-        $("example").textContent =
-          "Example · " + logos[i].querySelector("span").textContent;
+        $("example").textContent = mode
+          ? "Example · any agent"
+          : "Example · " + logos[i].querySelector("span").textContent;
+        $("typed").classList.toggle("nat", !!mode);
+        $("via").hidden = !mode;
+        $("via").textContent = implicit.via;
+        const host = logos[i].querySelector("span").textContent;
+        const text = mode ? implicit.sentence : prompts[host];
         const run = document.createElement("span");
         const ticket = document.createElement("bdi");
-        ticket.textContent = "data";
-        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        ticket.textContent = mode ? implicit.ticket : "data";
+        const cut = text.indexOf(ticket.textContent);
+        run.append(
+          text.slice(0, cut),
+          ticket,
+          text.slice(cut + ticket.textContent.length),
+        );
         $("typed").replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [
@@ -4974,12 +5034,20 @@
           )
             run.animate(seq, {
               duration: 1050,
-              easing: "steps(" + prompts[i].length + ",end)",
+              easing: "steps(" + text.length + ",end)",
             });
           else enter(run);
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$("m-exp"), $("m-imp")].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $("m-exp").setAttribute("aria-pressed", !m);
+          $("m-imp").setAttribute("aria-pressed", !!m);
+          type(at);
+        };
+      });
       const reader = $("reader"),
         topic = $("topic"),
         reading = $("reading");
