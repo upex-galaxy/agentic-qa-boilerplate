@@ -432,6 +432,35 @@
         color: var(--text);
         background: var(--tint);
       }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
       .logos svg {
         width: 1.44rem;
         height: 1.44rem;
@@ -2518,7 +2547,12 @@
         <h1>/regression-<span>testing</span></h1>
         <p>The agent runs the suite in CI, classifies each failure with evidence and decides GO, CAUTION or NO-GO.</p>
         <div class="chat">
+          <div class="mode" role="group" aria-label="How to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
           <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
           <div class="bar">
             <span id="example">Example · Claude Code</span
             ><button id="demo" aria-label="See how it starts">
@@ -2753,8 +2787,8 @@
       <thead><tr><th>Host</th><th>How it's invoked</th><th>Example</th></tr></thead>
       <tbody>
         <tr><td><b>Claude Code</b></td><td>Slash command with the skill, args after it</td><td class="ref-mono">/regression-testing smoke staging</td></tr>
-        <tr><td><b>OpenCode</b></td><td>No slash commands: name it in prose</td><td>"load the <span class="ref-mono">regression-testing</span> skill, smoke suite on staging"</td></tr>
-        <tr><td><b>Codex</b></td><td>Same as OpenCode, in prose</td><td>"load the <span class="ref-mono">regression-testing</span> skill and run sanity with grep @auth"</td></tr>
+        <tr><td><b>OpenCode</b></td><td>Slash command with the skill, args after it</td><td class="ref-mono">/regression-testing smoke staging</td></tr>
+        <tr><td><b>Codex</b></td><td><span class="ref-mono">$</span> prefix with the skill, args after it</td><td class="ref-mono">$regression-testing sanity staging @auth</td></tr>
         <tr><td><b>Pi</b></td><td>Skill slash, args after it</td><td class="ref-mono">/skill:regression-testing smoke staging</td></tr>
       </tbody>
     </table>
@@ -2762,7 +2796,7 @@
       <div class="ref-callout"><h4>Phrases that trigger it</h4><p>"run regression", "smoke suite", "analyze test results", "GO/NO-GO decision", "release readiness", "quality report", "flaky tests", "pass rate".</p></div>
       <div class="ref-callout"><h4>Routes that are not modes</h4><p>Private reports are requested with a phrase: "private reports", "protect the reports with login", "don't publish public evidence". Same for GitHub Pages ("publish the reports site") and the version-currency check ("is Allure up to date?").</p></div>
     </div>
-    <div class="ref-notes">Source: SKILL.md (frontmatter description, §Readiness Preflight Gate and §Specific tasks) and .agents/instructions/agent-skills-and-mcps.md Skill modes. The skill has no Mode routing section, so in Claude Code the first token doesn't select a mode: everything after the name is read as a preflight answer. OpenCode and Codex have no slash commands, so you ask in prose naming the skill. Pi invokes it with /skill:regression-testing.</div>
+    <div class="ref-notes">Source: SKILL.md (frontmatter description, §Readiness Preflight Gate and §Specific tasks) and .agents/instructions/agent-skills-and-mcps.md Skill modes. The skill has no Mode routing section, so in Claude Code the first token doesn't select a mode: everything after the name is read as a preflight answer. OpenCode invokes it like Claude Code, with /regression-testing; Codex with $regression-testing. Pi invokes it with /skill:regression-testing. Without naming the skill, a sentence like "run the regression suite on staging and tell me if we can release" also triggers it, through its description.</div>
   
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Preflight gate">
@@ -3165,7 +3199,7 @@
     <div class="ref-cards ref-c3 ref-mt-m" style="align-items:start">
       <div class="ref-card ref-acc">
         <h4>Invocation</h4>
-        <p><span class="ref-mono">/regression-testing</span> in Claude Code; "load the <span class="ref-mono">regression-testing</span> skill" in OpenCode and Codex; <span class="ref-mono">/skill:regression-testing</span> in Pi. Details on the previous slide.</p>
+        <p><span class="ref-mono">/regression-testing</span> in Claude Code and OpenCode; <span class="ref-mono">$regression-testing</span> in Codex; <span class="ref-mono">/skill:regression-testing</span> in Pi; or a plain sentence that does not name it. Details on the previous slide.</p>
       </div>
       <div class="ref-card ref-acc">
         <h4>Handoffs</h4>
@@ -4147,28 +4181,50 @@
         }
       }
       const prompts = [
-  "/regression-testing regression staging",
-  "Use regression-testing for the regression suite on staging",
-  "Use regression-testing for the regression suite on staging",
-  "/skill:regression-testing regression staging"
-];
+        '/regression-testing regression staging',
+        '$regression-testing regression staging',
+        '/regression-testing regression staging',
+        '/skill:regression-testing regression staging',
+      ];
+      const implicit = {
+        sentence: 'Run the regression suite on staging and tell me if we can release',
+        via: 'The agent recognizes the request from the skill's description. Other skills also trigger it this way: /sprint-testing hands off to it in its Stage 6.',
+      };
+      let mode = 0,
+        at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
       function type(i) {
+        at = i;
         logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
-        $('example').textContent = 'Example · ' + logos[i].querySelector('span').textContent;
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const text = mode ? implicit.sentence : prompts[i];
         const run = document.createElement('span');
         const ticket = document.createElement('bdi');
         ticket.textContent = 'staging';
-        run.append(prompts[i].slice(0, -ticket.textContent.length), ticket);
+        const cut = text.indexOf(ticket.textContent);
+        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
           if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
-            run.animate(seq, { duration: 1050, easing: 'steps(' + prompts[i].length + ',end)' });
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
           else enter(run);
         }
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
 
       const reader = $('reader'),
         topic = $('topic'),
