@@ -1,0 +1,11 @@
+{
+  "unit": "exploratory-testing",
+  "files": [
+    "packages/decks/exploratory-testing/how-it-works.es.html",
+    "packages/decks/exploratory-testing/how-it-works.en.html"
+  ],
+  "duration_min": 23,
+  "checks": "pass",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
