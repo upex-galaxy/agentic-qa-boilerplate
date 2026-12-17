@@ -800,7 +800,7 @@
       .station:hover:enabled {
         background: transparent;
       }
-      .station.quiet:not(:hover, :focus-visible) {
+      .station.quiet {
         opacity: 0.74;
       }
       .station strong {
@@ -866,8 +866,7 @@
       .station:nth-child(4) .tile {
         --accent: var(--good);
       }
-      .here .tile,
-      .station:is(:hover, :focus-visible) .tile {
+      .here .tile {
         outline: 2px solid;
         outline-offset: 0.45rem;
         background: linear-gradient(
@@ -1643,6 +1642,497 @@
             0 0.46rem var(--edge);
         }
       }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1652,12 +2142,18 @@
         ><span>Índice</span>
       </button>
       <span id="sample"></span>
-      <button id="theme" aria-label="Cambiar tema" title="Cambiar tema">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" />
-          <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
-        </svg>
-      </button>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Detalle</button
+        ><button id="theme" aria-label="Cambiar tema" title="Cambiar tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
     </header>
     <main>
       <section class="opening">
@@ -2025,6 +2521,1470 @@
         <li>explain-tests.md<span>Desglose de pruebas existentes</span></li>
       </ul>
     </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Cerrar ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Tema anterior">←</button
+        ><select id="topic" aria-label="Tema de referencia"></select
+        ><button id="afterRef" aria-label="Tema siguiente">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Mapa del workflow">
+      <p class="ref-kicker">el mapa — índice mental del deck</p>
+      <h3 class="ref-h2">Plan → Code → Review, con sus <span class="ref-grad">gates</span></h3>
+      <div class="ref-wf">
+        <div class="ref-wf-node ref-side ref-down">
+          <span class="ref-n">← /test-documentation</span>
+          <h4>Solo veredictos Candidate</h4>
+          <p>Manual y Deferred son terminales — jamás se automatizan (Documentation decide).</p>
+        </div>
+        <div class="ref-wf-node ref-side ref-down">
+          <span class="ref-n">gate anti-duplicación</span>
+          <h4><span class="ref-mono">kata-manifest.json</span></h4>
+          <p>
+            Registro de Componentes + IDs <span class="ref-mono">@atc</span>. Se consulta ANTES de
+            proponer nada (Critical Rule #12).
+          </p>
+        </div>
+        <div class="ref-wf-node ref-side ref-down">
+          <span class="ref-n">verificador · REQUERIDO</span>
+          <h4>/pr-review-lead o /judgment-day</h4>
+          <p>
+            Automation es el único stage con verificador separado obligatorio antes del merge. Lo
+            opcional es cuál de los dos, no si lo hay.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Gate 0 · Preflight</span>
+          <h4>Readiness</h4>
+          <p>Framework adaptado, toolchain, env + creds, browsers. STOP en RED.</p>
+        </div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Phase 0</span>
+          <h4>Resume + scope</h4>
+          <p>
+            <span class="ref-mono">.session/…</span> → resume / restart / abort. Scope: module ·
+            ticket · regression.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Phase 1</span>
+          <h4>Plan ✋</h4>
+          <p>
+            <span class="ref-mono">spec.md</span> +
+            <span class="ref-mono">automation-plan.md</span>. TÚ apruebas antes de codear.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Phase 2</span>
+          <h4>Code</h4>
+          <p>
+            TCs a In Automation, luego types → componente → fixture → test file →
+            <span class="ref-mono">bun run test</span>.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-m">
+          <span class="ref-n">Phase 3</span>
+          <h4>Review</h4>
+          <p>
+            5 subagentes en paralelo: 3 Verifiers (<span class="ref-mono">test</span> ·
+            <span class="ref-mono">types:check</span> · <span class="ref-mono">lint:check</span>) +
+            revisor de Spec + revisor de Standards.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-m ref-last">
+          <span class="ref-n">Accept</span>
+          <h4>Handoff</h4>
+          <p>Checkpoint + archivo de sesión. La skill se detiene aquí — sin git.</p>
+        </div>
+        <div class="ref-wf-node ref-side ref-loop">
+          <span class="ref-n">reject</span>
+          <h4>STOP — sin auto-fix</h4>
+          <p>
+            Reporte fallido verbatim; re-despachar Code SOLO con tu aprobación. Bug real → confirma
+            y crea el bug.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-side">
+          <span class="ref-n">modo explain · solo lectura</span>
+          <h4>Explicar tests que ya existen</h4>
+          <p>
+            Lee el código y deja un HTML con cada assertion. Sin Plan → Code → Review, sin sesión,
+            sin Jira.
+          </p>
+        </div>
+        <div class="ref-wf-node ref-side ref-next">
+          <span class="ref-n">→ siguiente</span>
+          <h4><span class="ref-mono">/git-flow-master</span></h4>
+          <p>
+            Branch <span class="ref-mono">test/*</span> y PR contra la base que declara
+            <span class="ref-mono">git_strategy:</span>. El merge sigue
+            <span class="ref-mono">git_strategy.policy.merge_mode</span>: una persona lo aprueba
+            solo con <span class="ref-mono">human-approves</span> y lo hace solo con
+            <span class="ref-mono">manual</span>. Luego
+            <span class="ref-mono">/regression-testing</span> (Regression) en CI.
+          </p>
+        </div>
+      </div>
+      <p class="ref-small ref-dim2 ref-mt-m">
+        Cada fase del mapa = una sección de este deck, en el mismo orden.
+      </p>
+      <div class="ref-notes">
+        Camino principal: Preflight → Phase 0 → Plan → Code → Review → Handoff. Adyacentes: la
+        entrada desde test-documentation, el gate del manifest en Plan, el verificador separado
+        obligatorio en Review, el loop de REJECT y el handoff a git-flow-master +
+        regression-testing. Abajo a la izquierda, el modo explain: un camino aparte que no escribe
+        código.
+      </div>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Modos e invocación">
+      <p class="ref-kicker">mode routing: se resuelve antes del preflight</p>
+      <h3 class="ref-h2">
+        Dos modos: <span class="ref-grad">automate</span> escribe,
+        <span class="ref-grad">explain</span> solo lee
+      </h3>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Modo</th>
+            <th>Cuándo</th>
+            <th>Qué hace</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b class="ref-mono">automate</b> (default)</td>
+            <td>Cualquier pedido de planear, escribir o revisar tests KATA</td>
+            <td>Todo el resto del deck: preflight, Phase 0, Plan → Code → Review</td>
+          </tr>
+          <tr>
+            <td><b class="ref-mono">explain</b></td>
+            <td>
+              Primer token <span class="ref-mono">explain</span>, la frase
+              <i>"break-down-tests"</i> o un pedido explícito de explicar tests existentes
+            </td>
+            <td>
+              Lee solo <span class="ref-mono">references/explain-tests.md</span>, traza el código y
+              escribe
+              <span class="ref-mono">.context/reports/test-breakdown/&lt;scope&gt;.json</span>;
+              <span class="ref-mono">bun run tests:explain:render</span> genera el
+              <span class="ref-mono">.html</span> al lado. Luego se detiene
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-term">
+          <div class="ref-bar">
+            <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+            ><span>Claude Code</span>
+          </div>
+          <pre><span class="ref-p">&gt;</span> <span class="ref-c">/test-automation &lt;KEY&gt;</span>               <span class="ref-cmt"># automate</span>
+<span class="ref-p">&gt;</span> <span class="ref-c">/test-automation explain &lt;scope&gt;</span>     <span class="ref-cmt"># explain</span></pre>
+        </div>
+        <div class="ref-card">
+          <h4>OpenCode y Codex</h4>
+          <p>
+            No tienen slash commands: se pide en prosa.
+            <i
+              >"Carga la skill <span class="ref-mono">test-automation</span>, modo
+              <span class="ref-mono">explain</span>, sobre
+              <span class="ref-mono">&lt;scope&gt;</span>"</i
+            >. El <b>primer token</b> que coincide con un modo ES el modo y el resto se reenvía; sin
+            coincidencia aplica <span class="ref-mono">automate</span>, y si el pedido puede ser
+            cualquiera de los dos, la skill pregunta. En Pi:
+            <span class="ref-mono">/skill:test-automation explain &lt;scope&gt;</span>.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout ref-warn">
+        <h4>explain no toca nada más</h4>
+        <p>
+          Sus únicas escrituras son esos dos archivos de reporte (gitignored). Sin estado de sesión,
+          sin editar tests ni código de producto, sin regenerar
+          <span class="ref-mono">kata-manifest.json</span>, sin Jira ni TMS. Nunca se infiere
+          implementación desde un pedido de explicación.
+        </p>
+      </div>
+      <div class="ref-notes">
+        El scope de explain puede ser un archivo de test, un id de ATC, un ticket key o un módulo.
+        En el chat deja tres líneas como máximo: qué prueba el scope en términos de negocio, los
+        conteos y la ruta relativa del HTML; el detalle vive en la página.
+      </div>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Entrada + scope">
+      <p class="ref-kicker">antes de nada — qué entra y a qué tamaño</p>
+      <h3 class="ref-h2">Elige el <span class="ref-grad">scope</span> primero, una sola vez</h3>
+      <div class="ref-callout">
+        <h4>La entrada viene de /test-documentation (Documentation)</h4>
+        <p>
+          Solo los TCs con veredicto <b>Candidate</b> firmado por una persona llegan a automation:
+          antes de planear, el gate de origen de TCs lee cada TC del TMS, y si falta o no está
+          firmado la sesión se detiene y manda el scope a /test-documentation. Este skill nunca crea
+          un Test ni puntúa ROI. <b>Manual</b> y <b>Deferred</b> son terminales. Los dos skills usan
+          los mismos nombres de scope: el nombre dice el ORIGEN y Macro / Medium / Micro solo dicen
+          el tamaño. module-driven (Macro) · ticket-driven (Medium) · bug-driven (Micro) ·
+          discovery-driven (según la brecha) · ad-hoc → donde encaje.
+        </p>
+      </div>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Scope</th>
+            <th>Entrada</th>
+            <th>Salida</th>
+            <th>Úsalo cuando</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Module-driven</b> (Macro)</td>
+            <td>Un módulo + lista de TCs candidatos</td>
+            <td>1 spec de módulo + N specs de ATC</td>
+            <td>Lote de 10+ tests; primera pasada sobre un área nueva</td>
+          </tr>
+          <tr>
+            <td><b>Ticket-driven</b> (Medium)</td>
+            <td>Un Story ID con escenarios</td>
+            <td>1 plan de implementación del ticket</td>
+            <td>Una user story completa — default del trabajo de sprint</td>
+          </tr>
+          <tr>
+            <td><b>Bug-driven</b> (Micro)</td>
+            <td>Un TC concreto (post-bugfix)</td>
+            <td>1 plan de implementación de ATC</td>
+            <td>
+              Un test de regresión tras un fix: unidad mínima (antes se llamaba Regression-driven)
+            </td>
+          </tr>
+          <tr>
+            <td><b>Discovery-driven</b> (Macro por módulo; Medium o Micro por brecha)</td>
+            <td>
+              Los TCs Candidate firmados de una Tech Story de cobertura, sin Story detrás (una
+              brecha sola no es entrada)
+            </td>
+            <td>Lo mismo que el tamaño que le toque</td>
+            <td>Cubrir comportamiento que ya está en producción y que ninguna Story especificó</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-small ref-dim ref-mt-m">
+        Ante la duda, PREGUNTA al usuario. Nunca asumas "module" solo porque aparecen varios IDs de
+        TC en el briefing.
+      </p>
+      <div class="ref-notes">
+        El scope dicta cuánta ceremonia de planificación se produce y cuántos subagentes de Code se
+        despachan después. Elegirlo mal es programar el alcance equivocado.
+      </div>
+    </template>
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Preflight gate">
+      <p class="ref-kicker">gate 0 · readiness preflight — MANDATORY, corre antes que todo</p>
+      <h3 class="ref-h2">
+        Está todo listo para escribir y <span class="ref-grad">correr</span> código?
+      </h3>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Capacidad</th>
+            <th>Nivel</th>
+            <th>Por qué aquí</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Framework adaptado</b></td>
+            <td>REQUIRED</td>
+            <td>
+              Sin ATCs contra los scaffolds <span class="ref-mono">Example*</span>. Genérico? STOP →
+              el usuario corre <span class="ref-mono">/project-discovery</span> →
+              <span class="ref-mono">/test-framework-adaptation</span> (el gate nunca los
+              auto-ejecuta)
+            </td>
+          </tr>
+          <tr>
+            <td><b>Toolchain + manifest</b></td>
+            <td>REQUIRED</td>
+            <td>
+              <span class="ref-mono">bun run test / types:check / lint:check</span> resuelven en
+              t=0; <span class="ref-mono">kata:manifest:check</span> limpio antes de proponer
+              componentes
+            </td>
+          </tr>
+          <tr>
+            <td><b>Env activo + credenciales</b></td>
+            <td>REQUIRED</td>
+            <td>
+              Los tests corren en vivo: URL alcanzable + test users en
+              <span class="ref-mono">.env</span> (por rol si aplica) + browsers Playwright (<span
+                class="ref-mono"
+                >bun run pw:install</span
+              >)
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b>OpenAPI MCP + <span class="ref-mono">api/schemas/</span></b>
+            </td>
+            <td>SCOPE · API</td>
+            <td>
+              Se necesita ya en PLAN-time: explorar endpoints para diseñar ATCs y clasificar datos
+            </td>
+          </tr>
+          <tr>
+            <td><b>DBHub MCP</b></td>
+            <td>SCOPE · datos</td>
+            <td>PLAN-time también: explorar el schema para diseñar fixtures de datos</td>
+          </tr>
+          <tr>
+            <td><b>Mapa de negocio por nivel tocado</b></td>
+            <td>REQUIRED</td>
+            <td>
+              E2E → <span class="ref-mono">business-e2e-context</span>, API →
+              <span class="ref-mono">business-api-context</span>, datos →
+              <span class="ref-mono">business-data-context</span>:
+              <span class="ref-mono">bun run context:map &lt;slug&gt; --list</span> debe listar
+              secciones. Placeholder? STOP → <span class="ref-mono">project-context</span> modo
+              <span class="ref-mono">e2e</span> / <span class="ref-mono">api</span> /
+              <span class="ref-mono">data</span>
+            </td>
+          </tr>
+          <tr>
+            <td><b>Issue tracker</b></td>
+            <td>SCOPE · ticket</td>
+            <td>
+              Lecturas de ATP + ACs vía <span class="ref-mono">bun run jira:sync-issues</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-callout ref-warn">
+        <h4>Dos leyes</h4>
+        <p>
+          <b>args-as-answers</b> — lo que ya diste (scope, ticket, API vs E2E) no se re-pregunta.
+          <b>probe, don't assume</b> — se verifica, no se supone. Gaps + REDs → UN solo checklist de
+          preguntas; STOP ante cualquier RED bloqueante.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Distinto del pre-flight anti-duplicación de Phase 1 (ese cruza el manifest buscando reuso):
+        este gate va de tools y entorno listos. Evita descubrir a mitad del Code que faltaba una
+        credencial o que el framework seguía genérico.
+      </div>
+    </template>
+    <template id="doc6" data-phase="0" data-doc="6" data-label="Phase 0 · Resume">
+      <p class="ref-kicker">phase 0 · resume check, inline y sin subagente</p>
+      <h3 class="ref-h2">
+        Hay una sesión previa? <span class="ref-grad">Retómala</span>, no la repitas
+      </h3>
+      <div class="ref-steps ref-s4 ref-anim-stagger-list">
+        <div class="ref-step">
+          <div class="ref-num">1</div>
+          <h4>Determina el scope</h4>
+          <p>Ticket key, TC de regresión o module slug — según la invocación.</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">2</div>
+          <h4>Busca la sesión</h4>
+          <p>
+            <span class="ref-mono">.session/test-automation/&lt;scope&gt;/progress.md</span> —
+            existe?
+          </p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">3</div>
+          <h4>No existe</h4>
+          <p>Sesión nueva → scope picker + Phase 1 (Plan).</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">4</div>
+          <h4>Existe</h4>
+          <p>
+            Lee <span class="ref-mono">plan.md</span> + cola de
+            <span class="ref-mono">progress.md</span> → informa última fase completada →
+            <b>retoma</b> sin preguntar (restart o abort solo si te lo dicen).
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout ref-mt-l">
+        <h4>La sesión es un índice, no el contenido</h4>
+        <p>
+          El <span class="ref-mono">plan.md</span> de sesión es un índice DELGADO que cita los
+          artefactos canónicos — <span class="ref-mono">spec.md</span>,
+          <span class="ref-mono">automation-plan.md</span>, <span class="ref-mono">atc/*.md</span> —
+          bajo
+          <span class="ref-mono"
+            >.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/test-specs/&lt;scope&gt;/</span
+          >. El dominio vive UNA vez, nunca duplicado. Con <b>restart</b> (solo si te lo dicen), la
+          sesión vieja se archiva en <span class="ref-mono">.session/.archive/</span> antes de
+          empezar.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Phase 0 corre inline (sin subagente). Para module-driven, el resume a mitad de lote lee los
+        checkpoints de progress.md y salta los ATCs ya codificados.
+      </div>
+    </template>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
+      <p class="ref-eyebrow">AGENTIC QA · WORKFLOW SKILL</p>
+      <h3 class="ref-cover-title"><span class="ref-slash">/</span>test-automation</h3>
+      <p class="ref-lede">
+        Planifica, escribe y revisa tests automatizados KATA sobre Playwright + TypeScript — tres
+        fases en orden estricto, <b>Plan → Code → Review</b>, nunca directo al código.
+      </p>
+      <div class="ref-chips ref-anim-stagger-list">
+        <span class="ref-chip"
+          ><b>Automation</b> <span class="ref-dim">(históricamente Stage 5)</span></span
+        >
+        <span class="ref-chip">Plan → Code → Review</span>
+        <span class="ref-chip">KATA · Playwright · TypeScript</span>
+      </div>
+      <div class="ref-notes">
+        Encuadre: esta skill convierte los veredictos Candidate de test-documentation en tests
+        automatizados atómicos y trazables. KATA reescribe el Page Object clásico: si escribes tests
+        "a la manera estándar", el review los rechaza.
+      </div>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Plan · lee">
+      <p class="ref-kicker">phase 1 · plan — lo que se lee, en este orden</p>
+      <h3 class="ref-h2">
+        El manifest <span class="ref-grad">primero</span>; la Story completa, después
+      </h3>
+      <ul class="ref-blist ref-numbered ref-anim-stagger-list">
+        <li>
+          <b><span class="ref-mono">kata-manifest.json</span> (root).</b> Cruza cada TC ID contra
+          los <span class="ref-mono">@atc</span> existentes y cada nombre de componente contra el
+          registro. Coincide? Reusa o extiende — NUNCA dupliques. Husky lo refuerza en pre-commit.
+        </li>
+        <li>
+          <b>Doctrina KATA.</b> <span class="ref-mono">references/kata-architecture.md</span> +
+          <span class="ref-mono">typescript-patterns.md</span> — capas, identidad del ATC, fixtures,
+          aliases.
+        </li>
+        <li>
+          <b><span class="ref-mono">tests/components/</span>.</b> Las formas Api / Page / Steps que
+          ya existen en disco — naming y patrones a seguir.
+        </li>
+        <li>
+          <b>La Story sincronizada.</b>
+          <span class="ref-mono">bun run jira:sync-issues get &lt;KEY&gt; --include-comments</span>
+          → lee la carpeta ENTERA: ACs, scope, business rules Y
+          <span class="ref-mono">comments.md</span>. NUNCA
+          <span class="ref-mono">acli view</span> para
+          <span class="ref-mono">customfield_*</span> (devuelve null).
+        </li>
+        <li>
+          <b>El ATP, según la modalidad TMS</b> (<span class="ref-mono">testing.tms_cli</span> en
+          <span class="ref-mono">.agents/project.yaml</span>). <b>jira-native:</b> el campo
+          <span class="ref-mono">acceptance_test_plan</span> del Story, sincronizado como
+          <span class="ref-mono">acceptance-test-plan.md</span>. <b>jira-xray:</b> la description
+          del Test Plan «ATP: …» (lo crea <span class="ref-mono">/sprint-testing</span> en
+          Planning), vía
+          <span class="ref-mono">bun run jira:sync-issues get &lt;ATP_KEY&gt;</span> →
+          <span class="ref-mono">test-plans/ATP-&lt;KEY&gt;-&lt;slug&gt;.md</span>; los resultados
+          por TC salen del TMS, no del sync.
+        </li>
+        <li>
+          <b><span class="ref-mono">api/schemas/</span> + <span class="ref-mono">.env</span>.</b>
+          Types de OpenAPI (refresca con <span class="ref-mono">bun run api:sync</span>);
+          credenciales vía <span class="ref-mono">config.testUser</span> — jamás hardcodear.
+        </li>
+      </ul>
+      <div class="ref-notes">
+        Saltarse el manifest produce Pages duplicadas, IDs @atc repetidos y reuso perdido — todo
+        rechazado en review. Leer solo un campo de la Story produce ATCs incompletos: los comments
+        suelen contener el contexto que cambia el plan.
+      </div>
+    </template>
+    <template id="doc8" data-phase="1" data-doc="8" data-label="Plan · escribe">
+      <p class="ref-kicker">phase 1 · plan — lo que se escribe, y el gate humano</p>
+      <h3 class="ref-h2">
+        Un plan que responde 5 preguntas — y <span class="ref-grad">espera tu sí</span>
+      </h3>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-card ref-card-accent">
+          <h4>Artefactos canónicos (git)</h4>
+          <p>
+            <span class="ref-mono"
+              >.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/test-specs/&lt;scope&gt;/</span
+            ><br />→ <span class="ref-mono">spec.md</span> ·
+            <span class="ref-mono">automation-plan.md</span> · <span class="ref-mono">atc/*.md</span
+            ><br />Hand-authored, NO-Jira. Distinto del
+            <span class="ref-mono">implementation-plan.md</span> del Story (plan DEV, sincronizado,
+            read-only).
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Índice de sesión</h4>
+          <p>
+            <span class="ref-mono">.session/test-automation/&lt;scope&gt;/plan.md</span> — Goal,
+            Inputs, Approach, fases, riesgos, verificación. Cita los canónicos; no los duplica. Tras
+            aprobar: checkpoint en <span class="ref-mono">progress.md</span>.
+          </p>
+        </div>
+      </div>
+      <ul class="ref-blist ref-mt-m">
+        <li>
+          <b>1 · Escenarios:</b> cuáles se vuelven tests, cuáles ATCs, cuáles preconditions
+          compartidas (Steps)?
+        </li>
+        <li>
+          <b>2 · Componentes:</b> qué <span class="ref-mono">*Api.ts</span> /
+          <span class="ref-mono">*Page.ts</span> ya existen y cuáles se crean?
+        </li>
+        <li>
+          <b>3 · Datos:</b> clasificados Discover / Modify / Generate — nunca asumas que existen en
+          staging.
+        </li>
+        <li>
+          <b>4 · Fixture:</b> <span class="ref-mono">{api}</span>,
+          <span class="ref-mono">{ui}</span> o <span class="ref-mono">{test}</span> — los Steps no
+          tienen fixture: se instancian directo.
+        </li>
+        <li><b>5 · Trazabilidad:</b> qué ATC ID del TMS mapea a qué método del componente.</li>
+      </ul>
+      <div class="ref-callout ref-good">
+        <h4>Gate de fase</h4>
+        <p>
+          Un subagente Plan (patrón Single) produce los artefactos; el orquestador te presenta el
+          plan y <b>ESPERA tu aprobación</b>. Phase 2 jamás arranca sin ella (nunca se salta el
+          Plan, ni para un test "simple").
+        </p>
+      </div>
+      <div class="ref-notes">
+        El subagente único de Plan protege el contexto del orquestador de las lecturas KATA pesadas.
+        El briefing SIEMPRE incluye kata-manifest.json como context doc.
+      </div>
+    </template>
+    <template id="doc9" data-phase="1" data-doc="9" data-label="Craft · diseño de pruebas">
+      <p class="ref-kicker">craft del plan · test-design doctrine — binding</p>
+      <h3 class="ref-h2">Cubrir los ACs es el <span class="ref-grad">piso</span>, no la meta</h3>
+      <div class="ref-cols ref-c3 ref-mt-m ref-anim-stagger-list">
+        <div class="ref-card">
+          <h4>1 : N por defecto</h4>
+          <p>
+            Un AC → varios ATCs. EP-merge colapsa SOLO dentro de una partición (mismo comportamiento
+            → un ATC parametrizado) — nunca entre particiones, límites o estados.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>EP no reemplaza BVA</h4>
+          <p>
+            Donde haya rango / límite / longitud / ventana de fecha: casos de borde explícitos
+            (min−1 · min · min+1 …). El merge esconde el off-by-one.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>El riesgo vive fuera del AC</h4>
+          <p>
+            Inputs inválidos, rutas de auth/error, transiciones de estado y anomalías que el AC
+            calla también entran al set de ATCs.
+          </p>
+        </div>
+      </div>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Disparador en el AC</th>
+            <th>Técnica obligatoria</th>
+            <th>Produce</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cualquier input (siempre)</td>
+            <td><b>Equivalence Partitioning</b></td>
+            <td>Un ATC parametrizado por partición; particiones distintas → ATCs separados</td>
+          </tr>
+          <tr>
+            <td>Rango / límite / longitud</td>
+            <td><b>BVA</b></td>
+            <td>Bordes + cero / vacío / null</td>
+          </tr>
+          <tr>
+            <td>Campo de estado</td>
+            <td><b>State-Transition</b></td>
+            <td>Cada transición válida + cada inválida</td>
+          </tr>
+          <tr>
+            <td>2+ condiciones que interactúan</td>
+            <td><b>Decision Table</b></td>
+            <td>Un ATC por regla superviviente</td>
+          </tr>
+          <tr>
+            <td>3+ factores combinables</td>
+            <td><b>Pairwise</b></td>
+            <td>Set all-pairs (registra la reducción)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-small ref-dim2 ref-mt-s">
+        Canon: <span class="ref-mono">agentic-qa-core/references/test-design-doctrine.md</span> —
+        carga MANDATORY antes de derivar ATCs desde ACs. Nunca reportes "% de ACs verificados" como
+        completitud.
+      </p>
+      <div class="ref-notes">
+        Un AC es la afirmación de negocio; un ATC es su exploración concreta (precondición + acción
+        + aserciones). Colapsar a 1:1 exige una justificación escrita "trivially atomic".
+      </div>
+    </template>
+    <template id="doc10" data-phase="1" data-doc="10" data-label="Craft · datos">
+      <p class="ref-kicker">craft del plan · estrategia de datos — se clasifica al PLANEAR</p>
+      <h3 class="ref-h2">
+        Discover → Modify → Generate <span class="ref-grad">(prioridad estricta)</span>
+      </h3>
+      <div class="ref-steps ref-s4 ref-anim-stagger-list">
+        <div class="ref-step">
+          <div class="ref-num">1</div>
+          <h4>Discover</h4>
+          <p>Busca datos ya en el estado requerido. Cero impacto en DB. Preferido.</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">2</div>
+          <h4>Modify</h4>
+          <p>Toma datos existentes y mútalos vía API al estado requerido. Una mutación.</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">3</div>
+          <h4>Generate</h4>
+          <p>Crea desde cero: faker + POST. Último recurso — contamina el entorno.</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">4</div>
+          <h4>Blocker</h4>
+          <p>Ningún patrón viable → NO automatizable; documenta el gap y escala.</p>
+        </div>
+      </div>
+      <div class="ref-callout ref-mt-l">
+        <h4>Override</h4>
+        <p>
+          Usa <b>Generate</b> aunque los datos pudieran descubrirse SI el test muta estado — evita
+          dependencias de orden. Cada test genera sus PROPIOS datos (<span class="ref-mono"
+            >DataFactory</span
+          >
+          / faker): sin estado compartido entre tests.
+        </p>
+      </div>
+      <div class="ref-callout ref-warn">
+        <h4>La trampa del beforeAll</h4>
+        <p>
+          Nunca <span class="ref-mono">expect()</span> dentro de
+          <span class="ref-mono">beforeAll</span> — una assertion fallida mata TODO el describe y
+          oculta la causa. <span class="ref-mono">beforeAll</span> solo descubre; cada test
+          resguarda su precondición:
+          <span class="ref-mono">test.skip(!order, 'No order available')</span>. Así el reporte
+          distingue "skipped — faltan datos" de "failed — bug real".
+        </p>
+      </div>
+      <div class="ref-notes">
+        Esta clasificación ocurre en el plan, jamás diferida al código. Cleanup: Discover no
+        necesita; Modify restaura en afterAll; Generate borra en afterEach.
+      </div>
+    </template>
+    <template id="doc19" data-phase="1" data-doc="19" data-label="Batch fleet">
+      <p class="ref-kicker">a escala · batch fleet, segundo ejecutor opcional</p>
+      <h3 class="ref-h2">
+        Un lote corre en serie; en paralelo solo si los <span class="ref-grad">módulos</span> no se
+        tocan
+      </h3>
+      <p class="ref-small ref-dim">
+        Por defecto un batch corre en esta sesión, un Work Package a la vez, Plan → Code → Review
+        cada uno. La flota se ofrece solo si la pides o si el lote tiene 3+ Work Packages sobre
+        <b>módulos disjuntos</b>; nunca se entra en silencio.
+      </p>
+      <div class="ref-cols ref-c2 ref-mt-m ref-anim-stagger-list">
+        <div class="ref-card">
+          <h4>Work Package = un <span class="ref-mono">test-specs/&lt;ID&gt;/</span></h4>
+          <p>
+            Su <span class="ref-mono">spec.md</span> +
+            <span class="ref-mono">automation-plan.md</span> +
+            <span class="ref-mono">atc/*.md</span>. Un lote es una lista de WPs, nunca de archivos
+            ni de TCs. Sin <span class="ref-mono">spec.md</span>, el WP no se despacha.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Partición por módulo, no por ticket</h4>
+          <p>
+            Un worker es dueño de los componentes de un módulo; los WPs del mismo módulo corren en
+            serie dentro de él. Nunca dos workers en un módulo: comparten Pages, Apis y fixtures.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Un worktree por worker</h4>
+          <p>
+            Esta skill escribe código, y dos sesiones en un checkout pelean por el índice de git. El
+            conductor crea el worktree y lo provisiona (<span class="ref-mono"
+              >bun run worktree:provision</span
+            >) antes de lanzar al worker.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Lo que queda con el conductor</h4>
+          <p>
+            <span class="ref-mono">api:login</span>, <span class="ref-mono">api:sync</span>, las
+            escrituras en Jira/TMS (transiciones, labels, links) y
+            <span class="ref-mono">bun run kata:manifest</span> en cada integración: el manifest se
+            regenera, nunca se mergea a mano. Integra una branch a la vez y re-corre la suite sobre
+            el estado mergeado.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <h4>Con o sin orquestador, el mismo payload</h4>
+        <p>
+          El conductor siempre escribe <span class="ref-mono">launch.txt</span>: una línea
+          autocontenida por worker. Con orquestador esas líneas se lanzan solas; sin él, la persona
+          las pega en terminales. La ausencia del orquestador no se reporta en ninguna parte. Sin
+          conductor vivo, el lote corre aquí, WP por WP, en el orden que daría la partición.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Protocolo completo (algoritmo de partición, tabla de colisiones, brief por worker, orden de
+        integración, reglas de git por estrategia):
+        .agents/skills/test-automation/references/batch-fleet.md. El transporte (lanzar, supervisar,
+        cerrar workers) vive en agent-orchestration, nunca en esta skill. Los conflictos en
+        ApiFixture.ts / UiFixture.ts se resuelven de forma aditiva: se conservan ambos registros.
+      </div>
+    </template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Code · orden">
+      <p class="ref-kicker">phase 2 · code — orden de construcción innegociable</p>
+      <h3 class="ref-h2">
+        Types → componente → fixture → test → <span class="ref-grad">verificar</span>
+      </h3>
+      <div class="ref-steps ref-s5 ref-anim-stagger-list">
+        <div class="ref-step">
+          <div class="ref-num">1</div>
+          <h4>Types</h4>
+          <p>Payloads, responses y DTOs al tope del archivo del componente.</p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">2</div>
+          <h4>Componente</h4>
+          <p>
+            Extiende <span class="ref-mono">ApiBase</span> / <span class="ref-mono">UiBase</span>.
+            Helpers primero (sin decorator), ATCs después (<span class="ref-mono"
+              >@atc('TICKET-ID')</span
+            >).
+          </p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">3</div>
+          <h4>Registrar</h4>
+          <p>
+            En <span class="ref-mono">ApiFixture</span> / <span class="ref-mono">UiFixture</span>.
+            Sin registro = inalcanzable. Los Steps NO se registran: se instancian directo.
+          </p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">4</div>
+          <h4>Test file</h4>
+          <p>
+            <span class="ref-mono">tests/e2e/{module}/</span> o
+            <span class="ref-mono">tests/integration/{module}/</span>, con el fixture correcto.
+          </p>
+        </div>
+        <div class="ref-step">
+          <div class="ref-num">5</div>
+          <h4>Run + verify</h4>
+          <p>Los tres comandos, en orden — si algo falla, se arregla ANTES del Review.</p>
+        </div>
+      </div>
+      <div class="ref-term ref-mt-m">
+        <div class="ref-bar">
+          <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+          ><span>local validation loop</span>
+        </div>
+        <pre><span class="ref-p">$</span> <span class="ref-c">bun run test tests/e2e/checkout/processCheckout.test.ts</span>   <span class="ref-cmt"># pasa? (0 retries)</span>
+<span class="ref-p">$</span> <span class="ref-c">bun run types:check</span>                                       <span class="ref-cmt"># tsc --noEmit, sin errores</span>
+<span class="ref-p">$</span> <span class="ref-c">bun run lint:check</span>                                        <span class="ref-cmt"># ESLint, sin errores</span>
+<span class="ref-p">$</span> <span class="ref-c">bun allure:agent</span>                                          <span class="ref-cmt"># opcional: reporte markdown por bloque @atc</span></pre>
+      </div>
+      <div class="ref-callout">
+        <h4>Antes de la primera línea: abre el ciclo de vida del TC</h4>
+        <p>
+          Cada TC del scope sale de <b>Candidate</b>:
+          <span class="ref-mono">start_automation</span> → <b>In Automation</b>. Un TC que sigue en
+          Candidate mientras se escribe su código le dice al equipo que nadie lo tomó. Slug sin
+          mapear? Fallback de <span class="ref-mono">artifact-lifecycle.md</span> §4: se pregunta,
+          nunca se salta en silencio.
+        </p>
+      </div>
+      <p class="ref-small ref-dim2 ref-mt-s">
+        Dispatch Sequential: un subagente de Code por unidad de scope (module: 1 por TC · ticket: 1
+        total). Cada uno carga <span class="ref-mono">/playwright-best-practices</span> junto a esta
+        skill y retorna archivos cambiados + resumen (el orquestador nunca lee diffs). Si además
+        necesita manejar un browser real (snapshot, trace, record), suma
+        <span class="ref-mono">/playwright-cli</span>, el único camino de browser, con sesión con
+        nombre según <span class="ref-mono">agentic-qa-core/references/browser-sessions.md</span>.
+      </p>
+      <div class="ref-notes">
+        Checkpoint en progress.md tras cada subagente de Code — el resume a mitad de lote salta lo
+        ya codificado. Allure vive como devDep (versión en package.json): bunx allure resuelve
+        local, sin instalar global.
+      </div>
+    </template>
+    <template id="doc12" data-phase="2" data-doc="12" data-label="Craft · capas KATA">
+      <p class="ref-kicker">craft del code · la arquitectura — nunca colapses capas (gotcha 19)</p>
+      <h3 class="ref-h2">Las capas <span class="ref-grad">KATA</span>, de abajo hacia arriba</h3>
+      <div class="ref-layers ref-anim-stagger-list">
+        <div class="ref-layer">
+          <span class="ref-lx">L1</span>
+          <div>
+            <h4>TestContext</h4>
+            <p>
+              Drivers de Playwright (page, request), config, entorno y DataFactory. Sin helpers HTTP
+              ni de UI.
+            </p>
+          </div>
+        </div>
+        <div class="ref-layer">
+          <span class="ref-lx">L2</span>
+          <div>
+            <h4>ApiBase / UiBase</h4>
+            <p>
+              Helpers HTTP (retornos de tupla tipados) y helpers de Playwright. Todo lo genérico
+              vive aquí, una sola vez.
+            </p>
+          </div>
+        </div>
+        <div class="ref-layer">
+          <span class="ref-lx">L3</span>
+          <div>
+            <h4>Componentes de dominio — <span class="ref-mono">UsersApi, LoginPage</span></h4>
+            <p>
+              <span class="ref-mono">@atc</span> vive aquí. Un componente por archivo:
+              <span class="ref-mono">{Resource}Api.ts</span> /
+              <span class="ref-mono">{Page}Page.ts</span>.
+            </p>
+          </div>
+        </div>
+        <div class="ref-layer">
+          <span class="ref-lx">L3.5</span>
+          <div>
+            <h4>Steps — <span class="ref-mono">AuthSteps, CheckoutSteps</span></h4>
+            <p>
+              Cadenas de ATCs reusables para preconditions. NO se decoran con
+              <span class="ref-mono">@atc</span>.
+            </p>
+          </div>
+        </div>
+        <div class="ref-layer">
+          <span class="ref-lx">L4</span>
+          <div>
+            <h4>Fixtures — <span class="ref-mono">TestFixture, ApiFixture, UiFixture</span></h4>
+            <p>
+              Inyección de dependencias. Los tests piden el fixture y reciben los componentes. Los
+              Steps no tienen fixture: se importan e instancian directo.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <h4>Los consumidores no son una capa</h4>
+        <p>
+          <span class="ref-mono">tests/e2e/**</span> y
+          <span class="ref-mono">tests/integration/**</span> orquestan ATCs en escenarios y validan
+          FLUJOS: <b>consumen</b> los Fixtures (L4), no son una quinta capa. Son
+          <b>cuatro capas nombradas, más Steps opcional</b>.
+        </p>
+      </div>
+      <div class="ref-callout">
+        <h4>Dos reglas duras</h4>
+        <p>
+          Una capa superior usa una inferior — <b>nunca al revés</b>. Imports SIEMPRE por alias (los
+          de <span class="ref-mono">tsconfig.base.json</span>, p. ej.
+          <span class="ref-mono">@api/ @ui/</span>) — el lint rechaza los relativos (<span
+            class="ref-mono"
+            >../../../</span
+          >).
+        </p>
+      </div>
+      <div class="ref-notes">
+        Aplanar capas es rechazo automático en Review (gotcha 19 del SKILL.md). La separación
+        permite que helpers HTTP, helpers UI y utilidades agnósticas tengan un solo hogar cada uno.
+      </div>
+    </template>
+    <template id="doc13" data-phase="2" data-doc="13" data-label="Craft · fixtures">
+      <p class="ref-kicker">craft del code · selección de fixture — carga estructural</p>
+      <h3 class="ref-h2">El fixture decide si se abre un <span class="ref-grad">browser</span></h3>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Tipo de test</th>
+            <th>Fixture</th>
+            <th>Browser?</th>
+            <th>Úsalo cuando</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Solo API</b> (integration)</td>
+            <td class="ref-mono">{ api }</td>
+            <td>No (lazy)</td>
+            <td>API puro — default para <span class="ref-mono">tests/integration/**</span></td>
+          </tr>
+          <tr>
+            <td><b>Solo UI</b></td>
+            <td class="ref-mono">{ ui }</td>
+            <td>Sí</td>
+            <td>Centrado en UI, sin setup de backend vía API</td>
+          </tr>
+          <tr>
+            <td><b>Híbrido</b></td>
+            <td class="ref-mono">{ test }</td>
+            <td>Sí</td>
+            <td>Setup de datos vía API, flujo vía UI, verificación vía API</td>
+          </tr>
+          <tr>
+            <td><b>Cadenas de precondición</b></td>
+            <td class="ref-mono">Steps (import directo)</td>
+            <td>Depende</td>
+            <td>
+              3+ ATCs repetidos en 3+ archivos — se instancia la clase Steps, nunca vía fixture
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-callout ref-warn ref-mt-l">
+        <h4>Regla de oro</h4>
+        <p>
+          Nunca pidas <span class="ref-mono">{ ui }</span> para un test que jamás toca la UI — abre
+          un browser para nada. E2E usa <span class="ref-mono">{ ui }</span> si no necesita setup
+          por API; si lo necesita, <span class="ref-mono">{ test }</span>.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Playwright instancia lazy solo lo que el test pide. El fixture equivocado significa un
+        browser lento innecesario o un contexto faltante.
+      </div>
+    </template>
+    <template id="doc14" data-phase="2" data-doc="14" data-label="Craft · reglas ATC">
+      <p class="ref-kicker">craft del code · las reglas que deciden el review</p>
+      <h3 class="ref-h2">Reglas <span class="ref-grad">ATC</span> — los rechazos más comunes</h3>
+      <div class="ref-cols ref-c2 ref-mt-m ref-anim-stagger-list">
+        <div class="ref-card">
+          <h4>ATC = test case completo</h4>
+          <p>
+            <span class="ref-mono">clickLoginButton()</span> NO es un ATC;
+            <span class="ref-mono">loginWithValidCredentials(data)</span> SÍ. Si envuelve en una
+            línea un <span class="ref-mono">page.click()</span>, bórralo.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Identidad: precondición + acción = 1 TC</h4>
+          <p>
+            Todos los resultados esperados de la misma precondición + acción son assertions del
+            MISMO TC — no lo dividas por paneles ni endpoints.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Mismo output → un ATC parametrizado</h4>
+          <p>
+            Tres ATCs que devuelven 401 están mal: un solo
+            <span class="ref-mono">loginWithInvalidCredentials(payload)</span> parametrizado.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Un ATC nunca llama a otro ATC</h4>
+          <p>
+            Cadenas reusables → módulo Steps (<span class="ref-mono">tests/components/steps/</span
+            >), sin <span class="ref-mono">@atc</span>.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Locators inline · helpers vs ATCs</h4>
+          <p>
+            Sin <span class="ref-mono">locators/*.ts</span>: el selector vive en el ATC; 2+ usos →
+            <span class="ref-mono">private readonly</span> arrow. acción que muta estado = ATC; un
+            GET cuya respuesta ES el resultado que se prueba (datos, 401, 403, 404) también es ATC;
+            un GET que solo prepara datos = helper (<span class="ref-mono">@step</span> opcional).
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Disciplina anti-flake</h4>
+          <p>
+            Máx 2 params posicionales (3+ → objeto). Sin
+            <span class="ref-mono">waitForTimeout</span> — espera condiciones.
+            <span class="ref-mono">retries: 0</span>: un pass en retry es un bug. Ticket-ID en cada
+            <span class="ref-mono">test()</span>.
+          </p>
+        </div>
+      </div>
+      <div class="ref-notes">
+        Assertions fijas (status, campos, redirect) van DENTRO del ATC; las de flujo, en el test
+        file. Internalizar estas seis tarjetas hace que la mayoría del código pase el review a la
+        primera.
+      </div>
+    </template>
+    <template id="doc15" data-phase="2" data-doc="15" data-label="Code · ejemplo">
+      <p class="ref-kicker">phase 2 · code — la forma de un componente API (L3)</p>
+      <h3 class="ref-h2">Helper sin decorator, ATC con <span class="ref-grad">@atc</span></h3>
+      <div class="ref-term ref-mt-m">
+        <div class="ref-bar">
+          <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+          ><span>tests/components/api/OrdersApi.ts</span>
+        </div>
+        <pre><span class="ref-kw">export class</span> <span class="ref-fn">OrdersApi</span> <span class="ref-kw">extends</span> <span class="ref-fn">ApiBase</span> {
+  <span class="ref-kw">private readonly</span> baseEndpoint = <span class="ref-str">'/api/v1/orders'</span>;
+
+  <span class="ref-fn">@step</span>                                  <span class="ref-cmt">// helper — read-only, sin @atc</span>
+  <span class="ref-kw">async</span> <span class="ref-fn">getOrderById</span>(id: <span class="ref-kw">string</span>): Promise&lt;[APIResponse, Order]&gt; {
+    <span class="ref-kw">return this</span>.<span class="ref-fn">apiGET</span>&lt;Order&gt;(<span class="ref-str">`${this.baseEndpoint}/${id}`</span>);
+  }
+
+  <span class="ref-fn">@atc</span>(<span class="ref-str">'UPEX-411'</span>)                        <span class="ref-cmt">// ATC — muta estado, trazado al TMS</span>
+  <span class="ref-kw">async</span> <span class="ref-fn">createOrderSuccessfully</span>(payload: CreateOrderRequest) {
+    <span class="ref-kw">const</span> [response, body, sent] = <span class="ref-kw">await this</span>.<span class="ref-fn">apiPOST</span>(<span class="ref-kw">this</span>.baseEndpoint, payload);
+    <span class="ref-fn">expect</span>(response.<span class="ref-fn">status</span>()).<span class="ref-fn">toBe</span>(<span class="ref-num">201</span>);   <span class="ref-cmt">// assertion FIJA — vive en el ATC</span>
+    <span class="ref-fn">expect</span>(body.id).<span class="ref-fn">toBeDefined</span>();
+    <span class="ref-kw">return</span> [response, body, sent];        <span class="ref-cmt">// 3-tupla: permite encadenar</span>
+  }
+}</pre>
+      </div>
+      <p class="ref-small ref-dim ref-mt-m">
+        GET / DELETE retornan 2-tuplas; POST / PUT / PATCH retornan 3-tuplas (comparar lo enviado vs
+        lo recibido). Test files: <span class="ref-mono">{verb}{Feature}.test.ts</span> e importan
+        de <span class="ref-mono">@TestFixture</span>, nunca de
+        <span class="ref-mono">@playwright/test</span>.
+      </p>
+      <div class="ref-notes">
+        Orden interno del archivo: types, baseEndpoint, constructor, helpers, ATCs. En UI el patrón
+        es igual: locators inline con getByTestId como primer peldaño, assertions fijas dentro del
+        ATC, retorno void.
+      </div>
+    </template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Review">
+      <p class="ref-kicker">phase 3 · review — el gate de merge</p>
+      <h3 class="ref-h2">
+        Cinco subagentes en paralelo; <span class="ref-grad">cero</span> blockers para aceptar
+      </h3>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Verifier (paralelo)</th>
+            <th>Comando</th>
+            <th>Debe dar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Tests</b></td>
+            <td class="ref-mono">bun run test {path}</td>
+            <td>Todo verde, cero retries usados</td>
+          </tr>
+          <tr>
+            <td><b>Types</b></td>
+            <td class="ref-mono">bun run types:check</td>
+            <td>Sin errores</td>
+          </tr>
+          <tr>
+            <td><b>Lint</b></td>
+            <td class="ref-mono">bun run lint:check</td>
+            <td>Sin errores</td>
+          </tr>
+          <tr>
+            <td><b>Revisor de Spec</b></td>
+            <td class="ref-mono">diff + spec.md + TCs</td>
+            <td>
+              Cada ATC planeado existe, nada fuera del plan, y ningún test miente: tautológico o que
+              no puede fallar
+            </td>
+          </tr>
+          <tr>
+            <td><b>Revisor de Standards</b></td>
+            <td class="ref-mono">references/review-checklists.md</td>
+            <td>
+              Fixture registrado · <span class="ref-mono">@atc</span> ↔ TC real del TMS · naming ·
+              tests atados a la estructura (<span class="ref-mono">nth-child</span>, cadenas de
+              clases). Cada ítem fallido es un blocker
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-callout ref-bad">
+          <h4>REJECT — protocolo de error</h4>
+          <p>
+            STOP: el reporte fallido se te muestra <b>verbatim</b>. Sin auto-fix, sin re-despachar
+            Code sin tu aprobación. La sesión NO se archiva — queda para debug.
+          </p>
+        </div>
+        <div class="ref-callout ref-good">
+          <h4>ACCEPT — cierre limpio</h4>
+          <p>
+            Checkpoint final en <span class="ref-mono">progress.md</span> → sesión archivada en
+            <span class="ref-mono">.session/.archive/</span> →
+            <span class="ref-mono">bun run kata:manifest</span> +
+            <span class="ref-mono">git add</span> para el gate de husky.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout">
+        <h4>Verificador separado: requerido antes del merge</h4>
+        <p>
+          El contrato de Automation exige un verificador separado en contexto limpio, para cualquier
+          cambio y no solo los de alto riesgo: <span class="ref-mono">/pr-review-lead</span> (review
+          de QA lead anclado en la doctrina KATA) o <span class="ref-mono">/judgment-day</span> (dos
+          jueces ciegos en paralelo, aprueba solo si ambos coinciden). Eliges el que encaje con el
+          cambio; saltarlo es una falla del DoD. Es el único stage con esta obligación, a cambio de
+          más autonomía a la entrada (de 2 a 3 dentro del plan aprobado).
+        </p>
+      </div>
+      <div class="ref-notes">
+        Los dos revisores corren en contexto limpio y cada uno lee solo lo suyo: el de Spec no ve
+        los estándares, el de Standards no ve el spec, así uno no tapa al otro. La agregación es
+        inline: el orquestador lee los 5 reportes, sin fusionarlos ni reordenarlos, y decide. Sin
+        nadie presente, el rechazo va al conductor o al reporte, y el cambio queda sin mergear. Si
+        un test falla por un bug REAL de producto: busca bug existente, anota test.fail('Blocked by
+        {BUG-KEY}') o crea el bug con tu confirmación — un test rojo sin bug key nunca es override
+        aceptable.
+      </div>
+    </template>
+    <template id="doc17" data-phase="3" data-doc="17" data-label="Handoff">
+      <p class="ref-kicker">después del accept: quién hace el git, y contra qué base</p>
+      <h3 class="ref-h2">
+        La skill se detiene en un review local <span class="ref-grad">limpio</span>
+      </h3>
+      <div class="ref-callout ref-good">
+        <h4>La regla</h4>
+        <p>
+          En la etapa Automation, <span class="ref-mono">/test-automation</span> termina en una
+          revisión local en verde (tests, tipos, lint) y deja el handoff explícito; el PR lo abre
+          <span class="ref-mono">/git-flow-master</span>, nunca
+          <span class="ref-mono">/test-automation</span> por su cuenta, contra la base que declara
+          el bloque <span class="ref-mono">git_strategy:</span> de
+          <span class="ref-mono">.agents/project.yaml</span>.
+        </p>
+      </div>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-card">
+          <h4>Default: lo que diga <span class="ref-mono">git_strategy:</span></h4>
+          <p>
+            El repo trae <span class="ref-mono">solo-main</span> como default heredado; cada
+            proyecto declara el suyo. <span class="ref-mono">/git-flow-master</span> lo lee, corta
+            la branch <span class="ref-mono">test/*</span>, hace push y abre el PR hacia esa base.
+            Después decide <span class="ref-mono">git_strategy.policy.merge_mode</span>: con
+            <span class="ref-mono">auto</span> y <span class="ref-mono">human-approves</span> activa
+            el auto-merge y vigila el PR hasta que se mergea, con la aprobación de una persona antes
+            en <span class="ref-mono">human-approves</span>; con
+            <span class="ref-mono">manual</span> se detiene en el PR y una persona mergea.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Variante <span class="ref-mono">sdet</span> (suites encadenadas)</h4>
+          <p>
+            Cada ticket corta <span class="ref-mono">test/{KEY}-{slug}</span> desde el
+            <b>integration trunk</b>, pasa Sanity CI y abre su PR hacia el trunk; el trunk llega a
+            <span class="ref-mono">main</span> en un único PR final. El gate local pasa en
+            <b>local Y staging</b> antes del push, y el Git Ledger se apendiza a
+            <span class="ref-mono">progress.md</span> tras cada acción de branch.
+          </p>
+        </div>
+      </div>
+      <div class="ref-term ref-mt-m">
+        <div class="ref-bar">
+          <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+          ><span>handoff · variante sdet</span>
+        </div>
+        <pre><span class="ref-o">Local gate green. Ready for /git-flow-master: cut test/UPEX-411-checkout</span>
+<span class="ref-o">from the integration trunk, push, Sanity-CI, PR into the trunk, merge --no-ff.</span></pre>
+      </div>
+      <p class="ref-small ref-dim2 ref-mt-s">
+        Después, en el pipeline: <span class="ref-mono">/regression-testing</span> (Regression)
+        corre las suites en CI y emite GO / CAUTION / NO-GO.
+      </p>
+      <div class="ref-notes">
+        La skill anuncia el handoff y no invoca ninguna operación de git. Sanity CI en la branch es
+        de git-flow-master + regression-testing, nunca de esta skill. Los PRs de test siguen la
+        convención test/* con título {type}({ISSUE-KEY}): {description}. Nunca mezclar código de
+        producto y de test en el mismo PR (gotcha 21); bajo sdet, el trabajo que no es de test va en
+        una Plus Branch hacia el trunk. Runbook sdet:
+        .agents/skills/git-flow-master/references/sdet-integration-trunk.md.
+      </div>
+    </template>
+    <template id="doc18" data-phase="3" data-doc="18" data-label="Ciclo de vida del TC">
+      <p class="ref-kicker">tres transiciones que esta skill es dueña</p>
+      <h3 class="ref-h2">
+        El TC avanza con el código, y llega a <span class="ref-grad">Automated</span> solo en la
+        rama de producción
+      </h3>
+      <table class="ref-tt">
+        <thead>
+          <tr>
+            <th>Momento</th>
+            <th>Transición</th>
+            <th>Estado después</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Abre Phase 2 · Code</b></td>
+            <td class="ref-mono">start_automation</td>
+            <td><b>In Automation</b></td>
+          </tr>
+          <tr>
+            <td>
+              <b>Abre el PR del ticket</b> (bajo <span class="ref-mono">sdet</span>, hacia el trunk)
+            </td>
+            <td class="ref-mono">create_pr</td>
+            <td><b>Pull Request</b></td>
+          </tr>
+          <tr>
+            <td>
+              <b>El código llega a la rama de producción</b> (<span class="ref-mono"
+                >git_strategy.branches.production</span
+              >; bajo <span class="ref-mono">sdet</span>, el PR final de la suite) con CI verde ahí
+            </td>
+            <td class="ref-mono">merged</td>
+            <td><b>Automated</b></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-card">
+          <h4>Señal 1 · ningún Test aparte</h4>
+          <p>
+            No existe un Test "automatizado" separado:
+            <span class="ref-mono">@atc('&lt;TC_KEY&gt;')</span> es la clave del TC, y cada corrida
+            queda registrada en el TC mismo. No se crea un segundo Test ni se enlaza uno.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Señal 2 · los labels</h4>
+          <p>
+            <b>+ automated</b> y <b>− automation-candidate</b> en el
+            <span class="ref-mono">Test</span>: son mutuamente excluyentes. Se cambian en
+            <span class="ref-mono">merged</span>, cuando el TC llega de verdad a Automated, nunca en
+            un merge al trunk o a la rama de integración.
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout ref-warn">
+        <h4>Mergear al trunk o a la rama de integración NO es Automated</h4>
+        <p>
+          Las transiciones salen por <span class="ref-mono">/test-documentation</span> +
+          <span class="ref-mono">[ISSUE_TRACKER_TOOL]</span>, con cada slug resuelto contra
+          <span class="ref-mono">.agents/jira-workflows.json</span>. Slug sin mapear? El fallback de
+          <span class="ref-mono">artifact-lifecycle.md</span> §4: lista las transiciones vivas,
+          pregunta una vez, dispara el id vivo con tu OK. Nunca se salta en silencio.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Canon: agentic-qa-core/references/artifact-lifecycle.md §1, fila Test. Antes de esta skill,
+        test-documentation dejó el TC en Candidate (approve_to_automate). En un batch fleet, estas
+        escrituras en Jira son solo del conductor: dos sesiones transicionando el mismo TC dejan un
+        historial contradictorio.
+      </div>
+    </template>
+    <template id="doc20" data-phase="3" data-doc="20" data-label="Verificador de cierre">
+      <p class="ref-kicker">light stage verifier · cierra el stage Automation</p>
+      <h3 class="ref-h2">
+        Antes de decir "listo", <span class="ref-grad">ocho líneas</span> en YES o N/A
+      </h3>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-card">
+          <h4>La plantilla común</h4>
+          <p>
+            Artefactos por KEY · links presentes · estados esperados (con la transición disparada) ·
+            assignee en lo creado · parent QA epic + components · campos y comments escritos ·
+            checkpoint en <span class="ref-mono">progress.md</span> · session footer en el chat.
+          </p>
+          <p>
+            <b>Ligero</b> = se responde con lo que el stage ya hizo, más como máximo UNA lectura
+            extra. Cada línea es YES o un N/A con su motivo; una línea en blanco es una falla.
+            Cualquier NO = <b>NEEDS REVISION</b>.
+          </p>
+        </div>
+        <div class="ref-term">
+          <div class="ref-bar">
+            <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+            ><span>líneas propias de Automation</span>
+          </div>
+          <pre><span class="ref-c">[ ] TCs del scope en in_automation o más allá</span>
+<span class="ref-o">    (start_automation disparado)</span>
+<span class="ref-c">[ ] Cada ATC lleva la clave de su TC; ningún Test automatizado aparte</span>
+<span class="ref-c">[ ] Labels cambiados en su estado: +automated</span>
+<span class="ref-o">    -automation-candidate en merged, nunca</span>
+<span class="ref-o">    en el merge al trunk</span>
+<span class="ref-c">[ ] Ningún TC en candidate con código ya escrito</span>
+<span class="ref-c">[ ] Slug sin mapear pasó por el fallback §4</span>
+<span class="ref-o">    (se preguntó), nunca un salto silencioso</span></pre>
+        </div>
+      </div>
+      <p class="ref-small ref-dim2 ref-mt-m">
+        Canon: <span class="ref-mono">agentic-qa-core/references/artifact-lifecycle.md</span> §5. Va
+        después del ACCEPT de Phase 3 y del verificador separado; con REJECT no se llega aquí.
+      </p>
+      <div class="ref-notes">
+        El verificador no es una re-auditoría: no recorre otra vez los links que acaba de crear. Su
+        trabajo es atrapar lo que se saltó en silencio. Un estado sin mapear que el usuario eligió
+        saltar en el fallback §4 es un N/A legítimo; uno que nadie preguntó es un NO.
+      </div>
+    </template>
+    <template id="doc21" data-phase="3" data-doc="21" data-label="Session footer">
+      <p class="ref-kicker">session footer · gate de calidad del cierre, solo en el chat</p>
+      <h3 class="ref-h2">
+        La sesión no termina hasta imprimir <span class="ref-grad">dos bloques</span>
+      </h3>
+      <div class="ref-cols ref-c2 ref-mt-m">
+        <div class="ref-card">
+          <h4>1 · Screenshots (rutas relativas)</h4>
+          <p>
+            Cada captura se anuncia con su ruta relativa al repo
+            <b>en el mismo turno en que aparece</b>, y al cierre va la lista consolidada:
+            anotaciones de bugs primero, solo archivos verificados en disco. En esta skill suelen
+            ser pocas; si no hay, el bloque no lleva encabezados vacíos.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>2 · Footer de herramientas y niveles</h4>
+          <p>
+            Skills cargadas, MCPs realmente llamados, CLIs invocadas, niveles de testing tocados con
+            un <b>"none"</b> explícito para cada nivel esperado que no se tocó, y la línea
+            <span class="ref-mono">Refinements proposed:</span>.
+          </p>
+        </div>
+      </div>
+      <div class="ref-term ref-mt-m">
+        <div class="ref-bar">
+          <span class="ref-dot"></span><span class="ref-dot"></span><span class="ref-dot"></span
+          ><span>framing Authoring · ejemplo</span>
+        </div>
+        <pre><span class="ref-c">Testing levels touched:</span>
+<span class="ref-o">- API: cobertura automatizada nueva en OrdersApi (L3 component) + spec</span>
+<span class="ref-o">- E2E/UI: none (fuera del scope de este ticket)</span>
+<span class="ref-o">- Unit: none</span>
+<span class="ref-c">Refinements proposed: 0</span></pre>
+      </div>
+      <div class="ref-callout">
+        <h4>Framing de esta skill: Authoring</h4>
+        <p>
+          "Niveles tocados" significa qué niveles recibieron cobertura automatizada
+          <b>nueva</b> (Unit, API, E2E/UI) y en qué capa KATA aterrizó el código (L2 base, L3
+          component, Steps, fixture, spec). Nunca va en un comment de Jira ni en un ATR. Las
+          lecciones se <b>proponen</b> en
+          <span class="ref-mono">.session/test-automation/&lt;scope&gt;/refinements.md</span>, nunca
+          se aplican a la skill viva.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Canon: agentic-qa-core/references/session-footer-contract.md. Con varios subagentes, cada
+        reporte de stage trae los cinco campos (skills_loaded, mcps_used, clis_used,
+        testing_levels_touched, screenshots_captured) y el orquestador compila el footer UNA vez, al
+        final.
+      </div>
+    </template>
+    <template id="doc22" data-phase="3" data-doc="22" data-label="Contrato agéntico">
+      <p class="ref-kicker">quién decide qué — el contrato de Automation</p>
+      <h3 class="ref-h2">
+        El agente ejecuta. La evidencia prueba. <span class="ref-grad">La persona decide.</span>
+      </h3>
+      <ul class="ref-blist ref-anim-stagger-list">
+        <li>
+          <b>El agente hace:</b> escribe <span class="ref-mono">spec.md</span> +
+          <span class="ref-mono">automation-plan.md</span>, después el código KATA con
+          <span class="ref-mono">@atc</span>, corre los tres verificadores y deja el handoff a
+          <span class="ref-mono">/git-flow-master</span>, que abre el PR contra la base de
+          <span class="ref-mono">git_strategy:</span>.
+          <span class="ref-mono">/test-automation</span> nunca corre git por su cuenta.
+        </li>
+        <li>
+          <b>La persona firma:</b> el plan <b>antes de una línea de código</b>, el merge solo donde
+          <span class="ref-mono">git_strategy.policy.merge_mode</span> se lo deja a una persona
+          (<span class="ref-mono">human-approves</span>, <span class="ref-mono">manual</span>), y la
+          llamada en el tercer loop de revisión.
+        </li>
+        <li>
+          <b>La evidencia que sobrevive:</b> tests verdes, types limpios, lint limpio, ids
+          <span class="ref-mono">@atc</span> que resuelven a tickets reales, manifest fresco.
+        </li>
+        <li>
+          <b>Autonomía CSA 2 → 3</b>, y solo dentro del plan aprobado. Solo Regression puede llegar
+          a 4, en un GO limpio.
+        </li>
+        <li>
+          <b>Verificador separado: REQUERIDO.</b> <span class="ref-mono">/pr-review-lead</span> o
+          <span class="ref-mono">/judgment-day</span>, en contexto limpio. Automation es el
+          <b>único</b> stage con esta obligación, a cambio de más autonomía a la entrada.
+        </li>
+      </ul>
+      <div class="ref-callout ref-mt-m">
+        <h4>Por qué justo acá</h4>
+        <p>
+          Feedforward y feedback se compensan: más cuerda a la entrada se paga con un control más
+          duro a la salida. El plan aprobado antes del código es el feedforward; el verificador
+          separado antes del merge es el feedback.
+        </p>
+      </div>
+      <div class="ref-notes">
+        Fuente: agentic-qa-core/references/stage-gates.md — contrato agéntico por stage, escala CSA
+        0-5. El DoD dice qué tiene que ser verdad al salir; el contrato dice quién tuvo permiso de
+        hacerlo mientras el stage corría. Ambos son gates.
+      </div>
+    </template>
+    <template id="doc23" data-phase="3" data-doc="23" data-label="Cierre">
+      <p class="ref-kicker">cierre — cómo invocarlo y qué deja</p>
+      <h3 class="ref-h2">
+        <span class="ref-mono ref-grad">/test-automation</span> — planéalo, codéalo por capas,
+        pásalo en verde
+      </h3>
+      <div class="ref-cols ref-c3 ref-mt-m ref-anim-stagger-list">
+        <div class="ref-card">
+          <h4>Cómo se invoca</h4>
+          <p>
+            <span class="ref-kbd">/test-automation</span> (modo
+            <span class="ref-mono">automate</span>) o
+            <span class="ref-kbd">/test-automation explain</span> en Claude Code; en OpenCode y
+            Codex, en prosa: <i>"carga la skill test-automation, modo explain"</i>; en Pi,
+            <span class="ref-kbd">/skill:test-automation explain</span>. También por frases como
+            <i>"automate ticket"</i>, <i>"create API test"</i>, <i>"break-down-tests"</i>. Siempre
+            se carga ANTES de escribir código de test.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>Artefactos clave</h4>
+          <p>
+            <span class="ref-mono">spec.md</span> +
+            <span class="ref-mono">automation-plan.md</span> +
+            <span class="ref-mono">atc/*.md</span> · componentes y tests en
+            <span class="ref-mono">tests/**</span> ·
+            <span class="ref-mono">kata-manifest.json</span> regenerado · sesión archivada.
+          </p>
+        </div>
+        <div class="ref-card">
+          <h4>En el pipeline</h4>
+          <p>
+            ← <span class="ref-mono">/test-documentation</span> (Documentation, veredictos
+            Candidate) · → <span class="ref-mono">/git-flow-master</span> (branch + PR) · →
+            <span class="ref-mono">/regression-testing</span> (Regression, CI).
+          </p>
+        </div>
+      </div>
+      <div class="ref-callout ref-good">
+        <h4>Las tres reglas para llevarte</h4>
+        <p>
+          <b>1</b> · Un ATC = un test case atómico, trazado con
+          <span class="ref-mono">@atc('TICKET-ID')</span>. <b>2</b> · Plan → Code → Review, siempre
+          en orden y con tu aprobación en medio. <b>3</b> · La estabilidad es disciplina:
+          <span class="ref-mono">retries: 0</span>, sin waits fijos, datos propios por test.
+        </p>
+      </div>
+      <p class="ref-small ref-dim2 ref-mt-m ref-tc">
+        Para leer el código de la plantilla archivo por archivo, abre el recorrido
+        <a href="./kata-code-tour.es.html">KATA Code Tour</a>.
+      </p>
+      <p class="ref-small ref-dim2 ref-mt-m ref-tc">
+        ← → navegar · <b>O</b> resumen · <b>S</b> presentador · <b>N</b> notas · <b>F</b> pantalla
+        completa
+      </p>
+      <div class="ref-notes">
+        Cierre: la skill no reemplaza la metodología — ejecuta exactamente esta metodología, más
+        rápido, con el humano aprobando el plan y revisando las fallas.
+      </div>
+    </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
@@ -2077,6 +4037,8 @@
               'Si el pedido es explicar pruebas existentes, el agente analiza el código y genera un informe de lectura. No ejecuta pruebas ni modifica la suite.',
             ],
             phase: 0,
+            doc: 3,
+            cargo: '',
           },
           {
             kind: 'edit',
@@ -2117,6 +4079,8 @@
               'El agente identifica cada comprobación con archivo y línea. Escribe únicamente los dos informes en .context/reports/test-breakdown/ y termina.',
             ],
             phase: 0,
+            doc: 3,
+            cargo: 'DEMO-42',
           },
           {
             kind: 'term',
@@ -2133,6 +4097,8 @@
               'Antes de necesitar el esquema de la API o la base de datos, el agente confirma que la herramienta correspondiente esté disponible. Si falta, detiene ese trabajo.',
             ],
             phase: 0,
+            doc: 5,
+            cargo: 'KATA',
           },
           {
             kind: 'jira',
@@ -2149,6 +4115,8 @@
               'Para cubrir comportamiento ya publicado sin historia original, el agente toma los Tests firmados de la historia técnica de cobertura. Un hueco detectado aún necesita documentación.',
             ],
             phase: 0,
+            doc: 4,
+            cargo: 'DEMO-42',
           },
           {
             kind: 'jira',
@@ -2163,6 +4131,8 @@
               'El agente verifica que el comentario firmado se haya creado y actualizado antes de empezar la sesión. Repite esta comprobación al retomar el trabajo.',
             ],
             phase: 0,
+            doc: 4,
+            cargo: '',
           },
           {
             kind: 'xray',
@@ -2179,6 +4149,8 @@
               'El agente se detiene si un caso pedido por nombre no cumple, si algún Test carece de veredicto o si no hay candidatos válidos. La documentación se resuelve antes de otra sesión.',
             ],
             phase: 0,
+            doc: 4,
+            cargo: 'DEMO-42',
           },
           {
             title: 'Repaso · Seleccionar',
@@ -2259,6 +4231,8 @@
               'El agente revisa también las secuencias reutilizables. Una preparación común puede estar resuelta aunque el caso nuevo aún no exista.',
             ],
             phase: 1,
+            doc: 7,
+            cargo: '',
           },
           {
             kind: 'form',
@@ -2275,6 +4249,8 @@
               'También prueba el valor superior. Dentro de una misma clase de comportamiento puede parametrizar datos equivalentes sin perder límites, estados ni resultados distintos.',
             ],
             phase: 1,
+            doc: 9,
+            cargo: 'saveAlias',
           },
           {
             kind: 'edit',
@@ -2315,6 +4291,8 @@
               'Con tres o más factores combinables, el agente considera pares de valores y registra qué combinaciones redujo. Mantiene los riesgos críticos explícitos.',
             ],
             phase: 1,
+            doc: 9,
+            cargo: '3 caracteres',
           },
           {
             kind: 'term',
@@ -2331,6 +4309,8 @@
               'Si hace falta un registro nuevo, el agente genera datos aislados en cada ejecución. Las pruebas pueden correr en paralelo sin compartir estado mutable.',
             ],
             phase: 1,
+            doc: 10,
+            cargo: 'Datos de prueba',
           },
           {
             kind: 'edit',
@@ -2371,6 +4351,8 @@
               'El agente añade el detalle de las acciones que corresponda y presenta el plan. Solo después de la aprobación mueve los casos a automatización y comienza el código.',
             ],
             phase: 1,
+            doc: 8,
+            cargo: 'editor',
           },
           {
             kind: 'board',
@@ -2387,6 +4369,8 @@
               'El coordinador reúne los cambios compartidos y verifica el conjunto. La integración de código sigue el flujo Git del proyecto.',
             ],
             phase: 1,
+            doc: 19,
+            cargo: 'Plan aprobado',
           },
           {
             title: 'Repaso · Planificar',
@@ -2471,6 +4455,8 @@
               'El agente registra el componente en la fixture correspondiente y escribe el escenario. La prueba coordina las acciones y valida el resultado específico.',
             ],
             phase: 2,
+            doc: 12,
+            cargo: '',
           },
           {
             kind: 'edit',
@@ -2511,6 +4497,8 @@
               'Si la API prepara los datos y la interfaz verifica el resultado, el agente usa test para disponer de ambas capas.',
             ],
             phase: 2,
+            doc: 13,
+            cargo: '',
           },
           {
             kind: 'edit',
@@ -2551,6 +4539,8 @@
               'Si tres o más acciones se repiten en al menos tres archivos, el agente las reúne en Steps. La prueba instancia esa clase directamente, fuera de las fixtures.',
             ],
             phase: 2,
+            doc: 14,
+            cargo: '',
           },
           {
             kind: 'edit',
@@ -2591,6 +4581,8 @@
               'El agente espera una señal observable de la aplicación. Una pausa fija puede expirar demasiado pronto o demorar todas las pruebas.',
             ],
             phase: 2,
+            doc: 15,
+            cargo: '',
           },
           {
             kind: 'term',
@@ -2607,6 +4599,8 @@
               'El agente separa resultados esperados distintos, incluidos los errores. Además del estado HTTP, comprueba el contenido que demuestra el comportamiento.',
             ],
             phase: 2,
+            doc: 11,
+            cargo: 'OpenAPI',
           },
           {
             kind: 'diff',
@@ -2623,6 +4617,8 @@
               'El agente compara el identificador recibido con el solicitado. Si llega otro registro, la prueba falla aunque la respuesta indique éxito.',
             ],
             phase: 2,
+            doc: 15,
+            cargo: 'HTTP 200',
           },
           {
             kind: 'edit',
@@ -2663,6 +4659,8 @@
               'Si una misma acción falla en algún uso, el resultado agregado es fallo. Una acción que nunca se ejecutó queda fuera de la sincronización.',
             ],
             phase: 2,
+            doc: 14,
+            cargo: '',
           },
           {
             title: 'Repaso · Programar',
@@ -2719,6 +4717,8 @@
               'El agente comprueba las reglas del repositorio. También actualiza el plan junto con los cambios que alteran los escenarios o su implementación.',
             ],
             phase: 3,
+            doc: 16,
+            cargo: '',
           },
           {
             kind: 'diff',
@@ -2733,6 +4733,8 @@
               'Otro revisor comprueba las capas de KATA, el aislamiento y la estabilidad. Antes de integrar, /pr-review-lead o /judgment-day verifica el cambio en un contexto independiente.',
             ],
             phase: 3,
+            doc: 16,
+            cargo: 'profile.test.ts',
           },
           {
             kind: 'term',
@@ -2749,6 +4751,8 @@
               'Si las tres comprobaciones pasan y ningún revisor encuentra bloqueos, el agente registra la aceptación local, archiva el avance y comunica el siguiente paso.',
             ],
             phase: 3,
+            doc: 20,
+            cargo: 'Revisión',
           },
           {
             kind: 'edit',
@@ -2789,6 +4793,8 @@
               'El agente comunica qué comprobaciones pasaron, los bloqueos y el siguiente paso. Una revisión local limpia permite entregar el trabajo a /git-flow-master.',
             ],
             phase: 3,
+            doc: 21,
+            cargo: 'ACCEPT',
           },
           {
             kind: 'gh',
@@ -2805,6 +4811,8 @@
               'El código llegó a la rama de producción. Solo entonces el caso pasa a Automated, recibe la etiqueta automated y pierde automation-candidate.',
             ],
             phase: 3,
+            doc: 18,
+            cargo: 'test/42',
           },
           {
             kind: 'chat',
@@ -2821,6 +4829,8 @@
               'Si surge una laguna de cobertura, /test-documentation registra y prioriza el nuevo caso. Una decisión firmada permite que vuelva a entrar en automatización.',
             ],
             phase: 3,
+            doc: 17,
+            cargo: 'PR #205',
           },
           {
             title: 'Repaso · Revisar',
@@ -2939,6 +4949,43 @@
       }
       logos.forEach((b, i) => (b.onclick = () => type(i)));
 
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Detalle · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
       const automation = 'test-automation' === 'test-automation';
       const skill = automation ? 'Test automation' : 'Sprint testing';
       const icons = [
@@ -2967,7 +5014,11 @@
           el.animate(frames, {
             duration,
             delay,
-            easing: el.matches('.pointer,.pulse') ? 'linear' : 'cubic-bezier(.25,.72,.2,1)',
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
             fill: 'backwards',
           });
       }
@@ -3002,8 +5053,8 @@
                 { opacity: 0, transform: 'translateY(16px)' },
                 { opacity: 1, transform: 'none' },
               ],
-              390,
-              105 * i
+              780,
+              240 * i
             )
           );
         else {
@@ -3021,7 +5072,7 @@
                 { opacity: 1, offset: 0.75 },
                 { opacity: 0, transform: 'none' },
               ],
-              550
+              1380
             );
           }
           animate(
@@ -3031,17 +5082,80 @@
               { transform: 'scale(1.09)', offset: 0.65 },
               { transform: 'none' },
             ],
-            450,
-            start >= 0 ? 345 : 0
+            1160,
+            start >= 0 ? 900 : 0
           );
           animate(
             stage.querySelector('p'),
             [{ opacity: 0 }, { opacity: 1 }],
-            350,
-            start >= 0 ? 320 : 0
+            820,
+            start >= 0 ? 910 : 250
           );
         }
       }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
       const escapeText = v =>
         v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
       function highlight(line) {
@@ -3169,7 +5283,7 @@
             break;
           }
         }
-        return `<div class="pane ${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Ejemplo</small></div><div class="workspace">${view}</div></div>`;
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Ejemplo</small></div><div class="workspace">${view}</div></div>`;
       }
       function operate(stage, origin, oldCards, delay) {
         const el = stage.querySelector('.target');
@@ -3179,10 +5293,10 @@
           animate(
             cmd,
             [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-            480,
+            1310,
             delay
           );
-          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 200, delay + 440);
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
           return;
         }
         stage.querySelectorAll('.ticket').forEach(card => {
@@ -3192,7 +5306,7 @@
           animate(
             card,
             [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
-            500
+            1250
           );
         });
         const [x, y] = center(el);
@@ -3201,12 +5315,12 @@
           animate(
             code,
             [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-            420,
-            delay + 250
+            1060,
+            delay + 575
           );
         const rail = stage.querySelectorAll('.compare span');
         rail.forEach((line, i) =>
-          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 260, delay + i * 180)
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
         );
         const selected = stage.querySelector('.editor');
         if (selected && origin)
@@ -3216,7 +5330,7 @@
               { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
               { transform: 'none', opacity: 1 },
             ],
-            330
+            1010
           );
         const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
         const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
@@ -3236,7 +5350,7 @@
             { opacity: 1, transform: 'none', offset: 0.75 },
             { opacity: 0, transform: 'none' },
           ],
-          920,
+          1810,
           delay
         );
         animate(
@@ -3245,8 +5359,8 @@
             { boxShadow: 'inset 0 0 0 2px var(--ink)' },
             { boxShadow: 'inset 0 0 0 2px transparent' },
           ],
-          480,
-          delay + 455
+          915,
+          delay + 930
         );
         stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
           animate(
@@ -3255,8 +5369,8 @@
               { opacity: 0, transform: 'translateY(5px)' },
               { opacity: 1, transform: 'none' },
             ],
-            295,
-            delay + 470
+            775,
+            delay + 957
           )
         );
       }
@@ -3329,6 +5443,10 @@
         const changed = n !== page,
           dir = Math.sign(changed ? n - page : s - step);
         const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
         const origin = center(stage.querySelector('.here .tile, .target'));
         const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
         page = n;
@@ -3359,30 +5477,50 @@
           if (dir) enter(changed ? node : caption, dir);
         } else {
           stage.className = 'drill';
-          stage.innerHTML = crumb(x) + screenFor(x) + `<p class="caption">${x.words[s]}</p>`;
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
           const pane = stage.querySelector('.pane');
-          if (prev.kind === 'map' && origin) {
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
             const [cx, cy] = center(pane);
             animate(
               pane,
               [
                 {
-                  opacity: 0.1,
-                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.16)`,
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
                 },
                 { opacity: 1, transform: 'none' },
               ],
-              520
+              1320
             );
+            delay = 1000;
           } else if (changed) enter(pane, dir);
-          enter(stage.querySelector('p'), dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
           if (!reduced.matches)
-            operate(
-              stage,
-              changed ? null : origin,
-              changed ? [] : oldCards,
-              prev.kind === 'map' ? 390 : 0
-            );
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
         }
         $('back').disabled = n === 0;
         const end = n === last && s === steps[n] - 1;
