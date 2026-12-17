@@ -1,0 +1,11 @@
+{
+  "unit": "test-documentation",
+  "files": [
+    "packages/decks/test-documentation/how-it-works.es.html",
+    "packages/decks/test-documentation/how-it-works.en.html"
+  ],
+  "duration_min": 32,
+  "checks": "pass: docs:check, lint:check; format:check fails only on an untouched file (packages/pages-home/test-management.es.html)",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
