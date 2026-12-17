@@ -7,4 +7,4 @@ CONFLICT: Production handoff slide had no explicit AI Effort step although SKILL
 CONFLICT: Production examples used `UPEX-100` keys; replaced by fictional `DEMO-100` in the Detail topics (standard: fictional examples).
 STANDARD: The board frame needed per-slide column and ticket labels for the fleet slide; added optional `cols`, `tix`, `base`, `still` fields to the `board` case (defaults keep the pilot behavior).
 DOUBT: No skill invokes `/shift-left-testing` by itself (only `/agentic-qa-onboard` and `git-flow-master` route to it in tables), so the implicit line names `/agentic-qa-onboard` as the one verified routing source, not as a caller. Confirm the wording.
-DOUBT: `bun run format:check` fails on `packages/pages-home/test-management.es.html` (not this unit).
+LESSON: In a fresh cloud checkout the pre-push hook fails on 'Claude skills alias missing'; run 'bun run agents:compat' once before pushing.
