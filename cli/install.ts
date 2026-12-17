@@ -579,6 +579,19 @@ export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
 // project var never needs a hand-list entry to be deferred.
 const INSTALLER_DEFERRED_VARS = new Set<string>(VAR_MANIFEST.filter(s => s.scope !== 'core').map(s => s.name));
 
+const SHIPPED_MCP_VARS = new Set<string>(Object.values(MCP_SERVER_SECRETS).flat());
+const MANIFEST_VAR_NAMES = new Set<string>(VAR_MANIFEST.map(s => s.name));
+
+/**
+ * A variable that a project's MCP config names but that neither this boilerplate's
+ * shipped servers nor the variables manifest know: it belongs to a server the
+ * project added (an adopted repo's own Supabase, for example). The installer
+ * never asks for it; it only reports the name.
+ */
+export function isUndistributedMcpVar(name: string): boolean {
+  return !SHIPPED_MCP_VARS.has(name) && !MANIFEST_VAR_NAMES.has(name);
+}
+
 // The OFFERED set (manifest `critical: true`) is owned by the day-0 credentials
 // step. configureMcps skips any of these it encounters so the user is asked
 // exactly once.
@@ -1876,9 +1889,11 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const stillPending: string[] = [];
   const toAsk: string[] = [];
   const inShell: string[] = [];
+  const projectOwned: string[] = [];
 
   for (const name of required) {
     if ((envValues[name] ?? '').trim().length > 0) { continue; }
+    if (isUndistributedMcpVar(name)) { projectOwned.push(name); stillPending.push(name); continue; }
     const fromProcessEnv = process.env[name];
     if (fromProcessEnv && fromProcessEnv.trim().length > 0) { inShell.push(name); continue; }
     // OFFERED credentials are owned by the day-0 step, which asks the whole set
@@ -1930,6 +1945,9 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const deferred = stillPending.filter(n => INSTALLER_DEFERRED_VARS.has(n));
   if (deferred.length > 0) {
     out.dim(tr(`Para después (dependen de tu backend, base de datos o herramientas): ${deferred.join(', ')}. \`bun run setup:doctor\` las lista con su alcance.`, `For later (they depend on your backend, database or tools): ${deferred.join(', ')}. \`bun run setup:doctor\` lists them with their scope.`));
+  }
+  if (projectOwned.length > 0) {
+    out.dim(tr(`Variables de servidores MCP que este boilerplate no distribuye (los agregó el proyecto), no se preguntan: ${projectOwned.join(', ')}. Escríbelas en .env si las necesitas.`, `Variables of MCP servers this boilerplate does not ship (the project added them) are not asked: ${projectOwned.join(', ')}. Write them in .env if you need them.`));
   }
   state.pendingEnvVars = stillPending;
 

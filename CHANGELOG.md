@@ -16,6 +16,9 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (the installer asks only for MCP variables it ships)
+- **`bun setup` no longer asks for variables of MCP servers this boilerplate does not distribute.** A name that neither the shipped servers (`MCP_SERVER_SECRETS`) nor the variables manifest know (for example `SUPABASE_ACCESS_TOKEN` from a server an adopted repo added) is listed as project-owned and left for the person to write in `.env`. A new test pins the shipped server set and fails if a Dev-only name (`supabase`, `n8n`, `NEXT_PUBLIC_*`) enters the configs, the secret map or the manifest.
+
 ### Changed (DBHub 2 and its workflow skill)
 - **The DBHub MCP moves from `@bytebase/dbhub` 1.2.1 to 2.1.0** in every harness config. With the single source `dbhub.toml` ships, the tools are now `execute_sql` and `search_objects`, without the `_primary` suffix; a second `[[sources]]` block brings back `{tool}_{source_id}` for every source. The DB doctrine, the `db` capability (which needs both names from one server, since the claude.ai Supabase connector also has an `execute_sql`) and the DBHub docs pages say so.
 - **The upstream `dbhub` skill is a project-level community skill**: the explore-then-query workflow, loaded before `[DB_TOOL]`. Gitignored like the other T3 skills.
