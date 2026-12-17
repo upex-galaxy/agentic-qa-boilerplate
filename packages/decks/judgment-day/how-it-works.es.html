@@ -2235,7 +2235,10 @@
       }
       #reading svg.dg text {
         fill: var(--text);
-        font: 600 15px -apple-system, 'Segoe UI', sans-serif;
+        font:
+          600 15px -apple-system,
+          'Segoe UI',
+          sans-serif;
       }
       #reading svg.dg .t-l {
         fill: var(--ink);
@@ -2270,7 +2273,7 @@
       #reading pre {
         overflow-x: auto;
       }
-        </style>
+    </style>
   </head>
   <body>
     <header>
@@ -2451,8 +2454,11 @@
             </g>
           </svg>
         </div>
-        <h1 style="--len:13">/judgment-<span>day</span></h1>
-        <p>Dos jueces ciegos revisan el mismo cambio y el agente arregla lo confirmado y vuelve a juzgar hasta un veredicto final.</p>
+        <h1 style="--len: 13">/judgment-<span>day</span></h1>
+        <p>
+          Dos jueces ciegos revisan el mismo cambio y el agente arregla lo confirmado y vuelve a
+          juzgar hasta un veredicto final.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
             <button id="m-exp" aria-pressed="true">Explícita</button>
@@ -2648,7 +2654,12 @@
       </div>
       <p>El agente abre la guía que necesita en cada paso.</p>
       <ul>
-        <li>prompts-and-formats.md<span>Prompts del juez y del agente de arreglo, regla de severidad, tabla de veredicto y frases por idioma</span></li>
+        <li>
+          prompts-and-formats.md<span
+            >Prompts del juez y del agente de arreglo, regla de severidad, tabla de veredicto y
+            frases por idioma</span
+          >
+        </li>
       </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
@@ -2663,210 +2674,534 @@
       </div>
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
-<template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
-<p>Agentic QA · Skill de revisión</p>
-    <h3>/judgment-day</h3>
-    <p>Dos jueces revisan el mismo cambio en paralelo, sin ver lo que encontró el otro. Lo que señalan los dos se arregla y se vuelve a juzgar; el veredicto final es <b>APPROVED</b> o <b>ESCALATED</b>, nunca "más o menos".</p>
-    <div><span class="ref-chip">Solo con disparo explícito</span>
-      <span class="ref-chip">Dos jueces ciegos en paralelo</span>
-      <span class="ref-chip">T2 vendorizada · Apache-2.0</span>
-    </div>
-  
-<div class="ref-notes">Deck de la skill judgment-day. La idea central: la ceguera de los jueces es todo el valor. Si un juez ve el veredicto del otro, dos revisiones colapsan en una.</div>
-</template>
-<template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla">
-<p>Cuándo usarla</p>
-    <h3>Un veredicto <span>binario</span> sobre algo concreto</h3>
-    <table><thead><tr><th>Lo que querés</th><th>Con qué</th></tr></thead><tbody><tr><td><b>Un veredicto ciego APPROVED / ESCALATED sobre un diff, una feature, un PR o una porción de arquitectura</b></td><td class="ref-mono">/judgment-day</td></tr><tr><td>Feedback sobre el PR de un colega, con severidad calibrada y cada hallazgo citando doctrina</td><td><span class="ref-mono">/pr-review-lead</span></td></tr><tr><td>Revisar tus propios cambios sin commitear antes de abrir el PR</td><td>el flujo de code review por defecto (<span class="ref-mono">/code-review</span> si está instalado)</td></tr><tr><td>Un typo, un cambio de formato o un archivo autogenerado</td><td>nada: dos jueces, síntesis y re-juicio cuestan más de lo que vale el veredicto</td></tr><tr><td>Un diff de más de 30 archivos</td><td>partirlo en revisiones por área y sintetizar a mano: pasado ese tamaño la señal se degrada</td></tr></tbody></table>
-    <div><div class="ref-card"><p class="ref-lbl">Objetivo poco claro</p><p>Si no está claro qué se juzga, la skill pregunta el alcance y no lanza a ningún juez. Archivos, feature, PR o porción de arquitectura: algo que se pueda nombrar.</p></div>
-      <div class="ref-card ref-warn"><p class="ref-lbl ref-warn">Nunca automática</p><p>Se carga solo cuando la pedís: <i>"judgment day"</i>, <i>"dual review"</i>, <i>"adversarial review"</i>, <i>"juzgar"</i>, <i>"que lo juzguen"</i>.</p></div>
-    </div>
-  
-<div class="ref-notes">Filas 2 y 3 salen de la tabla "When to use this vs. a sibling skill" de pr-review-lead. Filas 4 y 5 son los anti-patrones J5 y J3 del SKILL.md de judgment-day. El disparo explícito es el Activation Contract.</div>
-</template>
-<template id="doc3" data-phase="0" data-doc="3" data-label="De dónde viene">
-<p>Origen</p>
-    <h3>Una skill <span>vendorizada</span>, con su licencia</h3>
-    <div><div><p class="ref-lbl">Frontmatter del SKILL.md (extracto)</p>
-        <pre>name: judgment-day
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
+      <p>Agentic QA · Skill de revisión</p>
+      <h3>/judgment-day</h3>
+      <p>
+        Dos jueces revisan el mismo cambio en paralelo, sin ver lo que encontró el otro. Lo que
+        señalan los dos se arregla y se vuelve a juzgar; el veredicto final es <b>APPROVED</b> o
+        <b>ESCALATED</b>, nunca "más o menos".
+      </p>
+      <div>
+        <span class="ref-chip">Solo con disparo explícito</span>
+        <span class="ref-chip">Dos jueces ciegos en paralelo</span>
+        <span class="ref-chip">T2 vendorizada · Apache-2.0</span>
+      </div>
+
+      <div class="ref-notes">
+        Deck de la skill judgment-day. La idea central: la ceguera de los jueces es todo el valor.
+        Si un juez ve el veredicto del otro, dos revisiones colapsan en una.
+      </div>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Cuándo usarla">
+      <p>Cuándo usarla</p>
+      <h3>Un veredicto <span>binario</span> sobre algo concreto</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Lo que querés</th>
+            <th>Con qué</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <b
+                >Un veredicto ciego APPROVED / ESCALATED sobre un diff, una feature, un PR o una
+                porción de arquitectura</b
+              >
+            </td>
+            <td class="ref-mono">/judgment-day</td>
+          </tr>
+          <tr>
+            <td>
+              Feedback sobre el PR de un colega, con severidad calibrada y cada hallazgo citando
+              doctrina
+            </td>
+            <td><span class="ref-mono">/pr-review-lead</span></td>
+          </tr>
+          <tr>
+            <td>Revisar tus propios cambios sin commitear antes de abrir el PR</td>
+            <td>
+              el flujo de code review por defecto (<span class="ref-mono">/code-review</span> si
+              está instalado)
+            </td>
+          </tr>
+          <tr>
+            <td>Un typo, un cambio de formato o un archivo autogenerado</td>
+            <td>nada: dos jueces, síntesis y re-juicio cuestan más de lo que vale el veredicto</td>
+          </tr>
+          <tr>
+            <td>Un diff de más de 30 archivos</td>
+            <td>
+              partirlo en revisiones por área y sintetizar a mano: pasado ese tamaño la señal se
+              degrada
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Objetivo poco claro</p>
+          <p>
+            Si no está claro qué se juzga, la skill pregunta el alcance y no lanza a ningún juez.
+            Archivos, feature, PR o porción de arquitectura: algo que se pueda nombrar.
+          </p>
+        </div>
+        <div class="ref-card ref-warn">
+          <p class="ref-lbl ref-warn">Nunca automática</p>
+          <p>
+            Se carga solo cuando la pedís: <i>"judgment day"</i>, <i>"dual review"</i>,
+            <i>"adversarial review"</i>, <i>"juzgar"</i>, <i>"que lo juzguen"</i>.
+          </p>
+        </div>
+      </div>
+
+      <div class="ref-notes">
+        Filas 2 y 3 salen de la tabla "When to use this vs. a sibling skill" de pr-review-lead.
+        Filas 4 y 5 son los anti-patrones J5 y J3 del SKILL.md de judgment-day. El disparo explícito
+        es el Activation Contract.
+      </div>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="De dónde viene">
+      <p>Origen</p>
+      <h3>Una skill <span>vendorizada</span>, con su licencia</h3>
+      <div>
+        <div>
+          <p class="ref-lbl">Frontmatter del SKILL.md (extracto)</p>
+          <pre>
+name: judgment-day
 license: Apache-2.0
 complementary_categories: [meta-skill]
 metadata:
   kind: workflow
   author: gentleman-programming
   vendored_from: "https://github.com/
-    Gentleman-Programming/gentle-ai"</pre>
+    Gentleman-Programming/gentle-ai"</pre
+          >
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Tier T2: vendorizada</p>
+            <p>
+              Copiada desde gentle-ai y commiteada en
+              <span class="ref-mono">.agents/skills/judgment-day/</span>. La licencia y la
+              atribución viajan en el frontmatter;
+              <span class="ref-mono">metadata.vendored_from</span> apunta al upstream.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Sin dependencia del upstream</p>
+            <p>
+              El instalador no corre gentle-ai: conecta Engram con
+              <span class="ref-mono">engram setup</span>. Esta skill tampoco necesita gentle-ai: ya
+              está en el repo.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Dos etiquetas, dos preguntas</p>
+            <p>
+              El tier dice de dónde viene (T2). El <span class="ref-mono">kind</span> dice qué hace
+              (<span class="ref-mono">workflow</span>). Una no implica la otra.
+            </p>
+          </div>
+        </div>
       </div>
-      <div><div class="ref-card"><p class="ref-lbl">Tier T2: vendorizada</p><p>Copiada desde gentle-ai y commiteada en <span class="ref-mono">.agents/skills/judgment-day/</span>. La licencia y la atribución viajan en el frontmatter; <span class="ref-mono">metadata.vendored_from</span> apunta al upstream.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Sin dependencia del upstream</p><p>El instalador no corre gentle-ai: conecta Engram con <span class="ref-mono">engram setup</span>. Esta skill tampoco necesita gentle-ai: ya está en el repo.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Dos etiquetas, dos preguntas</p><p>El tier dice de dónde viene (T2). El <span class="ref-mono">kind</span> dice qué hace (<span class="ref-mono">workflow</span>). Una no implica la otra.</p></div>
+
+      <div class="ref-notes">
+        Fuentes: frontmatter de .agents/skills/judgment-day/SKILL.md;
+        agentic-qa-core/references/skill-composition-strategy.md (tier T2, "No upstream dependency",
+        las tres etiquetas independientes); .agents/instructions/agent-skills-and-mcps.md (Memory
+        install scope). La versión upstream también está en el frontmatter; no la copiamos acá
+        porque cambia.
       </div>
-    </div>
-  
-<div class="ref-notes">Fuentes: frontmatter de .agents/skills/judgment-day/SKILL.md; agentic-qa-core/references/skill-composition-strategy.md (tier T2, "No upstream dependency", las tres etiquetas independientes); .agents/instructions/agent-skills-and-mcps.md (Memory install scope). La versión upstream también está en el frontmatter; no la copiamos acá porque cambia.</div>
-</template>
-<template id="doc4" data-phase="0" data-doc="4" data-label="Mapa de la skill">
-<p>Mapa</p>
-    <h3>Juzgar, sintetizar, arreglar y <span>volver a juzgar</span></h3>
-    <svg class="dg" viewBox="0 0 1200 440" role="img" aria-label="Flujo de judgment-day: objetivo, resolución de skills, dos jueces en paralelo, síntesis, veredicto, y un ciclo de fix con re-juicio">
-      <defs><marker id="jd-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ar"/></marker></defs>
-      <rect class="bx" x="0" y="65" width="170" height="90" rx="10"/>
-      <text class="t-l" x="14" y="88">PASO 1</text>
-      <text class="t-b" x="14" y="112">Confirmar objetivo</text>
-      <text class="t-s" x="14" y="134">y criterios extra</text>
-      <path class="ln" d="M170 110H198" marker-end="url(#jd-a)"/>
-      <rect class="bx" x="200" y="65" width="190" height="90" rx="10"/>
-      <text class="t-l" x="214" y="88">PASO 2</text>
-      <text class="t-b" x="214" y="112">Resolver skills</text>
-      <text class="t-s" x="214" y="134">mismo bloque a los dos</text>
-      <path class="ln" d="M390 110H410V57H428" marker-end="url(#jd-a)"/>
-      <path class="ln" d="M410 110V162H428" marker-end="url(#jd-a)"/>
-      <rect class="bx-acc" x="430" y="20" width="200" height="75" rx="10"/>
-      <text class="t-l" x="444" y="43">PASO 3 · JUEZ A</text>
-      <text class="t-b" x="444" y="68">Busca problemas</text>
-      <text class="t-s" x="444" y="87">solo hallazgos, sin elogios</text>
-      <text class="t-l" x="444" y="115" style="fill:var(--rf-accent3)">PARALELO · A NO VE A B</text>
-      <rect class="bx-acc" x="430" y="125" width="200" height="75" rx="10"/>
-      <text class="t-l" x="444" y="148">PASO 3 · JUEZ B</text>
-      <text class="t-b" x="444" y="173">Mismo prompt</text>
-      <text class="t-s" x="444" y="192">mismo objetivo y criterios</text>
-      <path class="ln" d="M630 57H655V108H678" marker-end="url(#jd-a)"/>
-      <path class="ln" d="M630 162H655V112"/>
-      <rect class="bx" x="680" y="65" width="190" height="90" rx="10"/>
-      <text class="t-l" x="694" y="88">PASO 4</text>
-      <text class="t-b" x="694" y="112">Síntesis</text>
-      <text class="t-s" x="694" y="134">espera a los dos jueces</text>
-      <path class="ln" d="M870 110H890V60H908" marker-end="url(#jd-a)"/>
-      <path class="ln" d="M890 110V165H908" marker-end="url(#jd-a)"/>
-      <rect class="bx-good" x="910" y="20" width="285" height="80" rx="10"/>
-      <text class="t-m" x="924" y="48" style="fill:var(--good)">JUDGMENT: APPROVED</text>
-      <text class="t-s" x="924" y="72">cero CRITICAL y cero WARNING real</text>
-      <text class="t-s" x="924" y="90">confirmados</text>
-      <rect class="bx-bad" x="910" y="125" width="285" height="80" rx="10"/>
-      <text class="t-m" x="924" y="153" style="fill:var(--bad)">JUDGMENT: ESCALATED</text>
-      <text class="t-s" x="924" y="177">los jueces se contradicen, o el</text>
-      <text class="t-s" x="924" y="195">humano decide no seguir</text>
-      <text class="t-l" x="788" y="262">SI HAY HALLAZGOS CONFIRMADOS</text>
-      <path class="ln" d="M775 155V286" marker-end="url(#jd-a)"/>
-      <rect class="bx-warn" x="680" y="290" width="190" height="90" rx="10"/>
-      <text class="t-l" x="694" y="313" style="fill:var(--warn)">PASO 5 · HUMANO</text>
-      <text class="t-b" x="694" y="337">Los arreglo?</text>
-      <text class="t-s" x="694" y="359">pregunta en la ronda 1</text>
-      <path class="ln" d="M680 335H632" marker-end="url(#jd-a)"/>
-      <rect class="bx" x="430" y="290" width="200" height="90" rx="10"/>
-      <text class="t-l" x="444" y="313">AGENTE DE FIX</text>
-      <text class="t-b" x="444" y="337">Solo lo confirmado</text>
-      <text class="t-s" x="444" y="359">un agente aparte</text>
-      <path class="ln" d="M430 335H392" marker-end="url(#jd-a)"/>
-      <rect class="bx-acc" x="200" y="290" width="190" height="90" rx="10"/>
-      <text class="t-l" x="214" y="313">PASO 6</text>
-      <text class="t-b" x="214" y="337">Re-juicio</text>
-      <text class="t-s" x="214" y="359">A y B otra vez, en paralelo</text>
-      <path class="ln-d" d="M295 290V232H530V204" marker-end="url(#jd-a)"/>
-      <text class="t-s" x="0" y="425">Después de 2 iteraciones de fix con problemas pendientes, la skill pregunta si seguir.</text>
-    </svg>
-  
-<div class="ref-notes">Los seis pasos de "Execution Steps" del SKILL.md; el séptimo es una verificación: antes de cualquier acción terminal, toda Judgment Day activa tiene que tener estado terminal. Los únicos estados terminales son APPROVED y ESCALATED.</div>
-</template>
-<template id="doc5" data-phase="0" data-doc="5" data-label="Leer y resolver skills">
-<p>Pasos 1 y 2</p>
-    <h3>Los jueces puntúan contra <span>este repo</span></h3>
-    <div><div class="ref-card">
-        <p class="ref-lbl">Qué se lee, en este orden</p>
-        <ol>
-          <li>El diff, archivos, PR o porción que nombraste: el objetivo literal.</li>
-          <li><span class="ref-mono">AGENTS.md</span>: convenciones y Critical Rules, no "buenas prácticas" genéricas.</li>
-          <li><span class="ref-mono">.agents/skills/REGISTRY.md</span>: qué skills del repo aplican a esos archivos.</li>
-          <li>La intención declarada: spec, descripción del PR o ticket.</li>
-          <li><span class="ref-mono">references/prompts-and-formats.md</span>: prompts y formatos.</li>
-          <li>Desde la ronda 2: lo que dijeron los jueces antes.</li>
-        </ol>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Mapa de la skill">
+      <p>Mapa</p>
+      <h3>Juzgar, sintetizar, arreglar y <span>volver a juzgar</span></h3>
+      <svg
+        class="dg"
+        viewBox="0 0 1200 440"
+        role="img"
+        aria-label="Flujo de judgment-day: objetivo, resolución de skills, dos jueces en paralelo, síntesis, veredicto, y un ciclo de fix con re-juicio"
+      >
+        <defs>
+          <marker
+            id="jd-a"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
+            <path d="M0 0L10 5L0 10z" class="ar" />
+          </marker>
+        </defs>
+        <rect class="bx" x="0" y="65" width="170" height="90" rx="10" />
+        <text class="t-l" x="14" y="88">PASO 1</text>
+        <text class="t-b" x="14" y="112">Confirmar objetivo</text>
+        <text class="t-s" x="14" y="134">y criterios extra</text>
+        <path class="ln" d="M170 110H198" marker-end="url(#jd-a)" />
+        <rect class="bx" x="200" y="65" width="190" height="90" rx="10" />
+        <text class="t-l" x="214" y="88">PASO 2</text>
+        <text class="t-b" x="214" y="112">Resolver skills</text>
+        <text class="t-s" x="214" y="134">mismo bloque a los dos</text>
+        <path class="ln" d="M390 110H410V57H428" marker-end="url(#jd-a)" />
+        <path class="ln" d="M410 110V162H428" marker-end="url(#jd-a)" />
+        <rect class="bx-acc" x="430" y="20" width="200" height="75" rx="10" />
+        <text class="t-l" x="444" y="43">PASO 3 · JUEZ A</text>
+        <text class="t-b" x="444" y="68">Busca problemas</text>
+        <text class="t-s" x="444" y="87">solo hallazgos, sin elogios</text>
+        <text class="t-l" x="444" y="115" style="fill: var(--rf-accent3)">
+          PARALELO · A NO VE A B
+        </text>
+        <rect class="bx-acc" x="430" y="125" width="200" height="75" rx="10" />
+        <text class="t-l" x="444" y="148">PASO 3 · JUEZ B</text>
+        <text class="t-b" x="444" y="173">Mismo prompt</text>
+        <text class="t-s" x="444" y="192">mismo objetivo y criterios</text>
+        <path class="ln" d="M630 57H655V108H678" marker-end="url(#jd-a)" />
+        <path class="ln" d="M630 162H655V112" />
+        <rect class="bx" x="680" y="65" width="190" height="90" rx="10" />
+        <text class="t-l" x="694" y="88">PASO 4</text>
+        <text class="t-b" x="694" y="112">Síntesis</text>
+        <text class="t-s" x="694" y="134">espera a los dos jueces</text>
+        <path class="ln" d="M870 110H890V60H908" marker-end="url(#jd-a)" />
+        <path class="ln" d="M890 110V165H908" marker-end="url(#jd-a)" />
+        <rect class="bx-good" x="910" y="20" width="285" height="80" rx="10" />
+        <text class="t-m" x="924" y="48" style="fill: var(--good)">JUDGMENT: APPROVED</text>
+        <text class="t-s" x="924" y="72">cero CRITICAL y cero WARNING real</text>
+        <text class="t-s" x="924" y="90">confirmados</text>
+        <rect class="bx-bad" x="910" y="125" width="285" height="80" rx="10" />
+        <text class="t-m" x="924" y="153" style="fill: var(--bad)">JUDGMENT: ESCALATED</text>
+        <text class="t-s" x="924" y="177">los jueces se contradicen, o el</text>
+        <text class="t-s" x="924" y="195">humano decide no seguir</text>
+        <text class="t-l" x="788" y="262">SI HAY HALLAZGOS CONFIRMADOS</text>
+        <path class="ln" d="M775 155V286" marker-end="url(#jd-a)" />
+        <rect class="bx-warn" x="680" y="290" width="190" height="90" rx="10" />
+        <text class="t-l" x="694" y="313" style="fill: var(--warn)">PASO 5 · HUMANO</text>
+        <text class="t-b" x="694" y="337">Los arreglo?</text>
+        <text class="t-s" x="694" y="359">pregunta en la ronda 1</text>
+        <path class="ln" d="M680 335H632" marker-end="url(#jd-a)" />
+        <rect class="bx" x="430" y="290" width="200" height="90" rx="10" />
+        <text class="t-l" x="444" y="313">AGENTE DE FIX</text>
+        <text class="t-b" x="444" y="337">Solo lo confirmado</text>
+        <text class="t-s" x="444" y="359">un agente aparte</text>
+        <path class="ln" d="M430 335H392" marker-end="url(#jd-a)" />
+        <rect class="bx-acc" x="200" y="290" width="190" height="90" rx="10" />
+        <text class="t-l" x="214" y="313">PASO 6</text>
+        <text class="t-b" x="214" y="337">Re-juicio</text>
+        <text class="t-s" x="214" y="359">A y B otra vez, en paralelo</text>
+        <path class="ln-d" d="M295 290V232H530V204" marker-end="url(#jd-a)" />
+        <text class="t-s" x="0" y="425">
+          Después de 2 iteraciones de fix con problemas pendientes, la skill pregunta si seguir.
+        </text>
+      </svg>
+
+      <div class="ref-notes">
+        Los seis pasos de "Execution Steps" del SKILL.md; el séptimo es una verificación: antes de
+        cualquier acción terminal, toda Judgment Day activa tiene que tener estado terminal. Los
+        únicos estados terminales son APPROVED y ESCALATED.
       </div>
-      <div><div class="ref-card"><p class="ref-lbl">Un solo bloque de skills</p><p>Del registro sale un bloque <span class="ref-mono">Skills to load before work</span>. Va <b>idéntico</b> al prompt de cada juez y al del agente de fix.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Se juzga la intención declarada</p><p>Los jueces comparan contra lo que el cambio dice querer hacer, no contra lo que ellos imaginan que debería hacer.</p></div>
-        <div class="ref-card ref-warn"><p class="ref-lbl ref-warn">Sin registro</p><p>Avisa, sigue con criterios genéricos y lo deja escrito: <span class="ref-mono">Skill Resolution: none</span>.</p></div>
+    </template>
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Leer y resolver skills">
+      <p>Pasos 1 y 2</p>
+      <h3>Los jueces puntúan contra <span>este repo</span></h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Qué se lee, en este orden</p>
+          <ol>
+            <li>El diff, archivos, PR o porción que nombraste: el objetivo literal.</li>
+            <li>
+              <span class="ref-mono">AGENTS.md</span>: convenciones y Critical Rules, no "buenas
+              prácticas" genéricas.
+            </li>
+            <li>
+              <span class="ref-mono">.agents/skills/REGISTRY.md</span>: qué skills del repo aplican
+              a esos archivos.
+            </li>
+            <li>La intención declarada: spec, descripción del PR o ticket.</li>
+            <li>
+              <span class="ref-mono">references/prompts-and-formats.md</span>: prompts y formatos.
+            </li>
+            <li>Desde la ronda 2: lo que dijeron los jueces antes.</li>
+          </ol>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Un solo bloque de skills</p>
+            <p>
+              Del registro sale un bloque <span class="ref-mono">Skills to load before work</span>.
+              Va <b>idéntico</b> al prompt de cada juez y al del agente de fix.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Se juzga la intención declarada</p>
+            <p>
+              Los jueces comparan contra lo que el cambio dice querer hacer, no contra lo que ellos
+              imaginan que debería hacer.
+            </p>
+          </div>
+          <div class="ref-card ref-warn">
+            <p class="ref-lbl ref-warn">Sin registro</p>
+            <p>
+              Avisa, sigue con criterios genéricos y lo deja escrito:
+              <span class="ref-mono">Skill Resolution: none</span>.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-  
-<div class="ref-notes">Orden de lectura: sección "Inputs" del SKILL.md, que permite cortar antes cuando el objetivo es chico. La resolución de skills es la primera Hard Rule. Cada respuesta de juez y de fix termina con una línea Skill Resolution: paths-injected, fallback-registry, fallback-path o none.</div>
-</template>
-<template id="doc6" data-phase="1" data-doc="6" data-label="Los jueces">
-<p>Paso 3 · Juzgar</p>
-    <h3>Dos jueces, <span>un mismo</span> brief</h3>
-    <div><div class="ref-card">
-        <p class="ref-lbl">Lo que recibe cada juez</p>
-        <p>"Sos un revisor adversarial. Tu <b>único</b> trabajo es encontrar problemas." Mismo objetivo, mismo bloque de skills y estos criterios:</p>
-        <ul>
-          <li><b>Correctness:</b> errores lógicos, comportamiento que no coincide</li>
-          <li><b>Edge cases:</b> estados, entradas o límites de plataforma que faltan</li>
-          <li><b>Error handling:</b> propagación, logging, recuperación</li>
-          <li><b>Performance:</b> N+1, loops de más, asignaciones excesivas</li>
-          <li><b>Security:</b> inyección, secretos, límites de autenticación</li>
-          <li><b>Naming/conventions:</b> los estándares del proyecto</li>
-        </ul>
-        <p>Más los criterios propios que hayas pedido.</p>
+
+      <div class="ref-notes">
+        Orden de lectura: sección "Inputs" del SKILL.md, que permite cortar antes cuando el objetivo
+        es chico. La resolución de skills es la primera Hard Rule. Cada respuesta de juez y de fix
+        termina con una línea Skill Resolution: paths-injected, fallback-registry, fallback-path o
+        none.
       </div>
-      <div><div class="ref-card"><p class="ref-lbl">Lo que devuelve</p><p>Solo hallazgos, sin elogios. Cada uno con severidad, archivo (y línea), qué está mal y por qué importa, y el fix en una línea. Si no hay nada: <span class="ref-mono">VERDICT: CLEAN</span>.</p></div>
-        <div class="ref-card ref-warn"><p class="ref-lbl ref-warn">El orquestador no revisa</p><p>La sesión que coordina nunca revisa el código ella misma. Lanza a los dos jueces a la vez, por delegación, y espera a ambos: un veredicto parcial no se acepta.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Ciegos de verdad</p><p>Un brief distinto por juez produce veredictos distintos que parecen desacuerdo real y son un artefacto del brief.</p></div>
+    </template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="Los jueces">
+      <p>Paso 3 · Juzgar</p>
+      <h3>Dos jueces, <span>un mismo</span> brief</h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Lo que recibe cada juez</p>
+          <p>
+            "Sos un revisor adversarial. Tu <b>único</b> trabajo es encontrar problemas." Mismo
+            objetivo, mismo bloque de skills y estos criterios:
+          </p>
+          <ul>
+            <li><b>Correctness:</b> errores lógicos, comportamiento que no coincide</li>
+            <li><b>Edge cases:</b> estados, entradas o límites de plataforma que faltan</li>
+            <li><b>Error handling:</b> propagación, logging, recuperación</li>
+            <li><b>Performance:</b> N+1, loops de más, asignaciones excesivas</li>
+            <li><b>Security:</b> inyección, secretos, límites de autenticación</li>
+            <li><b>Naming/conventions:</b> los estándares del proyecto</li>
+          </ul>
+          <p>Más los criterios propios que hayas pedido.</p>
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Lo que devuelve</p>
+            <p>
+              Solo hallazgos, sin elogios. Cada uno con severidad, archivo (y línea), qué está mal y
+              por qué importa, y el fix en una línea. Si no hay nada:
+              <span class="ref-mono">VERDICT: CLEAN</span>.
+            </p>
+          </div>
+          <div class="ref-card ref-warn">
+            <p class="ref-lbl ref-warn">El orquestador no revisa</p>
+            <p>
+              La sesión que coordina nunca revisa el código ella misma. Lanza a los dos jueces a la
+              vez, por delegación, y espera a ambos: un veredicto parcial no se acepta.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Ciegos de verdad</p>
+            <p>
+              Un brief distinto por juez produce veredictos distintos que parecen desacuerdo real y
+              son un artefacto del brief.
+            </p>
+          </div>
+        </div>
       </div>
-    </div>
-  
-<div class="ref-notes">El prompt completo está en references/prompts-and-formats.md, "Judge Prompt". Hard rules: lanzar dos jueces ciegos en paralelo, nunca revisar el código uno mismo, esperar a ambos antes de sintetizar. Anti-patrones J1 (nunca mostrar un veredicto al otro juez) y J6 (nunca prompts, criterios o contexto distintos).</div>
-</template>
-<template id="doc7" data-phase="1" data-doc="7" data-label="Severidades">
-<p>Paso 3 · Juzgar</p>
-    <h3>Cuatro severidades y <span>una regla</span> que las separa</h3>
-    <div><div class="ref-card ref-bad"><p class="ref-lbl ref-bad">CRITICAL</p><p>Un problema que bloquea. Si los dos jueces lo encuentran, está confirmado y hay que resolverlo para aprobar.</p></div>
-      <div class="ref-card ref-warn"><p class="ref-lbl ref-warn">WARNING (real)</p><p>El <b>uso normal y previsto</b> puede dispararlo. Confirmado, también bloquea la aprobación.</p></div>
-      <div class="ref-card"><p class="ref-lbl">WARNING (theoretical)</p><p>Solo se dispara por un camino forzado, malicioso o imposible. Baja a <b>INFO</b>: se reporta, no bloquea.</p></div>
-      <div class="ref-card"><p class="ref-lbl">SUGGESTION</p><p>Una mejora posible. Puede quedar pendiente sin impedir el veredicto.</p></div>
-    </div>
-    <div class="ref-card">
-      <p class="ref-lbl">Criterio de aprobación desde la ronda 1</p>
-      <p>Cero CRITICAL confirmados y cero WARNING (real) confirmados. Las advertencias teóricas y las sugerencias pueden quedar.</p>
-    </div>
-  
-<div class="ref-notes">La regla real vs teórica es una Hard Rule y también está en el prompt de cada juez. La distinción importa porque decide qué bloquea: un hallazgo teórico tratado como real dispara un ciclo de fix que no hacía falta.</div>
-</template>
-<template id="doc8" data-phase="2" data-doc="8" data-label="Síntesis">
-<p>Paso 4 · Sintetizar</p>
-    <h3>Qué pasa cuando los jueces <span>coinciden</span> o no</h3>
-    <table><thead><tr><th>Situación</th><th>Qué hace la skill</th></tr></thead><tbody><tr><td>Los dos encuentran el mismo CRITICAL o WARNING real</td><td><b class="ref-good">Confirmado.</b> Se pregunta o se arregla según la ronda.</td></tr><tr><td>Lo encuentra un solo juez</td><td><b class="ref-warn">Sospechoso.</b> Se reporta y se clasifica; nunca se arregla solo.</td></tr><tr><td>Los jueces se contradicen</td><td><b class="ref-bad">Escala</b> a una decisión manual tuya.</td></tr><tr><td>Ronda 2 o más, solo advertencias teóricas o sugerencias</td><td>Se reportan como INFO; no se vuelve a juzgar.</td></tr></tbody></table>
-    <p class="ref-lbl">La tabla de veredicto (formato)</p>
-    <table><thead><tr><th>Hallazgo</th><th>Juez A</th><th>Juez B</th><th>Severidad</th><th>Estado</th></tr></thead><tbody><tr><td>Falta un null check en el handler</td><td class="ref-good">✅</td><td class="ref-good">✅</td><td class="ref-mono">CRITICAL</td><td>Confirmado</td></tr><tr><td>Caso borde de un volumen raíz en Windows</td><td class="ref-bad">❌</td><td class="ref-good">✅</td><td class="ref-mono">WARNING (theoretical)</td><td>INFO</td></tr><tr><td>Un nombre que no sigue la convención</td><td class="ref-good">✅</td><td class="ref-bad">❌</td><td class="ref-mono">SUGGESTION</td><td>Sospechoso</td></tr></tbody></table>
-  
-<div class="ref-notes">Tabla de "Decision Gates" del SKILL.md y la "Verdict Table" de references/prompts-and-formats.md, con los ejemplos traducidos. Si la síntesis descarta el rechazo de un juez, tiene que escribir por qué (anti-patrón J4): un descarte silencioso borra la pista de auditoría.</div>
-</template>
-<template id="doc9" data-phase="3" data-doc="9" data-label="Arreglar y re-juzgar">
-<p>Pasos 5 y 6 · Arreglar</p>
-    <h3>Un fix sin re-juicio <span>no cuenta</span></h3>
-    <div><div class="ref-wf-node"><span>Ronda 1</span><h4>Te pregunta</h4><p>antes de arreglar lo confirmado</p></div>
-      <div class="ref-wf-node"><span>Fix</span><h4>Agente aparte</h4><p>solo los hallazgos que aprobaste</p></div>
-      <div class="ref-wf-node"><span>En seguida</span><h4>Re-juicio en paralelo</h4><p>A y B, antes de commit, push o cierre</p></div>
-      <div class="ref-wf-node"><span>2 iteraciones</span><h4>Te pregunta otra vez</h4><p>si quedan problemas: seguimos?</p></div>
-    </div>
-    <div><div class="ref-card">
-        <p class="ref-lbl">Lo que tiene permitido el agente de fix</p>
-        <ul>
-          <li>Arreglar solo los issues confirmados.</li>
-          <li>Nada de refactor más allá del fix; código no señalado, intacto.</li>
-          <li>Si el mismo patrón se repite en los archivos que toca, lo arregla en todas sus apariciones.</li>
-          <li>Devuelve archivo, línea y resumen de cada fix.</li>
-        </ul>
+
+      <div class="ref-notes">
+        El prompt completo está en references/prompts-and-formats.md, "Judge Prompt". Hard rules:
+        lanzar dos jueces ciegos en paralelo, nunca revisar el código uno mismo, esperar a ambos
+        antes de sintetizar. Anti-patrones J1 (nunca mostrar un veredicto al otro juez) y J6 (nunca
+        prompts, criterios o contexto distintos).
       </div>
-      <div><div class="ref-card ref-warn"><p class="ref-lbl ref-warn">Por qué re-juzgar siempre</p><p>Un fix puede romper otra cosa. Solo un veredicto doble, nuevo, confirma que el cambio quedó limpio.</p></div>
-        <div class="ref-card"><p class="ref-lbl">Cómo termina</p><p>Solo en <span class="ref-mono">JUDGMENT: APPROVED</span> o <span class="ref-mono">JUDGMENT: ESCALATED</span>, o cuando vos pedís parar.</p></div>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Severidades">
+      <p>Paso 3 · Juzgar</p>
+      <h3>Cuatro severidades y <span>una regla</span> que las separa</h3>
+      <div>
+        <div class="ref-card ref-bad">
+          <p class="ref-lbl ref-bad">CRITICAL</p>
+          <p>
+            Un problema que bloquea. Si los dos jueces lo encuentran, está confirmado y hay que
+            resolverlo para aprobar.
+          </p>
+        </div>
+        <div class="ref-card ref-warn">
+          <p class="ref-lbl ref-warn">WARNING (real)</p>
+          <p>
+            El <b>uso normal y previsto</b> puede dispararlo. Confirmado, también bloquea la
+            aprobación.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">WARNING (theoretical)</p>
+          <p>
+            Solo se dispara por un camino forzado, malicioso o imposible. Baja a <b>INFO</b>: se
+            reporta, no bloquea.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">SUGGESTION</p>
+          <p>Una mejora posible. Puede quedar pendiente sin impedir el veredicto.</p>
+        </div>
       </div>
-    </div>
-  
-<div class="ref-notes">Hard rules: preguntar antes de los fixes de la ronda 1; relanzar a los dos jueces en paralelo inmediatamente después de cualquier fix y antes de commit, push, cierre o session summary; después de 2 iteraciones de fix con problemas pendientes, preguntar si continuar. Instrucciones del agente: "Fix Agent Prompt" en references/prompts-and-formats.md. Anti-patrón J2: nunca saltear el re-juicio.</div>
-</template>
-<template id="doc10" data-phase="3" data-doc="10" data-label="Qué entrega">
-<p>Salida</p>
-    <h3>Un informe con <span>veredicto final</span></h3>
-    <div><div><p class="ref-lbl">Forma del informe (esquema)</p>
-        <pre>## Judgment Day · {objetivo}
+      <div class="ref-card">
+        <p class="ref-lbl">Criterio de aprobación desde la ronda 1</p>
+        <p>
+          Cero CRITICAL confirmados y cero WARNING (real) confirmados. Las advertencias teóricas y
+          las sugerencias pueden quedar.
+        </p>
+      </div>
+
+      <div class="ref-notes">
+        La regla real vs teórica es una Hard Rule y también está en el prompt de cada juez. La
+        distinción importa porque decide qué bloquea: un hallazgo teórico tratado como real dispara
+        un ciclo de fix que no hacía falta.
+      </div>
+    </template>
+    <template id="doc8" data-phase="2" data-doc="8" data-label="Síntesis">
+      <p>Paso 4 · Sintetizar</p>
+      <h3>Qué pasa cuando los jueces <span>coinciden</span> o no</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Situación</th>
+            <th>Qué hace la skill</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Los dos encuentran el mismo CRITICAL o WARNING real</td>
+            <td><b class="ref-good">Confirmado.</b> Se pregunta o se arregla según la ronda.</td>
+          </tr>
+          <tr>
+            <td>Lo encuentra un solo juez</td>
+            <td>
+              <b class="ref-warn">Sospechoso.</b> Se reporta y se clasifica; nunca se arregla solo.
+            </td>
+          </tr>
+          <tr>
+            <td>Los jueces se contradicen</td>
+            <td><b class="ref-bad">Escala</b> a una decisión manual tuya.</td>
+          </tr>
+          <tr>
+            <td>Ronda 2 o más, solo advertencias teóricas o sugerencias</td>
+            <td>Se reportan como INFO; no se vuelve a juzgar.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-lbl">La tabla de veredicto (formato)</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Hallazgo</th>
+            <th>Juez A</th>
+            <th>Juez B</th>
+            <th>Severidad</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Falta un null check en el handler</td>
+            <td class="ref-good">✅</td>
+            <td class="ref-good">✅</td>
+            <td class="ref-mono">CRITICAL</td>
+            <td>Confirmado</td>
+          </tr>
+          <tr>
+            <td>Caso borde de un volumen raíz en Windows</td>
+            <td class="ref-bad">❌</td>
+            <td class="ref-good">✅</td>
+            <td class="ref-mono">WARNING (theoretical)</td>
+            <td>INFO</td>
+          </tr>
+          <tr>
+            <td>Un nombre que no sigue la convención</td>
+            <td class="ref-good">✅</td>
+            <td class="ref-bad">❌</td>
+            <td class="ref-mono">SUGGESTION</td>
+            <td>Sospechoso</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="ref-notes">
+        Tabla de "Decision Gates" del SKILL.md y la "Verdict Table" de
+        references/prompts-and-formats.md, con los ejemplos traducidos. Si la síntesis descarta el
+        rechazo de un juez, tiene que escribir por qué (anti-patrón J4): un descarte silencioso
+        borra la pista de auditoría.
+      </div>
+    </template>
+    <template id="doc9" data-phase="3" data-doc="9" data-label="Arreglar y re-juzgar">
+      <p>Pasos 5 y 6 · Arreglar</p>
+      <h3>Un fix sin re-juicio <span>no cuenta</span></h3>
+      <div>
+        <div class="ref-wf-node">
+          <span>Ronda 1</span>
+          <h4>Te pregunta</h4>
+          <p>antes de arreglar lo confirmado</p>
+        </div>
+        <div class="ref-wf-node">
+          <span>Fix</span>
+          <h4>Agente aparte</h4>
+          <p>solo los hallazgos que aprobaste</p>
+        </div>
+        <div class="ref-wf-node">
+          <span>En seguida</span>
+          <h4>Re-juicio en paralelo</h4>
+          <p>A y B, antes de commit, push o cierre</p>
+        </div>
+        <div class="ref-wf-node">
+          <span>2 iteraciones</span>
+          <h4>Te pregunta otra vez</h4>
+          <p>si quedan problemas: seguimos?</p>
+        </div>
+      </div>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Lo que tiene permitido el agente de fix</p>
+          <ul>
+            <li>Arreglar solo los issues confirmados.</li>
+            <li>Nada de refactor más allá del fix; código no señalado, intacto.</li>
+            <li>
+              Si el mismo patrón se repite en los archivos que toca, lo arregla en todas sus
+              apariciones.
+            </li>
+            <li>Devuelve archivo, línea y resumen de cada fix.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="ref-card ref-warn">
+            <p class="ref-lbl ref-warn">Por qué re-juzgar siempre</p>
+            <p>
+              Un fix puede romper otra cosa. Solo un veredicto doble, nuevo, confirma que el cambio
+              quedó limpio.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Cómo termina</p>
+            <p>
+              Solo en <span class="ref-mono">JUDGMENT: APPROVED</span> o
+              <span class="ref-mono">JUDGMENT: ESCALATED</span>, o cuando vos pedís parar.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref-notes">
+        Hard rules: preguntar antes de los fixes de la ronda 1; relanzar a los dos jueces en
+        paralelo inmediatamente después de cualquier fix y antes de commit, push, cierre o session
+        summary; después de 2 iteraciones de fix con problemas pendientes, preguntar si continuar.
+        Instrucciones del agente: "Fix Agent Prompt" en references/prompts-and-formats.md.
+        Anti-patrón J2: nunca saltear el re-juicio.
+      </div>
+    </template>
+    <template id="doc10" data-phase="3" data-doc="10" data-label="Qué entrega">
+      <p>Salida</p>
+      <h3>Un informe con <span>veredicto final</span></h3>
+      <div>
+        <div>
+          <p class="ref-lbl">Forma del informe (esquema)</p>
+          <pre>
+## Judgment Day · {objetivo}
 Ronda: {n}
 | Hallazgo | Juez A | Juez B | Severidad | Estado |
 | ...      |   ✅   |   ✅   | CRITICAL  | Confirmado |
@@ -2875,816 +3210,898 @@ Contradicciones: {n}
 Fixes aplicados: {resumen}
 Re-juicio: {resultado}
 Skill Resolution: {modo} · {detalle}
-JUDGMENT: APPROVED ✅   o   JUDGMENT: ESCALATED ⚠️</pre>
+JUDGMENT: APPROVED ✅   o   JUDGMENT: ESCALATED ⚠️</pre
+          >
+        </div>
+        <div>
+          <div class="ref-card">
+            <p class="ref-lbl">Qué te dice</p>
+            <p>
+              En qué ronda terminó, qué encontró cada juez, cuánto quedó confirmado, sospechoso o en
+              contradicción, qué se arregló y qué dijo el re-juicio.
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">En español</p>
+            <p>
+              "Juicio iniciado" · "Los jueces trabajan en paralelo" · "Los jueces coinciden" ·
+              "Juicio terminado, aprobado" · "Escalado, necesita revisión humana".
+            </p>
+          </div>
+          <div class="ref-card">
+            <p class="ref-lbl">Nada queda abierto</p>
+            <p>
+              Antes de cualquier acción terminal, toda Judgment Day activa tiene que tener uno de
+              los dos estados finales.
+            </p>
+          </div>
+        </div>
       </div>
-      <div><div class="ref-card"><p class="ref-lbl">Qué te dice</p><p>En qué ronda terminó, qué encontró cada juez, cuánto quedó confirmado, sospechoso o en contradicción, qué se arregló y qué dijo el re-juicio.</p></div>
-        <div class="ref-card"><p class="ref-lbl">En español</p><p>"Juicio iniciado" · "Los jueces trabajan en paralelo" · "Los jueces coinciden" · "Juicio terminado, aprobado" · "Escalado, necesita revisión humana".</p></div>
-        <div class="ref-card"><p class="ref-lbl">Nada queda abierto</p><p>Antes de cualquier acción terminal, toda Judgment Day activa tiene que tener uno de los dos estados finales.</p></div>
+
+      <div class="ref-notes">
+        "Output Contract" del SKILL.md y "Language Snippets" de references/prompts-and-formats.md.
+        El esquema usa placeholders entre llaves: no es la salida de una revisión real.
       </div>
-    </div>
-  
-<div class="ref-notes">"Output Contract" del SKILL.md y "Language Snippets" de references/prompts-and-formats.md. El esquema usa placeholders entre llaves: no es la salida de una revisión real.</div>
-</template>
-<template id="doc11" data-phase="3" data-doc="11" data-label="Dónde aparece">
-<p>En el pipeline</p>
-    <h3>Otras skills <span>la citan</span></h3>
-    <table><thead><tr><th>Skill anfitriona</th><th>Cuándo</th><th>Obligatoria?</th></tr></thead><tbody><tr><td class="ref-mono">/test-automation</td><td>Fase 3 Review del stage Automation, antes del merge, sobre el diff y en contexto limpio</td><td><b>Un verificador separado es requerido</b>: <span class="ref-mono">/pr-review-lead</span> o <span class="ref-mono">/judgment-day</span>, el que mejor encaje. Saltarlo es una falla del DoD.</td></tr><tr><td class="ref-mono">/git-flow-master</td><td>Antes del PR, si el diff pasa las 400 líneas o toca scaffolding compartido (bases KATA, fixtures, schemas OpenAPI)</td><td>Opcional: la skill te lo ofrece y vos decidís</td></tr><tr><td class="ref-mono">/shift-left-testing</td><td>El refinamiento va a una Story de alto riesgo</td><td>Opcional, nunca auto-invocada</td></tr><tr><td>Cambio de compact rule de una skill</td><td>Es un cambio de briefing para cada subagente</td><td>Gate opcional (<span class="ref-mono">skill-refinement-protocol.md</span>)</td></tr></tbody></table>
-    <div><div class="ref-card"><p class="ref-lbl">Con /pr-review-lead se complementan</p><p>Nada impide correr <span class="ref-mono">/judgment-day</span> sobre el mismo PR después, por una segunda opinión con otra forma. <span class="ref-mono">/pr-review-lead</span> aporta las citas de doctrina y la severidad calibrada; esta skill, el veredicto ciego y doble.</p></div>
-      <div class="ref-card"><p class="ref-lbl">Por qué Automation lo exige</p><p>Es el único stage con un verificador separado obligatorio. Más cuerda a la entrada se paga con un control más duro a la salida.</p></div>
-    </div>
-  
-<div class="ref-notes">Fuentes: test-automation/SKILL.md, Phase 3 "Required separate verifier"; agentic-qa-core/references/stage-gates.md (Automation: verificador "required"); git-flow-master/SKILL.md, "Optional pre-PR adversarial gate"; shift-left-testing/SKILL.md, tabla de skills relacionadas; agentic-qa-core/references/skill-refinement-protocol.md; pr-review-lead/SKILL.md, "When to use this vs. a sibling skill". Decks hermanos: ../test-automation/how-it-works.es.html y ../git-flow-master/how-it-works.es.html.</div>
-</template>
-<template id="doc12" data-phase="3" data-doc="12" data-label="Salvaguardas">
-<p>Salvaguardas</p>
-    <h3>Lo que la skill <span>nunca</span> hace</h3>
-    <table><thead><tr><th>Regla</th><th>Por qué</th></tr></thead><tbody><tr><td>Mostrarle a un juez el veredicto del otro antes de la síntesis</td><td>la revisión ciega es todo el valor; contaminada, dos jueces valen por uno</td></tr><tr><td>Darles prompts, criterios o contexto distintos</td><td>un brief asimétrico fabrica un desacuerdo que no existe</td></tr><tr><td>Saltear el re-juicio después de un fix</td><td>un fix puede romper otra cosa; solo un veredicto doble nuevo lo descarta</td></tr><tr><td>Descartar el rechazo de un juez sin escribir por qué</td><td>el próximo revisor no puede saber si se analizó o se perdió</td></tr><tr><td>Juzgar más de 30 archivos en una pasada</td><td>la señal se degrada; se parte por área</td></tr><tr><td>Juzgar un typo, un formato o un diff autogenerado</td><td>la orquestación cuesta más que el veredicto</td></tr><tr><td>Arreglar algo sin preguntar en la ronda 1, o arreglar un sospechoso</td><td>solo lo confirmado y aprobado por vos pasa al agente de fix</td></tr><tr><td>Arrancar sola</td><td>se carga con disparo explícito o cuando la cita una skill anfitriona</td></tr></tbody></table>
-  
-<div class="ref-notes">Anti-patrones J1 a J6 del SKILL.md, más las Hard Rules (preguntar antes de los fixes de la ronda 1) y la tabla de Decision Gates (un sospechoso no se arregla solo). La carga solo por disparo o cita está en el Activation Contract y en skill-composition-strategy.md (fila T2).</div>
-</template>
-<template id="doc13" data-phase="3" data-doc="13" data-label="Cierre">
-<p>Cierre</p>
-    <h3>Invocación y <span>dónde leer más</span></h3>
-    <div><div class="ref-card">
-        <p class="ref-lbl">Cómo se invoca</p>
-<p><b>Explícita:</b> <span class="ref-mono">/judgment-day</span> más el objetivo en Claude Code y OpenCode, <span class="ref-mono">$judgment-day</span> en Codex y <span class="ref-mono">/skill:judgment-day</span> en Pi.<br><b>Implícita:</b> una frase como "revisión dual adversarial del PR" basta: el agente la reconoce por la descripción de la skill.</p><p>La disparan <i>"judgment day"</i>, <i>"dual review"</i>, <i>"adversarial review"</i> o <i>"juzgar"</i>. No tiene modos.</p>
-</div>
+    </template>
+    <template id="doc11" data-phase="3" data-doc="11" data-label="Dónde aparece">
+      <p>En el pipeline</p>
+      <h3>Otras skills <span>la citan</span></h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Skill anfitriona</th>
+            <th>Cuándo</th>
+            <th>Obligatoria?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="ref-mono">/test-automation</td>
+            <td>
+              Fase 3 Review del stage Automation, antes del merge, sobre el diff y en contexto
+              limpio
+            </td>
+            <td>
+              <b>Un verificador separado es requerido</b>:
+              <span class="ref-mono">/pr-review-lead</span> o
+              <span class="ref-mono">/judgment-day</span>, el que mejor encaje. Saltarlo es una
+              falla del DoD.
+            </td>
+          </tr>
+          <tr>
+            <td class="ref-mono">/git-flow-master</td>
+            <td>
+              Antes del PR, si el diff pasa las 400 líneas o toca scaffolding compartido (bases
+              KATA, fixtures, schemas OpenAPI)
+            </td>
+            <td>Opcional: la skill te lo ofrece y vos decidís</td>
+          </tr>
+          <tr>
+            <td class="ref-mono">/shift-left-testing</td>
+            <td>El refinamiento va a una Story de alto riesgo</td>
+            <td>Opcional, nunca auto-invocada</td>
+          </tr>
+          <tr>
+            <td>Cambio de compact rule de una skill</td>
+            <td>Es un cambio de briefing para cada subagente</td>
+            <td>Gate opcional (<span class="ref-mono">skill-refinement-protocol.md</span>)</td>
+          </tr>
+        </tbody>
+      </table>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Con /pr-review-lead se complementan</p>
+          <p>
+            Nada impide correr <span class="ref-mono">/judgment-day</span> sobre el mismo PR
+            después, por una segunda opinión con otra forma.
+            <span class="ref-mono">/pr-review-lead</span> aporta las citas de doctrina y la
+            severidad calibrada; esta skill, el veredicto ciego y doble.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Por qué Automation lo exige</p>
+          <p>
+            Es el único stage con un verificador separado obligatorio. Más cuerda a la entrada se
+            paga con un control más duro a la salida.
+          </p>
+        </div>
+      </div>
+
+      <div class="ref-notes">
+        Fuentes: test-automation/SKILL.md, Phase 3 "Required separate verifier";
+        agentic-qa-core/references/stage-gates.md (Automation: verificador "required");
+        git-flow-master/SKILL.md, "Optional pre-PR adversarial gate"; shift-left-testing/SKILL.md,
+        tabla de skills relacionadas; agentic-qa-core/references/skill-refinement-protocol.md;
+        pr-review-lead/SKILL.md, "When to use this vs. a sibling skill". Decks hermanos:
+        ../test-automation/how-it-works.es.html y ../git-flow-master/how-it-works.es.html.
+      </div>
+    </template>
+    <template id="doc12" data-phase="3" data-doc="12" data-label="Salvaguardas">
+      <p>Salvaguardas</p>
+      <h3>Lo que la skill <span>nunca</span> hace</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Regla</th>
+            <th>Por qué</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mostrarle a un juez el veredicto del otro antes de la síntesis</td>
+            <td>la revisión ciega es todo el valor; contaminada, dos jueces valen por uno</td>
+          </tr>
+          <tr>
+            <td>Darles prompts, criterios o contexto distintos</td>
+            <td>un brief asimétrico fabrica un desacuerdo que no existe</td>
+          </tr>
+          <tr>
+            <td>Saltear el re-juicio después de un fix</td>
+            <td>un fix puede romper otra cosa; solo un veredicto doble nuevo lo descarta</td>
+          </tr>
+          <tr>
+            <td>Descartar el rechazo de un juez sin escribir por qué</td>
+            <td>el próximo revisor no puede saber si se analizó o se perdió</td>
+          </tr>
+          <tr>
+            <td>Juzgar más de 30 archivos en una pasada</td>
+            <td>la señal se degrada; se parte por área</td>
+          </tr>
+          <tr>
+            <td>Juzgar un typo, un formato o un diff autogenerado</td>
+            <td>la orquestación cuesta más que el veredicto</td>
+          </tr>
+          <tr>
+            <td>Arreglar algo sin preguntar en la ronda 1, o arreglar un sospechoso</td>
+            <td>solo lo confirmado y aprobado por vos pasa al agente de fix</td>
+          </tr>
+          <tr>
+            <td>Arrancar sola</td>
+            <td>se carga con disparo explícito o cuando la cita una skill anfitriona</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="ref-notes">
+        Anti-patrones J1 a J6 del SKILL.md, más las Hard Rules (preguntar antes de los fixes de la
+        ronda 1) y la tabla de Decision Gates (un sospechoso no se arregla solo). La carga solo por
+        disparo o cita está en el Activation Contract y en skill-composition-strategy.md (fila T2).
+      </div>
+    </template>
+    <template id="doc13" data-phase="3" data-doc="13" data-label="Cierre">
+      <p>Cierre</p>
+      <h3>Invocación y <span>dónde leer más</span></h3>
+      <div>
+        <div class="ref-card">
+          <p class="ref-lbl">Cómo se invoca</p>
+          <p>
+            <b>Explícita:</b> <span class="ref-mono">/judgment-day</span> más el objetivo en Claude
+            Code y OpenCode, <span class="ref-mono">$judgment-day</span> en Codex y
+            <span class="ref-mono">/skill:judgment-day</span> en Pi.<br /><b>Implícita:</b> una
+            frase como "revisión dual adversarial del PR" basta: el agente la reconoce por la
+            descripción de la skill.
+          </p>
+          <p>
+            En cada host la disparan <i>"judgment day"</i>, <i>"dual review"</i>,
+            <i>"adversarial review"</i> o <i>"juzgar"</i>. No tiene modos.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Qué lee</p>
+          <p>
+            El objetivo que nombraste · <span class="ref-mono">AGENTS.md</span> ·
+            <span class="ref-mono">.agents/skills/REGISTRY.md</span> · la intención del cambio
+            (spec, PR, ticket) · los veredictos de rondas anteriores.
+          </p>
+        </div>
+        <div class="ref-card">
+          <p class="ref-lbl">Qué deja</p>
+          <p>
+            El informe <span class="ref-mono">## Judgment Day</span> en el chat con su veredicto
+            final · los fixes aprobados aplicados en tu árbol de trabajo, ya re-juzgados.
+          </p>
+        </div>
+      </div>
       <div class="ref-card">
-        <p class="ref-lbl">Qué lee</p>
-        <p>El objetivo que nombraste · <span class="ref-mono">AGENTS.md</span> · <span class="ref-mono">.agents/skills/REGISTRY.md</span> · la intención del cambio (spec, PR, ticket) · los veredictos de rondas anteriores.</p>
+        <p class="ref-lbl">Canon</p>
+        <p>
+          <span class="ref-mono">.agents/skills/judgment-day/SKILL.md</span> (contrato, reglas,
+          gates, anti-patrones) y
+          <span class="ref-mono">references/prompts-and-formats.md</span> (prompts de juez y de fix,
+          regla de severidad, tabla de veredicto). Upstream: gentle-ai, Apache-2.0.
+        </p>
       </div>
-      <div class="ref-card">
-        <p class="ref-lbl">Qué deja</p>
-        <p>El informe <span class="ref-mono">## Judgment Day</span> en el chat con su veredicto final · los fixes aprobados aplicados en tu árbol de trabajo, ya re-juzgados.</p>
+      <p>
+        Relacionadas:
+        <a href="../test-automation/how-it-works.es.html" class="ref-mono">/test-automation</a> la
+        exige como verificador (o
+        <a href="../pr-review-lead/how-it-works.es.html" class="ref-mono">/pr-review-lead</a>, la
+        otra opción) ·<a href="../git-flow-master/how-it-works.es.html" class="ref-mono"
+          >/git-flow-master</a
+        >
+        la ofrece antes del PR ·
+        <a href="../shift-left-testing/how-it-works.es.html" class="ref-mono"
+          >/shift-left-testing</a
+        >
+        la sugiere para Stories de alto riesgo.
+      </p>
+
+      <div class="ref-notes">
+        Fin del recorrido. El mapa del slide 4 lo resume: dos jueces ciegos, una síntesis que separa
+        lo confirmado de lo sospechoso, fixes solo con tu OK y siempre un re-juicio. La skill no
+        tiene "## Mode routing": se invoca por nombre más el objetivo.
       </div>
-    </div>
-    <div class="ref-card">
-      <p class="ref-lbl">Canon</p>
-      <p><span class="ref-mono">.agents/skills/judgment-day/SKILL.md</span> (contrato, reglas, gates, anti-patrones) y <span class="ref-mono">references/prompts-and-formats.md</span> (prompts de juez y de fix, regla de severidad, tabla de veredicto). Upstream: gentle-ai, Apache-2.0.</p>
-    </div>
-    <p>Relacionadas: <a href="../test-automation/how-it-works.es.html" class="ref-mono">/test-automation</a> la exige como verificador (o <a href="../pr-review-lead/how-it-works.es.html" class="ref-mono">/pr-review-lead</a>, la otra opción) ·<a href="../git-flow-master/how-it-works.es.html" class="ref-mono">/git-flow-master</a> la ofrece antes del PR · <a href="../shift-left-testing/how-it-works.es.html" class="ref-mono">/shift-left-testing</a> la sugiere para Stories de alto riesgo.</p>
-  
-<div class="ref-notes">Fin del recorrido. El mapa del slide 4 lo resume: dos jueces ciegos, una síntesis que separa lo confirmado de lo sospechoso, fixes solo con tu OK y siempre un re-juicio. La skill no tiene "## Mode routing": se invoca por nombre más el objetivo.</div>
-</template>
+    </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "kind": "open",
-    "words": [
-      "Directa. La persona pide un juicio dual o una revisión adversarial sobre algo que se puede nombrar: archivos, una feature, un PR o una porción de arquitectura.",
-      "Por encargo. /test-automation la usa como verificador separado en su fase Review, y /git-flow-master puede ofrecerla antes del PR. Esa cita cuenta como pedido explícito."
-    ]
-  },
-  {
-    "title": "Archivos",
-    "kind": "open",
-    "words": [
-      "El agente lee SKILL.md: el contrato de activación, las reglas duras, las puertas de decisión y los antipatrones J1 a J6.",
-      "En references/ vive prompts-and-formats.md: el prompt de cada juez, el del agente de arreglo, la regla de severidad y el formato de la tabla.",
-      "La carpeta evals/ comprueba cuándo debe activarse esta skill. Es independiente de las pruebas de Playwright del producto.",
-      "evals.json guarda pedidos de ejemplo: un juicio doble es de esta skill, revisar tu propio diff es de code-review y el PR de un colega es de /pr-review-lead."
-    ]
-  },
-  {
-    "title": "Mapa · Preparar",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Pedido",
-    "meta": [
-      "QA · Chat",
-      "/judgment-day"
-    ],
-    "phase": 0,
-    "doc": 2,
-    "cargo": "",
-    "frames": [
-      [
-        "Objetivo claro",
-        "/judgment-day PR #42 de DEMO-42",
-        "El agente confirma el objetivo: tres archivos de un PR. Cabe en una sola pasada."
-      ],
-      [
-        "Objetivo difuso",
-        "/judgment-day revisa el código",
-        "No está claro qué se juzga. El agente pregunta el alcance y no lanza a ningún juez."
-      ],
-      [
-        "Cambio trivial",
-        "/judgment-day corrige un typo",
-        "Un typo o un formato no justifica dos jueces, síntesis y re-juicio. La skill no está pensada para eso."
-      ]
-    ],
-    "words": [
-      "El agente parte de un objetivo que se pueda nombrar: archivos, una feature, un PR o una porción de arquitectura.",
-      "Si el objetivo no está claro, pide el alcance antes de nada. Sin objetivo no se lanza a ningún juez.",
-      "Para un typo, un cambio de formato o un archivo autogenerado, dos jueces cuestan más que el veredicto."
-    ]
-  },
-  {
-    "kind": "gh",
-    "title": "Tamaño",
-    "meta": [
-      "feat: guardar alias de perfil",
-      "42"
-    ],
-    "phase": 0,
-    "doc": 2,
-    "cargo": "PR #42",
-    "frames": [
-      [
-        "open",
-        "feat/DEMO-42-alias",
-        "main",
-        "open",
-        "3 archivos · +64 −12"
-      ],
-      [
-        "open",
-        "feat/DEMO-42-alias",
-        "main",
-        "open",
-        "ProfilePage.ts · ProfileSteps.ts · profile.test.ts"
-      ],
-      [
-        "STOP",
-        "feat/DEMO-99-lote",
-        "main",
-        "open",
-        "47 archivos: parte por área"
-      ]
-    ],
-    "words": [
-      "El agente cuenta lo que entra en el objetivo. Un PR con tres archivos cabe en una sola pasada de los jueces.",
-      "Nombra los archivos exactos. Los dos jueces recibirán esta misma lista, ni más ni menos.",
-      "Con más de 30 archivos la señal se degrada. El agente parte la revisión por área y sintetiza a mano."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Lecturas",
-    "meta": [
-      "qa / project",
-      "repo"
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "archivos del PR",
-    "frames": [
-      [
-        "AGENTS.md",
-        "# Critical Rules",
-        "12. KATA manifest = source of truth",
-        "18. No comments in code",
-        "→ criterio de los jueces",
-        "3"
-      ],
-      [
-        "REGISTRY.md",
-        "## Skill: test-automation",
-        "paths: tests/**, api/**",
-        "## Skill: playwright-best-practices",
-        "→ bloque Skills to load",
-        "4"
-      ],
-      [
-        "REGISTRY.md",
-        "(no existe)",
-        "Skill Resolution: none",
-        "criterios genéricos",
-        "el aviso queda escrito",
-        "3"
-      ],
-      [
-        "prompts-and-formats.md",
-        "## Judge Prompt",
-        "## Fix Agent Prompt",
-        "## Verdict Table",
-        "## Language Snippets",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente lee AGENTS.md. Los jueces puntúan contra las reglas del repo, no contra buenas prácticas genéricas.",
-      "Del registro de skills sale el bloque Skills to load before work. Va idéntico a cada juez y al agente de arreglo.",
-      "Sin registro, el agente avisa, sigue con criterios genéricos y lo deja escrito: Skill Resolution: none.",
-      "Por último abre prompts-and-formats.md: de ahí salen los prompts del juez y del agente de arreglo y el formato de la tabla."
-    ]
-  },
-  {
-    "kind": "jira",
-    "title": "Intención",
-    "meta": [
-      "DEMO-42",
-      "Guardar alias de perfil",
-      "In Review"
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "DEMO-42",
-    "frames": [
-      [
-        "Intención",
-        "El usuario guarda un alias de 3 a 10 caracteres"
-      ],
-      [
-        "Criterio",
-        "Un alias vacío se rechaza con un mensaje"
-      ],
-      [
-        "PR",
-        "#42 · feat/DEMO-42-alias"
-      ]
-    ],
-    "words": [
-      "Los jueces comparan contra la intención declarada del cambio: el ticket, la descripción del PR o la especificación.",
-      "Un criterio como el alias vacío se vuelve una expectativa que cada juez puede contrastar con el código.",
-      "Ese contexto va idéntico a los dos jueces. Sin él, cada uno imaginaría su propia intención."
-    ]
-  },
-  {
-    "title": "Repaso · Preparar",
-    "kind": "quiz",
-    "name": "Preparar",
-    "phase": 0,
-    "questions": [
-      [
-        "Qué hace el agente si el objetivo no está claro?",
-        [
-          "Pregunta el alcance y no lanza jueces",
-          "Lanza a un solo juez",
-          "Juzga todo el repositorio"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            kind: 'open',
+            words: [
+              'Directa. La persona pide un juicio dual o una revisión adversarial sobre algo que se puede nombrar: archivos, una feature, un PR o una porción de arquitectura.',
+              'Por encargo. /test-automation la usa como verificador separado en su fase Review, y /git-flow-master puede ofrecerla antes del PR. Esa cita cuenta como pedido explícito.',
+            ],
+          },
+          {
+            title: 'Archivos',
+            kind: 'open',
+            words: [
+              'El agente lee SKILL.md: el contrato de activación, las reglas duras, las puertas de decisión y los antipatrones J1 a J6.',
+              'En references/ vive prompts-and-formats.md: el prompt de cada juez, el del agente de arreglo, la regla de severidad y el formato de la tabla.',
+              'La carpeta evals/ comprueba cuándo debe activarse esta skill. Es independiente de las pruebas de Playwright del producto.',
+              'evals.json guarda pedidos de ejemplo: un juicio doble es de esta skill, revisar tu propio diff es de code-review y el PR de un colega es de /pr-review-lead.',
+            ],
+          },
+          {
+            title: 'Mapa · Preparar',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Pedido',
+            meta: ['QA · Chat', '/judgment-day'],
+            phase: 0,
+            doc: 2,
+            cargo: '',
+            frames: [
+              [
+                'Objetivo claro',
+                '/judgment-day PR #42 de DEMO-42',
+                'El agente confirma el objetivo: tres archivos de un PR. Cabe en una sola pasada.',
+              ],
+              [
+                'Objetivo difuso',
+                '/judgment-day revisa el código',
+                'No está claro qué se juzga. El agente pregunta el alcance y no lanza a ningún juez.',
+              ],
+              [
+                'Cambio trivial',
+                '/judgment-day corrige un typo',
+                'Un typo o un formato no justifica dos jueces, síntesis y re-juicio. La skill no está pensada para eso.',
+              ],
+            ],
+            words: [
+              'El agente parte de un objetivo que se pueda nombrar: archivos, una feature, un PR o una porción de arquitectura.',
+              'Si el objetivo no está claro, pide el alcance antes de nada. Sin objetivo no se lanza a ningún juez.',
+              'Para un typo, un cambio de formato o un archivo autogenerado, dos jueces cuestan más que el veredicto.',
+            ],
+          },
+          {
+            kind: 'gh',
+            title: 'Tamaño',
+            meta: ['feat: guardar alias de perfil', '42'],
+            phase: 0,
+            doc: 2,
+            cargo: 'PR #42',
+            frames: [
+              ['open', 'feat/DEMO-42-alias', 'main', 'open', '3 archivos · +64 −12'],
+              [
+                'open',
+                'feat/DEMO-42-alias',
+                'main',
+                'open',
+                'ProfilePage.ts · ProfileSteps.ts · profile.test.ts',
+              ],
+              ['STOP', 'feat/DEMO-99-lote', 'main', 'open', '47 archivos: parte por área'],
+            ],
+            words: [
+              'El agente cuenta lo que entra en el objetivo. Un PR con tres archivos cabe en una sola pasada de los jueces.',
+              'Nombra los archivos exactos. Los dos jueces recibirán esta misma lista, ni más ni menos.',
+              'Con más de 30 archivos la señal se degrada. El agente parte la revisión por área y sintetiza a mano.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Lecturas',
+            meta: ['qa / project', 'repo'],
+            phase: 0,
+            doc: 5,
+            cargo: 'archivos del PR',
+            frames: [
+              [
+                'AGENTS.md',
+                '# Critical Rules',
+                '12. KATA manifest = source of truth',
+                '18. No comments in code',
+                '→ criterio de los jueces',
+                '3',
+              ],
+              [
+                'REGISTRY.md',
+                '## Skill: test-automation',
+                'paths: tests/**, api/**',
+                '## Skill: playwright-best-practices',
+                '→ bloque Skills to load',
+                '4',
+              ],
+              [
+                'REGISTRY.md',
+                '(no existe)',
+                'Skill Resolution: none',
+                'criterios genéricos',
+                'el aviso queda escrito',
+                '3',
+              ],
+              [
+                'prompts-and-formats.md',
+                '## Judge Prompt',
+                '## Fix Agent Prompt',
+                '## Verdict Table',
+                '## Language Snippets',
+                '2',
+              ],
+            ],
+            words: [
+              'El agente lee AGENTS.md. Los jueces puntúan contra las reglas del repo, no contra buenas prácticas genéricas.',
+              'Del registro de skills sale el bloque Skills to load before work. Va idéntico a cada juez y al agente de arreglo.',
+              'Sin registro, el agente avisa, sigue con criterios genéricos y lo deja escrito: Skill Resolution: none.',
+              'Por último abre prompts-and-formats.md: de ahí salen los prompts del juez y del agente de arreglo y el formato de la tabla.',
+            ],
+          },
+          {
+            kind: 'jira',
+            title: 'Intención',
+            meta: ['DEMO-42', 'Guardar alias de perfil', 'In Review'],
+            phase: 0,
+            doc: 5,
+            cargo: 'DEMO-42',
+            frames: [
+              ['Intención', 'El usuario guarda un alias de 3 a 10 caracteres'],
+              ['Criterio', 'Un alias vacío se rechaza con un mensaje'],
+              ['PR', '#42 · feat/DEMO-42-alias'],
+            ],
+            words: [
+              'Los jueces comparan contra la intención declarada del cambio: el ticket, la descripción del PR o la especificación.',
+              'Un criterio como el alias vacío se vuelve una expectativa que cada juez puede contrastar con el código.',
+              'Ese contexto va idéntico a los dos jueces. Sin él, cada uno imaginaría su propia intención.',
+            ],
+          },
+          {
+            title: 'Repaso · Preparar',
+            kind: 'quiz',
+            name: 'Preparar',
+            phase: 0,
+            questions: [
+              [
+                'Qué hace el agente si el objetivo no está claro?',
+                [
+                  'Pregunta el alcance y no lanza jueces',
+                  'Lanza a un solo juez',
+                  'Juzga todo el repositorio',
+                ],
+                0,
+                'Es una puerta de decisión: sin objetivo claro no se lanza a ningún juez.',
+              ],
+              [
+                'Contra qué puntúan los jueces?',
+                [
+                  'Buenas prácticas genéricas',
+                  'Las reglas del repo y la intención declarada',
+                  'La opinión del orquestador',
+                ],
+                1,
+                'Se leen AGENTS.md, el registro de skills y la intención del cambio.',
+              ],
+              [
+                'Qué pasa si no existe el registro de skills?',
+                [
+                  'Se detiene el juicio',
+                  'Se inventa un registro',
+                  'Sigue con criterios genéricos y deja Skill Resolution: none',
+                ],
+                2,
+                'La skill avisa, sigue y lo deja escrito.',
+              ],
+            ],
+            summary:
+              'El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces.',
+          },
+          {
+            title: 'Mapa · Juzgar',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Brief',
+            meta: ['QA · Chat', '/judgment-day'],
+            phase: 1,
+            doc: 6,
+            cargo: 'mismo brief',
+            frames: [
+              [
+                'Juez A',
+                'PR #42 · Skills to load · 6 criterios',
+                'Juez A en curso. Recibe el brief, nunca la respuesta de B.',
+              ],
+              [
+                'Juez B',
+                'PR #42 · Skills to load · 6 criterios',
+                'Juez B en curso. El mismo brief, letra por letra.',
+              ],
+              [
+                'Orquestador',
+                'Espera a los dos jueces',
+                'Un veredicto parcial no se acepta. El orquestador nunca revisa el código.',
+              ],
+            ],
+            words: [
+              'El agente lanza al Juez A con el objetivo, el bloque de skills y seis criterios: correctitud, casos borde, errores, rendimiento, seguridad y nombres.',
+              'El Juez B recibe exactamente el mismo brief y arranca a la vez. Un brief distinto fabricaría un desacuerdo que no existe.',
+              'La sesión que coordina espera a ambos. Nunca revisa el código ella misma ni enseña a un juez el veredicto del otro.',
+            ],
+          },
+          {
+            kind: 'diff',
+            title: 'Juez A',
+            meta: ['ProfilePage.ts', 'Juez A · hallazgos del PR #42', 'Juez A'],
+            phase: 1,
+            doc: 6,
+            cargo: 'brief idéntico',
+            frames: [
+              [
+                '  if (!name) return',
+                'CRITICAL · línea 32 · se quitó la comprobación de alias vacío',
+              ],
+              [
+                '  await this.save(name)',
+                'WARNING (real) · línea 33 · un alias de dos caracteres, uso normal, se guarda',
+              ],
+              ['  const alias = name', 'SUGGESTION · línea 34 · el nombre no sigue la convención'],
+            ],
+            words: [
+              'El Juez A marca CRITICAL la comprobación que se quitó: sin ella, un alias vacío llega a guardarse.',
+              'También ve un WARNING real: el mínimo de tres caracteres no se aplica y un alias corto es uso normal.',
+              'Añade una SUGGESTION de nombres. Es una mejora posible y no bloquea nada. Solo hallazgos, sin elogios.',
+            ],
+          },
+          {
+            kind: 'diff',
+            title: 'Juez B',
+            meta: ['ProfilePage.ts', 'Juez B · hallazgos del PR #42', 'Juez B'],
+            phase: 1,
+            doc: 6,
+            cargo: 'sin ver a A',
+            frames: [
+              ['  if (!name) return', 'CRITICAL · línea 32 · el alias vacío llega a guardarse'],
+              [
+                '  await this.save(name)',
+                'WARNING (real) · línea 33 · el mínimo de tres caracteres no se aplica',
+              ],
+              [
+                '  path.join(root, alias)',
+                'WARNING (theoretical) · línea 34 · raíz de volumen en Windows',
+              ],
+            ],
+            words: [
+              'El Juez B encuentra el mismo CRITICAL de forma independiente, sin ver la respuesta de A.',
+              'También marca el WARNING real del mínimo. Dos coincidencias ciegas pesan más que una.',
+              'Suma algo que A no vio: un caso de raíz de volumen en Windows, que solo ocurre por un camino forzado.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Severidad',
+            meta: ['qa / project', 'skills/judgment-day'],
+            phase: 1,
+            doc: 7,
+            cargo: 'severidad',
+            frames: [
+              [
+                'prompts-and-formats.md',
+                'Severity: CRITICAL | WARNING (real)',
+                '| WARNING (theoretical) | SUGGESTION',
+                'Findings only. No praise.',
+                'If clean: VERDICT: CLEAN',
+                '1',
+              ],
+              [
+                'prompts-and-formats.md',
+                'WARNING rule: normal intended use',
+                'can trigger it → WARNING (real)',
+                'contrived or impossible path',
+                '→ WARNING (theoretical)',
+                '2',
+              ],
+              [
+                'prompts-and-formats.md',
+                'Approved criteria after Round 1:',
+                'zero confirmed CRITICALs',
+                'zero confirmed real WARNINGs',
+                'theoretical and suggestions may remain',
+                '3',
+              ],
+            ],
+            words: [
+              'Cada hallazgo lleva una de cuatro severidades. Un juez no devuelve elogios: devuelve hallazgos o VERDICT: CLEAN.',
+              'La regla que las separa: si el uso normal y previsto puede dispararlo, es WARNING (real). Si necesita un camino forzado o imposible, es teórico y baja a INFO.',
+              'Desde la ronda 1, aprobar exige cero CRITICAL y cero WARNING (real) confirmados. Lo teórico y las sugerencias pueden quedar.',
+            ],
+          },
+          {
+            title: 'Repaso · Juzgar',
+            kind: 'quiz',
+            name: 'Juzgar',
+            phase: 1,
+            questions: [
+              [
+                'Qué recibe cada juez antes de la síntesis?',
+                [
+                  'El veredicto del otro juez',
+                  'El mismo brief y nunca la respuesta del otro',
+                  'Un brief distinto según su especialidad',
+                ],
+                1,
+                'La ceguera es todo el valor: un brief distinto o un veredicto visto contaminan la revisión.',
+              ],
+              [
+                'Cuándo es real un WARNING?',
+                [
+                  'Cuando lo marca un juez senior',
+                  'Cuando afecta a más de un archivo',
+                  'Cuando el uso normal y previsto puede dispararlo',
+                ],
+                2,
+                'Si solo lo dispara un camino forzado, malicioso o imposible, es teórico y baja a INFO.',
+              ],
+              [
+                'Quién revisa el código?',
+                [
+                  'Los dos jueces; el orquestador nunca',
+                  'Solo el orquestador',
+                  'El orquestador y un juez',
+                ],
+                0,
+                'El orquestador lanza a los jueces por delegación y espera a ambos.',
+              ],
+            ],
+            summary:
+              'Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro.',
+          },
+          {
+            title: 'Mapa · Sintetizar',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Veredicto',
+            meta: ['qa / project', 'skills/judgment-day'],
+            phase: 2,
+            doc: 8,
+            cargo: 'hallazgos',
+            frames: [
+              [
+                'veredicto.md',
+                '| Hallazgo | A | B | Severidad | Estado |',
+                '| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |',
+                '| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |',
+                '| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |',
+                '| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |',
+                '2',
+              ],
+              [
+                'veredicto.md',
+                '| Hallazgo | A | B | Severidad | Estado |',
+                '| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |',
+                '| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |',
+                '| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |',
+                '| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |',
+                '3',
+              ],
+              [
+                'veredicto.md',
+                '| Hallazgo | A | B | Severidad | Estado |',
+                '| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |',
+                '| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |',
+                '| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |',
+                '| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |',
+                '4',
+              ],
+              [
+                'veredicto.md',
+                '| Hallazgo | A | B | Severidad | Estado |',
+                '| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |',
+                '| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |',
+                '| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |',
+                '| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |',
+                '5',
+              ],
+            ],
+            words: [
+              'Los dos jueces encontraron el alias vacío de forma independiente. Está confirmado y bloquea la aprobación.',
+              'El mínimo de tres caracteres también coincide: es un WARNING real confirmado.',
+              'Solo el Juez A vio el nombre. Queda como sospechoso: se reporta y se clasifica, pero nunca se arregla solo.',
+              'La raíz de volumen de Windows solo la vio B y solo ocurre por un camino forzado: baja a INFO. Un rechazo descartado se explica por escrito.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Decisión',
+            meta: ['QA · Chat', '/judgment-day'],
+            phase: 2,
+            doc: 8,
+            cargo: 'veredicto',
+            frames: [
+              [
+                'Ronda 1',
+                'Ver el resumen de la ronda',
+                'Confirmados 2 · Sospechosos 1 · Contradicciones 0 · INFO 1. Arreglo los confirmados?',
+              ],
+              [
+                'Ronda 1',
+                'Sí, arregla los 2 confirmados',
+                'Pasa al agente de arreglo solo lo aprobado. El sospechoso queda en el informe.',
+              ],
+              [
+                'Contradicción',
+                'Los jueces se contradicen en un hallazgo',
+                'No hay arreglo automático: JUDGMENT: ESCALATED y decisión manual.',
+              ],
+            ],
+            words: [
+              'Con hallazgos confirmados en la ronda 1, el agente muestra los conteos y pregunta antes de arreglar.',
+              'Con tu aprobación, solo lo confirmado pasa al agente de arreglo. Un sospechoso nunca se arregla solo.',
+              'Si los jueces se contradicen, el juicio no continúa por su cuenta: escala a una decisión manual.',
+            ],
+          },
+          {
+            title: 'Repaso · Sintetizar',
+            kind: 'quiz',
+            name: 'Sintetizar',
+            phase: 2,
+            questions: [
+              [
+                'Qué pasa con un hallazgo que vio un solo juez?',
+                [
+                  'Se arregla de inmediato',
+                  'Se descarta en silencio',
+                  'Queda como sospechoso: se reporta y se clasifica',
+                ],
+                2,
+                'Nunca se arregla solo ni se descarta sin escribir por qué.',
+              ],
+              [
+                'Qué ocurre si los jueces se contradicen?',
+                ['Gana el Juez A', 'Escala a una decisión manual', 'Se promedia la severidad'],
+                1,
+                'La contradicción termina en JUDGMENT: ESCALATED.',
+              ],
+              [
+                'Cuándo se pregunta antes de arreglar?',
+                [
+                  'Nunca: el agente arregla solo',
+                  'En cada archivo',
+                  'En la ronda 1, con hallazgos confirmados',
+                ],
+                2,
+                'Es una regla dura de la ronda 1.',
+              ],
+            ],
+            summary:
+              'El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar.',
+          },
+          {
+            title: 'Mapa · Arreglar',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'Un agente aparte arregla solo lo confirmado, los jueces vuelven a revisar y el juicio termina en APPROVED o ESCALATED.',
+            ],
+          },
+          {
+            kind: 'diff',
+            title: 'Arreglo',
+            meta: ['ProfilePage.ts', 'Agente de arreglo · solo confirmados', 'Fix'],
+            phase: 3,
+            doc: 9,
+            cargo: 'confirmados',
+            frames: [
+              ['  await this.save(name)', 'Se quita el guardado que aceptaba cualquier valor'],
+              ['  if (!name) return', 'CRITICAL resuelto: vuelve la comprobación del alias vacío'],
+              [
+                '  if (name.length < 3) return',
+                'WARNING (real) resuelto: se aplica el mínimo de tres caracteres',
+              ],
+            ],
+            words: [
+              'Un agente aparte recibe solo la tabla de confirmados. Corrige únicamente eso, sin refactor ni cambios en código no señalado.',
+              'Repone la comprobación del alias vacío. Si el patrón se repite en los archivos que toca, lo arregla en todas sus apariciones.',
+              'Aplica el mínimo de tres caracteres y devuelve archivo, línea y resumen de cada arreglo.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Re-juicio',
+            meta: ['QA · Chat', '/judgment-day'],
+            phase: 3,
+            doc: 9,
+            cargo: 'arreglo aplicado',
+            frames: [
+              [
+                'Ronda 2',
+                'Relanzar a A y B en paralelo',
+                'Justo después del arreglo y antes de cualquier commit, push o cierre.',
+              ],
+              [
+                'Ronda 2',
+                'Veredicto de A y B sobre el cambio nuevo',
+                'Si solo quedan advertencias teóricas o sugerencias, se reportan como INFO y no se vuelve a juzgar.',
+              ],
+              [
+                'Ronda 3',
+                'Dos arreglos y aún quedan problemas',
+                'El agente pregunta si seguir. La decisión es tuya.',
+              ],
+            ],
+            words: [
+              'Un arreglo sin re-juicio no cuenta. El agente relanza a los dos jueces en paralelo antes de cualquier commit, push o cierre.',
+              'Solo un veredicto doble nuevo confirma que el cambio quedó limpio: un arreglo puede romper otra cosa.',
+              'Después de dos iteraciones con problemas pendientes, el agente pregunta si seguir en lugar de decidir solo.',
+            ],
+          },
+          {
+            kind: 'gh',
+            title: 'Veredicto',
+            meta: ['feat: guardar alias de perfil', '42'],
+            phase: 3,
+            doc: 10,
+            cargo: 'JUDGMENT',
+            frames: [
+              [
+                'APPROVED',
+                'feat/DEMO-42-alias',
+                'main',
+                'open',
+                'JUDGMENT: APPROVED ✅ · ronda 2 · 0 CRITICAL · 0 WARNING real',
+              ],
+              [
+                'ESCALATED',
+                'feat/DEMO-42-alias',
+                'main',
+                'open',
+                'JUDGMENT: ESCALATED ⚠️ · los jueces se contradicen',
+              ],
+              [
+                'APPROVED',
+                'feat/DEMO-42-alias',
+                'main',
+                'open',
+                'El veredicto puede viajar en la descripción del PR',
+              ],
+            ],
+            words: [
+              'El informe cierra con JUDGMENT: APPROVED cuando no queda ningún CRITICAL ni WARNING real confirmado.',
+              'El otro estado terminal es ESCALATED: los jueces se contradicen o la persona decide no seguir. Nunca hay un "más o menos".',
+              'Si /git-flow-master la ofreció antes del PR, el veredicto puede ir en la descripción del PR. Esa skill abre el PR; esta solo juzga.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Combinaciones',
+            meta: ['QA · Chat', '/judgment-day'],
+            phase: 3,
+            doc: 11,
+            cargo: 'APPROVED',
+            frames: [
+              [
+                '/test-automation',
+                'Review: verificador separado',
+                'Obligatorio: /pr-review-lead o /judgment-day, el que encaje. Citarla cuenta como pedido explícito.',
+              ],
+              [
+                '/git-flow-master',
+                'Pre-PR: diff de más de 400 líneas o con andamiaje compartido',
+                'Opcional: la skill lo ofrece y la persona decide.',
+              ],
+              [
+                '/pr-review-lead',
+                'Segunda opinión sobre el mismo PR',
+                'Se complementan: citas de doctrina y severidad calibrada de un lado, veredicto ciego y doble del otro.',
+              ],
+            ],
+            words: [
+              '/test-automation la usa en su fase Review como verificador separado, en contexto limpio. Es obligatorio tener uno: esta skill o /pr-review-lead.',
+              '/git-flow-master la ofrece antes del PR cuando el diff pasa las 400 líneas o toca bases KATA, fixtures o esquemas OpenAPI. Nunca se activa sola.',
+              'Con /pr-review-lead no compiten: nada impide correr los dos sobre el mismo PR para tener dos opiniones de forma distinta.',
+            ],
+          },
+          {
+            title: 'Repaso · Arreglar',
+            kind: 'quiz',
+            name: 'Arreglar',
+            phase: 3,
+            questions: [
+              [
+                'Cuándo vuelve a juzgar el agente?',
+                [
+                  'Solo si la persona lo pide',
+                  'Después de cualquier arreglo, antes de commit, push o cierre',
+                  'Nunca en la ronda 1',
+                ],
+                1,
+                'Un arreglo sin re-juicio no cuenta.',
+              ],
+              [
+                'Cuáles son los únicos estados finales?',
+                ['PASSED y FAILED', 'CLEAN y DIRTY', 'APPROVED y ESCALATED'],
+                2,
+                'Antes de cualquier acción terminal, todo juicio activo debe tener uno de los dos.',
+              ],
+              [
+                'Qué skill la exige como verificador, junto a /pr-review-lead?',
+                ['/test-automation', '/sprint-testing', '/regression-testing'],
+                0,
+                '/test-automation en su fase Review. /git-flow-master solo la ofrece.',
+              ],
+            ],
+            summary:
+              'El juicio termina solo en APPROVED o ESCALATED y todo arreglo se vuelve a juzgar.',
+          },
         ],
-        0,
-        "Es una puerta de decisión: sin objetivo claro no se lanza a ningún juez."
-      ],
-      [
-        "Contra qué puntúan los jueces?",
-        [
-          "Buenas prácticas genéricas",
-          "Las reglas del repo y la intención declarada",
-          "La opinión del orquestador"
-        ],
-        1,
-        "Se leen AGENTS.md, el registro de skills y la intención del cambio."
-      ],
-      [
-        "Qué pasa si no existe el registro de skills?",
-        [
-          "Se detiene el juicio",
-          "Se inventa un registro",
-          "Sigue con criterios genéricos y deja Skill Resolution: none"
-        ],
-        2,
-        "La skill avisa, sigue y lo deja escrito."
-      ]
-    ],
-    "summary": "El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces."
-  },
-  {
-    "title": "Mapa · Juzgar",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Brief",
-    "meta": [
-      "QA · Chat",
-      "/judgment-day"
-    ],
-    "phase": 1,
-    "doc": 6,
-    "cargo": "mismo brief",
-    "frames": [
-      [
-        "Juez A",
-        "PR #42 · Skills to load · 6 criterios",
-        "Juez A en curso. Recibe el brief, nunca la respuesta de B."
-      ],
-      [
-        "Juez B",
-        "PR #42 · Skills to load · 6 criterios",
-        "Juez B en curso. El mismo brief, letra por letra."
-      ],
-      [
-        "Orquestador",
-        "Espera a los dos jueces",
-        "Un veredicto parcial no se acepta. El orquestador nunca revisa el código."
-      ]
-    ],
-    "words": [
-      "El agente lanza al Juez A con el objetivo, el bloque de skills y seis criterios: correctitud, casos borde, errores, rendimiento, seguridad y nombres.",
-      "El Juez B recibe exactamente el mismo brief y arranca a la vez. Un brief distinto fabricaría un desacuerdo que no existe.",
-      "La sesión que coordina espera a ambos. Nunca revisa el código ella misma ni enseña a un juez el veredicto del otro."
-    ]
-  },
-  {
-    "kind": "diff",
-    "title": "Juez A",
-    "meta": [
-      "ProfilePage.ts",
-      "Juez A · hallazgos del PR #42",
-      "Juez A"
-    ],
-    "phase": 1,
-    "doc": 6,
-    "cargo": "brief idéntico",
-    "frames": [
-      [
-        "  if (!name) return",
-        "CRITICAL · línea 42 · se quitó la comprobación de alias vacío"
-      ],
-      [
-        "  await this.save(name)",
-        "WARNING (real) · línea 43 · un alias de dos caracteres, uso normal, se guarda"
-      ],
-      [
-        "  const alias = name",
-        "SUGGESTION · línea 44 · el nombre no sigue la convención"
-      ]
-    ],
-    "words": [
-      "El Juez A marca CRITICAL la comprobación que se quitó: sin ella, un alias vacío llega a guardarse.",
-      "También ve un WARNING real: el mínimo de tres caracteres no se aplica y un alias corto es uso normal.",
-      "Añade una SUGGESTION de nombres. Es una mejora posible y no bloquea nada. Solo hallazgos, sin elogios."
-    ]
-  },
-  {
-    "kind": "diff",
-    "title": "Juez B",
-    "meta": [
-      "ProfilePage.ts",
-      "Juez B · hallazgos del PR #42",
-      "Juez B"
-    ],
-    "phase": 1,
-    "doc": 6,
-    "cargo": "sin ver a A",
-    "frames": [
-      [
-        "  if (!name) return",
-        "CRITICAL · línea 42 · el alias vacío llega a guardarse"
-      ],
-      [
-        "  await this.save(name)",
-        "WARNING (real) · línea 43 · el mínimo de tres caracteres no se aplica"
-      ],
-      [
-        "  path.join(root, alias)",
-        "WARNING (theoretical) · línea 45 · raíz de volumen en Windows"
-      ]
-    ],
-    "words": [
-      "El Juez B encuentra el mismo CRITICAL de forma independiente, sin ver la respuesta de A.",
-      "También marca el WARNING real del mínimo. Dos coincidencias ciegas pesan más que una.",
-      "Suma algo que A no vio: un caso de raíz de volumen en Windows, que solo ocurre por un camino forzado."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Severidad",
-    "meta": [
-      "qa / project",
-      "skills/judgment-day"
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "severidad",
-    "frames": [
-      [
-        "prompts-and-formats.md",
-        "Severity: CRITICAL | WARNING (real)",
-        "| WARNING (theoretical) | SUGGESTION",
-        "Findings only. No praise.",
-        "If clean: VERDICT: CLEAN",
-        "1"
-      ],
-      [
-        "prompts-and-formats.md",
-        "WARNING rule: normal intended use",
-        "can trigger it → WARNING (real)",
-        "contrived or impossible path",
-        "→ WARNING (theoretical)",
-        "2"
-      ],
-      [
-        "prompts-and-formats.md",
-        "Approved criteria after Round 1:",
-        "zero confirmed CRITICALs",
-        "zero confirmed real WARNINGs",
-        "theoretical and suggestions may remain",
-        "3"
-      ]
-    ],
-    "words": [
-      "Cada hallazgo lleva una de cuatro severidades. Un juez no devuelve elogios: devuelve hallazgos o VERDICT: CLEAN.",
-      "La regla que las separa: si el uso normal y previsto puede dispararlo, es WARNING (real). Si necesita un camino forzado o imposible, es teórico y baja a INFO.",
-      "Desde la ronda 1, aprobar exige cero CRITICAL y cero WARNING (real) confirmados. Lo teórico y las sugerencias pueden quedar."
-    ]
-  },
-  {
-    "title": "Repaso · Juzgar",
-    "kind": "quiz",
-    "name": "Juzgar",
-    "phase": 1,
-    "questions": [
-      [
-        "Qué recibe cada juez antes de la síntesis?",
-        [
-          "El veredicto del otro juez",
-          "El mismo brief y nunca la respuesta del otro",
-          "Un brief distinto según su especialidad"
-        ],
-        1,
-        "La ceguera es todo el valor: un brief distinto o un veredicto visto contaminan la revisión."
-      ],
-      [
-        "Cuándo es real un WARNING?",
-        [
-          "Cuando lo marca un juez senior",
-          "Cuando afecta a más de un archivo",
-          "Cuando el uso normal y previsto puede dispararlo"
-        ],
-        2,
-        "Si solo lo dispara un camino forzado, malicioso o imposible, es teórico y baja a INFO."
-      ],
-      [
-        "Quién revisa el código?",
-        [
-          "Los dos jueces; el orquestador nunca",
-          "Solo el orquestador",
-          "El orquestador y un juez"
-        ],
-        0,
-        "El orquestador lanza a los jueces por delegación y espera a ambos."
-      ]
-    ],
-    "summary": "Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro."
-  },
-  {
-    "title": "Mapa · Sintetizar",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Veredicto",
-    "meta": [
-      "qa / project",
-      "skills/judgment-day"
-    ],
-    "phase": 2,
-    "doc": 8,
-    "cargo": "hallazgos",
-    "frames": [
-      [
-        "veredicto.md",
-        "| Hallazgo | A | B | Severidad | Estado |",
-        "| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |",
-        "| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |",
-        "| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |",
-        "| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |",
-        "2"
-      ],
-      [
-        "veredicto.md",
-        "| Hallazgo | A | B | Severidad | Estado |",
-        "| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |",
-        "| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |",
-        "| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |",
-        "| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |",
-        "3"
-      ],
-      [
-        "veredicto.md",
-        "| Hallazgo | A | B | Severidad | Estado |",
-        "| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |",
-        "| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |",
-        "| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |",
-        "| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |",
-        "4"
-      ],
-      [
-        "veredicto.md",
-        "| Hallazgo | A | B | Severidad | Estado |",
-        "| Alias vacío | ✅ | ✅ | CRITICAL | Confirmado |",
-        "| Mínimo de 3 | ✅ | ✅ | WARNING (real) | Confirmado |",
-        "| Nombres | ✅ | ❌ | SUGGESTION | Sospechoso |",
-        "| Raíz Windows | ❌ | ✅ | WARNING (theoretical) | INFO |",
-        "5"
-      ]
-    ],
-    "words": [
-      "Los dos jueces encontraron el alias vacío de forma independiente. Está confirmado y bloquea la aprobación.",
-      "El mínimo de tres caracteres también coincide: es un WARNING real confirmado.",
-      "Solo el Juez A vio el nombre. Queda como sospechoso: se reporta y se clasifica, pero nunca se arregla solo.",
-      "La raíz de volumen de Windows solo la vio B y solo ocurre por un camino forzado: baja a INFO. Un rechazo descartado se explica por escrito."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Decisión",
-    "meta": [
-      "QA · Chat",
-      "/judgment-day"
-    ],
-    "phase": 2,
-    "doc": 8,
-    "cargo": "veredicto",
-    "frames": [
-      [
-        "Ronda 1",
-        "Ver el resumen de la ronda",
-        "Confirmados 2 · Sospechosos 1 · Contradicciones 0 · INFO 1. Arreglo los confirmados?"
-      ],
-      [
-        "Ronda 1",
-        "Sí, arregla los 2 confirmados",
-        "Pasa al agente de arreglo solo lo aprobado. El sospechoso queda en el informe."
-      ],
-      [
-        "Contradicción",
-        "Los jueces se contradicen en un hallazgo",
-        "No hay arreglo automático: JUDGMENT: ESCALATED y decisión manual."
-      ]
-    ],
-    "words": [
-      "Con hallazgos confirmados en la ronda 1, el agente muestra los conteos y pregunta antes de arreglar.",
-      "Con tu aprobación, solo lo confirmado pasa al agente de arreglo. Un sospechoso nunca se arregla solo.",
-      "Si los jueces se contradicen, el juicio no continúa por su cuenta: escala a una decisión manual."
-    ]
-  },
-  {
-    "title": "Repaso · Sintetizar",
-    "kind": "quiz",
-    "name": "Sintetizar",
-    "phase": 2,
-    "questions": [
-      [
-        "Qué pasa con un hallazgo que vio un solo juez?",
-        [
-          "Se arregla de inmediato",
-          "Se descarta en silencio",
-          "Queda como sospechoso: se reporta y se clasifica"
-        ],
-        2,
-        "Nunca se arregla solo ni se descarta sin escribir por qué."
-      ],
-      [
-        "Qué ocurre si los jueces se contradicen?",
-        [
-          "Gana el Juez A",
-          "Escala a una decisión manual",
-          "Se promedia la severidad"
-        ],
-        1,
-        "La contradicción termina en JUDGMENT: ESCALATED."
-      ],
-      [
-        "Cuándo se pregunta antes de arreglar?",
-        [
-          "Nunca: el agente arregla solo",
-          "En cada archivo",
-          "En la ronda 1, con hallazgos confirmados"
-        ],
-        2,
-        "Es una regla dura de la ronda 1."
-      ]
-    ],
-    "summary": "El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar."
-  },
-  {
-    "title": "Mapa · Arreglar",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "Un agente aparte arregla solo lo confirmado, los jueces vuelven a revisar y el juicio termina en APPROVED o ESCALATED."
-    ]
-  },
-  {
-    "kind": "diff",
-    "title": "Arreglo",
-    "meta": [
-      "ProfilePage.ts",
-      "Agente de arreglo · solo confirmados",
-      "Fix"
-    ],
-    "phase": 3,
-    "doc": 9,
-    "cargo": "confirmados",
-    "frames": [
-      [
-        "  await this.save(name)",
-        "Se quita el guardado que aceptaba cualquier valor"
-      ],
-      [
-        "  if (!name) return",
-        "CRITICAL resuelto: vuelve la comprobación del alias vacío"
-      ],
-      [
-        "  if (name.length < 3) return",
-        "WARNING (real) resuelto: se aplica el mínimo de tres caracteres"
-      ]
-    ],
-    "words": [
-      "Un agente aparte recibe solo la tabla de confirmados. Corrige únicamente eso, sin refactor ni cambios en código no señalado.",
-      "Repone la comprobación del alias vacío. Si el patrón se repite en los archivos que toca, lo arregla en todas sus apariciones.",
-      "Aplica el mínimo de tres caracteres y devuelve archivo, línea y resumen de cada arreglo."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Re-juicio",
-    "meta": [
-      "QA · Chat",
-      "/judgment-day"
-    ],
-    "phase": 3,
-    "doc": 9,
-    "cargo": "arreglo aplicado",
-    "frames": [
-      [
-        "Ronda 2",
-        "Relanzar a A y B en paralelo",
-        "Justo después del arreglo y antes de cualquier commit, push o cierre."
-      ],
-      [
-        "Ronda 2",
-        "Veredicto de A y B sobre el cambio nuevo",
-        "Si solo quedan advertencias teóricas o sugerencias, se reportan como INFO y no se vuelve a juzgar."
-      ],
-      [
-        "Ronda 3",
-        "Dos arreglos y aún quedan problemas",
-        "El agente pregunta si seguir. La decisión es tuya."
-      ]
-    ],
-    "words": [
-      "Un arreglo sin re-juicio no cuenta. El agente relanza a los dos jueces en paralelo antes de cualquier commit, push o cierre.",
-      "Solo un veredicto doble nuevo confirma que el cambio quedó limpio: un arreglo puede romper otra cosa.",
-      "Después de dos iteraciones con problemas pendientes, el agente pregunta si seguir en lugar de decidir solo."
-    ]
-  },
-  {
-    "kind": "gh",
-    "title": "Veredicto",
-    "meta": [
-      "feat: guardar alias de perfil",
-      "42"
-    ],
-    "phase": 3,
-    "doc": 10,
-    "cargo": "JUDGMENT",
-    "frames": [
-      [
-        "APPROVED",
-        "feat/DEMO-42-alias",
-        "main",
-        "open",
-        "JUDGMENT: APPROVED ✅ · ronda 2 · 0 CRITICAL · 0 WARNING real"
-      ],
-      [
-        "ESCALATED",
-        "feat/DEMO-42-alias",
-        "main",
-        "open",
-        "JUDGMENT: ESCALATED ⚠️ · los jueces se contradicen"
-      ],
-      [
-        "APPROVED",
-        "feat/DEMO-42-alias",
-        "main",
-        "open",
-        "El veredicto puede viajar en la descripción del PR"
-      ]
-    ],
-    "words": [
-      "El informe cierra con JUDGMENT: APPROVED cuando no queda ningún CRITICAL ni WARNING real confirmado.",
-      "El otro estado terminal es ESCALATED: los jueces se contradicen o la persona decide no seguir. Nunca hay un \"más o menos\".",
-      "Si /git-flow-master la ofreció antes del PR, el veredicto puede ir en la descripción del PR. Esa skill abre el PR; esta solo juzga."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Combinaciones",
-    "meta": [
-      "QA · Chat",
-      "/judgment-day"
-    ],
-    "phase": 3,
-    "doc": 11,
-    "cargo": "APPROVED",
-    "frames": [
-      [
-        "/test-automation",
-        "Review: verificador separado",
-        "Obligatorio: /pr-review-lead o /judgment-day, el que encaje. Citarla cuenta como pedido explícito."
-      ],
-      [
-        "/git-flow-master",
-        "Pre-PR: diff de más de 400 líneas o con andamiaje compartido",
-        "Opcional: la skill lo ofrece y la persona decide."
-      ],
-      [
-        "/pr-review-lead",
-        "Segunda opinión sobre el mismo PR",
-        "Se complementan: citas de doctrina y severidad calibrada de un lado, veredicto ciego y doble del otro."
-      ]
-    ],
-    "words": [
-      "/test-automation la usa en su fase Review como verificador separado, en contexto limpio. Es obligatorio tener uno: esta skill o /pr-review-lead.",
-      "/git-flow-master la ofrece antes del PR cuando el diff pasa las 400 líneas o toca bases KATA, fixtures o esquemas OpenAPI. Nunca se activa sola.",
-      "Con /pr-review-lead no compiten: nada impide correr los dos sobre el mismo PR para tener dos opiniones de forma distinta."
-    ]
-  },
-  {
-    "title": "Repaso · Arreglar",
-    "kind": "quiz",
-    "name": "Arreglar",
-    "phase": 3,
-    "questions": [
-      [
-        "Cuándo vuelve a juzgar el agente?",
-        [
-          "Solo si la persona lo pide",
-          "Después de cualquier arreglo, antes de commit, push o cierre",
-          "Nunca en la ronda 1"
-        ],
-        1,
-        "Un arreglo sin re-juicio no cuenta."
-      ],
-      [
-        "Cuáles son los únicos estados finales?",
-        [
-          "PASSED y FAILED",
-          "CLEAN y DIRTY",
-          "APPROVED y ESCALATED"
-        ],
-        2,
-        "Antes de cualquier acción terminal, todo juicio activo debe tener uno de los dos."
-      ],
-      [
-        "Qué skill la exige como verificador, junto a /pr-review-lead?",
-        [
-          "/test-automation",
-          "/sprint-testing",
-          "/regression-testing"
-        ],
-        0,
-        "/test-automation en su fase Review. /git-flow-master solo la ofrece."
-      ]
-    ],
-    "summary": "El juicio termina solo en APPROVED o ESCALATED y todo arreglo se vuelve a juzgar."
-  }
-],
         phases = [
-  [
-    "Preparar",
-    "Objetivo y brief",
-    "El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces.",
-    3
-  ],
-  [
-    "Juzgar",
-    "Dos jueces ciegos",
-    "Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro.",
-    9
-  ],
-  [
-    "Sintetizar",
-    "Confirmado o sospechoso",
-    "El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar.",
-    15
-  ],
-  [
-    "Arreglar",
-    "Arreglo y re-juicio",
-    "Un agente aparte arregla solo lo confirmado, los jueces vuelven a revisar y el juicio termina en APPROVED o ESCALATED.",
-    19
-  ]
-];
+          [
+            'Preparar',
+            'Objetivo y brief',
+            'El agente confirma el objetivo, lee las reglas del repo y resuelve las skills que irán en el mismo brief para los dos jueces.',
+            3,
+          ],
+          [
+            'Juzgar',
+            'Dos jueces ciegos',
+            'Dos jueces reciben exactamente el mismo brief y revisan en paralelo, sin ver lo que encuentra el otro.',
+            9,
+          ],
+          [
+            'Sintetizar',
+            'Confirmado o sospechoso',
+            'El agente cruza los hallazgos, separa lo confirmado de lo sospechoso y pregunta antes de arreglar.',
+            15,
+          ],
+          [
+            'Arreglar',
+            'Arreglo y re-juicio',
+            'Un agente aparte arregla solo lo confirmado, los jueces vuelven a revisar y el juicio termina en APPROVED o ESCALATED.',
+            19,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3838,7 +4255,8 @@ JUDGMENT: APPROVED ✅   o   JUDGMENT: ESCALATED ⚠️</pre>
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
         const title = 'Del pedido al <span>veredicto final</span>';
-        const overview = 'El agente sigue esta ruta en cada juicio: dos jueces ciegos revisan, sintetiza, arregla lo confirmado y vuelve a juzgar hasta APPROVED o ESCALATED.';
+        const overview =
+          'El agente sigue esta ruta en cada juicio: dos jueces ciegos revisan, sintetiza, arregla lo confirmado y vuelve a juzgar hasta APPROVED o ESCALATED.';
         const stage = $('stage');
         stage.className = 'map';
         stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>

@@ -5,3 +5,5 @@ step1 (read) end 2026-12-17T23:03:44Z
 step2 (plan) start 2026-12-17T23:03:44Z
 step2 end 2026-12-17T23:03:46Z
 step3 build start 2026-12-17T23:07:24Z
+checkpoint 2026-12-17T23:08:24Z
+step3-8 end 2026-12-17T23:18:26Z; review: parity ok, no errors, 1440 area 0.55 font 16.7, 768/390 font 12, no hscroll; docs/lint/format pass
