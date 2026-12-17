@@ -7,3 +7,4 @@
 - step2 plan: pushed 23:00Z (70d2dee)
 - step3 build: 23:00Z-23:05Z, decks generated from the sprint-testing pilot by script, data from the skill sources
 - step4 checkpoint: 23:08Z
+- step5-9 done 2026-12-17T23:13:19Z; lessons 18-29 applied (pilot re-pulled), checks pass

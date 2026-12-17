@@ -1,0 +1,11 @@
+{
+  "unit": "session-handoff",
+  "files": [
+    "packages/decks/session-handoff/how-it-works.es.html",
+    "packages/decks/session-handoff/how-it-works.en.html"
+  ],
+  "duration_min": 20,
+  "checks": "pass: docs:check, format:check, lint:check",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
