@@ -2,7 +2,7 @@
 name: test-documentation
 description: "Document already-validated tests in the TMS: ROI verdicts, TCs, ATP and ATR. Use when documenting test cases or deciding what to automate; repairing broken Story-ATS-ATP-ATR-TC traceability (repair-traceability); running the post-promotion merged pass. Not for test code (test-automation) or running suites (regression-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [tms, issue-tracker]
 metadata:
   kind: workflow
@@ -177,7 +177,7 @@ Does this project have Xray installed and licensed on Jira?
 
 ### How to resolve it without asking (in order)
 
-1. Resolve `{{TMS_CLI}}` (`testing.tms_cli` in `.agents/project.yaml`). Value `bun xray` (or any Xray CLI) means a **candidate** jira-xray, confirmed in step 2. Value `acli`-only, or `{{TMS_CLI}}` matching `{{ISSUE_TRACKER_CLI}}`, means **Modality jira-native**. Value unset decides nothing (a fresh project can leave it empty): go to step 2.
+1. Resolve `{{TMS_CLI}}` (`testing.tms_cli` in `.agents/project.yaml`). Value `bun xray` (or any Xray CLI) means a **candidate** jira-xray, confirmed in step 2. Value `acli`-only,` or `{{TMS_CLI}}` matching `{{ISSUE_TRACKER_CLI}}`, means **Modality jira-native**. Value unset decides nothing (a fresh project can leave it empty): go to step 2.
 2. Confirm Xray by **evidence**: the Xray API answers through `[TMS_TOOL]` (`/xray-cli`: its auth status check, then one read against the project). If it answers, the modality is **jira-xray**. Work types alone never decide: `Test Plan` / `Test Execution` / `Test Set` / `Pre-Condition` also exist as native Jira work types on jira-native instances (the table below uses them there "by excellence"), so their presence proves nothing about Xray. **Fail closed**: no answer from the Xray API means never assume jira-xray. When step 1 named an Xray CLI, that is a tool or credential failure: stop per Critical Rule #10 and name the `XRAY_*` variables. When step 1 found it unset, check by name whether `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` are set (`bunx varlock load --agent`, never by value). Not set means the project has no Xray: **Modality jira-native**. Set, and the probe answers: jira-xray, so cache `testing.tms_cli: bun xray` in `.agents/project.yaml`, as the QA epic keys are cached, because the scripts that read the modality from the config treat an unset value as jira-native. Set, and the probe fails or times out: stop at the point of use per Critical Rule #10, name the variables and the failure, write nothing to the cache and do not continue in jira-native.
 3. **Only if neither the config nor the evidence settles it**, ask the user the question above. Do not ask by default: autoresolve first.
 

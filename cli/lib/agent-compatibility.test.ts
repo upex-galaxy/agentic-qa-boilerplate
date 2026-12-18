@@ -40,8 +40,10 @@ import {
   MCP_ENV_LOADER_COMMAND,
   MCP_ENV_LOADER_HEAD,
   mcpEnvLoaderArgs,
+  readHostMcpConfig,
   stripJsonComments,
   unwrapEnvLoader,
+  validateAntigravityAdapter,
   validateCopilotAdapter,
   validateDocContractHooks,
   validateEslintBlockWiring,
@@ -105,6 +107,27 @@ const PI_ADAPTER_FIXTURE = [
   '}',
   '',
 ].join('\n');
+const ANTIGRAVITY_ADAPTER = '.agents/hooks.json';
+const HAS_ANTIGRAVITY_ADAPTER = existsSync(join(REPO_ROOT, ANTIGRAVITY_ADAPTER));
+const HAS_ANTIGRAVITY_MCP = existsSync(join(REPO_ROOT, '.agents/mcp_config.json'));
+type AntigravityGroup = Record<string, Array<Record<string, unknown>>>;
+/** The smallest adapter `validateAntigravityAdapter` accepts: every event routed through a shared hook. */
+function antigravityAdapterFixture(mutate: (group: AntigravityGroup) => void = () => {}): string {
+  const handler = (file: string, flags = ''): Record<string, unknown> => ({
+    type: 'command',
+    command: `root="$(git rev-parse --show-toplevel)" && node "$root/.agents/hooks/${file}"${flags}`,
+    timeout: 5,
+  });
+  const emitter = (event: string): Record<string, unknown> => handler('personality-reinject.mjs', ` --harness antigravity --event ${event}`);
+  const group: AntigravityGroup = {
+    SessionStart: [emitter('SessionStart')],
+    PreInvocation: [emitter('PreInvocation')],
+    PostInvocation: [emitter('PostInvocation')],
+    PreToolUse: [{ matcher: '', hooks: [handler('secret-block-antigravity.mjs'), emitter('PreToolUse')] }],
+  };
+  mutate(group);
+  return `${JSON.stringify({ 'agentic-qa': group }, null, 2)}\n`;
+}
 const COPILOT_ADAPTER = '.github/hooks/agentic-qa.json';
 const HAS_COPILOT_ADAPTER = existsSync(join(REPO_ROOT, COPILOT_ADAPTER));
 const HAS_COPILOT_MCP = existsSync(join(REPO_ROOT, '.github/mcp.json'));
@@ -451,6 +474,16 @@ function mcpJson(ids: string[]): string {
   return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
 }
 
+/** Antigravity's shape of the same servers: a remote one is `serverUrl`, never `url` (antigravity.google/docs, 2026-12-18). */
+function antigravityMcpJson(ids: string[], mutate: (servers: Record<string, Record<string, unknown>>) => void = () => {}): string {
+  const mcpServers = Object.fromEntries(ids.map((id) => {
+    const { url, ...rest } = MCP_SERVERS[id] as Record<string, unknown>;
+    return [id, url === undefined ? rest : { ...rest, serverUrl: url }];
+  })) as Record<string, Record<string, unknown>>;
+  mutate(mcpServers);
+  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+}
+
 /** Copilot CLI's shape of the same servers: a `type` and `tools` on each (docs.github.com, 2026-12-18). */
 function copilotMcpJson(ids: string[], mutate: (servers: Record<string, Record<string, unknown>>) => void = () => {}): string {
   const mcpServers = Object.fromEntries(ids.map((id) => {
@@ -490,6 +523,10 @@ function hookSettings(command: string, windows?: string): string {
 function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
   const root = temporaryRoot(prefix);
   copyFromRepo(root, '.agents/hooks/personality-reinject.mjs');
+  copyFromRepo(root, '.agents/hooks/secret-block.mjs');
+  copyFromRepo(root, '.agents/hooks/secret-block-antigravity.mjs');
+  write(root, ANTIGRAVITY_ADAPTER, antigravityAdapterFixture());
+  write(root, '.agents/mcp_config.json', antigravityMcpJson(ids));
   copyFromRepo(root, '.agents/hooks/secret-block.mjs');
   write(root, COPILOT_ADAPTER, copilotAdapterFixture());
   write(root, '.github/mcp.json', copilotMcpJson(ids));
@@ -2049,7 +2086,7 @@ describe.skipIf(!HAS_OPENCODE)('checkAgentCompatibility', () => {
 });
 
 describe('one-harness projects (ADR-0012)', () => {
-  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER, '.github/mcp.json', COPILOT_ADAPTER];
+  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER, '.agents/mcp_config.json', ANTIGRAVITY_ADAPTER, '.github/mcp.json', COPILOT_ADAPTER];
 
   test('a Claude-only project passes with one note per harness it dropped', () => {
     const root = repositoryFixture();
@@ -2058,7 +2095,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result).toMatchObject({ ok: true, errors: [], harnesses: ['claude'], alias: { status: 'valid' } });
-    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped', 'copilot: none of its files present, skipped']);
+    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped', 'antigravity: none of its files present, skipped', 'copilot: none of its files present, skipped']);
   });
 
   test('one file of a harness still in use is drift, not a choice', () => {
@@ -2130,6 +2167,99 @@ describe('one-harness projects (ADR-0012)', () => {
     write(root, '.pi/mcp.json', withValue((servers) => { servers.context7.env = { T: 'wow!' }; }));
     findings = validateMcpParityFindings(root, { schemaOwner: false, harnesses: ['pi'] });
     expect([...findings.errors, ...findings.warnings].some(line => line.includes('runs a shell command'))).toBe(false);
+  });
+
+  test('an Antigravity-only project needs only its two files and the shared hooks', () => {
+    const root = repositoryFixture();
+    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    write(root, '.agents/project.yaml', 'harnesses: [antigravity]\n');
+
+    expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['antigravity'], alias: { status: 'not-used' } });
+    expect(declaredMcpIds(root)).toEqual([...BOILERPLATE_IDS].sort());
+  });
+
+  test('an Antigravity project is held to the same MCP set, and the error names the host', () => {
+    const root = contractFixture();
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(BOILERPLATE_IDS.filter(id => id !== 'dbhub')));
+    expect(validateMcpParity(root)).toContain('MCP dbhub missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json');
+  });
+
+  test('an Antigravity server whose command drifts from .mcp.json fails parity', () => {
+    const root = contractFixture();
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.args = ['x', '-y', '@upstash/context7-mcp@0.0.1']; }));
+    expect(validateMcpParity(root).some(error => error.includes('antigravity') && error.includes('context7'))).toBe(true);
+  });
+
+  test('a remote Antigravity server is read from serverUrl as an http server', () => {
+    const ids = ['context7', 'tavily'];
+    const root = contractFixture(undefined, ids);
+    expect(validateMcpParity(root)).toEqual([]);
+    expect(readHostMcpConfig(root, 'antigravity')?.tavily).toMatchObject({ transport: 'http', url: (MCP_SERVERS.tavily as { url: string }).url });
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(ids, (servers) => { delete servers.tavily; }));
+    expect(validateMcpParity(root)).toContain('MCP tavily missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json');
+  });
+
+  test('an Antigravity project without Claude compares against the first declared harness', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [antigravity, codex]\n');
+    rmSync(join(root, '.mcp.json'));
+    write(root, '.codex/config.toml', codexToml(BOILERPLATE_IDS.filter(id => id !== 'context7')));
+
+    expect(validateMcpParity(root)).toEqual(['MCP context7 missing from codex: declared in .agents/mcp_config.json, absent from .codex/config.toml']);
+  });
+
+  test('missingHarnessFiles names the Antigravity files a sync can bring', () => {
+    expect(missingHarnessFiles([
+      'Hook compatibility file missing: .agents/hooks.json',
+      'MCP config missing for antigravity: .agents/mcp_config.json (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)',
+    ])).toEqual(['.agents/hooks.json', '.agents/mcp_config.json']);
+  });
+
+  test('the Antigravity adapter contract names what it depends on', () => {
+    expect(validateAntigravityAdapter(antigravityAdapterFixture())).toEqual([]);
+    expect(validateAntigravityAdapter('not json')).toEqual(['Antigravity adapter .agents/hooks.json is not valid JSON.']);
+    expect(validateAntigravityAdapter('{}')).toEqual(['Antigravity adapter must wrap its events in a named group: {"<group>": {"<Event>": ...}}.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PreInvocation; }))).toEqual(['Antigravity adapter must register PreInvocation.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PostInvocation; }))).toEqual(['Antigravity adapter must register PostInvocation.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.SessionStart; }))).toEqual(['Antigravity adapter must register SessionStart.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PreToolUse; }))).toEqual(expect.arrayContaining(['Antigravity adapter must register PreToolUse.']));
+  });
+
+  test('an Antigravity command must route through a shared hook, name its event and carry no personal path', () => {
+    const own = antigravityAdapterFixture((group) => { group.SessionStart[0].command = 'echo hi'; });
+    expect(validateAntigravityAdapter(own)).toEqual([expect.stringContaining('SessionStart command must run a shared hook')]);
+
+    const bare = antigravityAdapterFixture((group) => { group.PreInvocation[0].command = 'node "$root/.agents/hooks/personality-reinject.mjs" --harness antigravity'; });
+    expect(validateAntigravityAdapter(bare)).toEqual([expect.stringContaining('PreInvocation command must pass --harness antigravity --event PreInvocation')]);
+
+    const personal = antigravityAdapterFixture((group) => { group.PostInvocation[0].command = 'node "/Users/someone/repo/.agents/hooks/personality-reinject.mjs" --harness antigravity --event PostInvocation'; });
+    expect(validateAntigravityAdapter(personal)).toEqual([expect.stringContaining('PostInvocation command contains an absolute personal path')]);
+  });
+
+  test('the secret block must stay in PreToolUse', () => {
+    const adapter = antigravityAdapterFixture((group) => { group.PreToolUse = [{ matcher: '', hooks: [{ type: 'command', command: 'node "$root/.agents/hooks/personality-reinject.mjs" --harness antigravity --event PreToolUse', timeout: 5 }] }]; });
+    expect(validateAntigravityAdapter(adapter)).toEqual(['Antigravity adapter must keep the secret block in PreToolUse: a repo cannot commit a deny list for Antigravity.']);
+  });
+
+  test('an Antigravity project fails when a secret-block hook is missing', () => {
+    const root = contractFixture();
+    rmSync(join(root, '.agents/hooks/secret-block-antigravity.mjs'));
+    expect(validateHookCompatibility(root, ['antigravity'])).toContain('Hook compatibility file missing: .agents/hooks/secret-block-antigravity.mjs');
+  });
+
+  test.skipIf(!HAS_ANTIGRAVITY_ADAPTER)('the real Antigravity adapter meets that contract', () => {
+    expect(validateAntigravityAdapter(readFileSync(join(REPO_ROOT, ANTIGRAVITY_ADAPTER), 'utf8'))).toEqual([]);
+  });
+
+  test.skipIf(!HAS_ANTIGRAVITY_MCP)('the real Antigravity registry holds parity with .mcp.json and names no `type`', () => {
+    const root = contractFixture();
+    copyFromRepo(root, '.agents/mcp_config.json');
+    expect(validateMcpParity(root)).toEqual([]);
+    const real = JSON.parse(readFileSync(join(REPO_ROOT, '.agents/mcp_config.json'), 'utf8')) as { mcpServers: Record<string, Record<string, unknown>> };
+    for (const server of Object.values(real.mcpServers)) {
+      expect(server.type).toBeUndefined();
+      expect(server.url).toBeUndefined();
+    }
   });
 
   test('a Copilot-only project needs only its two files and the shared hooks', () => {
@@ -2264,7 +2394,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result.ok).toBe(false);
-    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi', 'copilot']);
+    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi', 'antigravity', 'copilot']);
     expect(result.errors).toContain('Hook compatibility file missing: .codex/hooks.json');
     expect(result.errors).toContain('MCP config missing for codex: .codex/config.toml (the boilerplate checks every harness)');
   });

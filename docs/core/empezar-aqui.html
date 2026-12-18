@@ -92,8 +92,8 @@
                 Tú, con <code>/&lt;skill&gt; &lt;modo&gt;</code> en Claude Code, o nombrando skill y
                 modo en prosa en OpenCode y Codex, o con
                 <code>/skill:&lt;skill&gt; &lt;modo&gt;</code> en Pi, o con
-                <code>/&lt;skill&gt; &lt;modo&gt;</code> en Copilot CLI. Sin modo reconocible, el
-                skill pregunta.
+                <code>/&lt;skill&gt; &lt;modo&gt;</code> en Antigravity y Copilot CLI. Sin modo
+                reconocible, el skill pregunta.
               </td>
             </tr>
             <tr>
@@ -149,8 +149,8 @@
             </tr>
             <tr>
               <td>
-                <strong>Un agente</strong>: Claude Code, OpenCode, Codex (CLI o Desktop), Pi o
-                GitHub Copilot CLI
+                <strong>Un agente</strong>: Claude Code, OpenCode, Codex (CLI o Desktop), Pi,
+                Antigravity o GitHub Copilot CLI
               </td>
               <td>última</td>
               <td>Bloquea. Sin ninguno, el preflight se detiene antes de escribir nada.</td>
@@ -274,8 +274,8 @@ bun setup</code></pre>
         <li>
           <strong>Tu equipo</strong>
           <p>
-            Qué agentes soporta el proyecto: Claude Code, OpenCode, Codex, Pi o GitHub Copilot CLI.
-            Tu elección queda en
+            Qué agentes soporta el proyecto: Claude Code, OpenCode, Codex, Pi, Antigravity o GitHub
+            Copilot CLI. Tu elección queda en
             <code>harnesses:</code> (<code>.agents/project.yaml</code>) y te ofrece borrar los
             archivos de los que dejaste fuera (por defecto los conserva). Aquí eliges también los
             skills de nivel usuario, una casilla por skill: el que desmarcas queda registrado como
@@ -486,8 +486,8 @@ bun setup</code></pre>
         lanzado de forma nativa no trae ninguna variable en su entorno. Por eso ningún MCP depende
         del entorno del harness: cada servidor que necesita valores de <code>.env</code> arranca a
         través del mismo loader, igual en todos los hosts (<code>.mcp.json</code>,
-        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code> y
-        <code>.github/mcp.json</code>):
+        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+        <code>.agents/mcp_config.json</code> y <code>.github/mcp.json</code>):
       </p>
       <pre
         data-lang="bash"
@@ -528,6 +528,7 @@ bun setup</code></pre>
 opencode   # OpenCode
 codex      # Codex CLI (Codex Desktop usa la misma config del repo)
 pi         # Pi, pelado y nunca dentro de un loader
+agy        # Antigravity, pelado y nunca dentro de un loader
 copilot    # GitHub Copilot CLI, pelado y nunca dentro de un loader</code></pre>
       <p>
         Abre el harness tal cual en la carpeta del repo, o con su app de escritorio: no hace falta
@@ -925,11 +926,12 @@ subagente (contexto limpio)
       <h2 id="mcps">Los MCPs del repo</h2>
       <p>
         Los declara <code>.mcp.json</code> y existen igual en <code>opencode.jsonc</code>,
-        <code>.codex/config.toml</code>, <code>.pi/mcp.json</code> y <code>.github/mcp.json</code>.
-        Solo viven ahí servers locales: los que leen valores de <code>.env</code> (la base de datos,
-        la API, el bot de Slack) y el de documentación, que no necesita clave. El navegador no es un
-        MCP: es <code>/playwright-cli</code>. La regla general: primero el CLI (gasta menos tokens)
-        y el MCP como respaldo, salvo donde el MCP es la herramienta principal.
+        <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+        <code>.agents/mcp_config.json</code> y <code>.github/mcp.json</code>. Solo viven ahí servers
+        locales: los que leen valores de <code>.env</code> (la base de datos, la API, el bot de
+        Slack) y el de documentación, que no necesita clave. El navegador no es un MCP: es
+        <code>/playwright-cli</code>. La regla general: primero el CLI (gasta menos tokens) y el MCP
+        como respaldo, salvo donde el MCP es la herramienta principal.
       </p>
       <p>
         Qué hace cada uno y cuándo se usa está en la tabla de MCPs de
@@ -943,8 +945,9 @@ subagente (contexto limpio)
         remotos cuyo único contenido del lado del proyecto era una API key, así que se conectan una
         vez por máquina a nivel del harness (un conector de claude.ai o un server de usuario en
         Claude Code, la config global de OpenCode, <code>codex mcp add</code> en Codex,
-        <code>pi mcp add</code> en Pi, <code>copilot mcp add</code> en Copilot CLI) y los skills los
-        resuelven por capacidad, sea cual sea el prefijo. Cómo conectarlos por harness:
+        <code>pi mcp add</code> en Pi, <code>agy mcp add</code> en Antigravity,
+        <code>copilot mcp add</code> en Copilot CLI) y los skills los resuelven por capacidad, sea
+        cual sea el prefijo. Cómo conectarlos por harness:
         <a href="variables-de-entorno.html#mcps">Variables de entorno</a>. El MCP de Atlassian
         tampoco está: es opt-in y se documenta en
         <code>.agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md</code>. Jira y Xray
@@ -958,10 +961,11 @@ subagente (contexto limpio)
         Engram es un servidor MCP que guarda memoria estructurada y sobrevive a sesiones y
         compactaciones. <code>bun setup</code> lo conecta a cada harness con
         <code>engram setup</code>, a nivel de usuario, fuera del repo. Ese comando registra el
-        servidor de memoria y nada más. <code>engram setup</code> no nombra a Pi, así que para Pi el
-        instalador imprime la línea que corres a mano:
-        <code>pi mcp add engram --exposure deferred -- engram mcp --tools=agent</code>, en cada
-        corrida con Pi, también cuando Engram ya estaba conectado, porque no puede saber si la
+        servidor de memoria y nada más. <code>engram setup</code> no nombra a Pi ni a Antigravity,
+        así que para ellos el instalador imprime la línea que corres a mano:
+        <code>pi mcp add engram --exposure deferred -- engram mcp --tools=agent</code> en Pi, y en
+        Antigravity una entrada JSON para <code>~/.gemini/config/mcp_config.json</code>, en cada
+        corrida con ellos, también cuando Engram ya estaba conectado, porque no puede saber si la
         corriste. Para Copilot CLI imprime la línea JSON que agregas a mano, una vez por máquina, en
         <code>~/.copilot/mcp-config.json</code>, con el mismo criterio. En Claude Code, además,
         ofrece instalar el plugin de Engram (<code>claude plugin install engram@engram</code>), que
@@ -1022,7 +1026,7 @@ subagente (contexto limpio)
           >/&lt;skill&gt; &lt;modo&gt;</code
         >); en OpenCode y Codex se piden en prosa ("cargá la skill <code>&lt;skill&gt;</code>, modo
         <code>&lt;modo&gt;</code>"), en Pi con <code>/skill:&lt;skill&gt; &lt;modo&gt;</code> y en
-        Copilot CLI con <code>/&lt;skill&gt; &lt;modo&gt;</code>, como explica
+        Antigravity y Copilot CLI con <code>/&lt;skill&gt; &lt;modo&gt;</code>, como explica
         <a href="#comandos">Skill y modo</a>.
       </p>
       <div class="table-wrap">
@@ -1330,7 +1334,7 @@ subagente (contexto limpio)
         No hay archivos de comando. Un skill se invoca por su nombre más un modo: en Claude Code,
         <code>/project-context data</code>; en OpenCode y Codex, en prosa ("carga
         <code>project-context</code>, modo <code>data</code>"); en Pi,
-        <code>/skill:project-context data</code>; en Copilot CLI,
+        <code>/skill:project-context data</code>; en Antigravity y Copilot CLI,
         <code>/project-context data</code>. El primer token de tus argumentos que coincide con un
         modo es el modo; el resto se le pasa al skill. Si ninguno coincide, el skill pregunta.
       </p>

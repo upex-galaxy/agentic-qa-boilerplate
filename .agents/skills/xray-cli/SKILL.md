@@ -2,7 +2,7 @@
 name: xray-cli
 description: "Run Xray Cloud test management through the `bun xray` CLI. Use when creating or listing tests, executions, plans or sets; importing JUnit, Cucumber or Xray JSON results; updating run status or linking defects; backing up or restoring a project; syncing or verifying coverage traceability; authenticating to Xray. Not for documenting test cases or ROI (test-documentation)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 allowed-tools: Bash(bun xray:*)
 complementary_categories: [tms]
 metadata:

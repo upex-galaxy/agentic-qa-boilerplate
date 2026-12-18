@@ -3,7 +3,7 @@
  *
  * Principle (ADR-0005, D3): a remote MCP server whose only project-side content
  * was an API key is the harness's business. It is connected once per machine
- * (a claude.ai connector, a user-scope server, the OpenCode / Codex / Pi / Copilot user
+ * (a claude.ai connector, a user-scope server, the OpenCode / Codex / Pi / Antigravity / Copilot user
  * config), and the skills resolve it by CAPABILITY, whatever prefix the host
  * gives its tools (`agentic-qa-core/references/mcp-capabilities.md`). Only
  * LOCAL (stdio) servers stay in the project MCP files.
@@ -24,7 +24,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export type HarnessId = 'claude' | 'opencode' | 'codex' | 'pi' | 'copilot';
+export type HarnessId = 'claude' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 
 export interface HarnessLevelMcp {
   /** The server id the boilerplate used to commit. */
@@ -122,6 +122,10 @@ export const HARNESS_LEVEL_HOWTO: Record<HarnessId, { where: string, how: string
     where: '~/.pi/agent/mcp.json (key "mcpServers"); claude.ai connectors do not exist on Pi',
     how: 'pi mcp add <name> --url <url>, or pi mcp add <name> -- <command> [args...]. Check it with `pi mcp list` or `/mcp` inside a session. Pi hides tools under its default `codemode` exposure: set `"exposure": "deferred"` so a capability resolves by tool-name suffix, with hyphens as underscores.',
   },
+  antigravity: {
+    where: '~/.gemini/config/mcp_config.json (key "mcpServers"); claude.ai connectors do not exist on Antigravity',
+    how: 'agy mcp add <name> (it writes that global file), or edit the file: {"mcpServers": {"<name>": {"serverUrl": "<url>"}}}. Antigravity reads a remote server as streamable HTTP only, under `serverUrl` (antigravity.google/docs, 2026-12-18; not run against a live Antigravity)',
+  },
   copilot: {
     where: '~/.copilot/mcp-config.json (key "mcpServers"); claude.ai connectors do not exist on Copilot CLI',
     how: 'copilot mcp add <name> (or the /mcp add command inside a session), or edit the file: {"mcpServers": {"<name>": {"type": "http", "url": "<url>", "tools": ["*"]}}}. Copilot CLI reads `tools` as required, so always write `"tools": ["*"]` (docs.github.com, 2026-12-18; not run against a live Copilot)',
@@ -140,6 +144,7 @@ export interface UserLevelMcpServers {
   opencode: string[]
   codex: string[]
   pi: string[]
+  antigravity: string[]
   copilot: string[]
   /** Files that were read, for the report. Never their contents. */
   sources: string[]
@@ -153,6 +158,7 @@ export function userLevelConfigPaths(home = homedir(), env: NodeJS.ProcessEnv = 
     opencode: [join(xdg, 'opencode', 'opencode.json'), join(xdg, 'opencode', 'opencode.jsonc')],
     codex: [join(home, '.codex', 'config.toml')],
     pi: [join(env.PI_CODING_AGENT_DIR && env.PI_CODING_AGENT_DIR.trim() !== '' ? env.PI_CODING_AGENT_DIR : join(home, '.pi', 'agent'), 'mcp.json')],
+    antigravity: [join(home, '.gemini', 'config', 'mcp_config.json')],
     copilot: [join(home, '.copilot', 'mcp-config.json')],
   };
 }
@@ -169,8 +175,10 @@ function collectRegistry(registry: unknown, out: Set<string>): void {
   for (const [id, server] of Object.entries(registry as Record<string, unknown>)) {
     out.add(id.toLowerCase());
     if (typeof server === 'object' && server !== null && !Array.isArray(server)) {
-      const host = urlHost((server as Record<string, unknown>).url);
-      if (host !== null) { out.add(host); }
+      for (const key of ['url', 'serverUrl']) {
+        const host = urlHost((server as Record<string, unknown>)[key]);
+        if (host !== null) { out.add(host); }
+      }
     }
   }
 }
@@ -213,11 +221,12 @@ function stripJsonComments(source: string): string {
  *   - OpenCode: the global config -> `mcp.servers` (V2) or `mcp` (V1).
  *   - Codex: `~/.codex/config.toml` -> `mcp_servers`.
  *   - Pi: `~/.pi/agent/mcp.json` -> `mcpServers`.
+ *   - Antigravity: `~/.gemini/config/mcp_config.json` -> `mcpServers`.
  *   - Copilot CLI: `~/.copilot/mcp-config.json` -> `mcpServers`.
  */
 export function readUserLevelMcpServers(home = homedir(), env: NodeJS.ProcessEnv = process.env): UserLevelMcpServers {
   const paths = userLevelConfigPaths(home, env);
-  const found: Record<HarnessId, Set<string>> = { claude: new Set(), opencode: new Set(), codex: new Set(), pi: new Set(), copilot: new Set() };
+  const found: Record<HarnessId, Set<string>> = { claude: new Set(), opencode: new Set(), codex: new Set(), pi: new Set(), antigravity: new Set(), copilot: new Set() };
   const sources: string[] = [];
 
   for (const file of paths.claude) {
@@ -267,6 +276,15 @@ export function readUserLevelMcpServers(home = homedir(), env: NodeJS.ProcessEnv
     }
     catch { /* contributes nothing */ }
   }
+  for (const file of paths.antigravity) {
+    if (!existsSync(file)) { continue; }
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      sources.push(file);
+      collectRegistry(parsed.mcpServers, found.antigravity);
+    }
+    catch { /* contributes nothing */ }
+  }
   for (const file of paths.copilot) {
     if (!existsSync(file)) { continue; }
     try {
@@ -281,6 +299,7 @@ export function readUserLevelMcpServers(home = homedir(), env: NodeJS.ProcessEnv
     opencode: [...found.opencode].sort(),
     codex: [...found.codex].sort(),
     pi: [...found.pi].sort(),
+    antigravity: [...found.antigravity].sort(),
     copilot: [...found.copilot].sort(),
     sources,
   };
@@ -305,7 +324,7 @@ export interface HarnessLevelVerdict {
  * route on Claude Code, writes no file this can read.
  */
 export function classifyHarnessLevelMcp(entry: HarnessLevelMcp, servers: Pick<UserLevelMcpServers, HarnessId>): HarnessLevelVerdict {
-  const hosts = (['claude', 'opencode', 'codex', 'pi', 'copilot'] as const).filter(h =>
+  const hosts = (['claude', 'opencode', 'codex', 'pi', 'antigravity', 'copilot'] as const).filter(h =>
     servers[h].includes(entry.id.toLowerCase()) || servers[h].includes(entry.urlHost.toLowerCase()));
   if (hosts.length > 0) {
     return { id: entry.id, capability: entry.capability, state: 'provided elsewhere', hosts, detail: `declared in the user-level config of: ${hosts.join(', ')}` };
@@ -316,7 +335,7 @@ export function classifyHarnessLevelMcp(entry: HarnessLevelMcp, servers: Pick<Us
     state: 'not detectable',
     hosts: [],
     detail: 'not in any user-level config this machine exposes; a claude.ai connector leaves no file behind, so absence here proves nothing. '
-      + `Connect it per host: ${(['claude', 'opencode', 'codex', 'pi', 'copilot'] as const).map(h => `${h}: ${HARNESS_LEVEL_HOWTO[h].where}`).join('; ')}`,
+      + `Connect it per host: ${(['claude', 'opencode', 'codex', 'pi', 'antigravity', 'copilot'] as const).map(h => `${h}: ${HARNESS_LEVEL_HOWTO[h].where}`).join('; ')}`,
   };
 }
 

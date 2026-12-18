@@ -35,7 +35,7 @@ testing:
   browser:
     pair_mode: null
 
-harnesses: [claude, opencode, codex, pi, copilot]
+harnesses: [claude, opencode, codex, pi, antigravity, copilot]
 
 qa:
   formal_blocked_gate: true

@@ -195,6 +195,8 @@ const ENV_SCHEMA_FILES = ['.env.schema', '.env.core.schema'];
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-qa.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
+const ANTIGRAVITY_ADAPTER_FILES = ['hooks.json'];
+const ANTIGRAVITY_CONFIG_FILES = ['mcp_config.json'];
 const COPILOT_ADAPTER_FILES = ['agentic-qa.json'];
 const COPILOT_CONFIG_FILES = ['mcp.json'];
 export { EDD_WORKFLOW_FILES };
@@ -347,6 +349,11 @@ export const COMPONENTS: Component[] = [
   // Delivered once when missing, then project-owned (watchlist): a project that
   // declares Pi later has no other way to receive its registry.
   { name: 'pi-config', type: 'file-list', paths: ['.pi'], files: PI_CONFIG_FILES, bootstrapOnly: true },
+  // The Antigravity adapter alone, never `.agents` as a directory: skills,
+  // project.yaml and the rest of the folder are other components'. Its MCP
+  // registry follows the Pi one: delivered once when missing, then project-owned.
+  { name: 'antigravity-adapter', type: 'file-list', paths: ['.agents'], files: ANTIGRAVITY_ADAPTER_FILES },
+  { name: 'antigravity-config', type: 'file-list', paths: ['.agents'], files: ANTIGRAVITY_CONFIG_FILES, bootstrapOnly: true },
   // The Copilot adapter alone, never `.github/hooks` as a directory: a project's
   // own hook files and its workflows live beside it. The MCP registry follows
   // the Pi one: delivered once when missing, then project-owned.
@@ -521,7 +528,7 @@ REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   sugiere "merge", nunca un reemplazo, y una fila "merge" siempre dice que
   portar (lo que upstream agrego) y que conservar (lo que solo tiene el
   proyecto). Los archivos protegidos (AGENTS.md, .agents/project.yaml,
-  .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .github/mcp.json, .claude/settings.json,
+  .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .agents/mcp_config.json, .github/mcp.json, .claude/settings.json,
   .husky/pre-commit, .husky/pre-push, .husky/commit-msg, allurerc.mjs, playwright.config.ts, las
   bases KATA de tests/components/, los workflows de CI, …) nunca se
   sobrescriben: solo aparecen en ese reporte. .claude/settings.json, .codex/ y
@@ -1539,6 +1546,7 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   { path: 'opencode.jsonc', reason: 'OpenCode MCP registry (paired with .mcp.json)' },
   { path: '.codex/config.toml', reason: 'Codex MCP registry (paired with .mcp.json / opencode.jsonc; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.pi/mcp.json', reason: 'Pi MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
+  { path: '.agents/mcp_config.json', reason: 'Antigravity MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.github/mcp.json', reason: 'Copilot CLI MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.claude/settings.json', reason: 'project permissions and hook wiring; never overwritten' },
   // Synced component (`husky`) files that carry the project's own gates. Before

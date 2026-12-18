@@ -506,7 +506,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       <div class="card card-accent">
         <p class="lbl">What does work</p>
         <h4 class="h4 mt-s">An import shrinks nothing</h4>
-        <p class="small mt-s">In Claude Code an <code>@file</code> is expanded in full at startup, and neither OpenCode nor Codex expands imports. What works the same in Claude Code, OpenCode, Codex, Pi and GitHub Copilot CLI is the model reading a file because an instruction tells it to, and a hook that adds text on every request. The design uses those two things.</p>
+        <p class="small mt-s">In Claude Code an <code>@file</code> is expanded in full at startup, and neither OpenCode nor Codex expands imports. What works the same in Claude Code, OpenCode, Codex, Pi, Antigravity and GitHub Copilot CLI is the model reading a file because an instruction tells it to, and a hook that adds text on every request. The design uses those two things.</p>
       </div>
     </div>
     <p class="small dim mt-m">What Codex lost after the cut: the harness contract, the skills table, tool resolution, the variables, the PBI, KATA, git and memory. The exact numbers are in <code>.context/ADR/ADR-0009-progressive-disclosure-of-instructions.md</code>.</p>
@@ -546,7 +546,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
       </div>
       <table class="tt tight">
         <tr><th style="width:52px">Layer</th><th>File and when it loads</th></tr>
-        <tr><td class="mono"><b>L0</b></td><td class="small"><code>AGENTS.md</code>, in every session and on every host. OpenCode, Codex, Pi and Copilot CLI load it natively; Claude Code gets it through <code>CLAUDE.md</code>, which is exactly <code>@AGENTS.md</code> plus a line break.</td></tr>
+        <tr><td class="mono"><b>L0</b></td><td class="small"><code>AGENTS.md</code>, in every session and on every host. OpenCode, Codex, Pi, Antigravity and Copilot CLI load it natively; Claude Code gets it through <code>CLAUDE.md</code>, which is exactly <code>@AGENTS.md</code> plus a line break.</td></tr>
         <tr><td class="mono"><b>L1</b></td><td class="small">One file per topic in <code>.agents/instructions/</code>, on demand: the L0 router says when, and the hook reminds with a <code>ROUTE:</code> line.</td></tr>
         <tr><td class="mono"><b>L2</b></td><td class="small">The <code>references/</code> of each skill, on demand, when a section or a skill names them.</td></tr>
       </table>
@@ -688,7 +688,7 @@ whenever any of these apply, read <span class="k">@package.json</span> first, ne
     <table class="tt tight mt-m">
       <tr><th style="width:190px">Host</th><th>What happens</th></tr>
       <tr><td class="small"><b>Claude Code</b></td><td class="small">The <code>@</code> goes as plain text, outside backticks: Claude Code skips imports that sit inside code, and the lint and the hook do not count them either. Both files load whole when the session starts.</td></tr>
-      <tr><td class="small"><b>OpenCode, Codex, Pi and Copilot CLI</b></td><td class="small">They load <code>AGENTS.md</code> natively, without the <code>CLAUDE.md</code> shim. They follow the reinforced instruction in the same row ("whenever any of these apply, read ...") and open the file when the condition is met.</td></tr>
+      <tr><td class="small"><b>OpenCode, Codex, Pi, Antigravity and Copilot CLI</b></td><td class="small">They load <code>AGENTS.md</code> natively, without the <code>CLAUDE.md</code> shim. They follow the reinforced instruction in the same row ("whenever any of these apply, read ...") and open the file when the condition is met.</td></tr>
     </table>
     <div class="card mt-m" style="border-color:var(--warn)">
       <p class="lbl" style="color:var(--warn)">Cost</p>

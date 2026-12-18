@@ -93,6 +93,7 @@
               <td>
                 <code>.mcp.json</code>, <code>opencode.jsonc</code>,
                 <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+                <code>.agents/mcp_config.json</code>,
                 <code>.github/mcp.json</code>
               </td>
               <td>
@@ -118,8 +119,9 @@ sslmode = "require"</code></pre>
       <p>
         La sustitución de <code>${...}</code> la hace el propio <code>dbhub</code>, con el entorno
         del proceso que lo lanzó. Por eso todos los harnesses (<code>.mcp.json</code>,
-        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code> y
-        <code>.github/mcp.json</code>) arrancan <code>dbhub</code> con el mismo loader delante,
+        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+        <code>.agents/mcp_config.json</code> y <code>.github/mcp.json</code>) arrancan
+        <code>dbhub</code> con el mismo loader delante,
         <code>varlock run ... --filter DBHUB_TYPE,...,DBHUB_PASSWORD -- &lt;dbhub&gt;</code>: lee
         <code>.env</code> desde la raíz del proyecto al arrancar el server y le pasa exactamente
         esas seis variables, aunque abras el harness desde la app de escritorio.

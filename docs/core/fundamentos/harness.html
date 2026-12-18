@@ -6,7 +6,7 @@
     <title>Harness engineering</title>
     <meta
       name="description"
-      content="Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex, Pi y GitHub Copilot CLI, y qué gates impiden que se desincronice."
+      content="Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI, y qué gates impiden que se desincronice."
     />
     <meta name="docs-order" content="30" />
     <link rel="stylesheet" href="../../assets/docs.css" />
@@ -34,7 +34,8 @@
         <div class="meta-row">
           <span class="badge accent">Fundamentos</span><span class="badge">Claude Code</span
           ><span class="badge">OpenCode</span><span class="badge">Codex</span
-          ><span class="badge">Pi</span><span class="badge">Copilot CLI</span>
+          ><span class="badge">Pi</span><span class="badge">Antigravity</span
+          ><span class="badge">Copilot CLI</span>
         </div>
       </header>
 
@@ -56,9 +57,9 @@
       <p>
         Un modelo de lenguaje, solo, recibe texto y devuelve texto. Para que lea un repositorio,
         ejecute un comando o cree un issue en Jira necesita una capa que le entregue contexto, le dé
-        herramientas y ponga límites. Esa capa es el harness. Claude Code, OpenCode, Codex, Pi y
-        GitHub Copilot CLI son harnesses: programas que envuelven al modelo, arman lo que ve en cada
-        turno y ejecutan lo que pide.
+        herramientas y ponga límites. Esa capa es el harness. Claude Code, OpenCode, Codex, Pi,
+        Antigravity y GitHub Copilot CLI son harnesses: programas que envuelven al modelo, arman lo
+        que ve en cada turno y ejecutan lo que pide.
       </p>
       <p>
         Harness engineering es el trabajo de diseñar y mantener esa capa para un proyecto concreto.
@@ -130,22 +131,23 @@
 
       <h2 id="una-fuente">Una fuente, adaptadores finos</h2>
       <p>
-        Este repo funciona en Claude Code, OpenCode, Codex, Pi y GitHub Copilot CLI. Un proyecto
-        puede declarar solo los que usa en
+        Este repo funciona en Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI. Un
+        proyecto puede declarar solo los que usa en
         <code>harnesses:</code> (<code>.agents/project.yaml</code>): los gates revisan solo esos, y
         el boilerplate siempre revisa todos
         (<code>.context/ADR/ADR-0012-declared-harnesses.md</code>,
         <code>.agents/instructions/agent-harnesses.md</code>). La tentación obvia sería mantener una
         copia de todo por harness (un <code>CLAUDE.md</code> con las reglas, otras en la
-        configuración de OpenCode, otras para Codex, para Pi y para Copilot CLI). Cada copia
-        empezaría igual y a las pocas semanas diría algo distinto.
+        configuración de OpenCode, otras para Codex, Pi, Antigravity y GitHub Copilot CLI). Cada
+        copia empezaría igual y a las pocas semanas diría algo distinto.
       </p>
       <p>
         La alternativa es tener un solo cuerpo de instrucciones y skills, y dejar en cada host un
         adaptador mínimo que solo resuelva lo que ese host hace distinto: el formato del archivo de
-        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que OpenCode, Codex, Pi
-        y Copilot CLI leen de forma nativa; Claude Code lee <code>CLAUDE.md</code>, así que en este
-        repo ese archivo contiene una sola línea, <code>@AGENTS.md</code>, que importa el original.
+        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que OpenCode, Codex, Pi,
+        Antigravity y Copilot CLI leen de forma nativa; Claude Code lee <code>CLAUDE.md</code>, así
+        que en este repo ese archivo contiene una sola línea, <code>@AGENTS.md</code>, que importa
+        el original.
       </p>
       <p>
         Ese cuerpo está en capas. <code>AGENTS.md</code> carga en cada sesión y guarda solo lo que
@@ -172,8 +174,8 @@
             <desc id="hx-desc">
               Arriba, la fuente única: AGENTS.md, .agents/skills y el emisor de hooks. En el medio,
               una franja de gates (skills:check, agents:compat:check, docs:check, vars). Abajo, un
-              adaptador fino por host que lleva esa fuente a Claude Code, OpenCode, Codex, Pi y
-              GitHub Copilot CLI.
+              adaptador fino por host que lleva esa fuente a Claude Code, OpenCode, Codex, Pi,
+              Antigravity y GitHub Copilot CLI.
             </desc>
             <defs>
               <marker
@@ -461,6 +463,7 @@
               <th>OpenCode</th>
               <th>Codex</th>
               <th>Pi</th>
+              <th>Antigravity</th>
               <th>Copilot CLI</th>
             </tr>
           </thead>
@@ -490,6 +493,7 @@
               <td><code>.opencode/plugins/personality-reinject.js</code></td>
               <td><code>.codex/hooks.json</code></td>
               <td><code>.pi/extensions/agentic-qa.js</code></td>
+              <td><code>.agents/hooks.json</code></td>
               <td><code>.github/hooks/agentic-qa.json</code></td>
             </tr>
             <tr>
@@ -498,6 +502,7 @@
               <td><code>opencode.jsonc</code></td>
               <td><code>.codex/config.toml</code></td>
               <td><code>.pi/mcp.json</code></td>
+              <td><code>.agents/mcp_config.json</code></td>
               <td><code>.github/mcp.json</code></td>
             </tr>
           </tbody>
@@ -532,7 +537,10 @@
         <code>.pi/extensions/agentic-qa.js</code>, sobre el mismo emisor: da la identidad y las
         líneas <code>ORCA</code> y <code>ROUTE</code>, re-arma las rutas al compactar, da
         <code>ROUTE-PENDING:</code> y le pone nombre a la sesión a partir del token de flota, igual
-        que el hook de Claude Code.
+        que el hook de Claude Code. Antigravity corre el emisor y un bloqueo de secretos como hooks
+        de comando desde <code>.agents/hooks.json</code>: como no tiene un evento de envío de
+        prompt, las líneas <code>ROUTE:</code> viajan en <code>PreInvocation</code> y el emisor
+        nunca repite una en una conversación.
       </p>
       <p>
         Hay un segundo hook, aparte y mucho más chico: <code>.agents/hooks/doc-contracts.mjs</code>.
@@ -540,9 +548,9 @@
         <code>PostToolUse</code>). Si la edición cae dentro de una región marcada con
         <code>LINT.IfChange</code>, suma una línea <code>DOCS:</code> con las páginas que describen
         ese código, una vez por sesión. Es el aviso; el gate que lo hace cumplir corre en el
-        pre-push y en CI (ver la tabla de abajo). OpenCode y Pi no lo registran y dependen solo del
-        gate. Vale únicamente en el repo del boilerplate: en un proyecto queda en silencio
-        (ADR-0016).
+        pre-push y en CI (ver la tabla de abajo). OpenCode, Pi y Antigravity no lo registran y
+        dependen solo del gate. Vale únicamente en el repo del boilerplate: en un proyecto queda en
+        silencio (ADR-0016).
       </p>
 
       <h3 id="aliases">Una skill, un modo</h3>
@@ -550,8 +558,8 @@
         No hay archivos de comando. Una skill se invoca por su nombre más un modo: en Claude Code,
         <code>/project-context api</code> o <code>/test-automation explain &lt;target&gt;</code>; en
         OpenCode y Codex, nombrando la skill y el modo en prosa; en Pi,
-        <code>/skill:&lt;nombre&gt; &lt;modo&gt;</code>; en Copilot CLI,
-        <code>/&lt;skill&gt; &lt;modo&gt;</code>. El primer token de <code>$ARGUMENTS</code> que
+        <code>/skill:&lt;nombre&gt; &lt;modo&gt;</code>; en Antigravity y Copilot CLI,
+        <code>/&lt;nombre&gt; &lt;modo&gt;</code>. El primer token de <code>$ARGUMENTS</code> que
         coincide con un modo es el modo, y el resto se reenvía; si ninguno coincide, la skill
         pregunta.
       </p>
@@ -594,6 +602,32 @@
         de docs al editar; lo cubre el gate del pre-push. Orca lo lanza con
         <code>worker-start --agent pi</code>: el worker arranca con el modelo de su propia
         configuración y el conductor escribe <code>/model</code>.
+      </p>
+
+      <h3 id="antigravity">Antigravity</h3>
+      <p>
+        Antigravity tiene dos archivos propios dentro de <code>.agents/</code>:
+        <code>.agents/mcp_config.json</code> (el registro de MCP, con la misma forma
+        <code>mcpServers</code> que <code>.mcp.json</code>, sin clave <code>type</code>; un servidor
+        remoto va en <code>serverUrl</code>) y <code>.agents/hooks.json</code> (un grupo de hooks de
+        comando, <code>agentic-qa</code>). La detección lee solo esos dos, nunca la carpeta entera.
+        No lee <code>CLAUDE.md</code> ni <code>.claude/</code>. Se abre pelado, <code>agy</code>,
+        nunca dentro de un loader.
+      </p>
+      <p>
+        La CLI pide confiar en el workspace antes de indexarlo, y la App bloquea el MCP y los hooks
+        del workspace hasta entonces; <code>bun run setup:doctor</code> lo reporta aparte de la
+        corrección de los archivos. Un repositorio no puede versionar una lista de denegados para
+        Antigravity (los permisos viven solo en el <code>settings.json</code> del usuario), así que
+        el hook <code>PreToolUse</code> rechaza la lectura directa de <code>.env*</code> (no de
+        <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
+        <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>. Es un
+        cinturón de seguridad, no un muro: variantes por shell como <code>cat .env</code> pasan.
+      </p>
+      <p>
+        No tiene evento de compactación ni un hook de contratos de docs al editar; lo cubre el gate
+        del pre-push. Antigravity Remote no se entrega, y Windows no está verificado. Los hechos son
+        de antigravity.google/docs, revisados el 2026-12-18 y no medidos en vivo.
       </p>
 
       <h3 id="copilot">Copilot CLI</h3>

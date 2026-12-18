@@ -2,7 +2,7 @@
 name: test-automation
 description: "Plan, write and review KATA tests on Playwright and TypeScript, or explain existing automated tests read-only. Use when automating E2E or API tests, creating Page or Api components, ATCs or fixtures, reviewing test code for KATA, or breaking down what tests assert (break-down-tests). Not for running suites (regression-testing) or documenting TCs (test-documentation)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, testing-api, testing-component, automation-cli, accessibility]
 metadata:
   kind: workflow

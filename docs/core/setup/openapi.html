@@ -102,11 +102,11 @@
       <h2 id="configurar">Configurar el MCP</h2>
       <p>
         El server <code>openapi</code> ya está declarado en <code>.mcp.json</code>,
-        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code> y
-        <code>.github/mcp.json</code>, igual en todos: arranca detrás del loader de
-        <code>.env</code>, que lee de <code>.env</code> solo las dos variables de su
-        <code>--filter</code>. Así queda en <code>.mcp.json</code> (las versiones están fijadas
-        ahí):
+        <code>opencode.jsonc</code>, <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+        <code>.agents/mcp_config.json</code> y <code>.github/mcp.json</code>, igual en todos:
+        arranca detrás del loader de <code>.env</code>, que lee de <code>.env</code> solo las dos
+        variables de su <code>--filter</code>. Así queda en <code>.mcp.json</code> (las versiones
+        están fijadas ahí):
       </p>
       <pre data-lang="json"><code>"openapi": {
   "command": "bun",
@@ -170,7 +170,7 @@
         mientras el otro parece bien.
       </p>
       <dl class="defs">
-        <dt>Claude Code, OpenCode, Codex, Pi y GitHub Copilot CLI</dt>
+        <dt>Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI</dt>
         <dd>
           Todos arrancan este MCP con <code>varlock run --no-redact-stdout ... --</code> delante,
           así que lee <code>.env</code> aunque la app no tenga variables de entorno. Hace falta
@@ -326,8 +326,9 @@ curl -s -H "Authorization: Bearer $API_TOKEN_ADMIN_STAGING" \
         <span class="callout-title">Nunca edites <code>.mcp.json</code> para renovar un token</span>
         <p>
           Tampoco <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
-          <code>.pi/mcp.json</code> ni <code>.github/mcp.json</code>. El MCP no tiene credenciales a
-          propósito. Un JWT caducado se renueva con <code>bun run api:login</code>, que reescribe
+          <code>.pi/mcp.json</code>, <code>.agents/mcp_config.json</code> ni
+          <code>.github/mcp.json</code>. El MCP no tiene credenciales a propósito. Un JWT caducado
+          se renueva con <code>bun run api:login</code>, que reescribe
           <code>.auth/tokens.env</code>, y con nada más. No pegues un token en un comando, un
           artefacto, un commit ni en el chat.
         </p>

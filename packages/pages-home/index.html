@@ -1484,8 +1484,8 @@
             <p class="eyebrow">03 · Compatibilidad</p>
             <h2>Un solo origen, todos los harnesses</h2>
             <p>
-              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop), Pi y GitHub
-              Copilot CLI. No hay una copia de las instrucciones ni una carpeta de skills por
+              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop), Pi, Antigravity y
+              GitHub Copilot CLI. No hay una copia de las instrucciones ni una carpeta de skills por
               harness: hay una sola fuente y adaptadores finos donde los hosts realmente difieren.
             </p>
           </div>
@@ -1497,7 +1497,7 @@
                 class="diagram d-harness"
                 viewBox="0 0 720 454"
                 role="img"
-                aria-label="Claude Code, OpenCode, Codex, Pi y GitHub Copilot CLI convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex, Pi y Copilot CLI la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
+                aria-label="Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
               >
                 <defs>
                   <marker
@@ -1526,8 +1526,8 @@
                 <text class="t-name" x="32" y="269">Pi</text>
                 <text class="t-mono" x="32" y="286">.pi/mcp.json</text>
                 <rect class="box" x="16" y="320" width="176" height="56" rx="8" />
-                <text class="t-name" x="32" y="345">Copilot CLI</text>
-                <text class="t-mono" x="32" y="362">.github/mcp.json</text>
+                <text class="t-name" x="32" y="345">Antigravity</text>
+                <text class="t-mono" x="32" y="362">.agents/mcp_config.json</text>
                 <path class="flow" d="M192,44 H272 V196" />
                 <path class="flow" d="M192,120 H272 V196" />
                 <path class="flow" d="M192,196 H272 V196" />
@@ -1557,8 +1557,8 @@
             </div>
             <figcaption>
               Todas las flechas entran al mismo bloque. Lo único que cambia por host es el formato
-              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex, Pi y Copilot CLI
-              leen
+              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex, Pi, Antigravity y
+              Copilot CLI leen
               <code>AGENTS.md</code> nativo, Claude Code lo alcanza por un shim de una línea. Todo
               lo generado se verifica en el pre-push.
             </figcaption>
