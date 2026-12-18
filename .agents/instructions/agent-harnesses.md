@@ -1,35 +1,35 @@
 ---
 id: harnesses
 title: 'Host harnesses: one source, every harness'
-load_when: 'harness files (CLAUDE.md, .claude/, .codex/, .opencode/, .pi/, MCP configs), which harnesses a project uses (harnesses:), hooks, husky, the updater (bun sync), cli/, root configs, the project schema'
-triggers: ['\bharness', 'CLAUDE\.md', '\bopencode\b', '\bcodex\b', '\.pi/', '\bpi\s+(?:adapter|extensions?|mcp|workers?|trust)\b', '\b(?:works?|runs?|running)\s+(?:\w+\s+)?(?:in|on)\s+pi\b', '\.mcp\.json', '\bMCPs?\b.*\bconfigur', '\bconfigur\w*\b.*\bMCPs?\b', '\bhooks?\b', '\bhusky\b', '\bbun (?:run )?(?:sync|up)\b', '\bupdater\b', '\bparity\b', '\bagents:(compat|schema)', 'project\.schema\.yaml', '\beslint\.config', '\btsconfig', 'AGENTS\.md', '\b(?:instructions?|router)\b.*\b(?:sections?|triggers?|rows?)\b']
-paths: ['CLAUDE.md', '.claude/', '.codex/', '.opencode/', '.pi/', '.mcp.json', 'opencode.jsonc', '.husky/', 'cli/', '.agents/hooks/', 'eslint.config.base.js', '.oxlintrc.json', '.oxlintrc.base.json', 'kata-eslint-plugin.js', 'tsconfig.base.json', 'config/variables.core.ts', '.agents/project.schema.yaml', '.agents/instructions/']
+load_when: 'harness files (CLAUDE.md, .claude/, .codex/, .opencode/, .pi/, .github/hooks/, MCP configs), which harnesses a project uses (harnesses:), hooks, husky, the updater (bun sync), cli/, root configs, the project schema'
+triggers: ['\bharness', 'CLAUDE\.md', '\bopencode\b', '\bcodex\b', '\.pi/', '\bcopilot\b', '\bpi\s+(?:adapter|extensions?|mcp|workers?|trust)\b', '\b(?:works?|runs?|running)\s+(?:\w+\s+)?(?:in|on)\s+pi\b', '\.mcp\.json', '\bMCPs?\b.*\bconfigur', '\bconfigur\w*\b.*\bMCPs?\b', '\bhooks?\b', '\bhusky\b', '\bbun (?:run )?(?:sync|up)\b', '\bupdater\b', '\bparity\b', '\bagents:(compat|schema)', 'project\.schema\.yaml', '\beslint\.config', '\btsconfig', 'AGENTS\.md', '\b(?:instructions?|router)\b.*\b(?:sections?|triggers?|rows?)\b']
+paths: ['CLAUDE.md', '.claude/', '.codex/', '.opencode/', '.pi/', '.github/hooks/', '.github/mcp.json', '.mcp.json', 'opencode.jsonc', '.husky/', 'cli/', '.agents/hooks/', 'eslint.config.base.js', '.oxlintrc.json', '.oxlintrc.base.json', 'kata-eslint-plugin.js', 'tsconfig.base.json', 'config/variables.core.ts', '.agents/project.schema.yaml', '.agents/instructions/']
 ---
 
 # Host harnesses
 
 ## 4.5. HOST HARNESSES: ONE SOURCE, EVERY HARNESS
 
-This repo runs on Claude Code, OpenCode, Codex (CLI and Desktop) and Pi. There is one copy of every instruction and every skill. Where the harnesses really differ (MCP file format, hook API) each keeps a thin versioned adapter, and nothing else is duplicated. Read this section before touching harness files, hooks, husky, the updater, `cli/` or a root config.
+This repo runs on Claude Code, OpenCode, Codex (CLI and Desktop), Pi and GitHub Copilot CLI. There is one copy of every instruction and every skill. Where the harnesses really differ (MCP file format, hook API) each keeps a thin versioned adapter, and nothing else is duplicated. Read this section before touching harness files, hooks, husky, the updater, `cli/` or a root config.
 
 ### Instructions and surfaces
 
-`AGENTS.md` plus the section files it routes to under `.agents/instructions/` are the only instruction body. OpenCode, Codex and Pi load `AGENTS.md` natively. Claude Code loads `CLAUDE.md`, which is exactly `@AGENTS.md` plus one newline: a documented import rather than a symlink, so it survives a Windows checkout. Operational prose written into `CLAUDE.md` is structural drift and `agents:compat:check` fails on it. (enforced: `bun run agents:compat:check`)
+`AGENTS.md` plus the section files it routes to under `.agents/instructions/` are the only instruction body. OpenCode, Codex, Pi and Copilot CLI load `AGENTS.md` natively. Claude Code loads `CLAUDE.md`, which is exactly `@AGENTS.md` plus one newline: a documented import rather than a symlink, so it survives a Windows checkout. Operational prose written into `CLAUDE.md` is structural drift and `agents:compat:check` fails on it. (enforced: `bun run agents:compat:check`)
 
-| Surface | Claude Code | OpenCode | Codex CLI + Desktop | Pi |
-|---|---|---|---|---|
-| Instructions | `CLAUDE.md` → `@AGENTS.md` **[generated shim]** | `AGENTS.md` (native) | `AGENTS.md` (native) | `AGENTS.md` (native) |
-| Skills | `.claude/skills` **[generated alias]** | `.agents/skills/` (native) | `.agents/skills/` (native) | `.agents/skills/` (native) |
-| Commands | none: `/<skill> <mode>` (the skill slash, through `.claude/skills`) | none: name the skill and mode in prose | none: name the skill and mode in prose | none: `/skill:<name> <mode>` |
-| Hook | `.claude/settings.json` → `UserPromptSubmit` + `SessionStart` (`compact`, `clear`) + `PostToolUse` (route pending, doc contracts) | `.opencode/plugins/personality-reinject.js` | `.codex/hooks.json` → `UserPromptSubmit` + `SessionStart` (`compact`, `clear`) + `PostToolUse` (doc contracts) | `.pi/extensions/agentic-qa.js` |
-| MCP | `.mcp.json` | `opencode.jsonc` | `.codex/config.toml` | `.pi/mcp.json` |
+| Surface | Claude Code | OpenCode | Codex CLI + Desktop | Pi | Copilot CLI |
+|---|---|---|---|---|---|
+| Instructions | `CLAUDE.md` → `@AGENTS.md` **[generated shim]** | `AGENTS.md` (native) | `AGENTS.md` (native) | `AGENTS.md` (native) | `AGENTS.md` (native) |
+| Skills | `.claude/skills` **[generated alias]** | `.agents/skills/` (native) | `.agents/skills/` (native) | `.agents/skills/` (native) | `.agents/skills/` (native) |
+| Commands | none: `/<skill> <mode>` (the skill slash, through `.claude/skills`) | none: name the skill and mode in prose | none: name the skill and mode in prose | none: `/skill:<name> <mode>` | none: `/<skill> <mode>` |
+| Hook | `.claude/settings.json` → `UserPromptSubmit` + `SessionStart` (`compact`, `clear`) + `PostToolUse` (route pending, doc contracts) | `.opencode/plugins/personality-reinject.js` | `.codex/hooks.json` → `UserPromptSubmit` + `SessionStart` (`compact`, `clear`) + `PostToolUse` (doc contracts) | `.pi/extensions/agentic-qa.js` | `.github/hooks/agentic-qa.json` → `sessionStart` + `userPromptTransformed` + `postToolUse` (route pending, doc contracts) + `preCompact` + `preToolUse` (secret block) |
+| MCP | `.mcp.json` | `opencode.jsonc` | `.codex/config.toml` | `.pi/mcp.json` | `.github/mcp.json` |
 
 ### The `harnesses:` list decides what is checked (ADR-0012)
 
 A project that runs on one or two harnesses deletes the files of the others. Every compatibility gate (`agents:compat:check`, `setup:doctor`, the installer, `bun sync`) then checks only the harnesses in use, as answered once by `declaredHarnesses(root)` in `cli/lib/harness-selection.ts`.
 
 - The top-level `harnesses:` list in `.agents/project.yaml` wins. Absent or `null` means detect from the files present (`HARNESS_FILES`): a harness is in use while any of its files exists, so deleting one file of a harness in use is still drift and fails.
-- The boilerplate itself (`isSchemaOwner`) always checks every harness. Pi's files are `.pi/mcp.json` and the adapter only, so runtime state under `.pi/` never puts it in use (ADR-0026).
+- The boilerplate itself (`isSchemaOwner`) always checks every harness. Pi's files are `.pi/mcp.json` and the adapter only, so runtime state under `.pi/` never puts it in use (ADR-0026). Copilot's files are `.github/mcp.json` and `.github/hooks/agentic-qa.json` only, never `.github/` as a whole, because workflows live there.
 - MCP parity compares only the configs in use, against Claude's `.mcp.json` while Claude is in use and otherwise against the first declared harness's file. The hook adapter, the route re-arm and the Codex 32 KB cap bind their own harness only. The `CLAUDE.md` shim and the `.claude/skills` alias are required only with Claude. Each harness left out prints one `NOTE:` line, never an error.
 - `bun setup` writes the agents it configures into `harnesses:` as a union and never removes one (dropping a harness is an edit to the yaml), then offers to delete the files of each harness left out, default keep. `bun sync` neither delivers, watches nor reports a harness not in use (`HARNESS_SYNC_PATHS`).
 - Tests that read the OpenCode plugin or the Codex files skip when the checkout lacks them, and the plugin is imported dynamically, so `types:check` never needs a dropped harness.
@@ -88,7 +88,7 @@ Shared code goes in `cli/lib/`, and a `scripts/` file that needs it imports from
 
 ### Hook: one emitter, one adapter per harness
 
-`.agents/hooks/personality-reinject.mjs` is the per-prompt emitter. Claude and Codex run it as a command hook (stdout becomes developer context on both). OpenCode imports it from a thin plugin and Pi from one extension that hands the lines over as a hidden message. The output contract is not re-injected: §2 and the user-level output style already load once per session. It injects:
+`.agents/hooks/personality-reinject.mjs` is the per-prompt emitter. Claude and Codex run it as a command hook (stdout becomes developer context on both). OpenCode imports it from a thin plugin, Pi from one extension that hands the lines over as a hidden message, and Copilot runs it as a command hook whose JSON output rewrites the model-facing prompt. The output contract is not re-injected: §2 and the user-level output style already load once per session. It injects:
 
 - one `AGENT IDENTITY:` line per prompt (worktree, session label, harness), the value `git-flow-master` copies into the `Worktree:` and `Session:` commit trailers of Rule #3;
 - one extra line naming `/agent-orchestration`, only when the orchestration binary is present on the machine. No binary means no line, which is the silence rule of the optional executor (§3);
@@ -100,7 +100,7 @@ There is one emitter, with no second personality hook file and no per-harness co
 
 ### Hook: edit-time documentation contracts (ADR-0016)
 
-A second, separate hook, `.agents/hooks/doc-contracts.mjs`, runs as a `PostToolUse` command hook on file edits in Claude Code (matcher `Edit|Write|MultiEdit`) and Codex (matcher `Edit|Write`, which Codex matches on its `apply_patch` edits although the hook input names the tool `apply_patch`). When an edit lands inside a `LINT.IfChange(<label>)` region it adds one `DOCS:` line naming the pages its `LINT.ThenChange(...)` lists, once per session per label. OpenCode and Pi register no adapter (OpenCode's model context from `tool.execute.after` is unverified) and rely on the gate. It is silent outside the boilerplate's own checkout. `agents:compat:check` holds both registrations there (`validateDocContractHooks`).
+A second, separate hook, `.agents/hooks/doc-contracts.mjs`, runs as a `PostToolUse` command hook on file edits in Claude Code (matcher `Edit|Write|MultiEdit`) and Codex (matcher `Edit|Write`, which Codex matches on its `apply_patch` edits although the hook input names the tool `apply_patch`). When an edit lands inside a `LINT.IfChange(<label>)` region it adds one `DOCS:` line naming the pages its `LINT.ThenChange(...)` lists, once per session per label. Copilot runs it on `postToolUse` with an edit-tool matcher (the tool names are unverified). OpenCode and Pi register no adapter (OpenCode's model context from `tool.execute.after` is unverified) and rely on the gate. It is silent outside the boilerplate's own checkout. `agents:compat:check` holds both registrations there (`validateDocContractHooks`).
 
 ### Husky: one synced gates file, project-owned hooks
 
@@ -124,13 +124,13 @@ The asymmetry makes a synced rule fail quietly. The base is synced, but `eslint.
 
 ### MCP: one declared set, one file per host, semantic parity
 
-The canonical server set is whatever `.mcp.json` declares (the first declared harness's file when Claude is not in use). Every server there must exist in the other configs in use (`opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`) with the same `.env` dependencies and the same literal env settings. A server present in one host only fails, naming the server and the host.
+The canonical server set is whatever `.mcp.json` declares (the first declared harness's file when Claude is not in use). Every server there must exist in the other configs in use (`opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.github/mcp.json`) with the same `.env` dependencies and the same literal env settings. A server present in one host only fails, naming the server and the host.
 
 A project scopes parity in `checks.mcp_parity` of `.agents/project.yaml` (documented in `.agents/project.schema.yaml`): `mode: local-only` for a per-machine `.mcp.json` that a committed `.gitignore` ignores, `relay` for a Pi that reaches every stdio server through one tracked project launcher, and `unrelayed` for the servers that launcher cannot carry, http, disabled or taking a value from the host (warned by name, never silent). Absent, parity runs strict as described here.
 
-Parity normalizes each native format (JSON, JSONC, TOML; Pi's own `exposure`, `toolExposure` and `description` keys are ignored) into a common shape (transport, command, args, url, `.env` dependencies, literal env, enabled) and compares. The servers the boilerplate ships (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`, every one a local stdio server) also get a strict per-host shape check whenever the project declares them. Any other server gets the generic check only, so a downstream project may drop or add servers freely. Parity compares the real values but never prints one: a message shows each literal value as `<redacted>` (or the `${VAR}` it references) and names the keys whose values differ, and a parser error loses its quoted fragments (`cli/lib/ui/redaction.ts`).
+Parity normalizes each native format (JSON, JSONC, TOML; Pi's own `exposure`, `toolExposure` and `description` keys and Copilot's `tools` key are ignored) into a common shape (transport, command, args, url, `.env` dependencies, literal env, enabled) and compares. The servers the boilerplate ships (`KNOWN_MCP_IDS` in `cli/lib/agent-compatibility-contracts.ts`, every one a local stdio server) also get a strict per-host shape check whenever the project declares them. Any other server gets the generic check only, so a downstream project may drop or add servers freely. Parity compares the real values but never prints one: a message shows each literal value as `<redacted>` (or the `${VAR}` it references) and names the keys whose values differ, and a parser error loses its quoted fragments (`cli/lib/ui/redaction.ts`).
 
-Remote servers whose only project-side content was an API key (web search, Postman) are not committed. They run at harness level (a claude.ai connector, a user-scope MCP, the OpenCode, Codex or Pi user config), skills resolve them by capability, and `cli/lib/harness-level-mcps.ts` is the one list of them (ADR-0005). A downstream project that keeps one sees a parity row, never an overwrite. The same holds for a local server upstream retired (`RETIRED_MCPS` in `cli/lib/updater-parity.ts`: the browser MCP, retired because browser automation is `/playwright-cli` only).
+Remote servers whose only project-side content was an API key (web search, Postman) are not committed. They run at harness level (a claude.ai connector, a user-scope MCP, the OpenCode, Codex, Pi or Copilot user config), skills resolve them by capability, and `cli/lib/harness-level-mcps.ts` is the one list of them (ADR-0005). A downstream project that keeps one sees a parity row, never an overwrite. The same holds for a local server upstream retired (`RETIRED_MCPS` in `cli/lib/updater-parity.ts`: the browser MCP, retired because browser automation is `/playwright-cli` only).
 
 `.env` values reach a server through one loader on every host (ADR-0011). Every stdio server that needs them starts as `bun x -p varlock@<pin> varlock run --no-redact-stdout --inject vars --filter A,B -- <server>` (`MCP_ENV_LOADER_COMMAND`, `MCP_ENV_LOADER_HEAD` and `mcpEnvLoaderArgs()` in `cli/lib/agent-compatibility-contracts.ts`; `bun x` rather than `bunx` because Windows loses the `bunx` invocation name when varlock spawns it, which makes it run as plain `bun` instead). The loader reads the varlock schema plus `.env` and `.env.local` (or the secret manager the schema names) from the project root at spawn time, however the harness was launched, so no plaintext copy of a credential is written anywhere.
 
@@ -153,5 +153,15 @@ A stdio server that needs `.env` values and skips the loader on any host, or als
 - Pi has no deny config and no approvals: bypass is its only state, so `permission_modes.conductor: auto` cannot be honoured there. The adapter's `tool_call` block stands in for Rule #1's deny entries, and it is a seatbelt: shell variants (`cat .env`) pass, `pi-subagents` background children are untested, and an untrusted session has no adapter and so no block (ADR-0026). Pi does not ship subagents, a question tool or plan mode; `orchestration-doctrine.md` and `decision-elicitation-doctrine.md` §7 name the fallbacks. The adapter registers no `question` tool, because a second registration stops Pi from starting.
 - Pi MCP exposure: every server in `.pi/mcp.json` is `exposure: "deferred"`, found through `tool_search`. Pi's default `codemode` declares no tool to the model, which breaks resolving a capability by suffix. A tool name replaces every other character with `_` (§6). `.pi/` is a `.gitignore` allowlist, so package state never reaches a commit.
 - Pi on Windows is unverified.
+- Copilot trust: project MCP (`.github/mcp.json`, `.mcp.json`) loads only in a trusted folder, kept in `trustedFolders` of `~/.copilot/config.json`. `bun run setup:doctor` reads it read only and warns when the project is not trusted.
+- Copilot `userPromptSubmitted` cannot inject anything, so the per-prompt `ROUTE:` lines ride `userPromptTransformed` (`modifiedTransformedPrompt`), and `sessionStart` and `postToolUse` use `additionalContext`.
+- Copilot also runs the hooks of `.claude/settings.json`, and every hook entry from every source runs. The emitters carry a double-run guard: called without `--harness`, with a snake_case payload, no Claude or Codex marker and `.github/hooks/agentic-qa.json` present, they print nothing, because the Copilot adapter already speaks.
+- A root `.mcp.json` server of the same name as one in `.github/mcp.json` may take precedence in Copilot. Both launch the same loader, so either works.
+- Copilot loads both `AGENTS.md` and the `CLAUDE.md` shim (`@AGENTS.md`), so the text may reach the model twice. Whether identical text is deduplicated is unverified.
+- Copilot has no deny config (only `--deny-tool`, `--excluded-tools` and `--deny-url` flags), so the `preToolUse` block stands in for Rule #1's deny entries. Like Pi's, it is a seatbelt: it inspects generic path, command and pattern arguments, because Copilot's built-in tool names are unverified, and shell variants can pass. The edit-tool matcher names of `postToolUse` are unverified too.
 
-Pi facts measured on 1.4.0 and 1.5.0, 2026-11-04. The OpenCode 2 hooks were measured on OpenCode 2.3.2, and the Codex trust gates, the `apply_patch` matcher and the worktree config source on Codex 0.171, both 2026-11-23. <!-- volatile-ok: harness facts carry the version they were measured on -->
+### Optional: Copilot cloud agent (not shipped)
+
+The Copilot cloud agent is a separate surface that this repo does not ship. A project that wants it adds `.github/workflows/copilot-setup-steps.yml` with one job named `copilot-setup-steps`, configures cloud MCP servers in the repository's Settings > Copilot > MCP servers with `COPILOT_MCP_*` secrets (never a value in a file), and knows that cloud hooks honor the `bash` command only.
+
+Copilot CLI facts come from docs.github.com, checked 2026-12-18 and not measured live: the CLI was not installed when they were written. Pi facts measured on 1.4.0 and 1.5.0, 2026-11-04. The OpenCode 2 hooks were measured on OpenCode 2.3.2, and the Codex trust gates, the `apply_patch` matcher and the worktree config source on Codex 0.171, both 2026-11-23. <!-- volatile-ok: harness facts carry the version they were measured on -->
