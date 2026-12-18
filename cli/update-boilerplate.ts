@@ -238,9 +238,10 @@ const SKILLS_CANONICAL_DIR = '.agents/skills';
 
 // Generated surfaces: the sync never delivers, overwrites, or reports these, and
 // the afterApply hooks rebuild them from their sources on every run.
-//  - CLAUDE.md: the one-line `@AGENTS.md` shim (written by the cross-harness
-//    migration for legacy repos, by the scaffold for fresh ones). Its source is
-//    AGENTS.md, which IS on the watchlist.
+//  - CLAUDE.md: upstream ships none, because Claude Code reads AGENTS.md
+//    natively. A project's own CLAUDE.md is never delivered, overwritten or
+//    reported; the retired one-line `@AGENTS.md` shim is deleted by the compat
+//    repair (`removeRetiredClaudeShim`) after every sync.
 //  - .agents/skills/REGISTRY.md: built by `bun run skills:registry` from the
 //    repo's own installed skill set, including local community skills.
 // `.claude/skills` (alias) is gitignored and never in upstream, so it needs no
@@ -510,10 +511,11 @@ PREFLIGHT CROSS-HARNESS (automatico, una sola vez, ANTES de sincronizar):
   \`bun run agents:compat\`.
 
 SUPERFICIES GENERADAS (nunca se sincronizan ni se reportan como drift):
-  CLAUDE.md (shim \`@AGENTS.md\`), .claude/skills (alias a .agents/skills),
-  .agents/skills/REGISTRY.md y kata-manifest.json. Tras cada sync se regeneran
-  con la misma logica de \`bun run agents:compat\`, \`skills:registry\` y
-  \`kata:manifest\`.
+ .claude/skills (alias a .agents/skills), .agents/skills/REGISTRY.md y
+  kata-manifest.json. Tras cada sync se regeneran con la misma logica de
+  \`bun run agents:compat\`, \`skills:registry\` y \`kata:manifest\`. CLAUDE.md
+  ya no se genera: Claude Code lee AGENTS.md de forma nativa, y el sync borra
+  el shim \`@AGENTS.md\` sin cambios (un CLAUDE.md propio no se toca).
 
 REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   Una tabla "Estado por superficie" (una fila por superficie: instrucciones y
@@ -1041,6 +1043,9 @@ export function makeAgentCompatibilityHook(
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
     runFacts.shadowingCommandsMoved = repair.shadowingCommandsMoved;
+    if (repair.removedClaudeShim) {
+      sink.step('CLAUDE.md (el shim `@AGENTS.md`) borrado: Claude Code lee AGENTS.md de forma nativa desde la v2.1.277.');
+    }
     for (const moved of repair.shadowingCommandsMoved) {
       sink.warn(`${moved} tenía el nombre de una skill y la ocultaba: movido a ${SHADOWING_COMMANDS_BACKUP_DIR}/${moved}.`);
     }
@@ -1503,7 +1508,7 @@ async function resolveSkillFilter(skills: string[]): Promise<Component[]> {
 // is synced to consumers: renaming it would orphan every existing marker.
 
 const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
-  { path: 'AGENTS.md', reason: 'per-project AI memory (identity, env URLs, custom rules); CLAUDE.md is only a generated shim onto it', markerPath: '.template/claude-md.upstream.sha' },
+  { path: 'AGENTS.md', reason: 'per-project AI memory (identity, env URLs, custom rules), read natively by every harness, Claude Code included', markerPath: '.template/claude-md.upstream.sha' },
   { path: 'allurerc.mjs', reason: 'report name + dashboard layout adapted per project' },
   { path: 'playwright.config.ts', reason: 'projects, timeouts and reporters adapted per stack' },
   { path: 'config/variables.ts', reason: 'environment/variable map adapted per project. The instance resolver and the TMS/browser/reporting blocks moved to the synced `config/variables.core.ts`, because an adapted copy used to stop receiving resolver fixes for the host the Jira-Direct provider writes results onto.' },
@@ -1597,8 +1602,8 @@ export function resolveProtectedWatchlist(cwd: string, warn: (message: string) =
 //  - `.agents/skills/REGISTRY.md`, `kata-manifest.json`, `bun.lock` are
 //    generated artefacts; upstream's copy carries no information for a
 //    downstream repo. Regenerate, never merge.
-//  - `CLAUDE.md` is generated too (see GENERATED_PATHS): its only legitimate
-//    content is `@AGENTS.md`, so "drift" there is a defect, not a merge.
+//  - `CLAUDE.md` is never synced (see GENERATED_PATHS): upstream has none, and
+//    a project's own file is its business.
 //  - `README.md` is rewritten wholesale per project; an advisory would be noise.
 
 // --- INSTRUCTION SECTIONS (afterApply hook) ---
@@ -2048,7 +2053,7 @@ function runHarnessMigration(sink: ReportSink, dryRun: boolean): HarnessMigratio
     // end-of-run report and the alias deferral, so it must know what happened.
     process.env[HARNESS_MIGRATION_RESULT_ENV] = JSON.stringify(result);
     if (result.promotedInstructions) {
-      sink.step('AGENTS.md creado desde CLAUDE.md; CLAUDE.md ahora es el shim `@AGENTS.md`.');
+      sink.step('AGENTS.md creado desde CLAUDE.md; CLAUDE.md borrado (Claude Code lee AGENTS.md de forma nativa).');
     }
     if (result.movedSkills.length > 0) {
       sink.step(`${result.movedSkills.length} skill(s) movidas a ${SKILLS_CANONICAL_DIR}/: ${result.movedSkills.join(', ')}`);
@@ -2492,8 +2497,8 @@ async function main(): Promise<void> {
     holdTestSiblingsOf: watchlist.map(e => e.path),
     // Files inside a synced component that must NEVER be delivered or
     // overwritten by the sync: the generated surfaces (see GENERATED_PATHS).
-    // CLAUDE.md is the shim the migration / scaffold writes, REGISTRY.md is
-    // rebuilt by makeSkillsRegistryHook.
+    // CLAUDE.md is the project's own when it has one, REGISTRY.md is rebuilt
+    // by makeSkillsRegistryHook.
     //
     // `scripts/api-login.ts` left this list when the api-login split landed:
     // the project-specific half now lives in `scripts/api-login.project.ts`

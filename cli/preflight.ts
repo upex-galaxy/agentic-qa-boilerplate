@@ -254,6 +254,9 @@ export interface SetupPreflightOptions {
 /** The first line of the boilerplate maintainers' own `.agents/project.yaml` (twin of `cli/lib/agents-schema.ts`, which needs `yaml`). */
 const MAINTAINER_SENTINEL = '# MAINTAINER COPY:';
 
+/** The first Claude Code that reads `AGENTS.md` without a `CLAUDE.md` (code.claude.com/docs/en/memory). */
+export const CLAUDE_AGENTS_MD_MIN: [number, number, number] = [2, 1, 277];
+
 const S = {
   es: {
     tools: 'Herramientas',
@@ -271,6 +274,7 @@ const S = {
     agentFound: 'encontrado',
     agentMissing: 'no encontrado',
     agentOptional: 'No hace falta: elige solo los que usa tu equipo.',
+    claudeOld: (v: string) => `Claude Code ${v} no lee AGENTS.md: este proyecto no trae CLAUDE.md, así que Claude Code arrancaría sin instrucciones. Actualiza a la v2.1.277 o posterior con <code>claude update</code>.`,
     acliMissing: 'La fase de Jira necesita la CLI de Atlassian: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Instálala y vuelve a comprobar, o sigue y Jira se salta.',
     acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira no se configura',
     acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: este proyecto no usa Jira`,
@@ -317,6 +321,7 @@ const S = {
     agentFound: 'found',
     agentMissing: 'not found',
     agentOptional: 'Not needed: pick only the ones your team uses.',
+    claudeOld: (v: string) => `Claude Code ${v} does not read AGENTS.md: this project ships no CLAUDE.md, so Claude Code would start with no instructions. Update to v2.1.277 or later with <code>claude update</code>.`,
     acliMissing: 'The Jira phase needs the Atlassian CLI: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Install it and check again, or go on and Jira is skipped.',
     acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira is not configured',
     acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: this project does not use Jira`,
@@ -535,11 +540,16 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   const agentRow = (id: string, label: string, found: boolean): PreflightCheck => found
     ? { id, group: L.agents, label, value: L.agentFound, state: 'ok', neededBy: 'team' }
     : { id, group: L.agents, label, value: L.agentMissing, state: 'info', msg: L.agentOptional, neededBy: 'team' };
+  // Claude Code reads AGENTS.md natively from v2.1.277 (code.claude.com/docs/en/memory); there is no CLAUDE.md to fall back on.
+  const claudeVersion = onPath(run, 'claude') ? parseVersion(run('claude', ['--version'], { timeoutMs: 3000 }).stdout) : null;
+  const claudeTooOld = claudeVersion !== null && !versionAtLeast(claudeVersion, CLAUDE_AGENTS_MD_MIN);
   if (!claude && !opencode && !codex && !pi && !antigravity && !copilot) {
     checks.push({ id: 'harness', group: L.agents, label: 'Claude Code / Codex / OpenCode / Pi / Antigravity / Copilot CLI', value: '-', state: 'block', msg: L.harnessNone, neededBy: 'team' });
   }
   else {
-    checks.push(agentRow('agent-claude', 'Claude Code', claude), agentRow('agent-codex', 'Codex', codex), agentRow('agent-opencode', 'OpenCode', opencode), agentRow('agent-pi', 'Pi', pi), agentRow('agent-antigravity', 'Antigravity', antigravity), agentRow('agent-copilot', 'GitHub Copilot CLI', copilot));
+    checks.push(claudeTooOld
+      ? { id: 'agent-claude', group: L.agents, label: 'Claude Code', value: claudeVersion.join('.'), state: 'warn', msg: L.claudeOld(claudeVersion.join('.')), neededBy: 'team', fix: 'claude update' }
+      : agentRow('agent-claude', 'Claude Code', claude), agentRow('agent-codex', 'Codex', codex), agentRow('agent-opencode', 'OpenCode', opencode), agentRow('agent-pi', 'Pi', pi), agentRow('agent-antigravity', 'Antigravity', antigravity), agentRow('agent-copilot', 'GitHub Copilot CLI', copilot));
   }
 
   // This machine

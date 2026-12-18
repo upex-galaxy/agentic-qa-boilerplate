@@ -6,17 +6,16 @@
  * ---------------
  * The boilerplate used to keep its instructions in `CLAUDE.md`, its skills in
  * `.claude/skills/` and its personality hook in `.claude/hooks/`. It now keeps
- * instructions in `AGENTS.md` (which OpenCode and Codex read natively), skills in
- * `.agents/skills/` and the hook emitter in `.agents/hooks/`, with `.claude/skills`
- * reduced to a generated, gitignored alias and `CLAUDE.md` to a one-line `@AGENTS.md`
- * shim. Without this preflight, `bun sync` on a repo scaffolded before that change
+ * instructions in `AGENTS.md` (which every harness, Claude Code included, reads
+ * natively), skills in `.agents/skills/` and the hook emitter in `.agents/hooks/`,
+ * with `.claude/skills` reduced to a generated, gitignored alias and no `CLAUDE.md`
+ * at all (a `CLAUDE.md` makes Claude Code skip `AGENTS.md`). Without this preflight, `bun sync` on a repo scaffolded before that change
  * is DESTRUCTIVE, in three compounding ways:
  *
  *   1. `CLAUDE.md` holds the project's own AI memory (identity, env URLs, custom
  *      rules). Nothing else knows that content exists: the sync never delivers an
  *      `AGENTS.md` (it is on the protected watchlist, never synced), so the repo
- *      ends up with a shim pointing at a file that does not exist and NO
- *      instructions at all.
+ *      ends up with NO instructions at all.
  *   2. `.claude/skills/` is not in `deprecatedFiles`, so the project keeps its old
  *      tree while also receiving `.agents/skills/`. Two diverging copies of every
  *      skill, and `repairClaudeSkillsAlias` then refuses to touch a real directory,
@@ -37,7 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { CLAUDE_INSTRUCTIONS_SHIM, isInside, OS_METADATA_FILES } from './agent-compatibility.ts';
+import { importsAgentsMd, isInside, isRetiredClaudeShim, OS_METADATA_FILES } from './agent-compatibility.ts';
 
 /**
  * Repo-relative, POSIX-separated on purpose. It is written into `.gitignore` (whose
@@ -63,15 +62,16 @@ export const CLAUDE_SETTINGS_FILE = '.claude/settings.json';
 
 /** What the instruction files need. */
 export type InstructionsAction
-  /** `AGENTS.md` already exists and `CLAUDE.md` is the shim (or absent): nothing to do. */
+  /**
+   * `AGENTS.md` exists and `CLAUDE.md` is absent, the retired shim (deleted by the
+   * compat repair after the sync), or the project's own file importing `AGENTS.md`.
+   */
   = | 'none'
-  /** `CLAUDE.md` holds the real memory: copy it to `AGENTS.md`, then write the shim. */
+  /** `CLAUDE.md` holds the real memory: copy it to `AGENTS.md`, then delete `CLAUDE.md`. */
     | 'promote-claude-md'
-  /** `CLAUDE.md` says `@AGENTS.md` with stray whitespace: rewrite the exact bytes. */
-    | 'normalize-shim'
-  /** `CLAUDE.md` is already the shim but `AGENTS.md` is missing: broken, cannot fix here. */
+  /** `CLAUDE.md` is the retired shim but `AGENTS.md` is missing: broken, cannot fix here. */
     | 'orphaned-shim'
-  /** Both files carry prose. Which one is canonical is a judgment call, so refuse. */
+  /** Both files carry prose and `CLAUDE.md` does not import `AGENTS.md`. Which one is canonical is a judgment call, so refuse. */
     | 'conflicting-instructions';
 
 export interface HarnessMigrationPlan {
@@ -152,7 +152,6 @@ export function harnessMigrationTouchedPaths(result: HarnessMigrationResult): st
   if (!result.applied) { return []; }
   const paths = new Set<string>();
   if (result.promotedInstructions) { paths.add('AGENTS.md'); paths.add('CLAUDE.md'); }
-  if (result.plan.instructions === 'normalize-shim') { paths.add('CLAUDE.md'); }
   if (result.plan.replacesClaudeSkillsDirectory) { paths.add('.claude/skills'); }
   for (const skill of result.movedSkills) { paths.add(`.agents/skills/${skill}`); }
   if (result.archivedLegacyHook) { paths.add(LEGACY_CLAUDE_HOOK); }
@@ -240,21 +239,19 @@ function planInstructions(root: string, blockers: string[]): InstructionsAction 
   if (!existsSync(claudeMd)) { return 'none'; }
 
   const claudeContent = readFileSync(claudeMd, 'utf8');
-  const isExactShim = claudeContent === CLAUDE_INSTRUCTIONS_SHIM;
-  const isLooseShim = !isExactShim && claudeContent.trim() === CLAUDE_INSTRUCTIONS_SHIM.trim();
+  const isShim = isRetiredClaudeShim(claudeContent);
 
   if (existsSync(agentsMd)) {
-    if (isExactShim) { return 'none'; }
-    if (isLooseShim) { return 'normalize-shim'; }
+    if (isShim || importsAgentsMd(claudeContent)) { return 'none'; }
     blockers.push(
-      'AGENTS.md and CLAUDE.md both carry instructions, and only one may be canonical. Merge whatever '
-      + 'CLAUDE.md still holds into AGENTS.md, replace CLAUDE.md with the single line `@AGENTS.md`, '
-      + 'then re-run `bun sync`.',
+      'AGENTS.md and CLAUDE.md both carry instructions, and only one may be canonical: Claude Code reads '
+      + 'CLAUDE.md instead of AGENTS.md while it exists. Merge whatever CLAUDE.md still holds into AGENTS.md, '
+      + 'delete CLAUDE.md, then re-run `bun sync`.',
     );
     return 'conflicting-instructions';
   }
 
-  if (isExactShim || isLooseShim) {
+  if (isShim) {
     blockers.push(
       'CLAUDE.md is already the `@AGENTS.md` shim but AGENTS.md does not exist, so this repo '
       + 'currently has NO instructions. Restore AGENTS.md from git history (`git log --diff-filter=D '
@@ -316,7 +313,6 @@ export function planHarnessMigration(root = process.cwd()): HarnessMigrationPlan
   const repointsSettingsHook = settingsNameLegacyHook(resolvedRoot);
 
   const needed = instructions === 'promote-claude-md'
-    || instructions === 'normalize-shim'
     || skillsToMove.length > 0
     || skillsToArchive.length > 0
     || replacesClaudeSkillsDirectory
@@ -345,10 +341,7 @@ function settingsNameLegacyHook(root: string): boolean {
 export function describeHarnessMigration(plan: HarnessMigrationPlan): string[] {
   const lines: string[] = [];
   if (plan.instructions === 'promote-claude-md') {
-    lines.push('CLAUDE.md -> AGENTS.md (project memory becomes the canonical instruction body; CLAUDE.md becomes the `@AGENTS.md` shim)');
-  }
-  if (plan.instructions === 'normalize-shim') {
-    lines.push('CLAUDE.md rewritten to exactly `@AGENTS.md` plus one newline (whitespace only)');
+    lines.push('CLAUDE.md -> AGENTS.md (project memory becomes the canonical instruction body; CLAUDE.md is deleted, Claude Code reads AGENTS.md natively)');
   }
   for (const skill of plan.skillsToMove) {
     lines.push(`.claude/skills/${skill}/ -> .agents/skills/${skill}/ (moved; this is the only copy)`);
@@ -411,11 +404,8 @@ export function applyHarnessMigration(
     // Back up the original BEFORE either write, so a crash between them is recoverable.
     cpSync(claudeMd, join(backupDir, 'CLAUDE.md'));
     cpSync(claudeMd, join(resolvedRoot, 'AGENTS.md'));
-    writeFileSync(claudeMd, CLAUDE_INSTRUCTIONS_SHIM);
+    rmSync(claudeMd);
     promotedInstructions = true;
-  }
-  else if (plan.instructions === 'normalize-shim') {
-    writeFileSync(claudeMd, CLAUDE_INSTRUCTIONS_SHIM);
   }
 
   const movedSkills: string[] = [];

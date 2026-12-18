@@ -141,7 +141,7 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
     { step: 'Engram wiring', what: 'engram setup for each selected agent, plus the Claude Code plugin when accepted.', probes: ['runEngramStep('] },
     { step: 'RTK install', what: 'Installs RTK and its Claude Code user-level hook when accepted in Team; never installs in a non-interactive run, where it prints the manual prompt instead.', probes: ['runRtkStep('] },
     { step: 'Community skills', what: 'bunx skills add: project-level skills into .agents/skills/, the chosen user-level skills globally.', probes: ['runCommunityStep('] },
-    { step: 'Link the skills', what: 'Repairs the agent contract: the .claude/skills alias onto .agents/skills/ and the CLAUDE.md shim.', probes: ['compatibilityStep('] },
+    { step: 'Link the skills', what: 'Repairs the agent contract: the .claude/skills alias onto .agents/skills/, and deletes the retired CLAUDE.md shim (Claude Code reads AGENTS.md natively).', probes: ['compatibilityStep('] },
   ],
   project: [
     { step: 'Project identity', what: 'Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).', probes: ['projectPhase(', 'agents-setup.ts'], prompts: ['project-identity', 'project-envs', 'project-default-env'] },

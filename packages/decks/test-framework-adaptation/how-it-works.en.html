@@ -3736,8 +3736,8 @@ repo:check</pre>
               Records the auth strategy, the first entity, the OpenAPI source and the open gaps in
               <span class="ref-mono">.agents/instructions/agent-project.md</span>.
               <span class="ref-mono">AGENTS.md</span> is not touched: it belongs to the boilerplate
-              and has a size budget. <span class="ref-mono">CLAUDE.md</span> stays just
-              <span class="ref-mono">@AGENTS.md</span>.
+              and has a size budget. No <span class="ref-mono">CLAUDE.md</span> is created:
+              Claude Code reads <span class="ref-mono">AGENTS.md</span> natively.
             </p>
           </div>
           <div class="ref-card">
@@ -4679,7 +4679,7 @@ repo:check</pre>
             ],
             words: [
               'The scan reruns every signal and prints the GENERIC / ADAPTED table. On a re-run, that table is the report.',
-              'The agent updates agent-project.md with the auth strategy, the first entity and the OpenAPI source. AGENTS.md and the one-line CLAUDE.md are left alone.',
+              'The agent updates agent-project.md with the auth strategy, the first entity and the OpenAPI source. AGENTS.md is left alone and no CLAUDE.md is created.',
               'The plan becomes COMPLETED with the files, the remaining gaps and the secrets the person still owes.',
             ],
             phase: 3,

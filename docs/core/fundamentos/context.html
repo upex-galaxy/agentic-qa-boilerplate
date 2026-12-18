@@ -485,10 +485,10 @@
               <td>Franja fija mínima</td>
               <td><code>AGENTS.md</code></td>
               <td>
-                Se carga en cada sesión (Claude Code lo lee a través de <code>CLAUDE.md</code>, que
-                solo importa <code>@AGENTS.md</code>). Guarda solo lo que ata en cada turno: la
-                frase obligatoria de cada regla, la capa de conducta, el núcleo de orquestación y un
-                router. El resto vive en una sección por tema bajo
+                Se carga en cada sesión (todos los harness lo leen de forma nativa, Claude Code
+                incluido). Guarda solo lo que ata en cada turno: la frase obligatoria de cada regla,
+                la capa de conducta, el núcleo de orquestación y un router. El resto vive en una
+                sección por tema bajo
                 <code>.agents/instructions/</code>, que se lee cuando el router o una línea
                 <code>ROUTE:</code> del hook la nombra; la tabla de tarea → skill → contexto es
                 <code>agent-context-map.md</code>.

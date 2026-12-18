@@ -1568,9 +1568,9 @@
             <li>
               <b>Instrucciones</b>
               <code>AGENTS.md</code> es la única entrada: carga siempre y su router nombra las
-              secciones de <code>.agents/instructions/</code> que se leen a pedido.
-              <code>CLAUDE.md</code> es un shim generado que solo lo importa: prosa operativa ahí
-              adentro es drift y falla el check.
+              secciones de <code>.agents/instructions/</code> que se leen a pedido. No hay
+              <code>CLAUDE.md</code>: Claude Code lee <code>AGENTS.md</code> nativo, y un
+              <code>CLAUDE.md</code> que no lo importe lo tapa y falla el check.
             </li>
             <li>
               <b>Skills</b>

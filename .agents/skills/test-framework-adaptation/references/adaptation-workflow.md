@@ -545,13 +545,13 @@ Run every detection signal and print a per-subsystem GENERIC / ADAPTED table. On
 | Env schema | `bun run vars:schema:check` exits 0 **AND** every variable the project added or renamed is declared in `.env.schema` |
 | dbhub | `DBHUB_*` populated in `.env` if `db_type` set (else `dbhub` MCP disabled in every harness config in use) |
 | allurerc | `allurerc.mjs` `name` != `Agentic QA Boilerplate` |
-| agent-project.md | resolved auth strategy / first entity / OpenAPI source present in `.agents/instructions/agent-project.md` (not generic template wording); `AGENTS.md` carries no project facts; `CLAUDE.md` remains exactly `@AGENTS.md` |
+| agent-project.md | resolved auth strategy / first entity / OpenAPI source present in `.agents/instructions/agent-project.md` (not generic template wording); `AGENTS.md` carries no project facts; no `CLAUDE.md` exists |
 | Project docs | `grep -rnE 'upexgalaxy\|dojo\.' README.md CONTEXT.md INSTALLER.md` returns only lines the project kept on purpose (§9.3) |
 | Full gate | `bun run repo:check` exits 0 |
 
 ### 9.2 Update agent-project.md
 
-Edit `.agents/instructions/agent-project.md` in place, one heading per topic: record the resolved auth strategy, the first entity wired, the OpenAPI source, and any open Discovery Gaps. `AGENTS.md` is not edited: it is the boilerplate-owned always-on layer, synced by `bun sync` and held to a size budget by `bun run instructions:check`, while `agent-project.md` is the project-owned overlay the router loads on demand. Operational prose does not go in `CLAUDE.md`; it stays exactly `@AGENTS.md` plus one newline. Placement follows `framework-development/references/instructions-doctrine.md` §4 and the step closes with `bun run instructions:check`. Any other instruction change (a section, the ROUTER, a synced section's `triggers:`) goes through `/framework-development` mode `instructions`.
+Edit `.agents/instructions/agent-project.md` in place, one heading per topic: record the resolved auth strategy, the first entity wired, the OpenAPI source, and any open Discovery Gaps. `AGENTS.md` is not edited: it is the boilerplate-owned always-on layer, synced by `bun sync` and held to a size budget by `bun run instructions:check`, while `agent-project.md` is the project-owned overlay the router loads on demand. Operational prose never goes in a `CLAUDE.md`: the repo has none, because Claude Code reads `AGENTS.md` natively. Placement follows `framework-development/references/instructions-doctrine.md` §4 and the step closes with `bun run instructions:check`. Any other instruction change (a section, the ROUTER, a synced section's `triggers:`) goes through `/framework-development` mode `instructions`.
 
 The branching strategy is not recorded in `agent-project.md` either: it lives in the `git_strategy:` block of `.agents/project.yaml`, which the project owns and `bun sync` never overwrites. When `git_strategy.meta.strategy_source` still reads `inherited`, offer `/git-flow-master` Strategy Setup as the next step instead of writing a strategy here.
 
@@ -588,7 +588,7 @@ Done when every box is true (each maps to a Phase 9 signal):
 - [ ] MCP servers consistent across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` (local stdio only); the session restarted after any MCP value changed; `allurerc.mjs` renamed
 - [ ] Every variable the project added or renamed declared in `.env.schema`; `vars:schema:check` exits 0
 - [ ] CI workflow env options + secret names + smoke tag reconciled; GitHub Secrets list emitted
-- [ ] `.agents/instructions/agent-project.md` updated, `AGENTS.md` and the `CLAUDE.md` shim unchanged; branching strategy left to `git_strategy:` in `.agents/project.yaml`
+- [ ] `.agents/instructions/agent-project.md` updated, `AGENTS.md` unchanged and no `CLAUDE.md` created; branching strategy left to `git_strategy:` in `.agents/project.yaml`
 - [ ] Project-owned docs scrubbed (§9.3) or the pass explicitly deferred; `docs/core/**` untouched
 - [ ] `.context/reports/test-framework-adaptation-plan.md` marked `COMPLETED`
 
@@ -633,7 +633,7 @@ Done when every box is true (each maps to a Phase 9 signal):
 - Steps (Layer 3.5) carry no `@atc` and no fixed assertions; they chain ATCs only.
 - MCP edits preserve parity across every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`, `.github/mcp.json`). Miss one and that harness loses the server or receives empty env, which is the Rule #10 hard stop.
 - Smoke tag is `@critical`, not `@smoke`. The config grep and the workflows agree on `@critical`; a `@smoke` test selects zero.
-- `CLAUDE.md` is a regular one-line import shim, not a symlink or instruction body.
+- No `CLAUDE.md` exists: Claude Code reads `AGENTS.md` natively, and a `CLAUDE.md` would hide it.
 - The plan lives in `.context/reports/`, not `.context/PBI/` (Jira-owned cache).
 - Session reuse: the second smoke run should be noticeably faster. If not, `auth.setup` is re-running.
 - No OpenAPI spec: hand-write facades AND disable the `openapi` MCP server in every harness file in use.

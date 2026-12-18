@@ -80,6 +80,7 @@ import { parse as parseYaml } from 'yaml';
 import {
   checkAgentCompatibility,
   missingHarnessFiles,
+  removeRetiredClaudeShim,
   removeShadowingCommands,
   repairClaudeSkillsAlias,
   SHADOWING_COMMANDS_BACKUP_DIR,
@@ -2639,6 +2640,7 @@ export function repairRepositoryCompatibility(
   root = REPO_ROOT,
   platform: NodeJS.Platform = process.platform,
 ): { alias: ReturnType<typeof repairClaudeSkillsAlias> | null, shadowingCommandsMoved: string[] } {
+  removeRetiredClaudeShim(root);
   const alias = declaredHarnesses(root).harnesses.includes('claude') ? repairClaudeSkillsAlias(root, platform) : null;
   const shadowingCommandsMoved = removeShadowingCommands(root);
   const check = checkAgentCompatibility(root, platform);

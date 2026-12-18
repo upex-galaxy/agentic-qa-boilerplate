@@ -75,7 +75,7 @@ Who authors: a human QA architect / lead directly, **or** an AI workflow that de
 | [ADR-0009](./ADR-0009-progressive-disclosure-of-instructions.md) | Progressive disclosure of the project instructions: an always-on L0, routed sections, a hook that names what to read | Accepted | — | — |
 | [ADR-0010](./ADR-0010-secret-manager-advanced-option.md) | Secret values live in `.env` by default; a secret manager is the advanced, provider-agnostic opt-in | Accepted | — | — |
 | [ADR-0011](./ADR-0011-mcp-env-loader.md) | Every MCP server reads `.env` through one filtered varlock loader; the plaintext harness copies are retired | Accepted | — | — |
-| [ADR-0012](./ADR-0012-declared-harnesses.md) | A project declares the harnesses it uses; the gates check only those, the boilerplate checks all three | Accepted | — | — |
+| [ADR-0012](./ADR-0012-declared-harnesses.md) | A project declares the harnesses it uses; the gates check only those, the boilerplate checks all three | Accepted | — | ADR-0031 (the `CLAUDE.md` shim) |
 | [ADR-0013](./ADR-0013-instructions-maintenance-locks.md) | Progressive disclosure is held in place by a placement doctrine, one edit path (framework-development mode `instructions`), three `instructions:check` locks (router, eval, complete section) and a recall audit | Accepted | — | — |
 | [ADR-0014](./ADR-0014-retire-harness-launchers.md) | A harness opens bare; the `claude` / `codex` / `opencode` launch scripts are retired, and the credential proxy is cancelled | Accepted | — | — |
 | [ADR-0015](./ADR-0015-no-shell-autoloader.md) | No shell autoloader: each process loads its own `.env`, nothing exports it into a shell (direnv removed) | Accepted | — | — |
@@ -94,6 +94,7 @@ Who authors: a human QA architect / lead directly, **or** an AI workflow that de
 | [ADR-0028](./ADR-0028-oxlint-at-commit-eslint-as-gate.md) | Oxlint runs the KATA rules at commit through the shared `kata` plugin file, ESLint stays the CI gate | Accepted | — | — |
 | [ADR-0029](./ADR-0029-orchestration-doctrine-as-a-user-level-skill.md) | The orchestration doctrine moves to the user-level skill `agent-orchestration`; `orca-orchestration` becomes a stub and the repo parts live in `agentic-qa-core/references/fleet-*.md` | Accepted | none | none |
 | [ADR-0030](./ADR-0030-sprint-board-ask-writer-and-decision-dock.md) | Sprint Board asks have one locked writer, only the page writes as the owner, and the Decision dock publishes nothing | Accepted | ADR-0023 (§Decision points 1, 4 and 8, amended) | — |
+| [ADR-0031](./ADR-0031-agents-md-without-claude-md.md) | No `CLAUDE.md`: every harness reads `AGENTS.md` natively; `.agents/skills` is the one skills copy behind a generated link; one shell reader refuses secret reads on every harness | Accepted | ADR-0012 (the `CLAUDE.md` shim) | — |
 
 > Keep this table in sync whenever an ADR is added or its status changes. It is the fast index every session reads first.
 
