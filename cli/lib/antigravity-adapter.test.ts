@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, test } from 'bun:test';
 
-import { flagValue, renderAntigravityOutput, routeStatePath } from '../../.agents/hooks/personality-reinject.mjs';
+import { flagValue, renderAntigravityOutput, resolveWorktree, routeStatePath } from '../../.agents/hooks/personality-reinject.mjs';
 import { antigravitySecretBlockReason, renderAntigravityDecision } from '../../.agents/hooks/secret-block-antigravity.mjs';
 import { copilotSecretBlockReason } from '../../.agents/hooks/secret-block.mjs';
 
@@ -70,7 +70,7 @@ describe('Antigravity emitter: SessionStart', () => {
 
   test('the workspace path stands in for a missing cwd', () => {
     const output = renderAntigravityOutput({ event: 'SessionStart', hookInput: { conversationId: sessionId(), workspacePaths: [REPO_ROOT] }, repoRoot: REPO_ROOT, env: { HOME: tmpdir() } });
-    expect(steps(output)).toContain(`worktree=${REPO_ROOT.split('/').at(-1)}`);
+    expect(steps(output)).toContain(`worktree=${resolveWorktree({}, REPO_ROOT)}`);
   });
 });
 
