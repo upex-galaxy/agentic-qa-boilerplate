@@ -4,8 +4,8 @@
     "packages/decks/judgment-day/how-it-works.es.html",
     "packages/decks/judgment-day/how-it-works.en.html"
   ],
-  "duration_min": 75,
-  "checks": "pass: format, lint, docs:check, review.cjs parity",
+  "duration_min": 90,
+  "checks": "pass: format, lint, docs:check, review.cjs parity, mid.cjs hops at 390 (cargo labels at most 12 characters)",
   "verified_widths": [1440, 768, 390],
   "blocked": null
 }
