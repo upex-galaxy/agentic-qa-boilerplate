@@ -2,7 +2,7 @@
 name: business-e2e-context
 description: "Knowledge of how people use the product end to end: personas, user journeys, the feature catalog and cross-feature flows. Use when a task touches an E2E or UI test, a user flow, a smoke or regression scope or an exploratory session, or asks what a user can do in the product. Not for entities (business-data-context) or endpoints (business-api-context)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 metadata:
   kind: context
   writes: [references/]

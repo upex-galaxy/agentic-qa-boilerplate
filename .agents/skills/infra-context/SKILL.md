@@ -2,7 +2,7 @@
 name: infra-context
 description: "Infra context: how the system under test is built, run and deployed. Use when a task touches its architecture, stack and run commands, auth flow, environments, CI/CD pipelines or performance and security budgets, or wires the test framework to the stack. Not for editing CI (framework-development)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 metadata:
   kind: context
   writes: [references/]

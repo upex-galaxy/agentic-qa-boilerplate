@@ -2,7 +2,7 @@
 name: business-api-context
 description: "The business meaning of the system's API: endpoint groups, callers, auth, flows, errors, integrations. Use when asking what an endpoint does or who may call it; an API status or auth rule looks wrong; the API map needs a fix."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi]
 metadata:
   kind: context
   writes: [references/]
