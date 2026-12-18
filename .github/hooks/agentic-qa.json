@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness copilot --event sessionStart",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/personality-reinject.mjs') --harness copilot --event sessionStart",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ],
+    "userPromptTransformed": [
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness copilot --event userPromptTransformed",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/personality-reinject.mjs') --harness copilot --event userPromptTransformed",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness copilot --event postToolUse",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/personality-reinject.mjs') --harness copilot --event postToolUse",
+        "cwd": ".",
+        "timeoutSec": 5
+      },
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/doc-contracts.mjs\" --harness copilot",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/doc-contracts.mjs') --harness copilot",
+        "cwd": ".",
+        "timeoutSec": 5,
+        "matcher": "edit|create|str_replace_editor|write"
+      }
+    ],
+    "preCompact": [
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness copilot --event preCompact",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/personality-reinject.mjs') --harness copilot --event preCompact",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/secret-block.mjs\" --harness copilot",
+        "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/secret-block.mjs') --harness copilot",
+        "cwd": ".",
+        "timeoutSec": 5
+      }
+    ]
+  }
+}

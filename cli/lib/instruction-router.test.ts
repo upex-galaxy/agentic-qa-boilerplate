@@ -521,7 +521,7 @@ describe('labelled-prompt eval (bilingual)', () => {
     const run = Bun.spawnSync([NODE_BINARY, HOOK_EMITTER], {
       cwd: REPO_ROOT,
       stdin: Buffer.from(JSON.stringify({ prompt: 'commit and push', hook_event_name: 'UserPromptSubmit' })),
-      env: { PATH: process.env.PATH ?? '', HOME: temporaryRoot('home ') },
+      env: { PATH: process.env.PATH ?? '', HOME: temporaryRoot('home '), CLAUDE_PROJECT_DIR: REPO_ROOT },
     });
     expect(run.exitCode).toBe(0);
     expect(run.stdout.toString()).toMatch(/ROUTE: read \.agents\/instructions\/agent-git\.md \(git, \d+ lines\) before acting on this prompt/);
