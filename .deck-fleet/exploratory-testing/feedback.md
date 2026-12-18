@@ -6,3 +6,5 @@ STANDARD: Hop tokens used here (`Oráculo`, `Candidatos`) are 15 characters or f
 STANDARD: A new Detalle topic, "Cómo invocarlo", was built from SKILL.md because production had no section for explicit versus implicit invocation.
 DOUBT: The "Límites de la ronda" topic sits in phase 2 while the cleanup scene in phase 4 opens the Handoff topic; confirm the mapping is what you want.
 DOUBT: Production Cierre and Portada text mentions the old-player shortcuts (S presenter, O overview, F); they do not exist in the new player. Kept as is.
+LESSON: Lessons 20 and 35 arrive in the pilot now (name and counter as separate spans, margin under 720 px); after the pull the generator only needed its own substitutions rebuilt, which confirms lesson 38.
+LESSON: Three of my hop tokens were 13 characters (`coverage-view`, `order_id = 17`, `Contrato HTTP`); none truncated, but lesson 36 asks for 12 or fewer on phones.
