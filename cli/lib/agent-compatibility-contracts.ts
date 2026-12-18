@@ -1488,7 +1488,7 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
     '.agents/hooks/personality-reinject.mjs',
     ...HARNESSES.filter(uses).map(harness => HOOK_ADAPTER_FILE[harness]),
     ...(uses('antigravity') ? ['.agents/hooks/secret-block.mjs', ANTIGRAVITY_SECRET_BLOCK] : []),
-    ...(uses('copilot') || uses('pi') ? ['.agents/hooks/secret-block.mjs'] : []),
+    ...(uses('copilot') || uses('pi') || uses('claude') || uses('codex') || uses('opencode') ? ['.agents/hooks/secret-block.mjs'] : []),
   ];
   for (const path of required) {
     if (!existsSync(join(resolvedRoot, path))) {
@@ -1603,6 +1603,7 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
     }
     errors.push(...validateInstructionRouterHooks(resolvedRoot, harnesses));
     errors.push(...validateDocContractHooks(resolvedRoot, harnesses));
+    errors.push(...validateSecretBlockHooks(resolvedRoot, harnesses));
   }
   catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
@@ -1909,4 +1910,46 @@ export function compatibilityContractPaths(root = process.cwd()): string[] {
     '.agents/mcp_config.json',
     '.github/mcp.json',
   ].map(path => relative(resolvedRoot, join(resolvedRoot, path)));
+}
+
+export const SECRET_BLOCK_HOOK = '.agents/hooks/secret-block.mjs';
+export const CLAUDE_SECRET_BLOCK_MATCHER = 'Bash|Read|Edit|Grep|Glob';
+export const CLAUDE_SECRET_BLOCK_COMMAND = 'node "$CLAUDE_PROJECT_DIR/.agents/hooks/secret-block.mjs" --harness claude';
+export const CODEX_SECRET_BLOCK_MATCHER = 'Bash';
+export const CODEX_SECRET_BLOCK_COMMAND = 'root="$(git rev-parse --show-toplevel)" && node "$root/.agents/hooks/secret-block.mjs" --harness codex';
+
+function hasPreToolUse(settings: JsonObject, matcher: string, command: string): boolean {
+  const groups = settings.hooks && typeof settings.hooks === 'object' ? (settings.hooks as JsonObject).PreToolUse : undefined;
+  if (!Array.isArray(groups)) { return false; }
+  return groups.some((group) => {
+    if (!group || typeof group !== 'object' || (group as JsonObject).matcher !== matcher) { return false; }
+    const hooks = (group as JsonObject).hooks;
+    return Array.isArray(hooks) && hooks.some(hook => hook && typeof hook === 'object' && (hook as JsonObject).command === command);
+  });
+}
+
+/**
+ * The shell side of Critical Rule #1: Claude Code and Codex refuse a shell
+ * command that reads a secret file through a `PreToolUse` hook, and the
+ * OpenCode plugin through `tool.execute.before` (OpenCode 1) and
+ * `ctx.tool.hook('execute.before')` (OpenCode 2). Pi, Antigravity and Copilot
+ * keep theirs in their adapters (checked with each adapter). Each part binds
+ * while its harness is in use.
+ */
+export function validateSecretBlockHooks(root = process.cwd(), harnesses: readonly Harness[] = declaredHarnesses(root).harnesses): string[] {
+  const resolvedRoot = resolve(root);
+  const errors: string[] = [];
+  if (harnesses.includes('claude') && !hasPreToolUse(parseJson(join(resolvedRoot, '.claude', 'settings.json')), CLAUDE_SECRET_BLOCK_MATCHER, CLAUDE_SECRET_BLOCK_COMMAND)) {
+    errors.push(`claude must keep the secret block: a PreToolUse group with matcher "${CLAUDE_SECRET_BLOCK_MATCHER}" running ${CLAUDE_SECRET_BLOCK_COMMAND}. Fix: ${HOOK_GROUP_FIX}`);
+  }
+  if (harnesses.includes('codex') && !hasPreToolUse(parseJson(join(resolvedRoot, '.codex', 'hooks.json')), CODEX_SECRET_BLOCK_MATCHER, CODEX_SECRET_BLOCK_COMMAND)) {
+    errors.push(`codex must keep the secret block: a PreToolUse group with matcher "${CODEX_SECRET_BLOCK_MATCHER}" running ${CODEX_SECRET_BLOCK_COMMAND}. Fix: ${HOOK_GROUP_FIX}`);
+  }
+  if (harnesses.includes('opencode')) {
+    const plugin = readFileSync(join(resolvedRoot, '.opencode', 'plugins', 'personality-reinject.js'), 'utf8');
+    if (!plugin.includes('opencodeSecretBlockReason') || !plugin.includes('\'tool.execute.before\'') || !/ctx\.tool\??\.hook\(\s*['"]execute\.before['"]/.test(plugin)) {
+      errors.push('OpenCode adapter must keep the secret block: opencodeSecretBlockReason in tool.execute.before (OpenCode 1) and ctx.tool.hook(\'execute.before\') (OpenCode 2).');
+    }
+  }
+  return errors;
 }

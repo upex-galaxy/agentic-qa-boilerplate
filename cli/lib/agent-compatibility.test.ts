@@ -24,9 +24,13 @@ import {
 } from '../../.agents/hooks/personality-reinject.mjs';
 import {
   CLAUDE_HOOK_COMMAND,
+  CLAUDE_SECRET_BLOCK_COMMAND,
+  CLAUDE_SECRET_BLOCK_MATCHER,
   CODEX_HOOK_COMMAND,
   CODEX_HOOK_COMMAND_WINDOWS,
   CODEX_PROJECT_DOC_MAX_BYTES,
+  CODEX_SECRET_BLOCK_COMMAND,
+  CODEX_SECRET_BLOCK_MATCHER,
   CODEX_STARTUP_TIMEOUT_SEC,
   declaredMcpIds,
   DOC_CONTRACTS_HOOK,
@@ -513,11 +517,15 @@ inherit = "core"
 ${ids.map(id => CODEX_SERVERS[id]).join('\n')}`;
 }
 
-function hookSettings(command: string, windows?: string): string {
+function hookSettings(command: string, windows?: string, secret?: { matcher: string, command: string }): string {
   const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
   if (windows) { hook.commandWindows = windows; }
-  return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
+  const preToolUse = secret ? { PreToolUse: [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }] } : {};
+  return `${JSON.stringify({ hooks: { ...preToolUse, UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
 }
+
+const CLAUDE_SECRET_GROUP = { matcher: CLAUDE_SECRET_BLOCK_MATCHER, command: CLAUDE_SECRET_BLOCK_COMMAND };
+const CODEX_SECRET_GROUP = { matcher: CODEX_SECRET_BLOCK_MATCHER, command: CODEX_SECRET_BLOCK_COMMAND };
 
 /** Hook adapters + MCP configs (the same `ids` on every host), nothing else. */
 function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
@@ -534,8 +542,8 @@ function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
   if (HAS_PI_ADAPTER) { copyFromRepo(root, PI_ADAPTER); }
   else { write(root, PI_ADAPTER, PI_ADAPTER_FIXTURE); }
   write(root, '.pi/mcp.json', mcpJson(ids));
-  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND));
-  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS));
+  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND, undefined, CLAUDE_SECRET_GROUP));
+  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS, CODEX_SECRET_GROUP));
   write(root, '.mcp.json', mcpJson(ids));
   write(root, 'opencode.jsonc', opencodeJsonc(ids));
   write(root, '.codex/config.toml', codexToml(ids));
@@ -1262,7 +1270,9 @@ describe.skipIf(!HAS_OPENCODE)('instruction router hooks', () => {
     const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
     if (windows) { hook.commandWindows = windows; }
     const sessionStart = rearmOn.map(matcher => ({ matcher, hooks: [hook] }));
-    return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
+    const secret = windows ? CODEX_SECRET_GROUP : CLAUDE_SECRET_GROUP;
+    const preToolUse = [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }];
+    return `${JSON.stringify({ hooks: { PreToolUse: preToolUse, UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
   }
 
   function routerFixture(): string {
