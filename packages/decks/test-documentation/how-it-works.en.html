@@ -2176,6 +2176,40 @@
           text-wrap: balance;
         }
       }
+    
+      @media (max-width: 720px) {
+        #sample {
+          display: flex;
+          min-width: 0;
+          overflow: hidden;
+          white-space: nowrap;
+        }
+        #sname {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        #scount {
+          flex: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          margin-right: 0.9rem;
+        }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+      #topic {
+        max-width: 100%;
+        min-width: 0;
+      }
     </style>
   </head>
   <body>
@@ -2184,7 +2218,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
         ><span>Outline</span>
       </button>
-      <span id="sample"></span>
+      <span id="sample"><span id="sname"></span><span id="scount"></span></span>
       <div class="tools">
         <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -3698,7 +3732,7 @@ Refinements proposed: 0</pre>
   ],
   "phase": 2,
   "doc": 13,
-  "cargo": "Verdict signed"
+  "cargo": "Signed"
  },
  {
   "title": "Review · Prioritize",
@@ -4213,7 +4247,7 @@ Refinements proposed: 0</pre>
       };
       const implicit = {
         sentence: "Document the test cases for story DEMO-42 and tell me which ones are worth automating",
-        via: "The agent recognizes the request from the skill's description. Other skills trigger it this way too: /git-flow-master calls it like this after a promotion.",
+        via: "The agent recognizes the request from the skill's description. Other skills trigger it this way too: /git‑flow‑master calls it like this after a promotion.",
       };
       let mode = 0,
         at = 0;
@@ -4233,7 +4267,8 @@ Refinements proposed: 0</pre>
         const ticket = document.createElement('bdi');
         ticket.textContent = 'DEMO-42';
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0) run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -4821,7 +4856,8 @@ Refinements proposed: 0</pre>
         $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
         const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/test-documentation　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sname').textContent = '/test-documentation';
+        $('scount').textContent = '　·　' + pad(n + 1) + ' / ' + slides.length;
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

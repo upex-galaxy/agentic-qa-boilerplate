@@ -16,3 +16,6 @@ STANDARD: fictional values (DEMO-42, ROI numbers, TC titles) are labelled "Examp
 ## DOUBT
 DOUBT: ES prose uses a decimal comma while file artifacts shown in editors use a dot; confirm whether to unify.
 DOUBT: the cover pre-fills `/test-documentation DEMO-42` (an example story key); confirm it is the preferred example.
+
+## LESSON (audit)
+LESSON: the 390 header gap between counter and Detalle was 4 px with one text node; splitting `#sample` into `#sname` (ellipsis) and `#scount` (flex: none) plus `header:has(#details:not([hidden])) #sample { margin-right: .9rem }` gives 13 px. Detect: measure `details.left - scount.right` at 390 on the map slide. Fix: as above.

@@ -17,3 +17,4 @@
 - step7 repo checks 2026-12-17T22:51Z-22:52:24Z (docs:check pass, lint:check pass, format:check one warning in an unrelated file)
 - step8 evidence grids 2026-12-17T22:53Z
 - step9/10 delivery + commit + push 2026-12-17T22:55Z
+- audit fix (lessons 18, 20, 21, 34, 35, 36, 37) applied and verified 2026-12-18
