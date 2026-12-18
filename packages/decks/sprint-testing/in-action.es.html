@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>sprint-testing · Envío gratis</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --bg: #f4f3ee;
+      --ink: #171731;
+      --soft: #53556b;
+      --paper: #fff;
+      --line: #d9dae2;
+      --tint: #eeeff6;
+      --ok: #006747;
+      --mint: #d4f8e7;
+      --accent: #4b3cce;
+      --wash: #dedafe;
+      --halo: #bdb3fb;
+    }
+    .auto {
+      --accent: #006857;
+      --wash: #caf1e6;
+      --halo: #7ad7bc;
+    }
+    .dark {
+      --bg: #111421;
+      --ink: #f9f8ff;
+      --soft: #c2c3d8;
+      --paper: #202438;
+      --line: #41475f;
+      --tint: #2b3049;
+      --ok: #86f2c9;
+      --mint: #124639;
+      --accent: #bcb4ff;
+      --wash: #332e5b;
+      --halo: #5948b3;
+    }
+    .auto.dark {
+      --accent: #81ead1;
+      --wash: #133e3b;
+      --halo: #216f65;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        25px/1.34 -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Arial,
+        sans-serif;
+      overflow: hidden;
+    }
+    #stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1440px;
+      height: 900px;
+      padding: 0 76px;
+      display: grid;
+      grid-template-rows: 112px 1fr 112px;
+      transform: translate(-50%, -50%) scale(var(--zoom, 1));
+    }
+    header,
+    footer,
+    .row,
+    .bar,
+    .proof,
+    .line {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      font-weight: 700;
+      letter-spacing: -0.7px;
+      font-size: 28px;
+    }
+    small,
+    .mono,
+    .tag,
+    .bar,
+    button,
+    code {
+      font:
+        600 19px/1.4 ui-monospace,
+        Menlo,
+        Consolas,
+        monospace;
+      letter-spacing: 0;
+    }
+    small {
+      color: var(--soft);
+      font-size: 17px;
+    }
+    header small {
+      margin-left: auto;
+    }
+    button {
+      cursor: pointer;
+      color: inherit;
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 45px;
+      min-width: 54px;
+      height: 54px;
+      padding: 0 15px;
+    }
+    button:hover,
+    button:focus-visible {
+      background: var(--wash);
+      outline: 2px solid var(--accent);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 524px 706px;
+      align-items: center;
+      gap: 58px;
+    }
+    .tag {
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .tag:before {
+      content: '';
+      width: 34px;
+      height: 4px;
+      background: currentColor;
+    }
+    h1 {
+      font-size: 74px;
+      line-height: 1.01;
+      letter-spacing: -2.8px;
+      text-wrap: balance;
+      margin: 25px 0;
+    }
+    p {
+      font-size: 29px;
+      line-height: 1.36;
+      color: var(--soft);
+      margin: 0;
+      text-wrap: pretty;
+    }
+    b {
+      font-weight: 700;
+    }
+    figure {
+      margin: 0;
+      position: relative;
+      width: 706px;
+      height: 554px;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+    figure:before {
+      content: '';
+      position: absolute;
+      inset: -20px -24px;
+      background: radial-gradient(var(--halo) 1.4px, transparent 1.6px) 0 0/17px 17px;
+      mask-image: radial-gradient(ellipse, black 55%, transparent 76%);
+      z-index: -2;
+    }
+    figure:after {
+      content: '';
+      position: absolute;
+      inset: 36px 15px;
+      background: var(--halo);
+      border-radius: 27px;
+      transform: rotate(-5deg);
+      z-index: -1;
+    }
+    .window {
+      width: 664px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 21px;
+      box-shadow: 0 25px 50px -18px #16144742;
+      overflow: hidden;
+    }
+    .bar {
+      background: var(--tint);
+      padding: 18px 26px;
+      border-bottom: 1px solid var(--line);
+      color: var(--soft);
+    }
+    .bar:before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff776f;
+      box-shadow:
+        20px 0 #edb44a,
+        40px 0 #35ba90;
+      margin-right: 51px;
+    }
+    .panel {
+      height: 351px;
+      padding: 29px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 17px;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    .line {
+      border: 1px solid var(--line);
+      padding: 16px 20px;
+      border-radius: 12px;
+    }
+    .line b:last-child,
+    .line span:last-child {
+      margin-left: auto;
+    }
+    .focus {
+      background: var(--wash);
+      color: var(--accent);
+      border-color: var(--halo);
+    }
+    .proof {
+      border-top: 1px solid var(--line);
+      padding: 20px 30px;
+      color: var(--ok);
+      background: var(--mint);
+      font-size: 22px;
+      font-weight: 650;
+    }
+    .proof:before {
+      content: '✓';
+      border-radius: 50%;
+      background: var(--ok);
+      color: var(--mint);
+      width: 30px;
+      height: 30px;
+      text-align: center;
+    }
+    strong {
+      font-size: 34px;
+      letter-spacing: -1px;
+      line-height: 1.14;
+    }
+    .badge {
+      background: var(--wash);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .jira {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .diamond {
+      display: inline-block;
+      background: #377cf7;
+      transform: rotate(45deg);
+      width: 21px;
+      height: 21px;
+      margin: 0 14px 0 4px;
+      border-radius: 4px;
+      box-shadow: inset 6px 6px #75baff;
+    }
+    .terminal {
+      background: #141927;
+      color: #eef2ff;
+      gap: 21px;
+      font:
+        22px/1.35 ui-monospace,
+        Menlo,
+        monospace;
+    }
+    .terminal b {
+      color: #81ead1;
+    }
+    .terminal span {
+      color: #c7bdff;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      position: relative;
+    }
+    .lane {
+      height: 206px;
+      background: var(--tint);
+      border-radius: 15px;
+      padding: 20px;
+    }
+    .ticket {
+      position: absolute;
+      right: 12px;
+      top: 62px;
+      width: 265px;
+      border: 1px solid var(--halo);
+      background: var(--paper);
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: 0 5px 10px #0001;
+    }
+    .ticket code {
+      color: var(--accent);
+    }
+    .lane b {
+      font-size: 21px;
+    }
+    .line code {
+      white-space: nowrap;
+    }
+    .fee {
+      display: inline-grid;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .fee > * {
+      grid-area: 1/1;
+    }
+    .fee .old {
+      opacity: 0;
+    }
+    .fee .new {
+      color: var(--ok);
+    }
+    .git .line {
+      margin-left: 25px;
+      position: relative;
+    }
+    .git .line:before {
+      content: '';
+      position: absolute;
+      left: -27px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px var(--mint);
+    }
+    .git .line:not(:last-child):after {
+      content: '';
+      width: 2px;
+      height: 65px;
+      background: var(--line);
+      position: absolute;
+      left: -22px;
+      top: calc(50% + 10px);
+    }
+    .track {
+      background: var(--tint);
+      height: 12px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .track i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left;
+    }
+    .pointer {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 4px #14153336);
+    }
+    .pointer span {
+      position: absolute;
+      top: 25px;
+      left: 24px;
+      color: white;
+      background: #4b3cce;
+      border-radius: 3px 20px 20px;
+      padding: 5px 13px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .auto .pointer span {
+      background: #006857;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      gap: 14px;
+    }
+    #play {
+      background: var(--ink);
+      color: var(--bg);
+      min-width: 165px;
+    }
+    #rail {
+      flex: 1;
+      display: flex;
+      gap: 10px;
+      margin: 0 20px;
+    }
+    #rail button {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      position: relative;
+    }
+    #rail button:before,
+    #rail i {
+      position: absolute;
+      content: '';
+      left: 0;
+      right: 0;
+      top: 24px;
+      height: 6px;
+      background: var(--line);
+      border-radius: 6px;
+    }
+    #rail i {
+      background: var(--accent);
+      transform-origin: left;
+    }
+    .clean main {
+      cursor: pointer;
+    }
+    .clean footer,
+    .clean header button,
+    .clean #hint {
+      visibility: hidden;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .window {
+        animation: enter 0.45s ease-out;
+      }
+      .move {
+        animation: point 4.6s both;
+      }
+      .one,
+      .two,
+      .three,
+      .proof {
+        animation: enter 0.48s both;
+        animation-delay: 0.75s;
+      }
+      .two {
+        animation-delay: 2s;
+      }
+      .three {
+        animation-delay: 3.4s;
+      }
+      .proof {
+        animation-delay: 4.4s;
+      }
+      .track i {
+        animation: grow 1.3s 1s both;
+      }
+      .fee .old {
+        animation: out 0.45s 2.6s both;
+      }
+      .fee .new {
+        animation: enter 0.45s 2.6s both;
+      }
+      .terminal .one,
+      .terminal .two,
+      .terminal .three {
+        animation-name: type;
+        animation-duration: 1s;
+        animation-timing-function: steps(28);
+      }
+      @keyframes type {
+        from {
+          clip-path: inset(0 100% 0 0);
+        }
+        to {
+          clip-path: inset(0);
+        }
+      }
+      @keyframes out {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          transform: translateY(-100%);
+        }
+      }
+      .ticket {
+        animation: send 1.35s 1.65s cubic-bezier(0.65, 0, 0.2, 1) both;
+      }
+      @keyframes send {
+        0% {
+          transform: translateX(-305px);
+        }
+        50% {
+          transform: translate(-150px, -20px) rotate(-5deg);
+        }
+      }
+      @keyframes grow {
+        from {
+          transform: scaleX(0.35);
+        }
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(17px);
+        }
+      }
+      @keyframes point {
+        0% {
+          opacity: 0;
+          transform: translate(65px, 120px);
+        }
+        15%,
+        29% {
+          opacity: 1;
+          transform: translate(-125px, -90px);
+        }
+        47%,
+        59% {
+          transform: translate(0, -34px);
+        }
+        73%,
+        85% {
+          transform: translate(0, 0);
+          opacity: 1;
+        }
+        90% {
+          transform: scale(0.86);
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+    }
+    .pointer {
+      opacity: 0;
+    }
+  </style>
+  <div id="stage">
+    <header>
+      <svg width="43" height="43" viewBox="0 0 44 44" aria-hidden="true">
+        <path fill="var(--accent)" d="M1 11 22 1l21 10-21 11zM1 23l21 11 21-11v9L22 43 1 32z" />
+        <path fill="var(--halo)" d="m1 15 21 11 21-11v5L22 31 1 20z" /></svg
+      >/sprint-testing<small id="demo"></small><button id="theme">◐</button
+      ><button id="clean">C</button>
+    </header>
+    <main aria-live="polite"></main>
+    <footer>
+      <button id="play"></button><button id="prev">←</button><button id="next">→</button>
+      <div id="rail"></div>
+      <small id="count"></small><small id="hint"></small>
+    </footer>
+  </div>
+  <script>
+    const es = document.documentElement.lang === 'es',
+      t = (a, b) => (es ? a : b);
+    const $ = id => document.getElementById(id),
+      main = document.querySelector('main');
+    const skill = 'sprint-testing',
+      auto = skill === 'test-automation';
+    document.body.classList.toggle('auto', auto);
+    document.body.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches);
+    const row = (a, b, c = '') => `<div class="row ${c}">${a}<b>${b}</b></div>`;
+    const line = (a, b, c = '') => `<div class="line ${c}">${a}<b>${b}</b></div>`;
+    const badge = s => `<span class="badge">${s}</span>`;
+    const jira = (id, state) =>
+      row('<div class="jira"><i class="diamond"></i>Jira　/　' + id + '</div>', badge(state));
+    const code = s => `<code>${s}</code>`;
+    const route = (a, b, c) =>
+      line('01', code(a), 'one') + line('02', code(b), 'two focus') + line('03', code(c), 'three');
+    const terminal = (...data) =>
+      data.map((v, i) => `<div class="${['', 'one', 'two', 'three'][i]}">${v}</div>`).join('');
+    const scenes = [
+      [
+        t('Origen', 'Origin'),
+        t('Cuándo sale gratis el envío?', 'When is shipping free?'),
+        t(
+          'Puedes pedir la prueba de una historia. En un sprint coordinado, /sprint-conductor asigna el ticket a /sprint-testing.',
+          'Ask for a single story check, or let /sprint-conductor assign a ticket to /sprint-testing during a sprint.'
+        ),
+        'Orca  /  Sprint Board',
+        row(code('/sprint-conductor'), badge(t('Sprint activo', 'Active sprint'))) +
+          '<div class="board"><div class="lane"><b>' +
+          t('Por asignar', 'Queue') +
+          '</b></div><div class="lane"><b>/sprint-testing</b></div><div class="ticket"><code>DEMO-42</code><br><b>' +
+          t('Envío gratis', 'Free shipping') +
+          '</b><br><small class="three">' +
+          t('● En prueba', '● In test') +
+          '</small></div></div>',
+        t(
+          'El agente recibe la historia y sus criterios.',
+          'The agent receives the story and its criteria.'
+        ),
+        '',
+        535,
+        295,
+      ],
+      [
+        t('Planificación', 'Planning'),
+        t('Un centavo cambia el resultado.', 'One cent changes the answer.'),
+        t(
+          'El agente lee la regla en Jira con acli y arma un plan de aceptación. Qué debería cobrar la tienda justo por debajo del límite?',
+          'The agent reads Jira via acli and writes an acceptance test plan. What should shipping cost just below the limit?'
+        ),
+        'Jira  /  acli  /  DEMO-42',
+        jira('DEMO-42', t('Historia', 'Story')) +
+          '<strong>' +
+          t('Envío gratis desde $50', 'Free shipping from $50') +
+          '</strong>' +
+          line('$49.99', t('Envío · $5', 'Shipping · $5'), 'one') +
+          line('$50.00', t('Envío · $0', 'Shipping · $0'), 'two focus') +
+          line('$50.01', t('Envío · $0', 'Shipping · $0'), 'three'),
+        t('El plan cubre ambos lados del límite.', 'The plan covers both sides of the limit.'),
+      ],
+      [
+        t('Ejecución', 'Execution'),
+        t('La tienda quita los $5.', 'The $5 fee disappears.'),
+        t(
+          'Primero pasa la prueba básica. Con Playwright CLI, el agente prueba los tres carritos y guarda una captura del total.',
+          'The smoke check passes first. Using Playwright CLI, the agent tries all three carts and captures the total.'
+        ),
+        '◉  shop.example/cart   /   Playwright CLI',
+        row('<strong>FORM</strong>', badge(t('Carrito · 1', 'Cart · 1'))) +
+          '<div class="line one"><svg width="96" height="88" viewBox="0 0 96 88" aria-hidden="true"><rect width="96" height="88" rx="15" fill="#e2ddff"/><path d="M19 55V40a29 29 0 0 1 58 0v15" stroke="#26234a" stroke-width="8" fill="none"/><g fill="#5a49db" stroke="#26234a" stroke-width="3"><rect x="12" y="41" width="22" height="34" rx="10" transform="rotate(-12 23 55)"/><rect x="62" y="41" width="22" height="34" rx="10" transform="rotate(12 73 55)"/></g></svg>' +
+          t('Auriculares', 'Headphones') +
+          '<b>$50.00</b></div><div class="track"><i></i></div>' +
+          row(
+            t('Envío', 'Shipping'),
+            '<span class="fee"><span class="old" aria-hidden="true">$5.00</span><span class="new">$0.00</span></span>',
+            'one'
+          ) +
+          row('Total', '$50.00', 'three'),
+        t('La captura muestra el envío en $0.', 'The screenshot shows $0 shipping.'),
+        '',
+        579,
+        347,
+      ],
+      [
+        t('Verificación', 'Verification'),
+        t('El pedido confirma el total.', 'The order confirms the total.'),
+        t(
+          'La pantalla podría mostrar un descuento que nunca se guardó. El agente consulta el pedido de prueba con el MCP de datos, en modo lectura.',
+          'A discount on screen might never reach the order. The agent uses the database MCP to read back the test order.'
+        ),
+        'DBHub  /  MCP  /  execute_sql',
+        terminal(
+          '<span>SELECT</span> shipping, total<br><span>FROM</span> orders <span>WHERE</span> id = 42;',
+          'shipping　　　 total',
+          '0.00　　　　　 50.00',
+          '<b>✓ UI = DB　　$50.00</b>'
+        ),
+        t('El cargo guardado coincide con la pantalla.', 'The stored charge matches the screen.'),
+        'terminal',
+      ],
+      [
+        t('Informe', 'Reporting'),
+        t('Qué queda en Jira?', 'What stays in Jira?'),
+        t(
+          'El agente enlaza el informe de ejecución, el entorno y las pruebas a la historia. La persona decide si aprueba el cambio de estado.',
+          'The agent links the execution report, environment and evidence to the story. A person decides whether to approve the status change.'
+        ),
+        'Jira  /  acli  /  ATR',
+        jira('DEMO-42', 'staging') +
+          '<strong>' +
+          t('Informe de aceptación', 'Acceptance test report') +
+          '</strong>' +
+          line(t('Casos', 'Cases'), t('3 de 3 pasaron', '3 of 3 passed'), 'one') +
+          line(t('Evidencia', 'Evidence'), 'UI + SQL', 'two') +
+          line(t('Aprobación', 'Sign-off'), t('Pendiente', 'Pending'), 'three focus'),
+        t('El agente verifica los enlaces en Jira.', 'The agent checks the links in Jira.'),
+      ],
+      [
+        t('Combinación', 'Combination'),
+        t('Qué conviene repetir?', 'What should run again?'),
+        t(
+          'Tras la aprobación, /test-documentation evalúa qué casos conservar. Solo un caso firmado como Candidate pasa a automatización.',
+          'After sign-off, /test-documentation weighs which cases to keep. Only a signed Candidate can move on to automation.'
+        ),
+        t('Ruta del caso  /  $50', 'Case history  /  $50'),
+        route('/sprint-testing', '/test-documentation', '/test-automation'),
+        t('Sin ticket, usa /exploratory-testing.', 'Without a ticket, use /exploratory-testing.'),
+      ],
+    ];
+    const ms = 11000,
+      reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let index = 0,
+      elapsed = 0,
+      playing = false,
+      frame,
+      last,
+      ended = false;
+    function fit() {
+      document.documentElement.style.setProperty(
+        '--zoom',
+        Math.min(innerWidth / 1440, innerHeight / 900)
+      );
+    }
+    fit();
+    addEventListener('resize', fit);
+    function label(id, s) {
+      $(id).title = s;
+      $(id).setAttribute('aria-label', s);
+    }
+    $('demo').textContent = t('EJEMPLO SIMULADO', 'SIMULATED EXAMPLE') + '   /   DEMO-42';
+    $('hint').textContent = t('C · ocultar controles', 'C · hide controls');
+    label('prev', t('Anterior', 'Previous'));
+    label('next', t('Siguiente', 'Next'));
+    label('theme', t('Cambiar tema', 'Toggle theme') + ' (T)');
+    label('clean', t('Ocultar controles. Pulsa C para volver', 'Hide controls. Press C to return'));
+    $('theme').onclick = () => document.body.classList.toggle('dark');
+    $('clean').onclick = () => document.body.classList.toggle('clean');
+    $('rail').innerHTML = scenes.map((s, i) => `<button id="s${i}"><i></i></button>`).join('');
+    scenes.forEach((s, i) => {
+      label('s' + i, s[1]);
+      $('s' + i).onclick = () => show(i);
+    });
+    function paint() {
+      for (const a of main.getAnimations({ subtree: true })) {
+        a.pause();
+        a.currentTime = playing || elapsed ? elapsed : ms;
+      }
+      scenes.forEach((s, i) => {
+        $('s' + i).firstChild.style.transform =
+          'scaleX(' +
+          (i < index
+            ? 1
+            : i > index
+              ? 0
+              : reduce.matches || (!playing && !elapsed)
+                ? 1
+                : elapsed / ms) +
+          ')';
+      });
+    }
+    function show(i) {
+      index = Math.max(0, Math.min(i, scenes.length - 1));
+      elapsed = 0;
+      ended = false;
+      const [tag, heading, copy, app, body, proof, kind = '', x = 525, y = 328] = scenes[index];
+      main.innerHTML = `<section><div class="tag">${tag}</div><h1>${heading}</h1><p>${copy}</p></section>
+ <figure><div class="window"><div class="bar">${app}</div><div class="panel ${kind}">${body}</div><div class="proof">${proof}</div></div>
+ <div aria-hidden="true" class="pointer move" style="--x:${x}px;--y:${y}px"><svg width="36" height="40" viewBox="0 0 36 40"><path d="M3 3 31 21 18 23 12 35Z" stroke="white" stroke-width="3" fill="${auto ? '#006857' : '#4b3cce'}"/></svg><span>${t('Agente', 'Agent')}</span></div></figure>`;
+      $('count').textContent = '0' + (index + 1) + ' / 0' + scenes.length;
+      scenes.forEach((_, j) =>
+        $('s' + j).setAttribute('aria-current', j === index ? 'step' : 'false')
+      );
+      update();
+      paint();
+    }
+    function update() {
+      $('play').textContent = playing
+        ? t('Ⅱ Pausa', 'Ⅱ Pause')
+        : ended
+          ? t('↺ Repetir', '↺ Replay')
+          : t('▶ Ver', '▶ Play');
+    }
+    function tick(now) {
+      elapsed += Math.max(0, now - last);
+      last = now;
+      if (elapsed >= ms) {
+        if (index === scenes.length - 1) {
+          elapsed = ms;
+          ended = true;
+          playing = false;
+          update();
+          paint();
+          return;
+        }
+        show(index + 1);
+      }
+      paint();
+      frame = requestAnimationFrame(tick);
+    }
+    function toggle() {
+      if (ended) show(0);
+      playing = !playing;
+      update();
+      cancelAnimationFrame(frame);
+      if (playing) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    $('play').onclick = toggle;
+    $('prev').onclick = () => show(index - 1);
+    $('next').onclick = () => show(index + 1);
+    addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === ' ' && e.target.matches('button:focus-visible')) return;
+      const action = {
+        ArrowRight: $('next').onclick,
+        ArrowDown: $('next').onclick,
+        ArrowLeft: $('prev').onclick,
+        ArrowUp: $('prev').onclick,
+        Home: () => show(0),
+        End: () => show(scenes.length - 1),
+        t: $('theme').onclick,
+        c: $('clean').onclick,
+        Escape: () => document.body.classList.remove('clean'),
+        ' ': toggle,
+      }[e.key];
+      if (action) {
+        e.preventDefault();
+        action();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playing) toggle();
+    });
+    main.onclick = () => {
+      if (document.body.classList.contains('clean')) $('clean').onclick();
+    };
+    show(0);
+  </script>
+</html>

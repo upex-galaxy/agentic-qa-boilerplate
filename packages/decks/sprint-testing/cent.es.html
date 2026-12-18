@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sprint Testing · El último centavo</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      #meter i {
+        height: 0.28rem;
+        width: 1.85rem;
+        border-radius: 10px;
+        background: var(--edge);
+        overflow: hidden;
+      }
+      #meter i:before {
+        content: '';
+        display: block;
+        height: 100%;
+        background: var(--ink);
+        transform: scaleX(var(--n, 0));
+        transform-origin: left;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .hero {
+        position: relative;
+        width: 100%;
+        height: 14rem;
+        display: grid;
+        place-items: center;
+        margin-bottom: 1.65rem;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+        overflow: visible;
+      }
+      .coin {
+        width: 12rem;
+        height: 12rem;
+        filter: drop-shadow(0 0.95rem 1.75rem #5141bc44);
+        transform: translateY(0);
+      }
+      .opening {
+        padding-bottom: 1.5rem;
+      }
+      .ticket,
+      .browser {
+        width: min(43rem, 100%);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.2rem;
+        text-align: left;
+      }
+      .meta,
+      .bar,
+      .paper,
+      .basket,
+      .invoice > div,
+      .address {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .meta {
+        padding: 1.2rem 1.8rem;
+        gap: 0.75rem;
+        justify-content: flex-start;
+        border-bottom: 1px solid var(--edge);
+        font-weight: 620;
+        font-size: 1.1rem;
+      }
+      .meta i {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .jira {
+        width: 1.22rem;
+        height: 1.22rem;
+      }
+      .meta small {
+        margin-left: auto;
+        color: var(--ink);
+        background: var(--tint);
+        border-radius: 0.38rem;
+        padding: 0.15rem 0.6rem;
+        font-size: 0.88rem;
+      }
+      .paper {
+        padding: 1.8rem 2.1rem 2rem;
+        gap: 1.8rem;
+      }
+      .paper strong {
+        font-size: 1.8rem;
+        letter-spacing: -0.025em;
+      }
+      .paper p {
+        font-size: 1.26rem;
+        margin-top: 0.5rem;
+        text-wrap: pretty;
+      }
+      .box {
+        width: 7.4rem;
+        height: 7.4rem;
+        flex-shrink: 0;
+      }
+      mark {
+        background: none;
+        color: inherit;
+        position: relative;
+        z-index: 0;
+        white-space: nowrap;
+        font-weight: 680;
+      }
+      mark:after {
+        content: '';
+        position: absolute;
+        inset: 0 -0.15rem;
+        background: var(--ink);
+        opacity: 0.18;
+        border-bottom: 2px solid currentColor;
+        transform: scaleX(0);
+        transform-origin: left;
+        z-index: -1;
+      }
+      [data-step='1'] mark {
+        color: var(--ink);
+        font-weight: 680;
+      }
+      [data-step='1'] mark:after {
+        transform: scaleX(1);
+      }
+      .branch {
+        position: relative;
+        width: min(48rem, 91%);
+        height: 15.5rem;
+        margin-top: 0.25rem;
+      }
+      .rail {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 7rem;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--edge) 12%,
+          var(--edge) 88%,
+          transparent
+        );
+      }
+      .rail:after {
+        content: '';
+        position: absolute;
+        inset: 0 24%;
+        background: linear-gradient(90deg, var(--violet), var(--good));
+        transform-origin: left;
+        transform: scaleX(0);
+      }
+      [data-step='1'] .rail:after {
+        transform: scaleX(1);
+      }
+      .pin {
+        position: absolute;
+        top: 1.15rem;
+        width: 48%;
+        font-size: 1.1rem;
+        color: var(--body);
+      }
+      .pin b {
+        display: block;
+        font-size: 1.68rem;
+      }
+      .pin small {
+        display: block;
+        font: 1.08rem var(--mono);
+        color: var(--dim);
+        margin-top: 3.55rem;
+      }
+      .pin:after {
+        content: '';
+        position: absolute;
+        top: 5.38rem;
+        left: 50%;
+        margin-left: -0.55rem;
+        width: 1.1rem;
+        height: 1.1rem;
+        background: var(--sheet);
+        border: 0.23rem solid var(--violet);
+        border-radius: 50%;
+        box-sizing: border-box;
+        box-shadow: 0 0 0 0.5rem var(--tint);
+      }
+      .merge {
+        left: 0;
+      }
+      .build {
+        right: 0;
+      }
+      .build:after {
+        border-color: var(--dim);
+      }
+      [data-step='1'] .build:after {
+        border-color: var(--good);
+        background: var(--good);
+      }
+      .compare {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0.6rem;
+        opacity: 0;
+        visibility: hidden;
+      }
+      .compare span {
+        color: var(--good);
+      }
+      [data-step='1'] .compare {
+        opacity: 1;
+        visibility: visible;
+      }
+      .axis {
+        width: min(49rem, 100%);
+        height: 17rem;
+        position: relative;
+      }
+      .ticks {
+        position: absolute;
+        top: 8.7rem;
+        width: 100%;
+        height: 1rem;
+        background: repeating-linear-gradient(90deg, var(--dim) 0 1px, transparent 1px 2.08333%);
+        mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+        opacity: 0.5;
+      }
+      .slider {
+        position: absolute;
+        top: 0;
+        left: calc(50% - 3.65rem);
+        height: 7.3rem;
+        width: 7.3rem;
+        transform: translateX(var(--slide));
+        filter: drop-shadow(0 0.7rem 1.25rem #4933c748);
+      }
+      .cases {
+        position: absolute;
+        inset: 8.15rem 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .cases button {
+        display: grid;
+        justify-items: center;
+        gap: 0.25rem;
+        color: var(--dim);
+        padding: 0;
+      }
+      .cases button:hover:enabled {
+        background: none;
+      }
+      .cases button:before {
+        content: '';
+        display: block;
+        background: currentColor;
+        height: 2rem;
+        width: 0.16rem;
+        border-radius: 1rem;
+        margin-bottom: 0.65rem;
+      }
+      .cases b,
+      .cases small,
+      .invoice b {
+        font-variant-numeric: tabular-nums;
+      }
+      .cases b {
+        font-size: 2.15rem;
+        letter-spacing: -0.04em;
+        color: inherit;
+      }
+      .cases small {
+        font-size: 1.2rem;
+      }
+      .cases button[aria-pressed='true'] {
+        color: var(--ink);
+      }
+      .cases button[aria-pressed='true'] small {
+        color: var(--text);
+      }
+      .cases button[aria-pressed='false'] small {
+        visibility: hidden;
+      }
+      .cases button.past small {
+        visibility: visible;
+        color: var(--dim);
+      }
+      .browser {
+        width: min(39rem, 100%);
+        overflow: hidden;
+      }
+      .address {
+        font: 1rem var(--mono);
+        color: var(--body);
+        padding: 1rem;
+        background: var(--tint);
+        justify-content: center;
+        position: relative;
+      }
+      .address i {
+        position: absolute;
+        left: 1.6rem;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--dim);
+        box-shadow:
+          0.95rem 0 var(--dim),
+          1.9rem 0 var(--dim);
+        opacity: 0.65;
+      }
+      .basket {
+        gap: 2.4rem;
+        padding: 1.4rem 2rem;
+      }
+      .invoice {
+        flex: 1;
+        color: var(--body);
+        font-size: 1.24rem;
+      }
+      .invoice > div {
+        padding: 0.32rem 0;
+      }
+      .sum {
+        border-top: 1px dashed var(--edge);
+        margin-top: 0.45rem;
+        font-size: 1.55rem;
+      }
+      .fee,
+      .sum b {
+        visibility: hidden;
+      }
+      .charge b,
+      .sum b {
+        position: relative;
+      }
+      .charge b:before,
+      .sum b:before {
+        content: '···';
+        position: absolute;
+        right: 0;
+        visibility: visible;
+        color: var(--dim);
+        letter-spacing: 0.15em;
+      }
+      [data-step='1'] .fee,
+      [data-step='1'] .sum b {
+        visibility: visible;
+        color: var(--error);
+      }
+      [data-step='1'] .charge b:before,
+      [data-step='1'] .sum b:before {
+        display: none;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .slider {
+          transition: transform 0.58s cubic-bezier(0.25, 0.8, 0.22, 1);
+        }
+        .fee {
+          display: inline-block;
+        }
+        .cases button,
+        .cases small {
+          transition: color 0.32s;
+        }
+        .rail:after,
+        mark:after {
+          transition: transform 0.5s;
+        }
+        .build:after,
+        .compare {
+          transition:
+            opacity 0.35s 0.35s,
+            background-color 0.35s 0.35s;
+        }
+        #meter i:before {
+          transition: transform 0.28s;
+        }
+        [data-step='1'] .fee,
+        [data-step='1'] .sum b {
+          animation: appear 0.35s both;
+        }
+        [data-step='1'] .sum b {
+          animation-delay: 0.22s;
+        }
+        @keyframes appear {
+          from {
+            opacity: 0;
+            transform: translateY(6px);
+          }
+        }
+      }
+      @media (max-width: 720px) {
+        header,
+        footer {
+          padding: 0 0.65rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.78rem;
+        }
+        #meter {
+          gap: 0.25rem;
+        }
+        #meter i {
+          width: 1rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h1 {
+          font-size: clamp(2.5rem, 11vw, 4.3rem);
+        }
+        h2 {
+          font-size: 2.5rem;
+        }
+        .eyebrow {
+          font-size: 0.75rem;
+          letter-spacing: 0.1em;
+        }
+        p,
+        .caption {
+          font-size: 1.18rem;
+        }
+        .paper,
+        .basket {
+          padding: 1.1rem;
+          gap: 1rem;
+        }
+        .box {
+          width: 4.25rem;
+          height: 4.25rem;
+        }
+        .meta {
+          padding: 0.9rem;
+          font-size: 0.96rem;
+          gap: 0.4rem;
+        }
+        .paper strong {
+          font-size: 1.32rem;
+        }
+        .paper p,
+        .invoice {
+          font-size: 1.07rem;
+        }
+        .hero {
+          height: 11rem;
+        }
+        .hero:before {
+          inset: -10% 0;
+        }
+        .coin {
+          width: 10rem;
+          height: 10rem;
+        }
+        .rings {
+          width: 100%;
+          overflow: hidden;
+        }
+        .cases b {
+          font-size: 1.57rem;
+        }
+        .cases small {
+          font-size: 1.02rem;
+        }
+        .pin {
+          font-size: 0.93rem;
+        }
+        .pin small {
+          margin-top: 4.1rem;
+        }
+        .quiz h2 {
+          font-size: 1.9rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+        }
+        #choices button {
+          padding: 0.72rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <defs>
+        <linearGradient id="metal" x1="0" y1="0" x2=".84" y2="1">
+          <stop stop-color="#b8eaff" />
+          <stop offset=".2" stop-color="#f1f2ff" />
+          <stop offset=".46" stop-color="#808aff" />
+          <stop offset=".69" stop-color="#aa8bff" />
+          <stop offset=".98" stop-color="#f7eaff" />
+        </linearGradient>
+        <linearGradient id="edge">
+          <stop stop-color="#4e55bb" />
+          <stop offset=".19" stop-color="#c6baff" />
+          <stop offset=".26" stop-color="#5b5fce" />
+          <stop offset=".55" stop-color="#302677" />
+          <stop offset=".9" stop-color="#a377ed" />
+          <stop offset="1" stop-color="#5135ae" />
+        </linearGradient>
+        <linearGradient id="face" x1=".2" y1=".02" x2=".78" y2=".95">
+          <stop stop-color="#889fff" />
+          <stop offset=".36" stop-color="#6161c7" />
+          <stop offset=".74" stop-color="#423596" />
+          <stop offset="1" stop-color="#8665d9" />
+        </linearGradient>
+        <path id="digit" d="M81 74 103 59H119V126H135V141H80V126H99V80L85 88Z" />
+        <symbol id="cent" viewBox="0 0 240 240">
+          <g transform="translate(120 120) rotate(-18) scale(.89 1) translate(-92.5 -100)">
+            <path
+              d="M-15 100a100 100 0 0 1 100-100h15v200H85a100 100 0 0 1-100-100Z"
+              fill="url(#edge)"
+              stroke="#978be5"
+              stroke-width="1.5"
+            />
+            <path d="M80.92 0.13h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M74.94 0.61h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M69.00 1.46h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M63.12 2.65h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M57.33 4.20h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M51.64 6.09h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M46.07 8.32h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M40.64 10.88h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M35.38 13.76h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M30.30 16.95h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M25.42 20.44h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M20.76 24.22h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M16.33 28.26h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M12.15 32.57h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M8.24 37.12h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M4.61 41.90h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M1.27 46.88h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-1.76 52.06h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-4.48 57.41h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-6.87 62.91h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-8.92 68.54h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-10.64 74.29h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-12.01 80.13h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-13.02 86.05h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-13.68 92.01h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-13.98 98.00h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-13.92 104.00h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-13.50 109.98h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-12.72 115.93h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-11.59 121.82h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-10.11 127.64h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-8.28 133.35h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-6.11 138.94h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-3.61 144.39h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M-0.78 149.69h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M2.35 154.80h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M5.79 159.72h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M9.52 164.42h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M13.52 168.89h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M17.78 173.11h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M22.28 177.07h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M27.02 180.76h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M31.97 184.15h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M37.11 187.24h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M42.43 190.01h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M47.91 192.46h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M53.52 194.58h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M59.25 196.36h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M65.08 197.79h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M70.98 198.87h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <path d="M76.93 199.59h14" stroke="#21145a" opacity=".58" stroke-width="1.45" />
+            <circle cx="100" cy="100" r="100" fill="url(#metal)" />
+            <circle cx="100" cy="100" r="94" fill="url(#face)" stroke="#493fa3" stroke-width="2" />
+            <circle
+              cx="100"
+              cy="100"
+              r="88"
+              stroke="#ede7ff"
+              opacity=".85"
+              stroke-width="5"
+              stroke-dasharray="1.7 4.06"
+              fill="none"
+            />
+            <circle cx="100" cy="100" r="81" stroke="url(#metal)" fill="none" />
+            <circle
+              cx="100"
+              cy="100"
+              r="74"
+              stroke="#e8dcff"
+              opacity=".19"
+              stroke-width="8"
+              stroke-dasharray=".9 2.3"
+              fill="none"
+            />
+            <g transform="translate(-6 -1)">
+              <use href="#digit" fill="#29206f" transform="translate(-5 3)" />
+              <use href="#digit" fill="url(#metal)" stroke="#e3eaff" stroke-width="1.5" />
+            </g>
+            <g fill="url(#metal)">
+              <path
+                d="M41 99l10-3 3-12 3 12 10 3-10 3-3 12-3-12zM136 99l9-3 3-12 3 12 10 3-10 3-3 12-3-12z"
+              />
+              <path d="M84 155h32l-16 6zM87 47l13-7 13 7z" />
+            </g>
+          </g>
+        </symbol>
+        <symbol id="parcel" viewBox="0 0 140 140">
+          <path d="M10 38 70 8l60 30v65l-60 30-60-30Z" fill="#6c65cf" />
+          <path d="M10 38 70 8l60 30-60 31Z" fill="#c4ccff" />
+          <path d="M10 38l60 31v64l-60-30Z" fill="#958df2" />
+          <path d="M36 25 97 55v26l12-6V49L49 19Z" fill="#fbde9c" />
+          <path d="m36 25 61 30 12-6-60-30" fill="#fff1c1" />
+          <path d="M22 70 56 87v19L22 89Z" fill="#f8f7ff" />
+          <path d="m28 79 15 7m-15-1 22 11" stroke="#6465b3" stroke-width="3" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Índice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Índice</span>
+      </button>
+      <span id="sample">Muestra　·　32 diapositivas previstas</span>
+      <button id="theme" aria-label="Cambiar tema" title="Cambiar tema">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+        </svg>
+      </button>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="298"
+              ry="28"
+              transform="rotate(-10.0 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.34"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="313"
+              ry="31"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.314"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="328"
+              ry="34"
+              transform="rotate(-8.1 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.28800000000000003"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="343"
+              ry="37"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.262"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="358"
+              ry="40"
+              transform="rotate(-6.2 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.23600000000000004"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="373"
+              ry="43"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.21000000000000002"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="388"
+              ry="46"
+              transform="rotate(-4.300000000000001 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.18400000000000002"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="403"
+              ry="49"
+              transform="rotate(-3.3500000000000005 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.15800000000000003"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="418"
+              ry="52"
+              transform="rotate(-2.4000000000000004 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".85"
+              opacity="0.13200000000000003"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="coin"><use href="#cent" /></svg>
+        </div>
+        <div class="eyebrow">QA manual　 /　 Caso 01</div>
+        <h1>Sprint <span>Testing</span></h1>
+        <p>
+          Una tienda promete envío gratis desde <b>$50</b>.<br />Cómo probarías que cumple su
+          promesa?
+        </p>
+      </section>
+
+      <section hidden>
+        <div class="eyebrow">El encargo</div>
+        <h2>Todo empieza con <span>una historia.</span></h2>
+        <div class="ticket">
+          <div class="meta">
+            <svg class="jira" viewBox="0 0 30 30" aria-hidden="true">
+              <path
+                fill="#579cff"
+                d="M0 15 15 0l15 15-15 15ZM9 15l6 6 6-6-6-6Z"
+                fill-rule="evenodd"
+              />
+              <path d="m0 15 9 0 6 6v9Z" fill="#3165e8" /></svg
+            >Jira <i>/</i> DEMO-42 <small>Ready for QA</small>
+          </div>
+          <div class="paper">
+            <div>
+              <strong>Envío local gratis</strong>
+              <p>
+                El envío cuesta $5. Si el subtotal llega a <mark>$50</mark>, la tienda deja de
+                cobrarlo.
+              </p>
+            </div>
+            <svg class="box" aria-hidden="true"><use href="#parcel" /></svg>
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+
+      <section hidden>
+        <div class="eyebrow">Antes de probar　 /　 GitHub</div>
+        <h2>Ya está <span>en la tienda?</span></h2>
+        <div class="branch">
+          <div class="rail"></div>
+          <div class="pin merge">
+            <div>Cambio integrado</div>
+            <b>PR #18</b><small>a91c2e7</small>
+          </div>
+          <div class="pin build">
+            <div>Versión de prueba</div>
+            <b>staging</b><small>b30f421</small>
+          </div>
+          <code class="compare">gh api　·　compare　<span>ahead ✓</span></code>
+        </div>
+        <p class="caption"></p>
+      </section>
+
+      <section hidden>
+        <div class="eyebrow">Plan de aceptación　 /　 Valores límite</div>
+        <h2>Cuándo cambia <span>la tarifa?</span></h2>
+        <div class="axis">
+          <div class="ticks"></div>
+          <svg class="slider" aria-hidden="true"><use href="#cent" /></svg>
+          <div class="cases">
+            <button><b>$49.99</b><small>Envío　$5</small></button>
+            <button><b>$50.00</b><small>Envío　$0</small></button>
+            <button><b>$50.01</b><small>Envío　$0</small></button>
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+
+      <section hidden>
+        <div class="eyebrow">Prueba simulada　 /　 Playwright CLI</div>
+        <h2>Qué cobró <span>la tienda?</span></h2>
+        <div class="browser">
+          <div class="address"><i></i>shop.example/cart</div>
+          <div class="basket">
+            <svg class="box" aria-hidden="true"><use href="#parcel" /></svg>
+            <div class="invoice">
+              <div>Subtotal<b>$50.00</b></div>
+              <div class="charge">
+                Envío<b><span class="fee">$5.00</span></b>
+              </div>
+              <div class="sum">Total<b>$55.00</b></div>
+            </div>
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+
+      <section hidden class="quiz">
+        <div class="eyebrow" id="quizTitle"></div>
+        <h2 id="prompt" tabindex="-1"></h2>
+        <div id="choices"></div>
+        <p class="caption" id="why" role="status"></p>
+      </section>
+    </main>
+
+    <footer>
+      <button id="back" aria-label="Anterior">←</button>
+      <div id="meter"></div>
+      <button id="next">Siguiente <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">La apertura</h3>
+        <button id="close" aria-label="Cerrar">×</button>
+      </div>
+      <div id="links"></div>
+      <h3>Edición completa · 32 diapositivas</h3>
+      <dl>
+        <dt>01–08</dt>
+        <dd>Origen, alcance, sesión y versión</dd>
+        <dt>09</dt>
+        <dd>Repaso de preparación</dd>
+        <dt>10–15</dt>
+        <dd>Riesgo, plan, datos, casos y Xray</dd>
+        <dt>16–20</dt>
+        <dd>Pruebas de interfaz, API y datos</dd>
+        <dt>21</dt>
+        <dd>Repaso de cobertura</dd>
+        <dt>22–25</dt>
+        <dd>Defectos, bloqueos y nuevas pruebas</dd>
+        <dt>26–29</dt>
+        <dd>Informe, decisiones y cierre del sprint</dd>
+        <dt>30</dt>
+        <dd>Repaso de la entrega</dd>
+        <dt>31–32</dt>
+        <dd>Documentación, automatización y regresión</dd>
+      </dl>
+      <p>La muestra resume un caso y un repaso. Usa ← y → para recorrerla.</p>
+    </dialog>
+    <script>
+      const $ = id => document.getElementById(id);
+      const pages = [...document.querySelectorAll('main section')];
+      const titles = ['Portada', 'El encargo', 'La versión', 'El límite', 'El cobro', 'Repaso'];
+      const words = [
+        [],
+        [
+          'Puedes pedirle a <code>/sprint-testing</code> que pruebe una historia. En un sprint coordinado, <code>/sprint-conductor</code> le asigna el ticket.',
+          'El agente lee el criterio de Jira. Con <b>$50 exactos</b> el envío ya debe ser gratis. Qué pasaría si la tienda exigiera un centavo más?',
+        ],
+        [
+          'Jira dice que la historia está lista. El agente busca el cambio en GitHub y lo compara con la versión que está probando.',
+          'El resultado <b>ahead</b> confirma que la versión incluye el cambio y otros posteriores. Si faltara el cambio, el agente detendría la prueba.',
+        ],
+        [
+          'La tarifa afecta lo que paga el cliente. El agente planea una prueba completa. Empieza <b>un centavo por debajo</b> del límite.',
+          'Sumamos un centavo. Al alcanzar <b>$50 exactos</b>, los $5 de envío deberían desaparecer. Aquí se distingue “desde” de “más de”.',
+          'Un centavo más y el envío sigue siendo gratis. El agente guarda los tres importes y sus resultados esperados en el plan de aceptación.',
+        ],
+        [
+          'Tras comprobar que la compra básica funciona, el agente abre el carrito de <b>$50</b> en el navegador. Cuánto debería sumar el envío?',
+          'Esperábamos <b>$50</b> y la tienda muestra <b>$55</b>. El agente guarda la captura y la versión en el informe. Tú decides si se registra el defecto.',
+        ],
+      ];
+      const checks = [
+        [
+          'Jira dice que está listo. Qué compruebas antes de probar?',
+          [
+            'Que el ticket tenga prioridad alta',
+            'Que la versión incluya el cambio',
+            'Que el envío ya sea gratis',
+          ],
+          1,
+          'Jira registra una decisión del equipo. Comparar la versión con el cambio confirma qué código estás probando.',
+        ],
+        [
+          'Qué subtotal distingue “desde $50” de “más de $50”?',
+          ['$49.99', '$50.01', '$50.00'],
+          2,
+          'Solo en $50 exactos una regla quita el envío y la otra lo cobra. Los otros dos importes dan el mismo resultado con ambas reglas.',
+        ],
+        [
+          'El carrito suma $5 de más. Qué hace el agente?',
+          [
+            'Guarda la evidencia y pide tu decisión',
+            'Cambia el precio esperado a $55',
+            'Aprueba la historia porque el sitio carga',
+          ],
+          0,
+          'El informe compara el total esperado con el observado. La captura y la versión ayudan a reproducir el fallo. Tú autorizas el registro.',
+        ],
+      ];
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const steps = [1, 2, 2, 3, 2, 4];
+      const answers = [];
+      let page = 0,
+        step = 0;
+      const advance = 'Siguiente';
+      const cases = [...document.querySelectorAll('.cases button')];
+      $('links').innerHTML = titles
+        .map((title, i) => '<button data-page="' + i + '">0' + (i + 1) + '　' + title + '</button>')
+        .join('');
+      $('meter').innerHTML = pages.map(() => '<i></i>').join('');
+      function enter(node, dir) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      function quiz() {
+        const q = checks[step];
+        $('choices').replaceChildren();
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = 'Repaso　·　' + points + ' / 3';
+          $('prompt').textContent = 'Qué queda después de la prueba?';
+          $('why').innerHTML =
+            'Si el equipo corrige el fallo, <code>/sprint-testing</code> vuelve a probarlo. Tras la aprobación, <code>/test-documentation</code> elige qué conservar. Solo un caso firmado como Candidate pasa a <code>/test-automation</code>.';
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Repetir el repaso';
+          retry.onclick = () => {
+            answers.length = 0;
+            go(5, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = 'Repaso　·　' + (step + 1) + ' / 3';
+        $('prompt').textContent = q[0];
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          b.innerHTML = '<i>' + String.fromCharCode(65 + i) + '</i>' + choice;
+          b.onclick = () => answer(i);
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      function feedback() {
+        const chosen = answers[step],
+          key = checks[step][2];
+        $('why').textContent =
+          chosen === undefined
+            ? 'Elige una respuesta para continuar.'
+            : (chosen === key ? 'Correcto. ' : 'Revisa la respuesta marcada. ') + checks[step][3];
+        [...$('choices').children].forEach((b, i) => {
+          if (chosen === undefined) return;
+          b.setAttribute('aria-disabled', 'true');
+          if (i === key || i === chosen) {
+            b.className = i === key ? 'right' : 'wrong';
+            b.firstChild.textContent = i === key ? '✓' : '×';
+          }
+        });
+      }
+      function answer(i) {
+        if (answers[step] !== undefined) return;
+        answers[step] = i;
+        feedback();
+        $('next').disabled = false;
+      }
+      function go(n, s) {
+        const dir = n === page ? Math.sign(s - step) : Math.sign(n - page);
+        const changed = n !== page;
+        pages[page].hidden = true;
+        page = n;
+        step = s;
+        const node = pages[n];
+        node.hidden = false;
+        node.dataset.step = s;
+        if (page === 5) quiz();
+        else if (page) {
+          node.querySelector('.caption').innerHTML = words[n][s];
+          if (page === 3) {
+            const axis = node.querySelector('.axis');
+            const dx = axis.getBoundingClientRect().width / 3;
+            axis.style.setProperty('--slide', (s - 1) * dx + 'px');
+            cases.forEach((b, i) => {
+              b.setAttribute('aria-pressed', i === step ? 'true' : 'false');
+              b.classList.toggle('past', i < step);
+            });
+          }
+        }
+        $('back').disabled = page === 0;
+        const end = page === 5 && step === 3;
+        $('next').disabled = page === 5 && !end && answers[step] === undefined;
+        const nextLabel = end
+          ? 'Al inicio'
+          : page === 4 && step === 0
+            ? 'Ver el total'
+            : page === 4
+              ? 'Repaso'
+              : advance;
+        $('next').innerHTML =
+          nextLabel + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        [...$('meter').children].forEach((m, i) =>
+          m.style.setProperty('--n', i < page ? 1 : i === page ? (step + 1) / steps[i] : 0)
+        );
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (page + 1) +
+          ' / 6. ' +
+          (page === 5 ? $('prompt').textContent : node.querySelector('p')?.textContent || '');
+        if (dir) enter(changed || page === 5 ? node : node.querySelector('.caption'), dir);
+        if (changed || page === 5) {
+          window.scrollTo(0, 0);
+          if (page === 5 && $('next').disabled) $('prompt').focus({ preventScroll: true });
+        }
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === 5) {
+          answers.length = 0;
+          go(0, 0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) go(page - 1, steps[page - 1] - 1);
+      }
+      $('next').onclick = next;
+      $('back').onclick = back;
+      cases.forEach((button, i) => (button.onclick = () => go(3, i)));
+      $('contents').onclick = () => document.querySelector('dialog').showModal();
+      $('close').onclick = () => document.querySelector('dialog').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          document.querySelector('dialog').close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('resize', () => {
+        if (page === 3) {
+          const axis = document.querySelector('.axis');
+          axis.style.setProperty(
+            '--slide',
+            ((step - 1) * axis.getBoundingClientRect().width) / 3 + 'px'
+          );
+        }
+      });
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog').open) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+    </script>
+  </body>
+</html>
