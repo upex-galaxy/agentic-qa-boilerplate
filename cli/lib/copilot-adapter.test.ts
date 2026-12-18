@@ -174,22 +174,23 @@ describe('Copilot emitter: the command as the adapter runs it', () => {
   });
 });
 
+interface GuardOptions { argv: string[], env: Record<string, string>, hookInput: Record<string, unknown>, cwd: string }
+const asProcessEnv = (env: Record<string, string>): NodeJS.ProcessEnv => env as unknown as NodeJS.ProcessEnv;
+const GUARDS: Array<[string, (options: GuardOptions) => boolean]> = [
+  ['the emitter', options => emitterGuard({ ...options, env: asProcessEnv(options.env) })],
+  ['the doc-contract hook', options => docContractsGuard({ argv: options.argv, env: asProcessEnv(options.env), input: options.hookInput, cwd: options.cwd })],
+];
+
 describe('Copilot also runs .claude/settings.json hooks: the double-run guard', () => {
   const claudePayload = { session_id: sessionId(), hook_event_name: 'UserPromptSubmit', prompt: GIT_PROMPT };
 
-  test.each([
-    ['the emitter', emitterGuard],
-    ['the doc-contract hook', (opts: { argv: string[], env: Record<string, string>, hookInput: Record<string, unknown>, cwd: string }) => docContractsGuard({ ...opts, input: opts.hookInput })],
-  ])('%s stays silent on Claude\'s registration inside a Copilot checkout', (_name, guard) => {
+  test.each(GUARDS)('%s stays silent on Claude\'s registration inside a Copilot checkout', (_name, guard) => {
     const root = checkout(true);
     expect(guard({ argv: [], env: {}, hookInput: claudePayload, cwd: root })).toBe(true);
     expect(guard({ argv: [], env: {}, hookInput: { ...claudePayload, cwd: root }, cwd: tmpdir() })).toBe(true);
   });
 
-  test.each([
-    ['the emitter', emitterGuard],
-    ['the doc-contract hook', (opts: { argv: string[], env: Record<string, string>, hookInput: Record<string, unknown>, cwd: string }) => docContractsGuard({ ...opts, input: opts.hookInput })],
-  ])('%s still speaks for a real Claude Code, Codex, an explicit harness or a checkout without the adapter', (_name, guard) => {
+  test.each(GUARDS)('%s still speaks for a real Claude Code, Codex, an explicit harness or a checkout without the adapter', (_name, guard) => {
     const root = checkout(true);
     for (const env of [{ CLAUDE_PROJECT_DIR: root }, { CLAUDE_CODE_SESSION_ID: 'x' }, { CLAUDE_PID: '1' }] as Array<Record<string, string>>) {
       expect(guard({ argv: [], env, hookInput: claudePayload, cwd: root })).toBe(false);
