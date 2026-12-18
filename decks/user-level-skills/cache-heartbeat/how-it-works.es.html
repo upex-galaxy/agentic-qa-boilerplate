@@ -1,0 +1,4033 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/cache-heartbeat · Cómo funciona</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, 12vw);
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+
+      /* wake-on additions */
+      .task {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.8rem 1.1rem;
+        border: 1px solid var(--edge);
+        border-radius: 0.5rem;
+        background: var(--tint);
+        font: 1.05rem/1.4 var(--mono);
+      }
+      .task code {
+        font: inherit;
+        color: var(--text);
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .sysout {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 1.02rem/1.55 var(--mono);
+        color: var(--aqua);
+        padding: 0.9rem 1.1rem;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+      }
+      .tally {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: auto;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--edge);
+        color: var(--body);
+        font-size: 1.05rem;
+      }
+      .tally strong {
+        color: var(--good);
+        font: 600 1.2rem var(--mono);
+      }
+      .session .reply {
+        max-width: 100%;
+      }
+      .shell code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .tree div:last-child {
+        margin-left: 2.65rem;
+      }
+      .tree div:nth-child(4):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      @media (min-width: 961px) {
+        .task,
+        .sysout {
+          font-size: 1.25rem;
+        }
+        .tally {
+          font-size: 1.2rem;
+        }
+        .tally strong {
+          font-size: 1.4rem;
+        }
+        .session .reply {
+          font-size: 1.3rem;
+        }
+      }
+
+      /* cache-heartbeat additions */
+      h1 {
+        font-size: min(6.4rem, calc(148vw / var(--len, 12)));
+      }
+      #sample {
+        display: flex;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
+      }
+      .shell code {
+        tab-size: 2;
+      }
+      @media (max-width: 720px) {
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        header:has(#details:not([hidden])) #sample {
+          margin-right: 0.9rem;
+        }
+      }
+        </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Índice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Índice</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Detalle</button
+        ><button id="theme" aria-label="Cambiar tema" title="Cambiar tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1 style="--len: 16">/cache-<span>heartbeat</span></h1>
+        <p>El agente mantiene viva la caché del prompt mientras la sesión espera horas.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Forma de invocar">
+            <button id="m-exp" aria-pressed="true">Explícita</button>
+            <button id="m-imp" aria-pressed="false">Implícita</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Ejemplo · Claude Code</span
+            ><button id="demo" aria-label="Ver cómo se invoca">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Ejemplo por agente">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocación</div>
+        <h2>Quién activa <span>la skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Persona
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >Otra sesión
+          </div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/cache-heartbeat</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/cache-heartbeat/</div>
+        <h2>Qué hay <span>en la carpeta?</span></h2>
+        <div class="tree">
+          <div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>cache-heartbeat/</div>
+          <div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div>
+          <div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>scripts/<button id="browse" aria-haspopup="dialog">Ver archivos ↗</button></div>
+          <div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>references/</div>
+          <div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>sources.md</div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Anterior">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Diapositivas"
+        aria-valuemin="1"
+        aria-valuemax="24"
+      ></div>
+      <button id="next">Siguiente <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Índice · 24 diapositivas</h3>
+        <button id="close" aria-label="Cerrar">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">Archivos</h3>
+        <button id="dismiss" aria-label="Cerrar">×</button>
+      </div>
+      <p>El agente abre solo el archivo que necesita cada paso.</p>
+      <ul>
+        <li>scripts/cache-heartbeat.sh<span>El único script: stop, prompt, end, allow, deny, list, off, on, report, install, uninstall</span></li>
+        <li>references/sources.md<span>Cuánto dura la caché, cómo funciona asyncRewake y qué se midió sobre los límites del plan</span></li>
+        <li>SKILL.md<span>El porqué, los tres hooks, los comandos y las reglas para el agente</span></li>
+        <li>LICENSE<span>MIT</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Cerrar ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Tema anterior">←</button
+        ><select id="topic" aria-label="Tema de referencia"></select
+        ><button id="afterRef" aria-label="Tema siguiente">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Qué es y por qué"><p class="ref-kicker">propósito</p>
+<h3>Mantiene tibia la caché de una sesión inactiva</h3>
+<p>En una suscripción de Claude, la caché del prompt de la conversación principal vive una hora desde que empezó la última petición. Si vence, el siguiente mensaje reescribe todo el contexto en la caché al precio de escritura (2x para la caché de una hora) en vez de leerlo (0.1x). En una sesión de 500000 tokens son cerca de un millón de tokens equivalentes por un solo mensaje.</p>
+<p>cache-heartbeat manda a la sesión inactiva un turno mínimo (<span class="ref-mono">Cache heartbeat: reply only 'ok', no thinking, no tools.</span>) unos 50 minutos después de que se detuvo. Ese turno lee la caché, lo que reinicia su reloj de una hora, y cuesta cerca de una veinteava parte de una reescritura. Tras varios pings seguidos se detiene, y la compactación en reposo de Claude Code toma el relevo en las sesiones largas.</p>
+<p>Solo protege una caché que sigue tibia. Una sesión cuya caché ya venció (línea de estado <span class="ref-mono">Cache: COLD</span>) necesita <span class="ref-mono">session-rescue</span>, no un ping.</p>
+<h4>Cuándo usarla</h4>
+<table><thead><tr><th>Necesidad</th><th>Ejemplo</th></tr></thead><tbody><tr><td><b>Sesiones abiertas horas</b></td><td>Dejas una sesión con contexto grande y vuelves después de una comida o de la noche.</td></tr><tr><td><b>Límites del plan</b></td><td>El primer mensaje tras una pausa se come los límites del plan.</td></tr><tr><td><b>Gestionarlo</b></td><td>Instalar, probar en piloto, pausar, medir o quitar el latido; añadir o sacar una sesión.</td></tr></tbody></table><h4>Vocabulario</h4>
+<table><thead><tr><th>Término</th><th>Significado</th></tr></thead><tbody><tr><td><b>ping</b></td><td>el turno mínimo que la skill manda a la sesión inactiva</td></tr><tr><td><b>pong</b></td><td>la línea del registro cuando termina el turno del ping, con lo que leyó y escribió</td></tr><tr><td><b>allowlist</b></td><td>la lista de sesiones y carpetas que reciben pings: la skill es opt-in</td></tr><tr><td><b>cap</b></td><td>el tope de pings seguidos (8 por defecto), tras el cual la skill se detiene</td></tr><tr><td><b>warm / COLD</b></td><td>caché viva frente a caché vencida</td></tr></tbody></table><h4>Instalación y licencia</h4>
+<pre>bunx skills add upex-galaxy/agentic-user-skills --skill cache-heartbeat -g</pre>
+<p>UPEX Galaxy, MIT. Este deck vive junto a SKILL.md y se instala con la skill.</p>
+</template>
+<template id="doc2" data-phase="0" data-doc="2" data-label="Comandos"><p class="ref-kicker">comandos</p>
+<h3>Un script, ocho comandos para personas</h3>
+<p>Se ejecutan desde la carpeta de la skill. En los ejemplos, <span class="ref-mono">$S</span> es la ruta de scripts/cache-heartbeat.sh.</p>
+<pre>$S install ~/.claude/settings.json            # ensayo en seco: imprime la sección hooks
+$S install ~/.claude/settings.json --apply    # la escribe, con copia de seguridad con fecha al lado
+$S uninstall ~/.claude/settings.json --apply  # quita solo los hooks de esta skill
+$S allow &lt;session-id&gt;                         # o: allow dir:/ruta/absoluta
+$S deny &lt;session-id&gt;
+$S list                                       # el allowlist y los ajustes en vigor
+$S off | on                                   # interruptor global de este perfil
+$S report [session-id]                        # pings, su costo y una reescritura para comparar</pre>
+<h4>Un segundo perfil</h4>
+<p>Cada perfil de Claude tiene su propio allowlist, interruptor y registros. Para otro perfil, ejecuta los mismos comandos con <span class="ref-mono">CLAUDE_CONFIG_DIR</span> y instala en el settings.json de ese perfil.</p>
+<pre>CLAUDE_CONFIG_DIR=~/.claude-work $S install ~/.claude-work/settings.json</pre>
+<div class="ref-notes"><p>install es idempotente: quita antes cualquier entrada anterior de esta skill, incluida la del nombre viejo latido.sh, y escribe todo en una sola operación.</p></div>
+</template>
+<template id="doc3" data-phase="0" data-doc="3" data-label="Los tres hooks"><p class="ref-kicker">hooks</p>
+<h3>Tres hooks, un solo script</h3>
+<p>Los tres llaman a scripts/cache-heartbeat.sh.</p>
+<table><thead><tr><th>Hook</th><th>Comando</th><th>Qué hace</th></tr></thead><tbody><tr><td><span class="ref-mono">Stop</span> + <span class="ref-mono">asyncRewake: true</span>, <span class="ref-mono">timeout: 3600</span></td><td><span class="ref-mono">cache-heartbeat.sh stop</span></td><td>Corre en segundo plano tras cada turno. Duerme CACHE_HEARTBEAT_INTERVAL, sale con código 2 y Claude Code despierta a la sesión con el stderr del hook como ping.</td></tr><tr><td><span class="ref-mono">UserPromptSubmit</span></td><td><span class="ref-mono">cache-heartbeat.sh prompt</span></td><td>Un mensaje real mata el ping pendiente y reinicia el contador. El ping también llega aquí: se reconoce por su texto y se ignora.</td></tr><tr><td><span class="ref-mono">SessionEnd</span></td><td><span class="ref-mono">cache-heartbeat.sh end</span></td><td>Mata el ping pendiente.</td></tr></tbody></table><div class="ref-notes"><p>asyncRewake es la vía de entrega: no se teclea nada en la terminal, y un borrador a medias en la entrada sobrevive al ping (probado).</p></div>
+</template>
+<template id="doc4" data-phase="0" data-doc="4" data-label="Estado y archivos"><p class="ref-kicker">estado</p>
+<h3>Todo vive en una carpeta por perfil</h3>
+<p>El estado está bajo <span class="ref-mono">CACHE_HEARTBEAT_HOME</span>, por defecto <span class="ref-mono">&lt;CLAUDE_CONFIG_DIR o ~/.claude&gt;/cache-heartbeat/</span>. Así cada perfil de Claude tiene su propio allowlist, interruptor y registros.</p>
+<table><thead><tr><th>Archivo</th><th>Significado</th></tr></thead><tbody><tr><td><span class="ref-mono">allowlist</span></td><td>una entrada por línea: un id de sesión, o <span class="ref-mono">dir:/ruta/absoluta</span> para cada sesión bajo esa carpeta</td></tr><tr><td><span class="ref-mono">off</span></td><td>si existe, ninguna sesión recibe pings</td></tr><tr><td><span class="ref-mono">config</span></td><td>líneas de shell opcionales que reemplazan las variables</td></tr><tr><td><span class="ref-mono">sessions/&lt;id&gt;/cache-heartbeat.log</span></td><td>una línea por evento, con los conteos de tokens</td></tr></tbody></table><h4>Antes se llamaba latido</h4>
+<p>En la primera ejecución con el nombre nuevo, el script copia la carpeta antigua <span class="ref-mono">&lt;perfil&gt;/latido/</span> (allowlist, interruptor, config, registros) a la nueva y renombra los registros, así que un piloto en marcha sigue. La carpeta vieja queda para que la borres tú.</p>
+</template>
+<template id="doc5" data-phase="0" data-doc="5" data-label="Reglas para el agente"><p class="ref-kicker">reglas</p>
+<h3>Cinco reglas que salen de la skill</h3>
+<div class="ref-card"><p><b>Un sí por archivo.</b> Nunca instales los hooks en un settings.json sin el sí explícito de la persona para ese archivo. Muestra antes el ensayo en seco.</p></div>
+<div class="ref-card"><p><b>Piloto primero.</b> Dos o tres sesiones reales en el allowlist, y luego compara con /usage (línea Prompt cache (main): misses y warm) y con report. El id de sesión está en el pie de Claude Code o en /status.</p></div>
+<div class="ref-card"><p><b>Sin reiniciar.</b> El vigilante de ajustes de Claude Code recoge los hooks nuevos en sesiones ya abiertas; confírmalo con la primera línea turn del registro de esa sesión. El allowlist y off se aplican al instante.</p></div>
+<div class="ref-card"><p><b>Un ping muere con su sesión.</b> Cerrar Claude Code o reiniciar la máquina lo descarta, y con la máquina dormida el temporizador se pausa. Es correcto (sin sesión no hay caché que cuidar), pero un piloto necesita la máquina despierta.</p></div>
+<div class="ref-card"><p><b>Un ping solo dice ok.</b> Si un ping alguna vez ejecuta herramientas o escribe más de una línea, acorta CACHE_HEARTBEAT_MESSAGE o apaga la skill y repórtalo.</p></div>
+</template>
+<template id="doc6" data-phase="0" data-doc="6" data-label="Dónde corre"><p class="ref-kicker">compatibilidad</p>
+<h3>Solo Claude Code, solo sesiones locales</h3>
+<table><thead><tr><th>Requisito</th><th>Detalle</th></tr></thead><tbody><tr><td><b>Claude Code</b></td><td>v2.1.290 o posterior (hooks asyncRewake y compactación en reposo)</td></tr><tr><td><b>Herramientas</b></td><td>bash y jq</td></tr><tr><td><b>Sistema</b></td><td>macOS o Linux. No hay una ruta documentada para Windows.</td></tr><tr><td><b>Sesiones</b></td><td>Terminales locales de Claude Code. Nunca sesiones en la nube ni workers o chats de bot de Orca.</td></tr></tbody></table><div class="ref-notes"><p>La portada muestra los cuatro agentes del estándar solo como ejemplo de invocación: el latido en sí funciona con los hooks de Claude Code. Otros agentes tienen sus propias reglas de caché (ver Fuentes y números).</p></div>
+</template>
+<template id="doc7" data-phase="1" data-doc="7" data-label="Cuándo nunca late"><p class="ref-kicker">exclusiones</p>
+<h3>Seis razones para no mandar un ping</h3>
+<table><thead><tr><th>Caso</th><th>Por qué</th></tr></thead><tbody><tr><td><b>Fuera del allowlist</b></td><td>El piloto es opt-in.</td></tr><tr><td><b>Worker o chat de bot de Orca</b></td><td><span class="ref-mono">ORCA_STRUCTURED_SESSION=1</span>, un handle <span class="ref-mono">structworker_</span> o una carpeta bajo <span class="ref-mono">~/.orca/bots/</span>. Los chats de bot se relanzan con cada mensaje de todos modos.</td></tr><tr><td><b>Sesión en la nube</b></td><td><span class="ref-mono">CLAUDE_CODE_REMOTE=true</span></td></tr><tr><td><b>Interruptor global</b></td><td>El archivo off existe.</td></tr><tr><td><b>Contexto grande</b></td><td>Sobre CACHE_HEARTBEAT_MAX_TOKENS (700000 por defecto) necesita un relevo, no un ping.</td></tr><tr><td><b>Tope de pings</b></td><td>Tras CACHE_HEARTBEAT_MAX pings seguidos (8, unas 7 horas) se anota cap y la compactación en reposo toma el relevo.</td></tr></tbody></table><div class="ref-notes"><p>Una sesión excluida sale en silencio: no crea carpeta ni registro. Solo el contexto grande y el tope dejan una línea skip o cap.</p></div>
+</template>
+<template id="doc8" data-phase="1" data-doc="8" data-label="Variables"><p class="ref-kicker">ajustes</p>
+<h3>Cinco variables, todas opcionales</h3>
+<table><thead><tr><th>Variable</th><th>Por defecto</th><th>Significado</th></tr></thead><tbody><tr><td><span class="ref-mono">CACHE_HEARTBEAT_INTERVAL</span></td><td>3000</td><td>segundos tras Stop antes del ping; se acorta para que el ping caiga dentro de la hora</td></tr><tr><td><span class="ref-mono">CACHE_HEARTBEAT_MAX</span></td><td>8</td><td>pings seguidos sin un mensaje real</td></tr><tr><td><span class="ref-mono">CACHE_HEARTBEAT_MAX_TOKENS</span></td><td>700000</td><td>tamaño de contexto sobre el que la sesión se deja en paz</td></tr><tr><td><span class="ref-mono">CACHE_HEARTBEAT_MESSAGE</span></td><td>una línea en inglés</td><td>el texto del ping; que sea corto y sin herramientas</td></tr><tr><td><span class="ref-mono">CACHE_HEARTBEAT_MENU_RETRIES</span></td><td>3</td><td>revisiones de un minuto mientras hay un menú abierto</td></tr></tbody></table><div class="ref-notes"><p>Se ponen en el archivo config de la carpeta de estado. El 700000 es una red de seguridad, no un ajuste fino: nunca lo bajes del tamaño de compactación, o las sesiones justo debajo de una compactación dejan de estar protegidas. autoCompactWindow (400000 en los hogares de bot) compacta antes de que una sesión crezca más.</p></div>
+</template>
+<template id="doc9" data-phase="1" data-doc="9" data-label="El registro"><p class="ref-kicker">registro</p>
+<h3>Una línea por evento</h3>
+<p>Cada sesión del allowlist tiene <span class="ref-mono">sessions/&lt;id&gt;/cache-heartbeat.log</span>. Los campos son hora, evento y datos, separados por tabulaciones.</p>
+<pre>2026-12-18T09:12:09Z&lt;TAB&gt;scheduled&lt;TAB&gt;in 3000s (ping 1 of 8, pid 48213)</pre>
+<table><thead><tr><th>Evento</th><th>Cuándo</th></tr></thead><tbody><tr><td><span class="ref-mono">turn</span></td><td>termina un turno normal: contexto, cache_read, cache_write, input, output</td></tr><tr><td><span class="ref-mono">scheduled</span></td><td>el hook agenda el ping (cuántos segundos y cuál es de cuántos)</td></tr><tr><td><span class="ref-mono">fired</span></td><td>el ping sale</td></tr><tr><td><span class="ref-mono">pong</span></td><td>termina el turno del ping, con lo que leyó y escribió</td></tr><tr><td><span class="ref-mono">cancelled</span></td><td>un mensaje real canceló el ping pendiente</td></tr><tr><td><span class="ref-mono">skip</span></td><td>se omitió un ping: contexto grande, interruptor global, salió del allowlist, la transcripción se movió o hay un menú abierto</td></tr><tr><td><span class="ref-mono">cap</span></td><td>se llegó al tope de pings</td></tr><tr><td><span class="ref-mono">killed</span></td><td>alguien de fuera mató el ping pendiente</td></tr><tr><td><span class="ref-mono">end</span></td><td>la sesión terminó</td></tr></tbody></table>
+</template>
+<template id="doc10" data-phase="2" data-doc="10" data-label="Antes de cada ping"><p class="ref-kicker">comprobaciones</p>
+<h3>El hook vuelve a mirar antes de despertar a nadie</h3>
+<p>Al cumplirse el intervalo, el hook pinga solo si todo esto sigue siendo cierto:</p>
+<div class="ref-card"><p><b>1.</b> Nada pasó desde su propio Stop: su token sigue siendo el vigente. Un mensaje real o el fin de la sesión lo habrían borrado.</p></div>
+<div class="ref-card"><p><b>2.</b> El interruptor off no existe.</p></div>
+<div class="ref-card"><p><b>3.</b> La sesión sigue en el allowlist.</p></div>
+<div class="ref-card"><p><b>4.</b> La transcripción no se movió desde el Stop: si no, hay un turno en marcha.</p></div>
+<div class="ref-card"><p><b>5.</b> En una terminal de Orca, la pantalla no muestra un menú ni un diálogo (<span class="ref-mono">orca terminal read --screen</span>). Con un menú abierto revisa cada minuto, tres veces, y luego omite ese ping.</p></div>
+<div class="ref-notes"><p>El hook muere a las 3600 s y la caché a la hora de la última petición. Por eso el intervalo se acorta si intervalo + reintentos de menú + espera de la transcripción superaría 3400 s.</p></div>
+</template>
+<template id="doc11" data-phase="2" data-doc="11" data-label="Con compactación en reposo"><p class="ref-kicker">compactación</p>
+<h3>Dos alternativas, no dos capas</h3>
+<p>La compactación en reposo (activada por defecto; ajuste <span class="ref-mono">idleCompaction</span>) compacta una sesión de 200000 tokens o más tras unos 54 minutos quieta. Un ping a los 50 minutos reinicia ese reloj, así que mientras el latido corre no compacta, hasta que el tope de 8 pings se la devuelve.</p>
+<table><thead><tr><th>Opción</th><th>Qué da</th></tr></thead><tbody><tr><td><b>Latido</b></td><td>Conserva el contexto completo en pausas de una a unas horas, a cerca de 0.1x del contexto por ping.</td></tr><tr><td><b>Compactación en reposo</b></td><td>Un resumen en vez de hasta 8 pings, a costa del detalle que un resumen pierde.</td></tr><tr><td><b>&lt; 200000 tokens</b></td><td>La compactación no los toca; solo los protege el latido.</td></tr></tbody></table>
+</template>
+<template id="doc12" data-phase="3" data-doc="12" data-label="Medir"><p class="ref-kicker">medición</p>
+<h3>Qué mirar para saber si funciona</h3>
+<p><span class="ref-mono">/usage</span> en la sesión muestra <span class="ref-mono">Prompt cache (main)</span>: peticiones, parte que viene de la caché, misses y si está warm.</p>
+<ul><li>Un piloto que funciona deja pings en el registro y líneas pong con cache_write cerca de cero.</li><li>No hay un miss en el primer mensaje real tras una pausa larga.</li><li><span class="ref-mono">cache-heartbeat.sh report</span> suma el costo de los pings junto a una reescritura del mismo contexto.</li></ul>
+<div class="ref-notes"><p>Límites del plan: Anthropic no publica cómo pesan los tokens. Las mediciones de la comunidad ponen una lectura de caché en 0 a 0.1 de un token de entrada y una escritura en uno o más, así que un ping es barato y una reescritura no.</p></div>
+</template>
+<template id="doc13" data-phase="3" data-doc="13" data-label="Fuentes y números"><p class="ref-kicker">references/sources.md</p>
+<h3>En qué se apoya la skill</h3>
+<p>Comprobado el 2026-12-04.</p>
+<table><thead><tr><th>Tema</th><th>Qué dice</th></tr></thead><tbody><tr><td><b>Vida de la caché</b></td><td>Con suscripción y dentro del plan, la conversación principal pide un TTL de una hora; con créditos de uso, API key o un proveedor en la nube, cinco minutos salvo que promptCacheTtl diga otra cosa. Cada petición que acierta reinicia el reloj, y se mide desde el inicio de la petición.</td></tr><tr><td><b>Hooks</b></td><td>asyncRewake corre un hook en segundo plano y despierta a Claude al salir con 2, incluso con la sesión inactiva; el stderr se muestra como recordatorio y el timeout se aplica. Observado con v2.1.337: el turno del ping también dispara UserPromptSubmit con el texto del hook, y el borrador sobrevive.</td></tr><tr><td><b>Codex</b></td><td>GPT-5.6 y posteriores guardan la caché al menos 30 minutos por defecto (12 h opcional), con escritura 1.25x y lectura 0.1x.</td></tr><tr><td><b>Gemini 4</b></td><td>Solo caché implícita, al mejor esfuerzo hasta 24 h; Google dice que las peticiones keep-alive no garantizan retención.</td></tr><tr><td><b>OpenCode</b></td><td>Marca cache_control de Anthropic sin TTL (cinco minutos) y no tiene un ajuste para una hora.</td></tr><tr><td><b>Otros keepalive</b></td><td>claude-code-cache-keepalive late cada 4 minutos para el TTL de cinco y avisa de que en Pro/Max la cuota se mide por cantidad de peticiones. Las mediciones lo contradicen: una lectura de caché pesa cerca de 0.1x del consumo contra la ventana de 5 horas, y un usuario de Max encontró que 20 pings costaban lo mismo que una recarga.</td></tr></tbody></table><h4>Los números de la skill</h4>
+<p>Un ping por hora lee el contexto a 0.1x y escribe unos cientos de tokens nuevos. Una reescritura escribe todo el contexto a 2x. Medido en la sesión de prueba (54000 de contexto): un ping leyó 54000, escribió unos 275 y produjo 4 tokens de salida.</p>
+</template>
+<template id="doc14" data-phase="3" data-doc="14" data-label="Con otras skills"><p class="ref-kicker">ciclo de vida</p>
+<h3>Qué skill aplica en cada caso</h3>
+<p>Resumen de la tabla de ciclo de vida de <span class="ref-mono">session-rescue</span>.</p>
+<table><thead><tr><th>Situación</th><th>Skill</th></tr></thead><tbody><tr><td>Tibia e inactiva, se usará dentro de la hora</td><td>ninguna: escribe directamente</td></tr><tr><td>Tibia e inactiva, se usará dentro de unas horas</td><td><b>cache-heartbeat</b></td></tr><tr><td>Espera un PR, una ejecución de CI o un archivo</td><td><span class="ref-mono">wake-on</span></td></tr><tr><td>Espera a una persona</td><td><span class="ref-mono">session-continuity</span></td></tr><tr><td>Fría (más de una hora) con mucho contexto y trabajo pendiente</td><td><span class="ref-mono">session-rescue</span></td></tr><tr><td>Pestañas caídas por un reinicio</td><td><span class="ref-mono">wake-sessions</span></td></tr><tr><td>Contexto casi lleno</td><td><span class="ref-mono">session-handoff-close</span></td></tr></tbody></table><div class="ref-notes"><p>wake-sessions reanuda solo las pestañas tibias; la que esperará un evento arma wake-on, y la que pasará horas quieta arma cache-heartbeat.</p></div>
+</template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+  {
+    "title": "La skill",
+    "words": [
+      ""
+    ],
+    "kind": "open"
+  },
+  {
+    "title": "Invocación",
+    "kind": "open",
+    "words": [
+      "Directa. Una persona pide instalar el latido, probarlo, pausarlo, medirlo, quitarlo o añadir o sacar una sesión. También cuando pregunta por qué el primer mensaje tras una pausa se come los límites del plan.",
+      "Implícita. /wake-sessions arma el latido en una sesión reanudada que va a pasar horas quieta, y /wake-on remite a /cache-heartbeat para esperas largas. La tabla de ciclo de vida de /session-rescue lo recomienda para una sesión tibia que se usará dentro de unas horas. La señal Cache: COLD no lo activa: esa caché ya venció y es trabajo de /session-rescue."
+    ]
+  },
+  {
+    "title": "Archivos",
+    "kind": "open",
+    "words": [
+      "El agente lee primero SKILL.md: cómo vive la caché, los tres hooks, los comandos y las reglas para instalar con cuidado.",
+      "scripts/ guarda cache-heartbeat.sh, un único script de bash con jq. Es el motor de los tres hooks y de todos los comandos.",
+      "references/ guarda las fuentes: cuánto dura la caché, cómo funciona asyncRewake y qué se midió sobre los límites del plan.",
+      "sources.md se abre solo cuando hay que justificar un número, por ejemplo por qué un ping es barato frente a una reescritura."
+    ]
+  },
+  {
+    "title": "Mapa · Preparar",
+    "kind": "map",
+    "phase": 0,
+    "words": [
+      "",
+      "El agente enseña los hooks antes de escribirlos y deja en la lista solo las sesiones del piloto."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Ensayo en seco",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "install",
+    "frames": [
+      [
+        "$S install ~/.claude/settings.json",
+        "# dry run: hooks section of ~/.claude/settings.json after install (add --apply to write it)\n{\n  \"Stop\": [{ \"hooks\": [{ \"command\": \".../cache-heartbeat.sh stop\", \"asyncRewake\": true, \"timeout\": 3600 }] }],\n  \"UserPromptSubmit\": [{ \"hooks\": [{ \"command\": \".../cache-heartbeat.sh prompt\", \"timeout\": 10 }] }],\n  \"SessionEnd\": [{ \"hooks\": [{ \"command\": \".../cache-heartbeat.sh end\", \"timeout\": 5 }] }]\n}"
+      ],
+      [
+        "CLAUDE_CONFIG_DIR=~/.claude-work $S install ~/.claude-work/settings.json",
+        "# dry run: hooks section of ~/.claude-work/settings.json after install (add --apply to write it)\n{\n  \"Stop\": [ ... ],\n  \"UserPromptSubmit\": [ ... ],\n  \"SessionEnd\": [ ... ]\n}"
+      ]
+    ],
+    "words": [
+      "Antes de tocar nada, el agente ejecuta install sin --apply. Imprime la sección hooks tal como quedaría el archivo y no escribe nada.",
+      "Cada perfil de Claude tiene su propio settings.json y su propia lista. Para un segundo perfil el agente repite el ensayo con su CLAUDE_CONFIG_DIR. Sin un sí explícito de la persona para ese archivo, aquí se detiene."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Aplicar con copia",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "settings.json",
+    "frames": [
+      [
+        "$S install ~/.claude/settings.json --apply",
+        "install applied to ~/.claude/settings.json (backup next to it)"
+      ],
+      [
+        "ls ~/.claude/settings.json*",
+        "~/.claude/settings.json\n~/.claude/settings.json.cache-heartbeat-backup-20261218090412"
+      ]
+    ],
+    "words": [
+      "Solo con el sí de la persona para ese archivo, el agente repite el comando con --apply. install quita antes cualquier hook anterior de esta skill, incluso el del nombre viejo latido.sh, y escribe todo de una vez: sin huecos ni duplicados.",
+      "Antes de escribir, la skill copia el archivo a un respaldo con fecha al lado. Si algo sale mal, restaurar esa copia o ejecutar uninstall deja el archivo como estaba."
+    ]
+  },
+  {
+    "kind": "edit",
+    "title": "Los tres hooks",
+    "meta": [
+      "~/.claude",
+      ".claude"
+    ],
+    "phase": 0,
+    "doc": 3,
+    "cargo": "hooks",
+    "frames": [
+      [
+        "settings.json",
+        "\"Stop\": [{ \"hooks\": [{",
+        "  \"command\": \"cache-heartbeat.sh stop\",",
+        "  \"asyncRewake\": true, \"timeout\": 3600",
+        "}] }],",
+        "2"
+      ],
+      [
+        "settings.json",
+        "\"Stop\": [{ \"hooks\": [{",
+        "  \"command\": \"cache-heartbeat.sh stop\",",
+        "  \"asyncRewake\": true, \"timeout\": 3600",
+        "}] }],",
+        "3"
+      ]
+    ],
+    "words": [
+      "install escribió tres hooks. Stop corre cache-heartbeat.sh stop tras cada turno. Los otros dos, prompt y end, vigilan los mensajes de la persona y el cierre de la sesión.",
+      "asyncRewake hace que el hook corra en segundo plano y que salir con código 2 despierte a la sesión inactiva. El timeout de 3600 segundos le da una hora de vida, más que los 50 minutos de espera."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Elegir sesiones",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 0,
+    "doc": 4,
+    "cargo": "allowlist",
+    "frames": [
+      [
+        "$S allow a3f9c1d2",
+        "home: ~/.claude/cache-heartbeat\ninterval=3000s max=8 max_tokens=700000 \nallowlist:\n  a3f9c1d2"
+      ],
+      [
+        "$S allow dir:/work/shop-app",
+        "home: ~/.claude/cache-heartbeat\ninterval=3000s max=8 max_tokens=700000 \nallowlist:\n  a3f9c1d2\n  dir:/work/shop-app"
+      ]
+    ],
+    "words": [
+      "Es opt-in: ninguna sesión late hasta entrar en la lista. El agente añade una o dos sesiones de piloto por su id, que está en el pie de Claude Code o en /status. La lista se aplica al instante.",
+      "Una entrada dir: cubre cada sesión bajo esa carpeta. El agente empieza con dos o tres sesiones reales y compara antes de ampliar. Los ids y las carpetas del ejemplo son inventados."
+    ]
+  },
+  {
+    "title": "Repaso · Preparar",
+    "kind": "quiz",
+    "name": "Preparar",
+    "phase": 0,
+    "questions": [
+      [
+        "Qué hace el agente antes de escribir en un settings.json?",
+        [
+          "Ejecuta install sin --apply y enseña la sección hooks",
+          "Añade --apply directamente, porque hay una copia de seguridad",
+          "Copia la lista de sesiones permitidas al archivo"
+        ],
+        0,
+        "Nunca instala sin un sí explícito de la persona para ese archivo: primero el ensayo en seco."
+      ],
+      [
+        "Instalas los hooks y ninguna sesión recibe pings. Por qué?",
+        [
+          "Hay que reiniciar Claude Code",
+          "Falta definir CACHE_HEARTBEAT_MAX",
+          "Es opt-in: solo laten las sesiones del allowlist"
+        ],
+        2,
+        "Sin entradas en el allowlist el hook sale en silencio. Claude Code recoge los hooks nuevos sin reiniciar."
+      ],
+      [
+        "Con cuántas sesiones empieza el piloto?",
+        [
+          "Todas las que estén abiertas",
+          "Dos o tres reales",
+          "Ninguna hasta tener las cifras"
+        ],
+        1,
+        "Piloto primero: dos o tres sesiones reales, y luego comparar con /usage y con report."
+      ]
+    ],
+    "summary": "El agente enseña los hooks antes de escribirlos y deja en la lista solo las sesiones del piloto."
+  },
+  {
+    "title": "Mapa · Esperar",
+    "kind": "map",
+    "phase": 1,
+    "words": [
+      "Tras cada turno el hook deja un temporizador de unos 50 minutos en segundo plano y la sesión se queda quieta sin gastar nada."
+    ]
+  },
+  {
+    "kind": "session",
+    "title": "Termina un turno",
+    "meta": [
+      "Claude Code",
+      "Agente"
+    ],
+    "phase": 1,
+    "doc": 8,
+    "cargo": "Stop hook",
+    "frames": [
+      [
+        "09:12",
+        "El turno terminó. El hook Stop arranca en segundo plano y la sesión queda a la espera.",
+        "cache-heartbeat.sh stop",
+        "running",
+        "Caché del prompt · vence en 60 min",
+        "hook Stop · en segundo plano, fuera del modelo\nanota: turn ctx=54210 · agenda: ping 1 de 8 en 3000 s"
+      ],
+      [
+        "09:41",
+        "Ningún turno en marcha. La sesión está quieta.",
+        "cache-heartbeat.sh stop",
+        "running",
+        "Caché del prompt · vence en 31 min",
+        "hook Stop · dormido (sleep 3000)\nTokens del modelo mientras espera · 0"
+      ],
+      [
+        "10:00",
+        "Ningún turno en marcha. La sesión está quieta.",
+        "cache-heartbeat.sh stop",
+        "running",
+        "Caché del prompt · vence en 12 min",
+        "hook Stop · a punto de despertar\nTokens del modelo mientras espera · 0"
+      ]
+    ],
+    "words": [
+      "El turno termina y el hook Stop arranca en segundo plano. Anota el turno en su registro y agenda el ping a los 3000 segundos, antes de que venza la hora de caché.",
+      "Media hora después no se ha movido nada. El temporizador es un sleep de shell: la espera no gasta tokens del modelo, y la caché sigue viva mientras corre su hora.",
+      "A los 50 minutos al reloj de la caché le quedan 12. Es el momento en que el hook decide si late. Los tiempos del ejemplo son inventados."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "El registro",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 1,
+    "doc": 9,
+    "cargo": "turn log",
+    "frames": [
+      [
+        "cat ~/.claude/cache-heartbeat/sessions/a3f9c1d2/cache-heartbeat.log",
+        "2026-12-18T09:12:09Z\tturn\tctx=54210 cache_read=53710 cache_write=498 input=2 output=312\n2026-12-18T09:12:09Z\tscheduled\tin 3000s (ping 1 of 8, pid 48213)"
+      ]
+    ],
+    "words": [
+      "Cada evento deja una línea con la hora, el tipo y los datos. turn guarda el tamaño del contexto y lo que costó el turno que acaba de terminar. scheduled dice cuándo late y cuántos pings lleva. Los campos van separados por tabulaciones."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Cuándo no late",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 1,
+    "doc": 7,
+    "cargo": "turn log",
+    "frames": [
+      [
+        "cat ~/.claude/cache-heartbeat/sessions/5d20b7e1/cache-heartbeat.log",
+        "2026-12-18T08:03:51Z\tturn\tctx=812340 cache_read=811900 cache_write=338 input=2 output=100\n2026-12-18T08:03:51Z\tskip\tcontext 812340 > 700000, needs a handoff"
+      ],
+      [
+        "cat ~/.claude/cache-heartbeat/sessions/b41e90c7/cache-heartbeat.log",
+        "2026-12-18T16:48:30Z\tpong\tctx=61200 cache_read=60975 cache_write=224 input=1 output=4\n2026-12-18T16:48:30Z\tcap\tpings=8; idle compaction takes over"
+      ],
+      [
+        "ls ~/.claude/cache-heartbeat/sessions",
+        "a3f9c1d2\nb41e90c7\n5d20b7e1"
+      ]
+    ],
+    "words": [
+      "Un contexto sobre 700000 tokens no late: necesita un relevo, no mantener tibio algo enorme. El agente lo deja en paz y lo anota como skip.",
+      "Tras 8 pings seguidos sin que la persona escriba, unas 7 horas, la skill se detiene y cede el turno a la compactación en reposo de Claude Code.",
+      "Las sesiones de la nube, los workers y chats de bot de Orca, y las que no están en el allowlist ni siquiera crean carpeta: el hook sale en silencio."
+    ]
+  },
+  {
+    "title": "Repaso · Esperar",
+    "kind": "quiz",
+    "name": "Esperar",
+    "phase": 1,
+    "questions": [
+      [
+        "Qué gasta tokens del modelo mientras corre el temporizador?",
+        [
+          "Nada: es un sleep de shell fuera del modelo",
+          "Una consulta de estado cada minuto",
+          "El ping, que se va preparando"
+        ],
+        0,
+        "El hook duerme en bash. El modelo solo trabaja cuando llega el ping."
+      ],
+      [
+        "Una sesión es un chat de bot de Orca o una sesión en la nube. Late?",
+        [
+          "Sí, si está en el allowlist",
+          "Solo si su contexto es chico",
+          "No: se excluye siempre"
+        ],
+        2,
+        "Los workers y chats de bot de Orca y las sesiones en la nube nunca reciben ping. Los chats de bot se relanzan con cada mensaje de todos modos."
+      ],
+      [
+        "La sesión llega a 8 pings seguidos sin que nadie escriba. Qué pasa?",
+        [
+          "El intervalo sube a dos horas",
+          "La skill se detiene y la compactación en reposo toma el relevo",
+          "Sigue latiendo toda la noche"
+        ],
+        1,
+        "El tope evita pagar pings sin fin: se anota cap y la compactación en reposo se encarga."
+      ]
+    ],
+    "summary": "Tras cada turno el hook deja un temporizador de unos 50 minutos en segundo plano y la sesión se queda quieta sin gastar nada."
+  },
+  {
+    "title": "Mapa · Latir",
+    "kind": "map",
+    "phase": 2,
+    "words": [
+      "A los 50 minutos el hook comprueba que sigue siendo seguro y despierta a la sesión con un ping de una línea que renueva la caché."
+    ]
+  },
+  {
+    "kind": "session",
+    "title": "Llega el ping",
+    "meta": [
+      "Claude Code",
+      "Agente"
+    ],
+    "phase": 2,
+    "doc": 10,
+    "cargo": "ping 1 de 8",
+    "frames": [
+      [
+        "10:02",
+        "El hook salió con código 2. Empieza un turno con su mensaje.",
+        "cache-heartbeat.sh stop",
+        "exit 2",
+        "Caché del prompt · vence en 10 min",
+        "Stop hook feedback: Cache heartbeat: reply only 'ok', no thinking, no tools."
+      ],
+      [
+        "10:02",
+        "ok",
+        "cache-heartbeat.sh stop",
+        "exit 2",
+        "Caché del prompt · renovada, 60 min",
+        "turno del ping · lee 54210 · escribe 275 · salida 4"
+      ]
+    ],
+    "words": [
+      "El hook sale con código 2 y Claude Code despierta a la sesión inactiva. El mensaje del ping es el stderr del hook: una línea, sin herramientas. Si la persona tenía un borrador a medias en la entrada, sobrevive.",
+      "La sesión responde ok. Ese turno lee la caché, unos 54000 tokens a 0.1x, y escribe unos 275 tokens nuevos, así que el reloj de una hora vuelve a empezar. Cifras de ejemplo."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Comprobaciones previas",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 2,
+    "doc": 10,
+    "cargo": "checks",
+    "frames": [
+      [
+        "cat ~/.claude/cache-heartbeat/sessions/c81d6f03/cache-heartbeat.log",
+        "2026-12-18T11:20:04Z\tscheduled\tin 3000s (ping 1 of 8, pid 51870)\n2026-12-18T12:10:04Z\tskip\ttranscript moved since Stop: a turn is running"
+      ],
+      [
+        "cat ~/.claude/cache-heartbeat/sessions/e07a2b55/cache-heartbeat.log",
+        "2026-12-18T14:05:10Z\tscheduled\tin 3000s (ping 2 of 8, pid 60214)\n2026-12-18T14:57:11Z\tskip\tterminal shows a menu or dialog"
+      ]
+    ],
+    "words": [
+      "Antes de latir, el hook vuelve a comprobar tres cosas: que nada pasó desde su Stop, que la sesión sigue en el allowlist y que la transcripción no se movió. Si algo cambió, omite el ping y lo anota.",
+      "En una terminal de Orca también lee la pantalla. Con un menú o un diálogo abierto vuelve a mirar cada minuto, tres veces, y luego omite ese ping."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Late y renueva",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 2,
+    "doc": 11,
+    "cargo": "pong",
+    "frames": [
+      [
+        "tail -4 ~/.claude/cache-heartbeat/sessions/a3f9c1d2/cache-heartbeat.log",
+        "2026-12-18T09:12:09Z\tturn\tctx=54210 cache_read=53710 cache_write=498 input=2 output=312\n2026-12-18T09:12:09Z\tscheduled\tin 3000s (ping 1 of 8, pid 48213)\n2026-12-18T10:02:09Z\tfired\tping 1 of 8, ctx=54210\n2026-12-18T10:02:17Z\tpong\tctx=54486 cache_read=54210 cache_write=275 input=1 output=4"
+      ],
+      [
+        "tail -3 ~/.claude/cache-heartbeat/sessions/a3f9c1d2/cache-heartbeat.log",
+        "2026-12-18T10:02:17Z\tscheduled\tin 3000s (ping 2 of 8, pid 49102)\n2026-12-18T10:41:40Z\tcancelled\treal prompt\n2026-12-18T10:42:31Z\tturn\tctx=57320 cache_read=54486 cache_write=2834 input=3 output=540"
+      ]
+    ],
+    "words": [
+      "El registro cuenta el ciclo: fired al despertar y pong cuando termina el turno del ping, con casi nada en cache_write. Después el hook agenda el siguiente ping.",
+      "Si la persona escribe de verdad, el hook cancela el ping pendiente y reinicia el contador, y el turno normal renueva la caché. El texto del propio ping se reconoce y no cuenta como un mensaje de la persona."
+    ]
+  },
+  {
+    "title": "Repaso · Latir",
+    "kind": "quiz",
+    "name": "Latir",
+    "phase": 2,
+    "questions": [
+      [
+        "Qué comprueba el hook justo antes de latir?",
+        [
+          "Que la sesión siga en el allowlist y que la transcripción no se haya movido",
+          "Que el modelo tenga tokens libres",
+          "Que la persona haya escrito hace menos de una hora"
+        ],
+        0,
+        "Comprueba el token de su propio Stop, el allowlist, la transcripción y, en Orca, la pantalla."
+      ],
+      [
+        "La persona escribe a los 20 minutos de espera. Qué pasa con el ping pendiente?",
+        [
+          "Se dispara igual",
+          "Se cancela y el contador vuelve a cero",
+          "Se aplaza 50 minutos sin reiniciar el contador"
+        ],
+        1,
+        "El hook de prompt mata el ping pendiente y borra el contador. El turno normal ya renueva la caché."
+      ],
+      [
+        "Por qué el ping es barato?",
+        [
+          "Lee la caché a 0.1x y escribe solo unos cientos de tokens",
+          "Se salta el modelo",
+          "Reescribe todo el contexto a 2x"
+        ],
+        0,
+        "Un ping lee el contexto a 0.1x. Lo caro es la reescritura completa a 2x que ocurre cuando la caché venció."
+      ]
+    ],
+    "summary": "A los 50 minutos el hook comprueba que sigue siendo seguro y despierta a la sesión con un ping de una línea que renueva la caché."
+  },
+  {
+    "title": "Mapa · Medir",
+    "kind": "map",
+    "phase": 3,
+    "words": [
+      "El agente compara el costo de los pings con una reescritura, apaga o quita el latido cuando hace falta y elige la skill compañera."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Medir",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 3,
+    "doc": 12,
+    "cargo": "report",
+    "frames": [
+      [
+        "$S report a3f9c1d2",
+        "a3f9c1d2  pings=3 pongs=3 caps=0 skips=0 killed=0\n  pong tokens: cache_read=162630 cache_write=825 output=12\n  one rewrite of the largest context (54210) at 2x = 108420 tok-eq; pings at 0.1x read + 2x write = 17913 tok-eq"
+      ],
+      [
+        "$S report",
+        "a3f9c1d2  pings=3 pongs=3 caps=0 skips=0 killed=0\n  pong tokens: cache_read=162630 cache_write=825 output=12\n  one rewrite of the largest context (54210) at 2x = 108420 tok-eq; pings at 0.1x read + 2x write = 17913 tok-eq\nb41e90c7  pings=8 pongs=8 caps=1 skips=0 killed=0\n  pong tokens: cache_read=487800 cache_write=1792 output=32\n  one rewrite of the largest context (61200) at 2x = 122400 tok-eq; pings at 0.1x read + 2x write = 52364 tok-eq"
+      ]
+    ],
+    "words": [
+      "report pone los pings junto a una reescritura. Tres pings de una pausa de tres horas cuestan unos 18000 tokens equivalentes, y una reescritura del mismo contexto, unos 108000. Cifras de ejemplo.",
+      "Sin id, report recorre todas las sesiones del perfil. El agente lo contrasta con la línea Prompt cache (main) de /usage: pocos misses y la caché en warm tras una pausa larga."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Pausar y quitar",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 3,
+    "doc": 2,
+    "cargo": "off switch",
+    "frames": [
+      [
+        "$S off",
+        "cache-heartbeat off (~/.claude/cache-heartbeat)"
+      ],
+      [
+        "$S deny a3f9c1d2",
+        "home: ~/.claude/cache-heartbeat\ninterval=3000s max=8 max_tokens=700000 (OFF)\nallowlist:\n  dir:/work/shop-app"
+      ],
+      [
+        "$S uninstall ~/.claude/settings.json --apply",
+        "uninstall applied to ~/.claude/settings.json (backup next to it)"
+      ]
+    ],
+    "words": [
+      "off crea un archivo que detiene los pings de todo el perfil al instante, y on lo borra. Un ping pendiente se omite al despertar.",
+      "deny saca una sesión o una carpeta del allowlist, también al instante. La lista del ejemplo conserva solo la carpeta, y sigue marcada como apagada.",
+      "uninstall quita solo los hooks de esta skill y deja una copia de seguridad. Los demás hooks de la persona no se tocan."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "Skills compañeras",
+    "meta": [
+      "Chat",
+      "Agente"
+    ],
+    "phase": 3,
+    "doc": 14,
+    "cargo": "cold cache",
+    "frames": [
+      [
+        "Caché fría",
+        "/session-rescue",
+        "Rescata desde fuera una sesión que lleva más de una hora quieta. El latido solo protege una caché que sigue tibia."
+      ],
+      [
+        "Esperar un evento",
+        "/wake-on",
+        "Vigila un PR o una ejecución sin gastar tokens. Para una espera de horas se combina con el latido."
+      ],
+      [
+        "Pestañas caídas",
+        "/wake-sessions",
+        "Reanuda las pestañas que dejó caídas un reinicio y arma el latido en la que va a pasar horas quieta."
+      ],
+      [
+        "Compactación en reposo",
+        "idleCompaction",
+        "Ajuste de Claude Code, no una skill: compacta la sesión en vez de latir. Son alternativas, no capas."
+      ]
+    ],
+    "words": [
+      "Si la caché ya venció, /session-rescue recupera la sesión desde fuera. Su tabla de ciclo de vida dice qué skill aplica en cada caso.",
+      "Una espera larga sale barata solo mientras la caché sigue viva. Para esperar un evento durante horas, el agente combina /wake-on con /cache-heartbeat.",
+      "/wake-sessions reanuda pestañas que dejó caídas un reinicio. A la sesión que va a pasar horas quieta le arma el latido.",
+      "La compactación en reposo hace un resumen en vez de hasta 8 pings, a costa del detalle que un resumen pierde. Una sesión de menos de 200000 tokens solo la protege el latido."
+    ]
+  },
+  {
+    "title": "Repaso · Medir",
+    "kind": "quiz",
+    "name": "Medir",
+    "phase": 3,
+    "questions": [
+      [
+        "La caché de una sesión ya venció (Cache: COLD). Qué skill aplica?",
+        [
+          "/cache-heartbeat",
+          "/session-rescue",
+          "/wake-on"
+        ],
+        1,
+        "El latido solo protege una caché tibia. Una fría se rescata desde fuera con /session-rescue."
+      ],
+      [
+        "Cómo se relacionan el latido y la compactación en reposo?",
+        [
+          "Son capas que se apilan",
+          "Son alternativas: una compactación en vez de hasta 8 pings",
+          "El latido las reemplaza siempre"
+        ],
+        1,
+        "Un ping a los 50 minutos reinicia el reloj de la compactación, así que mientras late no compacta. Al llegar al tope toma el relevo."
+      ],
+      [
+        "Qué hace uninstall --apply?",
+        [
+          "Borra la carpeta cache-heartbeat completa",
+          "Quita solo los hooks de esta skill y deja una copia de seguridad",
+          "Apaga el latido con off"
+        ],
+        1,
+        "Es exacto: los demás hooks y el estado en la carpeta de la skill quedan como estaban."
+      ]
+    ],
+    "summary": "El agente compara el costo de los pings con una reescritura, apaga o quita el latido cuando hace falta y elige la skill compañera."
+  }
+],
+        phases = [
+  [
+    "Preparar",
+    "Instalar y elegir sesiones",
+    "El agente enseña los hooks antes de escribirlos y deja en la lista solo las sesiones del piloto.",
+    3
+  ],
+  [
+    "Esperar",
+    "Temporizador, cero tokens",
+    "Tras cada turno el hook deja un temporizador de unos 50 minutos en segundo plano y la sesión se queda quieta sin gastar nada.",
+    9
+  ],
+  [
+    "Latir",
+    "Comprobar, latir, renovar",
+    "A los 50 minutos el hook comprueba que sigue siendo seguro y despierta a la sesión con un ping de una línea que renueva la caché.",
+    14
+  ],
+  [
+    "Medir",
+    "Medir, apagar, combinar",
+    "El agente compara el costo de los pings con una reescritura, apaga o quita el latido cuando hace falta y elige la skill compañera.",
+    19
+  ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {"Claude Code": "/cache-heartbeat mantén viva la caché de esta sesión", "Codex": "$cache-heartbeat mantén viva la caché de esta sesión", "OpenCode": "/cache-heartbeat mantén viva la caché de esta sesión", "Pi": "/skill:cache-heartbeat mantén viva la caché de esta sesión"};
+      const implicit = {"sentence": "Voy a dejar esta sesión abierta unas horas, mantén viva la caché", "via": "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así, por ejemplo /wake‑sessions cuando una sesión reanudada va a pasar horas quieta."};
+      const TOKEN = "esta sesión";
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = 'Ejemplo · ' + (mode ? 'cualquier agente' : logos[i].querySelector('span').textContent);
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = TOKEN;
+        const cut = text.indexOf(ticket.textContent);
+        if (cut >= 0) run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Detalle · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = 'Cache heartbeat';
+      const EXAMPLE = 'Ejemplo';
+      const icons = ["<path d=\"M5 9h12M23 9h4M5 16h4M15 16h12M5 23h14M25 23h2\"/><circle cx=\"20\" cy=\"9\" r=\"3\"/><circle cx=\"12\" cy=\"16\" r=\"3\"/><circle cx=\"22\" cy=\"23\" r=\"3\"/>", "<circle cx=\"16\" cy=\"16\" r=\"12\"/><path d=\"M16 9v7l5 3\"/>", "<path d=\"M2 17h8l3-8 5 15 3-9 2 2h7\"/>", "<path d=\"M6 27V17M14 27V7M22 27V13M30 27V21\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Volver al mapa · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Repaso' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "Del último turno <span>al próximo ping</span>";
+        const overview = "El agente sigue esta ruta con cada sesión. El ping cuesta una fracción de una reescritura y solo ocurre mientras la caché sigue tibia.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:export|function|return|if|const|class|type|test|expect|extends)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e, f] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        let app = 'Terminal',
+          route = m[0],
+          view = '';
+        const status = v =>
+          `<span class="chip ${/\b(cold|off)\b/i.test(v) ? 'bad' : /\b(running|exit 0|warm)\b/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'term': {
+            app = 'Terminal';
+            route = m[0];
+            const shown = x.solo ? [row] : past.slice(-2);
+            view = `<div class="shell">${shown.map(([cmd, out], i) => `<div class="${i === shown.length - 1 ? 'target' : ''}"><code><b>${/^(\$S|CLAUDE_CONFIG|cat |tail |ls )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code>${i === shown.length - 1 ? `<code class="output ${/\t(skip|cap|killed)\t|\(OFF\)/.test(out) ? 'warn' : ''}">${escapeText(out)}</code>` : ''}</div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          }
+          case 'session': {
+            app = m[0];
+            route = a;
+            const [label, count] = e.split(' · ');
+            view = `<div class="thread session"><div class="reply"><b>✦　${m[1]}</b>${b}</div>
+ <div class="task target"><code>${escapeText(c)}</code>${status(d)}</div>
+ ${f ? `<pre class="sysout reveal">${escapeText(f)}</pre>` : ''}
+ <div class="tally"><span>${label}</span><strong>${count ?? ''}</strong></div></div>`;
+            break;
+          }
+          case 'pr':
+            app = 'GitHub';
+            route = 'owner/repo';
+            view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
+ <h3>${m[0]} <span>#${m[1]}</span></h3>
+ <div class="rowline"><small>${m[2]}</small>${status(c)}</div>
+ ${past.map(([who, text], i) => `<div class="entry ${active(i)}"><span>${who}</span><strong>${text}</strong></div>`).join('')}</div>`;
+            break;
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　main　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>${EXAMPLE}</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agente</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Repaso ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' respuestas correctas';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Repetir el repaso';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Elige una respuesta para continuar.'
+              : (chosen === key ? 'Correcto. ' : 'Respuesta incorrecta. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end
+          ? 'Al inicio'
+          : reviews[n + 1] && s === steps[n] - 1
+            ? 'Repaso'
+            : 'Siguiente';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').innerHTML = '<span class="nm">/cache\u2011heartbeat</span><span class="ct">　·　' + pad(n + 1) + ' / ' + slides.length + '</span>';
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>

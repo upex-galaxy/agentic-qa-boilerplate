@@ -1,0 +1,4046 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/codex-cloud · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, calc(148vw / var(--len)));
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 2.65rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(var(--n, 4), 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(4n + 2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(4n + 3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4n + 4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        max-width: 100%;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+          margin-right: 0.9rem;
+        }
+        #reader {
+          width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1 style="--len: 12">/codex-<span>cloud</span></h1>
+        <p>The agent creates a repo’s Codex Cloud environment, runs a task from the web and reads the result.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >agent-cloud
+          </div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/codex-cloud</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">codex-cloud/</div>
+        <h2>What’s <span>in the folder?</span></h2>
+        <div class="tree"><div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>codex-cloud/</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>how-it-works.es.html</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>how-it-works.en.html</div></div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="24"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 24 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Requirements">
+<p class="ref-kicker">phase 1 · prepare</p>
+<h3>What Codex Cloud needs before it starts</h3>
+<p>A Codex Cloud task runs on an OpenAI container built from an <b>environment</b> (repo, install script, variables, network rules). Your machine only coordinates. Everything is measured on 2026-12-07 with a ChatGPT Team workspace on three repos (a small test repo, a Next.js webapp and a Bun/Next.js TMS). The UI changes often: read the screen before clicking. Anything not measured is marked <b>not verified</b>.</p>
+<table><thead><tr><th>Requirement</th><th>Who does it</th><th>Detail</th></tr></thead><tbody>
+<tr><td>Browser session</td><td>The person, by hand</td><td>A profile logged into the ChatGPT account that owns the Codex workspace. The agent never types credentials. With Playwright, use a dedicated persistent profile (<span class="ref-mono">playwright-profiles</span> skill); headed Chrome worked.</td></tr>
+<tr><td>GitHub connected to ChatGPT</td><td>The person</td><td>The authorization measured was <b>account-wide</b>: the environment picker listed every repo. Narrow it on GitHub (Settings › Applications › Configure › «Only select repositories») before real work on a production repo.</td></tr>
+<tr><td>Sparing use of the account in the browser</td><td>The agent</td><td>Open the profile to create or change an environment, not to poll results.</td></tr>
+</tbody></table>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="The CLI gap">
+<p class="ref-kicker">phase 1 · prepare</p>
+<h3>The Codex CLI cannot see environments created in the web app</h3>
+<p><span class="ref-mono">codex cloud exec --env &lt;id | uuid | name&gt;</span> failed with <span class="ref-mono">no cloud environments are available for this workspace</span> and <span class="ref-mono">codex cloud list --json</span> stayed empty even after a web run (<span class="ref-mono">codex-cli 0.174.0</span>, ChatGPT login, plan <span class="ref-mono">team</span>, two organizations on the token).</p>
+<div class="ref-card"><h4>Suspected causes, none verified</h4>
+<p>The CLI reads a legacy environments API while the new app stores «environment-configs», or the environment lives in another workspace than the CLI token targets.</p></div>
+<div class="ref-notes">So <b>run tasks from the web app (chatgpt.com/codex)</b>. Re-test <span class="ref-mono">codex cloud exec</span> after a CLI upgrade before building any automation on it.</div>
+    </template>
+    <template id="doc3" data-phase="1" data-doc="3" data-label="Create the environment">
+<p class="ref-kicker">phase 2 · create</p>
+<h3>Create and publish the environment (about 70 s)</h3>
+<ol><li>Composer chip › «Work in» menu › Cloud › submenu › <b>Create environment</b> (dialog «Create a cloud environment»; connection <span class="ref-mono">github_connector</span>).</li>
+<li>Tick only the repo you need, then Get started. Codex runs an <b>onboarding chat</b> that installs and tests the repo and writes its own install script and a start skill. Measured: 49 s (empty repo), 3m49s (Bun TMS), 4m48s (webapp with 5,471 tests).</li>
+<li>Let Codex write the script. The 95-line Claude setup script was not pasted and was not needed.</li>
+<li>Click <b>Save and publish</b> (about 20 s, «Environment published»). It publishes straight away, with no review screen first: check the settings <b>right after</b> and fix them.</li></ol>
+<div class="ref-card"><h4>If publishing is blocked by «Needs attention»</h4>
+<p>A variable the onboarding expected is still empty («Missing»). Delete that empty row, or fill it, then publish again.</p></div>
+    </template>
+    <template id="doc4" data-phase="1" data-doc="4" data-label="Settings after publishing">
+<p class="ref-kicker">phase 2 · create</p>
+<h3>Settings to check right after publishing</h3>
+<table><thead><tr><th>Setting</th><th>Default seen</th><th>Do</th></tr></thead><tbody>
+<tr><td>Public internet access</td><td>OFF</td><td>Keep OFF. Setup phase always has internet; the agent phase does not.</td></tr>
+<tr><td>Package manager domains</td><td>ON</td><td>Keep ON.</td></tr>
+<tr><td>Additional allowed domains</td><td>None, or what onboarding added</td><td>Add the hosts the task needs (the staging API, <span class="ref-mono">github.com</span>, your test site). Copying another cloud's list copies its hosts too: check none is a production host you do not want reached.</td></tr>
+<tr><td><b>SSH access</b></td><td><b>ON</b></td><td><b>Turn OFF</b> unless needed.</td></tr>
+<tr><td>HTTP previews, HTTP secrets</td><td>None</td><td>Leave none.</td></tr>
+<tr><td>Privacy, «Who can use»</td><td>Only me</td><td>Keep Only me when variables hold credentials.</td></tr>
+</tbody></table>
+    </template>
+    <template id="doc5" data-phase="2" data-doc="5" data-label="Variables">
+<p class="ref-kicker">phase 3 · variables</p>
+<h3>Measured facts about the variables dialog</h3>
+<p>Dialog «Manage environment variables».</p>
+<ul><li>Type «Environment» is readable by the agent. Type «Secret» is removed before the agent runs: use it for values the agent must not read; not used on the TMS because its QA runs need them.</li>
+<li>Names starting with <span class="ref-mono">BASH_</span> are rejected («This key is reserved by the platform»). Drop them: they only tune Claude Code.</li>
+<li>This dialog shows values <b>in plain text</b>, unlike the list view, which masks them. Never screenshot it; check with the masked list or by names.</li>
+<li>Variables copied from a Claude environment by clipboard (8 on the webapp, 11 on the TMS, <span class="ref-mono">BASH_*</span> dropped) all moved; none were lost.</li></ul>
+<div class="ref-notes">If the draft expects a variable you do not have (for example a staging anon key), the authenticated flows are <b>unverified</b> until it is added; say so in the report.</div>
+    </template>
+    <template id="doc6" data-phase="2" data-doc="6" data-label="Secrets route">
+<p class="ref-kicker">phase 3 · variables</p>
+<h3>How values arrive without going through chat</h3>
+<p>The agent never reads a real <span class="ref-mono">.env</span> and never prints values. Copy the <span class="ref-mono">NAME=value</span> lines to the clipboard, say only the names and the count, and the person pastes with their own paste key.</p>
+<table><thead><tr><th>System</th><th>Clipboard</th></tr></thead><tbody>
+<tr><td>macOS</td><td><span class="ref-mono">pbcopy</span></td></tr>
+<tr><td>Linux</td><td><span class="ref-mono">wl-copy</span> or <span class="ref-mono">xclip</span> (untested)</td></tr>
+<tr><td>Windows</td><td><span class="ref-mono">clip</span> (untested)</td></tr>
+</tbody></table>
+<p>Details of the route and of the 1Password service-account option are in the <span class="ref-mono">claude-cloud</span> skill (<span class="ref-mono">references/environment-variables.md</span>).</p>
+<div class="ref-card"><h4>A token in a plain variable is readable</h4>
+<p>If a plain variable carries a 1Password service-account token, it is readable by the agent: read-only, development scope, never production.</p></div>
+    </template>
+    <template id="doc7" data-phase="3" data-doc="7" data-label="Run and read">
+<p class="ref-kicker">phase 4 · run</p>
+<h3>Run a task and read the result</h3>
+<ol><li>New chat in the web app, pick the environment, send the prompt. Permission mode showed «Approve for me»; no approval was asked on read-only prompts.</li>
+<li>Read the <b>Changes</b> panel: <span class="ref-mono">+0 -0</span> and «Branch unavailable» means nothing changed. A change task produces a branch or PR from the same panel.</li>
+<li>Measured times for a read-only review prompt: 43 s to 2m08s of «Worked for» (50 s on the TMS, 2m08s on the webapp); add about 15 s wall clock.</li>
+<li>Harvest only light results: the answer text, the diff, the PR. Heavy files do not come back to the local machine.</li>
+<li>Verify cited file and line numbers against a fresh clone before acting: in the smoke runs all five cited risks matched, but the model also described files the prompt assumed existed (it reported they were missing). The agent was honest about gaps.</li></ol>
+    </template>
+    <template id="doc8" data-phase="3" data-doc="8" data-label="Quota">
+<p class="ref-kicker">phase 4 · run</p>
+<h3>The quota is not measured</h3>
+<p>No usage meter was found in the new Codex app and the CLI has no usage command: <b>not measured</b>. Heavy tasks may stop early; split them and watch for the limit message.</p>
+    </template>
+    <template id="doc9" data-phase="3" data-doc="9" data-label="Measured traps">
+<p class="ref-kicker">phase 4 · run</p>
+<h3>What failed or surprised</h3>
+<table><thead><tr><th>Trap</th><th>What to do</th></tr></thead><tbody>
+<tr><td>The onboarding agent works against the repo's default branch (it ran against the production <span class="ref-mono">main</span> of the webapp: read, install, tests, local dev server only, tree clean)</td><td>Pick a non-production repo or branch for first runs.</td></tr>
+<tr><td>Anonymous pages of a Next.js app returned 500 without the backend variables; only a loopback placeholder made them work</td><td>A setup without variables verifies unit tests, not the live site.</td></tr>
+<tr><td>A screenshot of a review card or variables dialog can leak value starts</td><td>Take screenshots of lists, not of dialogs with values.</td></tr>
+<tr><td>Plain-variable credentials are readable by whoever can use the environment</td><td>«Only me» limits that to the owner.</td></tr>
+<tr><td>Mobile use of the web app</td><td>Not verified.</td></tr>
+<tr><td><span class="ref-mono">codex cloud</span> CLI</td><td>See the CLI gap.</td></tr>
+</tbody></table>
+<div class="ref-card"><h4>Neighbour skills</h4><p><span class="ref-mono">agent-cloud</span> chooses between clouds; <span class="ref-mono">claude-cloud</span> and <span class="ref-mono">codex-cloud</span> run on the other two. A local Codex run is outside this skill.</p></div>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+ {
+  "title": "The skill",
+  "words": [
+   ""
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Invocation",
+  "kind": "open",
+  "words": [
+   "Direct. The person asks for a Codex Cloud task: create a repo's environment, tune it, run a review or read its result. The agent first confirms that the ChatGPT account and GitHub are connected.",
+   "By referral. When more than one cloud is set up, /agent-cloud picks which to use and loads this skill if the task goes to Codex. That choice does not start the work by itself."
+  ]
+ },
+ {
+  "title": "Files",
+  "kind": "open",
+  "words": [
+   "The agent reads SKILL.md: the CLI gap, the required setup, five numbered steps and the measured traps. It is the only source; the skill ships no scripts or references/.",
+   "how-it-works.es.html is this walkthrough in Spanish. It sits next to SKILL.md and installs with the skill.",
+   "how-it-works.en.html is the English version, with the same phases, routes and questions."
+  ]
+ },
+ {
+  "title": "Map · Prepare",
+  "kind": "map",
+  "phase": 0,
+  "words": [
+   "",
+   "The agent checks the account, GitHub and the CLI gap before creating anything."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Request",
+  "meta": [
+   "Chat",
+   "/codex-cloud"
+  ],
+  "phase": 0,
+  "doc": 1,
+  "cargo": "",
+  "frames": [
+   [
+    "Review",
+    "/codex-cloud review acme/shop",
+    "The agent checks the ChatGPT session, the GitHub connection and that the repo is not a production one before creating anything."
+   ],
+   [
+    "From the terminal",
+    "Run it with codex cloud exec",
+    "The Codex CLI cannot see environments created in the web app. Tasks run from the web app, chatgpt.com/codex."
+   ]
+  ],
+  "words": [
+   "The agent receives a read-only review of an example repo and first verifies what Codex Cloud needs.",
+   "If the person asks to run it from the terminal, the agent flags the gap and proposes the web route."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Account and GitHub",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 2,
+  "meta": [
+   "Account",
+   "Prerequisites",
+   "Ready"
+  ],
+  "phase": 0,
+  "doc": 1,
+  "cargo": "acme/shop",
+  "frames": [
+   [
+    "ChatGPT",
+    "Signed in by the person in a dedicated profile · the agent never types credentials"
+   ],
+   [
+    "GitHub",
+    "Connected by the person · the authorization covers the whole account"
+   ],
+   [
+    "GitHub setting",
+    "Only select repositories before touching a production repo"
+   ]
+  ],
+  "words": [
+   "The person signs in to the ChatGPT account that owns the Codex workspace, in a dedicated browser profile with a visible window. The agent never types credentials.",
+   "The person connects GitHub. The authorization measured was account-wide: the environment picker listed every repo, not only the ticked one.",
+   "Before working on a production repo, the agent asks the person to narrow it on GitHub (Settings › Applications › Configure)."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "The CLI gap",
+  "meta": [
+   "acme/shop"
+  ],
+  "phase": 0,
+  "doc": 2,
+  "cargo": "CLI test",
+  "frames": [
+   [
+    "codex cloud exec --env shop-env \"review\"",
+    "✕ no cloud environments are available for this workspace"
+   ],
+   [
+    "codex cloud list --json",
+    "[]  · empty even after a web run"
+   ],
+   [
+    "# codex-cli 0.174.0 · plan team",
+    "Cause not verified: run it from the web"
+   ]
+  ],
+  "words": [
+   "The agent tries a CLI launch with the environment name and gets an error: the workspace has no environments available.",
+   "The CLI list stays empty even after a web run. The two suspected causes, a legacy API or a different workspace, are not verified.",
+   "So the agent runs tasks from the web and retests the CLI after an upgrade, before building any automation on it."
+  ]
+ },
+ {
+  "title": "Review · Prepare",
+  "kind": "quiz",
+  "name": "Prepare",
+  "phase": 0,
+  "questions": [
+   [
+    "Where do Codex Cloud tasks run from in this skill?",
+    [
+     "With codex cloud exec from the CLI",
+     "From the web app, chatgpt.com/codex",
+     "From a local Codex session"
+    ],
+    1,
+    "The CLI cannot see environments created in the web app."
+   ],
+   [
+    "Who connects GitHub to ChatGPT?",
+    [
+     "The person",
+     "The agent with a token",
+     "The install script"
+    ],
+    0,
+    "The person. The authorization measured was account-wide, so it is narrowed on GitHub."
+   ],
+   [
+    "What did codex cloud list --json return after a web run?",
+    [
+     "The published environment",
+     "An empty list",
+     "A permissions error"
+    ],
+    1,
+    "It stayed empty. It is retested after a CLI upgrade."
+   ]
+  ],
+  "summary": "The agent has the account and GitHub verified and knows the run goes through the web."
+ },
+ {
+  "title": "Map · Create",
+  "kind": "map",
+  "phase": 1,
+  "words": [
+   "The agent creates the repo's environment, publishes it and checks the settings right after."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Create the environment",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 0,
+  "meta": [
+   "acme/shop",
+   "Create environment",
+   "Draft"
+  ],
+  "phase": 1,
+  "doc": 3,
+  "cargo": "",
+  "frames": [
+   [
+    "Work in › Cloud",
+    "Create environment · connection github_connector"
+   ],
+   [
+    "Repo",
+    "Only acme/shop ticked · Get started"
+   ],
+   [
+    "Onboarding",
+    "Codex installs, tests and writes its own script · 49 s to 4m48s"
+   ]
+  ],
+  "words": [
+   "In the composer, the Work in › Cloud › Create environment menu opens the «Create a cloud environment» dialog.",
+   "The agent ticks only the repo it needs and clicks Get started.",
+   "Codex opens an onboarding chat that installs and tests the repo and writes its script. It took 49 s on an empty repo, 3m49s on a Bun repo and 4m48s on a webapp with 5,471 tests."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Publish",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 2,
+  "meta": [
+   "acme/shop",
+   "Save and publish",
+   "Published"
+  ],
+  "phase": 1,
+  "doc": 3,
+  "cargo": "",
+  "frames": [
+   [
+    "Save and publish",
+    "≈ 20 s · «Environment published» · no review screen first"
+   ],
+   [
+    "Needs attention",
+    "A «Missing» variable: delete the empty row or fill it, then publish again"
+   ]
+  ],
+  "words": [
+   "The agent lets Codex write the install script and clicks Save and publish. It publishes straight away, so the agent checks the settings right after.",
+   "If «Needs attention» shows, a variable the onboarding expected is still empty («Missing»). The agent deletes that row or fills it, then publishes again."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Settings after publishing",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 2,
+  "meta": [
+   "acme/shop",
+   "Settings",
+   "Review"
+  ],
+  "phase": 1,
+  "doc": 4,
+  "cargo": "",
+  "frames": [
+   [
+    "Public internet access",
+    "OFF · setup always has internet, the agent does not"
+   ],
+   [
+    "Package manager domains",
+    "ON · left as is"
+   ],
+   [
+    "Additional allowed domains",
+    "Only the hosts the task needs · no production host"
+   ],
+   [
+    "SSH access",
+    "ON by default → turn it OFF unless needed"
+   ],
+   [
+    "Who can use",
+    "Only me when variables hold credentials"
+   ]
+  ],
+  "words": [
+   "Public internet stays OFF. The setup phase always has network; the agent phase does not.",
+   "Package manager domains stay ON.",
+   "Add only the hosts the task needs. If the list was copied from another cloud, the agent checks that none is a production host.",
+   "SSH comes ON by default and is turned OFF unless needed.",
+   "With credentials in variables, privacy stays at Only me. HTTP previews and HTTP secrets are left empty."
+  ]
+ },
+ {
+  "title": "Review · Create",
+  "kind": "quiz",
+  "name": "Create",
+  "phase": 1,
+  "questions": [
+   [
+    "What happens on Save and publish?",
+    [
+     "A review screen opens",
+     "It publishes straight away",
+     "A branch is created"
+    ],
+    1,
+    "That is why the settings are checked right after."
+   ],
+   [
+    "Which setting comes ON and is turned OFF unless needed?",
+    [
+     "Package manager domains",
+     "SSH access",
+     "Who can use"
+    ],
+    1,
+    "SSH access is ON by default."
+   ],
+   [
+    "Who writes the install script?",
+    [
+     "The agent pastes the Claude one",
+     "Codex, in its onboarding chat",
+     "The person by hand"
+    ],
+    1,
+    "The 95-line Claude script was not pasted and was not needed."
+   ]
+  ],
+  "summary": "The agent leaves the environment published with its settings checked."
+ },
+ {
+  "title": "Map · Variables",
+  "kind": "map",
+  "phase": 2,
+  "words": [
+   "The agent loads the variables without passing values through chat or screenshots."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Variable types",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 2,
+  "meta": [
+   "acme/shop",
+   "Manage environment variables",
+   "Types"
+  ],
+  "phase": 2,
+  "doc": 5,
+  "cargo": "",
+  "frames": [
+   [
+    "Environment",
+    "Readable by the agent"
+   ],
+   [
+    "Secret",
+    "Removed before the agent runs"
+   ],
+   [
+    "BASH_*",
+    "Rejected: «reserved by the platform» · dropped"
+   ]
+  ],
+  "words": [
+   "The Environment type is readable by the agent. It was used on the TMS because its QA runs need those values.",
+   "The Secret type is removed before the agent runs: use it for values the agent must not read.",
+   "Names starting with BASH_ are rejected and dropped: they only tune Claude Code."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "The dialog shows values",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 2,
+  "meta": [
+   "acme/shop",
+   "Variables",
+   "Careful"
+  ],
+  "phase": 2,
+  "doc": 5,
+  "cargo": "",
+  "frames": [
+   [
+    "Manage environment variables",
+    "Shows values in plain text"
+   ],
+   [
+    "List",
+    "Masks the values · check by names"
+   ]
+  ],
+  "words": [
+   "The variables dialog shows values in plain text, unlike the list view. The agent never screenshots it.",
+   "To check the load, the agent uses the masked list or the names. The 8 and 11 variables copied from a Claude environment all arrived."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Secrets route",
+  "meta": [
+   "Chat",
+   "/codex-cloud"
+  ],
+  "phase": 2,
+  "doc": 6,
+  "cargo": "variables",
+  "frames": [
+   [
+    "Copy",
+    "NAME=value → clipboard",
+    "The agent copies the NAME=value lines to the clipboard and says only the names and the count: 8 variables, no BASH_*."
+   ],
+   [
+    "Paste",
+    "The person pastes with their own key",
+    "The person pastes. If a plain variable carries a 1Password service-account token, the agent can read it: read-only, development scope, never production."
+   ]
+  ],
+  "words": [
+   "The agent never reads a real .env and never prints values. It copies to the clipboard with pbcopy on macOS; wl-copy or xclip on Linux and clip on Windows were not tested.",
+   "The person does the pasting. If a variable the draft expects is missing, the login flows stay unverified and the report says so."
+  ]
+ },
+ {
+  "title": "Review · Variables",
+  "kind": "quiz",
+  "name": "Variables",
+  "phase": 2,
+  "questions": [
+   [
+    "Which variable type is removed before the agent runs?",
+    [
+     "Environment",
+     "Secret",
+     "None"
+    ],
+    1,
+    "Secret is removed; Environment is readable by the agent."
+   ],
+   [
+    "What happens to BASH_* names?",
+    [
+     "They are stored as Secret",
+     "They are renamed",
+     "They are dropped: the platform rejects them"
+    ],
+    2,
+    "They only tune Claude Code."
+   ],
+   [
+    "Which screen is never screenshotted?",
+    [
+     "The variables list",
+     "The dialog that shows values",
+     "The Changes panel"
+    ],
+    1,
+    "The dialog shows values in plain text."
+   ]
+  ],
+  "summary": "The agent leaves the variables loaded without exposing values."
+ },
+ {
+  "title": "Map · Run and read",
+  "kind": "map",
+  "phase": 3,
+  "words": [
+   "The agent runs the task from the web, reads Changes and verifies the citations against a clean clone."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "New task",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 0,
+  "meta": [
+   "acme/shop",
+   "New chat",
+   "Read-only"
+  ],
+  "phase": 3,
+  "doc": 7,
+  "cargo": "",
+  "frames": [
+   [
+    "New chat",
+    "Pick the environment and send the prompt"
+   ],
+   [
+    "Permissions",
+    "«Approve for me» · no approvals on read-only prompts"
+   ],
+   [
+    "Timing",
+    "43 s to 2m08s of «Worked for» · about 15 s more wall clock"
+   ]
+  ],
+  "words": [
+   "In a new chat of the web app, the agent picks the environment and sends the prompt.",
+   "The permission mode showed «Approve for me» and asked no approval on read-only prompts.",
+   "A read-only review took 43 s to 2m08s of «Worked for» (50 s on the TMS, 2m08s on the webapp), plus about 15 s wall clock."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Changes panel",
+  "app": "Codex",
+  "route": "chatgpt.com/codex",
+  "side": [
+   "Codex",
+   "Tasks",
+   "Environments",
+   "Settings"
+  ],
+  "sel": 0,
+  "meta": [
+   "acme/shop",
+   "Changes",
+   "No changes"
+  ],
+  "phase": 3,
+  "doc": 7,
+  "cargo": "",
+  "frames": [
+   [
+    "Changes",
+    "+0 −0 and «Branch unavailable»: nothing changed"
+   ],
+   [
+    "Branch or PR",
+    "A change task produces it from the same panel"
+   ]
+  ],
+  "words": [
+   "The agent reads Changes. +0 −0 with «Branch unavailable» means nothing changed, as expected in a read-only review.",
+   "A task that changes code produces a branch or a PR from that same panel. Only light results come back: text, diff or PR."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Verification",
+  "meta": [
+   "acme/shop"
+  ],
+  "phase": 3,
+  "doc": 7,
+  "cargo": "acme/shop",
+  "frames": [
+   [
+    "git clone --depth 1 https://github.com/acme/shop check",
+    "✓ clean clone of acme/shop"
+   ],
+   [
+    "sed -n 36p check/src/profile.ts",
+    "✓ the cited line matches"
+   ],
+   [
+    "ls check/src/billing.ts",
+    "✕ missing: the prompt assumed it exists"
+   ]
+  ],
+  "words": [
+   "The agent clones the repo again to check the citations. In the smoke runs all five cited risks matched.",
+   "It checks each cited file and line against the clone before acting.",
+   "The model also described files the prompt assumed existed and were missing. It was honest about the gaps, and the agent carries them into the report."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Report",
+  "meta": [
+   "Chat",
+   "/codex-cloud"
+  ],
+  "phase": 3,
+  "doc": 9,
+  "cargo": "report",
+  "frames": [
+   [
+    "Report",
+    "Result of the acme/shop review",
+    "Report with the citations checked against a clean clone. Without STAGING_URL, the login flow stays unverified. The quota could not be measured."
+   ],
+   [
+    "Next",
+    "And if I run it on another cloud?",
+    "To choose between clouds, /agent-cloud. To run on the other two, /claude-cloud or /codex-cloud. A local Codex run is outside this skill."
+   ]
+  ],
+  "words": [
+   "The agent delivers what is verified and what is not. There is no usage meter in the new app nor a CLI command: the quota is not measured, and heavy tasks are split.",
+   "/agent-cloud decides between clouds, and /claude-cloud or /codex-cloud run on the other two. A local Codex run is outside this skill."
+  ]
+ },
+ {
+  "title": "Review · Run and read",
+  "kind": "quiz",
+  "name": "Read",
+  "phase": 3,
+  "questions": [
+   [
+    "What does +0 −0 with «Branch unavailable» mean?",
+    [
+     "The task failed",
+     "Nothing changed",
+     "A permission is missing"
+    ],
+    1,
+    "That is expected in a read-only review."
+   ],
+   [
+    "How are the cited files and lines checked?",
+    [
+     "Against a clean clone of the repo",
+     "The answer is trusted",
+     "By repeating the task"
+    ],
+    0,
+    "The agent checks each citation before acting."
+   ],
+   [
+    "What is known about the quota in the new app?",
+    [
+     "A CLI command measures it",
+     "No meter was found: it is not measured",
+     "It is unlimited"
+    ],
+    1,
+    "Heavy tasks are split and the limit message is watched."
+   ]
+  ],
+  "summary": "The agent delivers a verified report and flags what it could not check."
+ }
+];
+      const phases = [["Prepare", "Account and CLI gap", "The agent checks the account, GitHub and the CLI gap before creating anything.", 3], ["Create", "Environment and settings", "The agent creates the repo's environment, publishes it and checks the settings right after.", 8], ["Variables", "Types and secrets", "The agent loads the variables without passing values through chat or screenshots.", 13], ["Run", "Task and result", "The agent runs the task from the web, reads Changes and verifies the citations against a clean clone.", 18]];
+            const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {"Claude Code": "/codex-cloud review acme/shop", "Codex": "$codex-cloud review acme/shop", "OpenCode": "/codex-cloud review acme/shop", "Pi": "/skill:codex-cloud review acme/shop"};
+      const implicit = {"sentence": "Create a Codex cloud environment for acme/shop and run a read-only review", "via": "The agent recognizes the request from the skill’s description. Other skills can trigger it the same way, for example when /agent‑cloud routes the task to Codex."};
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = mode
+          ? 'Example · any agent'
+          : 'Example · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = 'acme/shop';
+        const cut = text.indexOf(ticket.textContent);
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Details · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const automation = true;
+      const skill = "Codex cloud";
+      const icons = ["<path d=\"M4 22a12 12 0 1 1 24 0M16 22l6-8M16 9v2\"/>", "<path d=\"M3 8q0-2 2-2h7l3 4h12q2 0 2 2v12q0 2-2 2H5q-2 0-2-2ZM16 14v8m-4-4h8\"/>", "<circle cx=\"16\" cy=\"16\" r=\"13\"/><path d=\"m13 10 9 6-9 6Z\"/>", "<path d=\"M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Back to map · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Checkpoint' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "From the account to the <span>cloud result</span>";
+        const overview = "The agent follows this route for every Codex Cloud task. If something is missing, the report says so instead of assuming.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:async|await|const|private|class|type|test|expect|extends|SELECT|FROM|WHERE)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const jira = 'Jira',
+          github = 'GitHub';
+        let app = x.app || jira,
+          route = x.route || 'Projects / DEMO',
+          view = '';
+        const sidebar = x.side ? `<aside><strong><i class="diamond"></i> ${x.side[0]}</strong>${x.side.slice(1).map((t, i) => `<span class="${i === x.sel ? 'selected' : ''}">${t}</span>`).join('')}</aside>` : '';
+        const status = v =>
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|\b200\b|merged|Automated|Ready|Listo/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'jira':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline"><b>☑　${m[0]}</b>${status(m[2] + '　⌄')}</div><h3>${m[1]}</h3>
+ ${past.map(([key, value], i) => `<div class="entry ${active(i)}"><span>${key}</span><strong>${value}</strong></div>`).join('')}</div>`;
+            break;
+          case 'issue':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-42' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Preview</b></div></div>`;
+            break;
+          case 'xray':
+            app = a === 'Jira' ? jira : 'Xray';
+            route = 'DEMO / ' + m[0];
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">${m[0]} ${status(a)}</div><h3>${b}</h3><div class="tabs"><b>Tests</b> Activity　 History</div>
+ ${(x.frames[0][0] === 'Jira' ? [c, d] : past.map(r => r[2])).map((name, i) => `<div class="rowline testrow ${x.frames[0][0] === 'Jira' ? (i === 0 ? 'target' : '') : active(i)}"><strong>☑　${name}</strong>${x.frames[0][0] === 'Jira' ? '•••' : status(frames[i][3])}</div>`).join('')}</div>`;
+            break;
+          case 'board':
+            route = 'DEMO / ' + m[0];
+            view = `<div class="document"><div class="rowline"><h3>${m[1]}</h3>${status(a)}</div>
+ <div class="kanban">${['Profile', 'Orders', 'Billing']
+   .map((topic, i) => {
+     return `<div><small>${automation ? topic : ['TO DO', 'IN QA', 'DONE'][i]}</small>${row
+       .slice(1)
+       .map((owner, j) =>
+         (automation || x.phase === 0 ? i === j : Math.min(j, step) === i)
+           ? `<div class="ticket ${j === step ? 'target' : ''}" data-id="${j}"><strong>${['Profile', 'Orders', 'Billing'][j]}</strong><div class="rowline">DEMO-${42 + j}<b>${owner}</b></div></div>`
+           : ''
+       )
+       .join('')}</div>`;
+   })
+   .join('')}</div></div>`;
+            break;
+          case 'gh':
+            app = github;
+            route = 'demo / product';
+            view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
+ <h3>${m[0]} <span>#${m[1]}</span></h3>
+ <div class="rowline">${status(a)} <small>${automation ? 'Git' : 'Deployments'}　⌄</small></div>
+ <div class="compare"><div><small>${automation ? 'Head' : 'Merge'}</small><code>${b}</code></div><span></span><b>${d === 'behind' ? '←' : d === 'unknown' ? '?' : '→'}</b><span></span><div><small>${automation ? 'Base' : 'Staging'}</small><code class="target">${c}</code></div></div>
+ <div class="rowline reveal">${e} ${status(d)}</div></div>`;
+            break;
+          case 'diff':
+            app = 'VS Code';
+            route = x.route || 'demo / tests / profile';
+            view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
+ <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
+   .map(([line], i) => {
+     const minus = i === 0 && frames.length === 3;
+     return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
+   })
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'QA'}</b>　${b}</div></div>`;
+            break;
+          case 'edit': {
+            app = x.app || 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　${x.branch || 'main'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'term':
+            app = 'Terminal';
+            route = m[0];
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |agy |sed |codex )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+          case 'db':
+            app = 'DBHub';
+            route = x.route || 'staging / public';
+            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+ <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
+            break;
+          case 'form':
+          case 'save':
+          case 'web': {
+            app = 'Browser';
+            route = 'app.example.test' + (kind === 'web' ? b : '/' + m[0]);
+            const valid = m[2] === '3' ? +a >= 3 : +a <= 10;
+            const body =
+              kind === 'web'
+                ? `<h3 class="target">${a}</h3><div class="reveal">${d}</div>`
+                : kind === 'save'
+                  ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Empty' : b}</div><b class="action target">${c}</b>`
+                  : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
+            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+ ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
+            break;
+          }
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Example</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agent</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Checkpoint ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' correct answers';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Retry checkpoint';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Choose an answer to continue.'
+              : (chosen === key ? 'Correct. ' : 'Incorrect. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').innerHTML =
+          '<span class="nm">/codex-cloud</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>

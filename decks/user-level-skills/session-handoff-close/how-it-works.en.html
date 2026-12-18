@@ -1,0 +1,3990 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/session-handoff-close · How it works</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, 12vw);
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+
+      /* wake-on additions */
+      .task {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.8rem 1.1rem;
+        border: 1px solid var(--edge);
+        border-radius: 0.5rem;
+        background: var(--tint);
+        font: 1.05rem/1.4 var(--mono);
+      }
+      .task code {
+        font: inherit;
+        color: var(--text);
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .sysout {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: 1.02rem/1.55 var(--mono);
+        color: var(--aqua);
+        padding: 0.9rem 1.1rem;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+      }
+      .tally {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: auto;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--edge);
+        color: var(--body);
+        font-size: 1.05rem;
+      }
+      .tally strong {
+        color: var(--good);
+        font: 600 1.2rem var(--mono);
+      }
+      .session .reply {
+        max-width: 100%;
+      }
+      .shell code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .tree div:last-child {
+        margin-left: 2.65rem;
+      }
+      .tree div:nth-child(4):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      @media (min-width: 961px) {
+        .task,
+        .sysout {
+          font-size: 1.25rem;
+        }
+        .tally {
+          font-size: 1.2rem;
+        }
+        .tally strong {
+          font-size: 1.4rem;
+        }
+        .session .reply {
+          font-size: 1.3rem;
+        }
+      }
+      /* session-handoff-close additions */
+      h1 { font-size: min(6.4rem, calc(148vw / var(--len, 8))); }
+      #sample { display: flex; min-width: 0; white-space: nowrap; }
+      #sample .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .wire span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46%; }
+      #topic { max-width: 100%; min-width: 0; }
+      .chip { white-space: nowrap; }
+      #reader[open] { grid-template-columns: minmax(0, 1fr); }
+      .refSelect, .refHead { min-width: 0; }
+      @media (max-width: 960px) { .wire span { max-width: 56%; } }
+      @media (max-width: 720px) {
+        .wire span { max-width: 64%; }
+        .titlebar strong, .titlebar small { flex: none; white-space: nowrap; }
+        .titlebar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        header:has(#details:not([hidden])) #sample { margin-right: 0.9rem; }
+      }
+    
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Outline</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Details</button
+        ><button id="theme" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1 style="--len:22">/session-handoff-<span>close</span></h1>
+        <p>The agent closes the predecessor tab from the successor, leaving no duplicate sessions.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Way to invoke">
+            <button id="m-exp" aria-pressed="true">Explicit</button>
+            <button id="m-imp" aria-pressed="false">Implicit</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Example · Claude Code</span
+            ><button id="demo" aria-label="See how it starts">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Example by harness">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocation</div>
+        <h2>Who starts <span>the skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Person
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >Another session
+          </div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/session-handoff-close</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/session-handoff-close/</div>
+        <h2>What’s <span>in the folder?</span></h2>
+        <div class="tree">
+          <div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>session-handoff-close/</div>
+          <div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div>
+          <div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>LICENSE</div>
+          <div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>references/<button id="browse" aria-haspopup="dialog">See files ↗</button></div>
+          <div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>canonical-patch.md</div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Back">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Slides"
+        aria-valuemin="1"
+        aria-valuemax="22"
+      ></div>
+      <button id="next">Next <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Outline · 22 slides</h3>
+        <button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">Files</h3>
+        <button id="dismiss" aria-label="Close">×</button>
+      </div>
+      <p>The agent opens only the file each step needs.</p>
+      <ul>
+        <li>SKILL.md<span>The invariant, the predecessor and successor steps, the fallback and the platform table</span></li>
+        <li>references/canonical-patch.md<span>The snippet each project session-handoff skill embeds</span></li>
+        <li>LICENSE<span>UPEX Galaxy MIT license</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Close ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Previous topic">←</button
+        ><select id="topic" aria-label="Reference topic"></select
+        ><button id="afterRef" aria-label="Next topic">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="What it is and the rule that never breaks"><p class="ref-kicker">purpose</p>
+<h3 class="ref-h2">Close the old tab <span class="ref-grad">from the successor</span></h3>
+<p>After a session handoff, the successor closes the predecessor's tab once it has verified its own startup and registered its new address. Leaving the predecessor open leaves duplicate live sessions and sleeping resume records (<span class="ref-mono">asleep (no terminal)</span>) that Orca restores on the next workspace open.</p>
+<table class="ref-tt"><thead><tr><th>Invariant</th><th>What it means</th></tr></thead><tbody>
+<tr><td><b>The predecessor never closes itself</b></td><td>It does not close its terminal before the successor is verified alive. A session that closes itself mid-handoff cannot report a failed launch.</td></tr>
+<tr><td><b>The successor closes the predecessor</b></td><td>It uses the handle carried in the handoff file and the launch prompt, only after verifying its own startup and writing its new handle to the registry.</td></tr>
+<tr><td><b>Never <span class="ref-mono">--all</span></b></td><td>During a handoff only the single <span class="ref-mono">predecessor_handle</span> named in the handoff file is closed, and only after confirming <span class="ref-mono">predecessor_handle != successor_handle</span>.</td></tr>
+</tbody></table>
+<p>When to use it: when handing a session off (the predecessor passes its handle), when receiving one (the successor verifies, registers and closes), or when a predecessor blocked on a usage limit is closed by a coordinator after the successor is up. It is not for waking dropped tabs after a reboot (<span class="ref-mono">wake-sessions</span>) or for delegating a scoped worker task (<span class="ref-mono">agent-orchestration</span>).</p>
+<p>Compatibility: macOS, Linux, WSL and Windows wherever the <span class="ref-mono">orca</span> CLI is installed. Without Orca (plain terminal or cloud session) it records <span class="ref-mono">close_status: manual</span> and asks the person to close the old tab.</p>
+<p>The session lifecycle (warm, cold, dropped, full, waiting) is in <span class="ref-mono">session-rescue/references/lifecycle.md</span>. A cold predecessor that cannot run a handoff itself is rescued with <span class="ref-mono">session-rescue</span> and then closed by these steps.</p>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Outgoing session (predecessor)"><p class="ref-kicker">step 1</p>
+<h3 class="ref-h2">Before launching the successor: <span class="ref-grad">pass the handle</span></h3>
+<p>1. Read your own terminal handle:</p>
+<table class="ref-tt"><thead><tr><th>System</th><th>Command</th></tr></thead><tbody>
+<tr><td>macOS / Linux / WSL (sh, bash, zsh)</td><td><span class="ref-mono">printf '%s\n' "$ORCA_TERMINAL_HANDLE"</span></td></tr>
+<tr><td>Windows PowerShell</td><td><span class="ref-mono">$env:ORCA_TERMINAL_HANDLE</span></td></tr>
+<tr><td>Windows cmd</td><td><span class="ref-mono">echo %ORCA_TERMINAL_HANDLE%</span></td></tr>
+<tr><td>If the variable is unset</td><td><span class="ref-mono">orca terminal list --worktree current --json</span> and match your pane</td></tr>
+</tbody></table>
+<p>2. Write <span class="ref-mono">Predecessor terminal: &lt;predecessor_handle&gt;</span> and <span class="ref-mono">Predecessor session: &lt;session_id&gt;</span> in the handoff file header, plus <span class="ref-mono">Coordinator: &lt;handle or orca_session_id&gt;</span> if a coordinator or bot tracks this session.</p>
+<p>3. Include the predecessor handle in the successor's first prompt so it is treated as an instruction:</p>
+<pre>Read &lt;absolute handoff path&gt; top to bottom, verify startup and register your new handle, then
+close predecessor &lt;predecessor_handle&gt; per `session-handoff-close` and continue where it stopped.</pre>
+<p>4. Confirm on screen that the successor started and has the file, save durable memory (<span class="ref-mono">mem_session_summary</span>) and <b>stop</b>. Leave your own terminal open for the successor to close.</p>
+    </template>
+    <template id="doc3" data-phase="1" data-doc="3" data-label="Incoming session: verify and register"><p class="ref-kicker">steps 1 to 3</p>
+<h3 class="ref-h2">Before starting project work, <span class="ref-grad">in order</span></h3>
+<p>1. <b>Read the handoff file</b> top to bottom and extract <span class="ref-mono">predecessor_handle</span> and any <span class="ref-mono">coordinator</span>.</p>
+<p>2. <b>Verify your own address:</b> read your own <span class="ref-mono">successor_handle</span> (the same env var or <span class="ref-mono">orca terminal list --worktree current --json</span>). Confirm it is non-empty and differs from <span class="ref-mono">predecessor_handle</span>.</p>
+<p>3. <b>Register the handoff</b> by appending one JSON line to <span class="ref-mono">&lt;handoffs-dir&gt;/handoff-registry.jsonl</span>, the same git-ignored directory as the handoff file. Never commit it.</p>
+<pre>{"ts":"2026-12-06T03:00:00Z","lineage":"&lt;base&gt;","predecessor":{"name":"&lt;old&gt;","handle":"&lt;old_handle&gt;"},"successor":{"name":"&lt;new&gt;","handle":"&lt;new_handle&gt;"},"handoff_file":"&lt;abs_path&gt;","close_status":"pending"}</pre>
+<div class="ref-notes">The handles in this deck (term_7f2a, term_9b3e, term_c001) are made up and only illustrate the format.</div>
+    </template>
+    <template id="doc4" data-phase="2" data-doc="4" data-label="Close the predecessor tab"><p class="ref-kicker">step 4</p>
+<h3 class="ref-h2">When Orca is reachable and <span class="ref-grad">predecessor_handle</span> is set</h3>
+<p>First check whether the predecessor shares a split pane:</p>
+<pre>orca terminal list --worktree current --include-visual-layouts --json</pre>
+<table class="ref-tt"><thead><tr><th>Case</th><th>What to do</th></tr></thead><tbody>
+<tr><td><b>Single-pane tab</b> (the common case)</td><td>Close the whole tab and wait for durable persistence, so Orca deletes its resume record.</td></tr>
+<tr><td><b>Shared split tab</b></td><td>Omit <span class="ref-mono">--tab</span> so sibling panes stay open.</td></tr>
+</tbody></table>
+<pre># macOS / Linux / WSL
+orca terminal close --terminal &lt;predecessor_handle&gt; --tab --json &lt;/dev/null
+
+# Windows PowerShell
+orca terminal close --terminal &lt;predecessor_handle&gt; --tab --json</pre>
+    </template>
+    <template id="doc5" data-phase="2" data-doc="5" data-label="Cross-platform reference"><p class="ref-kicker">platforms</p>
+<h3 class="ref-h2">The same close on <span class="ref-grad">every system</span></h3>
+<table class="ref-tt"><thead><tr><th>Platform</th><th>Own handle</th><th>Close command</th></tr></thead><tbody>
+<tr><td>macOS / Linux / WSL (sh, bash, zsh)</td><td><span class="ref-mono">$ORCA_TERMINAL_HANDLE</span></td><td><span class="ref-mono">orca terminal close --terminal "$OLD" --tab --json &lt;/dev/null</span></td></tr>
+<tr><td>Windows PowerShell</td><td><span class="ref-mono">$env:ORCA_TERMINAL_HANDLE</span></td><td><span class="ref-mono">orca terminal close --terminal $old --tab --json</span></td></tr>
+<tr><td>Windows cmd</td><td><span class="ref-mono">%ORCA_TERMINAL_HANDLE%</span></td><td><span class="ref-mono">orca terminal close --terminal %OLD% --tab --json &lt; NUL</span></td></tr>
+<tr><td>No Orca runtime (plain terminal / cloud)</td><td>n/a</td><td>Record <span class="ref-mono">close_status: "manual"</span>; ask the person to close the old tab</td></tr>
+</tbody></table>
+    </template>
+    <template id="doc6" data-phase="3" data-doc="6" data-label="Record the outcome and notify"><p class="ref-kicker">steps 5 and 6</p>
+<h3 class="ref-h2">Four outcomes, <span class="ref-grad">one message</span></h3>
+<p>5. <b>Record the outcome:</b> append a second JSON line (or update the record) with <span class="ref-mono">close_status</span>.</p>
+<table class="ref-tt"><thead><tr><th>close_status</th><th>When</th></tr></thead><tbody>
+<tr><td><span class="ref-mono">closed</span></td><td><span class="ref-mono">orca terminal close</span> returned <span class="ref-mono">"ok": true</span></td></tr>
+<tr><td><span class="ref-mono">not_found</span></td><td>handle already gone (<span class="ref-mono">terminal_handle_stale</span> or unknown). Do not retry blindly</td></tr>
+<tr><td><span class="ref-mono">failed</span></td><td>any other error. Keep the exact error message</td></tr>
+<tr><td><span class="ref-mono">manual</span></td><td>no Orca runtime on this machine: tell the person to close the old terminal</td></tr>
+</tbody></table>
+<p>6. <b>Notify the coordinator or bot</b> when the handoff names one. Write a short plain-text body to a scratch file and send it:</p>
+<pre>orca orchestration send --to &lt;coordinator&gt; --type info --subject "handoff: &lt;successor_name&gt;" --body-file &lt;file&gt; --json</pre>
+<p>The body lists <span class="ref-mono">predecessor_handle</span>, <span class="ref-mono">successor_handle</span>, <span class="ref-mono">handoff_file</span> and <span class="ref-mono">close_status</span>. If <span class="ref-mono">close_status</span> is <span class="ref-mono">not_found</span> or <span class="ref-mono">failed</span>, flag it explicitly so the coordinator or the person can verify no duplicate tab remains.</p>
+<p><b>Done means:</b> the registry entry is written, the predecessor tab is closed (or <span class="ref-mono">not_found</span> or <span class="ref-mono">failed</span> is reported to the coordinator or the person), and the coordinator has the new handle.</p>
+    </template>
+    <template id="doc7" data-phase="3" data-doc="7" data-label="When the predecessor cannot hand off"><p class="ref-kicker">fallback</p>
+<h3 class="ref-h2">Blocked, frozen or <span class="ref-grad">crashed</span></h3>
+<p>When the outgoing session is blocked on a usage or weekly limit menu (<span class="ref-mono">blocked (usage-limit)</span>), frozen or crashed:</p>
+<ol>
+<li>The coordinator (for example a bot) or the person launches the successor pointing to the old transcript path (without <span class="ref-mono">claude --resume</span> if over 700k or still owned by a live PID), passing the old terminal handle in the brief.</li>
+<li>Wait for the successor to confirm it is alive and has registered its new handle.</li>
+<li>Either the successor (step 4 of the incoming session) or the coordinator closes the blocked predecessor tab: <span class="ref-mono">orca terminal close --terminal &lt;old_handle&gt; --tab --json</span>.</li>
+<li>If the old entry has no terminal handle (<span class="ref-mono">asleep (no terminal)</span>), it cannot be targeted with <span class="ref-mono">--terminal</span>: follow <span class="ref-mono">wake-sessions</span>, ghost entries section.</li>
+</ol>
+    </template>
+    <template id="doc8" data-phase="3" data-doc="8" data-label="With nobody at the keyboard"><p class="ref-kicker">unattended</p>
+<h3 class="ref-h2">What is allowed <span class="ref-grad">without supervision</span></h3>
+<p>Closing the single <span class="ref-mono">predecessor_handle</span> named in the handoff file is authorized unattended once steps 2.1 to 2.3 succeed and <span class="ref-mono">predecessor_handle != successor_handle</span>.</p>
+<p>Never run <span class="ref-mono">--all</span> unattended. If closing fails or the handle is missing, record the outcome, notify the coordinator and continue.</p>
+    </template>
+    <template id="doc9" data-phase="3" data-doc="9" data-label="Canonical patch for project skills"><p class="ref-kicker">references/canonical-patch.md</p>
+<h3 class="ref-h2">Three changes to a project's <span class="ref-grad">session-handoff</span> skill</h3>
+<p>Drop this contract into the project's <span class="ref-mono">session-handoff</span> skill:</p>
+<p><b>1. In the header of <span class="ref-mono">templates/handoff.md</span></b>, two lines under <span class="ref-mono">&gt; Repo:</span> so the handle always travels:</p>
+<pre>&gt; Predecessor: `&lt;predecessor-name&gt;` (session `&lt;predecessor-session-id&gt;`, terminal `&lt;predecessor-terminal-handle or none&gt;`).
+&gt; Coordinator to notify: `&lt;coordinator handle / orca_session_id or none&gt;`.</pre>
+<p><b>2. In <span class="ref-mono">references/successor-launch.md</span>, section The first prompt:</b> pass the handle explicitly.</p>
+<pre>&gt; Read `&lt;absolute path to the handoff&gt;` top to bottom, verify your own handle and register the handoff, close predecessor `&lt;predecessor-terminal-handle&gt;` per `session-handoff-close`, and continue that session exactly where it stopped.</pre>
+<p><b>3. In the same file, section After the successor is up:</b> replace the old "Leave the predecessor's terminal open" paragraph.</p>
+<p>The predecessor's last acts, in order: confirm on screen that the successor started and has the file; persist anything durable to memory (<span class="ref-mono">mem_session_summary</span>; the handoff is disposable and git-ignored, memory is not); stop without closing its own terminal before the successor is confirmed alive.</p>
+<p>The <b>successor</b> closes the predecessor's tab once it has read the handoff, verified its own handle, appended the entry to <span class="ref-mono">&lt;handoffs-dir&gt;/handoff-registry.jsonl</span> and notified the coordinator (when named) with both handles:</p>
+<pre>orca terminal close --terminal &lt;predecessor-terminal-handle&gt; --tab --json &lt;/dev/null</pre>
+<p>Use <span class="ref-mono">--tab</span> for a single-pane tab (omit it if another live pane shares the tab; on Windows PowerShell omit <span class="ref-mono">&lt;/dev/null</span>). If the predecessor cannot hand off (usage limit, frozen, crashed) or closing fails, notify the coordinator or the person to close it.</p>
+    </template>
+    <template id="doc10" data-phase="3" data-doc="10" data-label="With other skills"><p class="ref-kicker">lifecycle</p>
+<h3 class="ref-h2">Who calls it and <span class="ref-grad">what comes before</span></h3>
+<table class="ref-tt"><thead><tr><th>Situation</th><th>Skill</th></tr></thead><tbody>
+<tr><td>Context nearly full, the session can still act</td><td>the project's <span class="ref-mono">session-handoff</span>, then <span class="ref-mono">session-handoff-close</span></td></tr>
+<tr><td>Session idle over 1 hour (cold cache)</td><td><span class="ref-mono">session-rescue</span>, then the close with this skill</td></tr>
+<tr><td>Blocked on a usage limit</td><td>not alive: hand off from its transcript with <span class="ref-mono">session-rescue</span>, then <span class="ref-mono">session-handoff-close</span></td></tr>
+<tr><td>Tabs dropped by a reboot, superseded handoff chains, ghost entries</td><td><span class="ref-mono">wake-sessions</span>, which hands the predecessor's close to this skill</td></tr>
+<tr><td>Waiting on a person with nothing else to do</td><td><span class="ref-mono">session-continuity</span>. In an Orca project it closes with <span class="ref-mono">orca terminal close --terminal &lt;handle&gt; --tab</span> and this skill has the checks. In a JITSO project it closes with <span class="ref-mono">jitso close</span>, never <span class="ref-mono">orca terminal close</span></td></tr>
+<tr><td>Launching and steering workers</td><td><span class="ref-mono">agent-orchestration</span> (not this skill)</td></tr>
+</tbody></table>
+<p>The full lifecycle table is in <span class="ref-mono">session-rescue/references/lifecycle.md</span>.</p>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+  {
+    "title": "The skill",
+    "words": [
+      ""
+    ],
+    "kind": "open"
+  },
+  {
+    "title": "Invocation",
+    "kind": "open",
+    "words": [
+      "Direct. A person asks to close the old session after a handoff, or a coordinator asks to close a blocked predecessor once the successor is alive.",
+      "Implicit. /wake-sessions, /session-rescue and /session-continuity point to it for closing the old tab, and each project's session-handoff skill embeds it through the canonical patch. The handoff file does not trigger it: it is the upstream artifact that carries the handle."
+    ]
+  },
+  {
+    "title": "Files",
+    "kind": "open",
+    "words": [
+      "The agent reads SKILL.md first: the invariant, the predecessor and successor steps, the fallback and the per-platform table.",
+      "LICENSE holds the UPEX Galaxy MIT license.",
+      "references/ holds what a handoff does not need every time. The agent opens it only when it wires the skill into a project.",
+      "canonical-patch.md is the snippet each project session-handoff skill embeds: the header with the handle, the successor's first prompt and the after-startup paragraph."
+    ]
+  },
+  {
+    "title": "Map · Hand over",
+    "kind": "map",
+    "phase": 0,
+    "words": [
+      "",
+      "The outgoing agent writes its handle in the file and in the successor's prompt, then stops without closing itself."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Read your own handle",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "term_7f2a",
+    "frames": [
+      [
+        "printf '%s\\n' \"$ORCA_TERMINAL_HANDLE\"",
+        "term_7f2a"
+      ],
+      [
+        "orca terminal list --worktree current --json",
+        "[{\"handle\":\"term_7f2a\",\"title\":\"conductor-01\"},{\"handle\":\"term_c001\",\"title\":\"coordinator\"}]"
+      ]
+    ],
+    "words": [
+      "The outgoing agent first reads its own address: the ORCA_TERMINAL_HANDLE variable of its terminal. That value travels to the successor, and without it nobody knows which tab to close.",
+      "If the variable is empty, it lists the terminals of the current worktree and matches its pane. That is the only fallback: it never makes up a handle."
+    ]
+  },
+  {
+    "kind": "edit",
+    "title": "Write the handoff header",
+    "meta": [
+      "handoffs",
+      "handoffs"
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "handoff-02",
+    "frames": [
+      [
+        "handoff-02.md",
+        "# Handoff 02 · conductor",
+        "Predecessor terminal: term_7f2a",
+        "Predecessor session: sess_41c9",
+        "Coordinator: term_c001",
+        "Next: finish the retry guard",
+        "2"
+      ],
+      [
+        "handoff-02.md",
+        "# Handoff 02 · conductor",
+        "Predecessor terminal: term_7f2a",
+        "Predecessor session: sess_41c9",
+        "Coordinator: term_c001",
+        "Next: finish the retry guard",
+        "3"
+      ],
+      [
+        "handoff-02.md",
+        "# Handoff 02 · conductor",
+        "Predecessor terminal: term_7f2a",
+        "Predecessor session: sess_41c9",
+        "Coordinator: term_c001",
+        "Next: finish the retry guard",
+        "4"
+      ]
+    ],
+    "words": [
+      "The agent writes its terminal handle in the handoff file header. It is the address the successor will close.",
+      "The session id goes next to the handle, so the file says which conversation that terminal belongs to.",
+      "If a coordinator or a bot tracks this session, its Orca handle or session id goes in the header too. With no coordinator, that line is not needed."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "The successor's first prompt",
+    "meta": [
+      "Chat",
+      "Agent"
+    ],
+    "phase": 0,
+    "doc": 2,
+    "cargo": "term_7f2a",
+    "frames": [
+      [
+        "Successor prompt",
+        "Read handoffs/handoff-02.md top to bottom, verify startup and register your new handle, then close predecessor term_7f2a per session-handoff-close and continue where it stopped.",
+        "The handle sits inside the instruction, so the successor treats it as an order, not as a loose fact."
+      ],
+      [
+        "Handoff running",
+        "The successor started and has the file.",
+        "I save what is durable to memory and stop. My terminal stays open: the successor closes it."
+      ]
+    ],
+    "words": [
+      "The agent puts the handle in the successor's first prompt. Written there, the successor receives it as an instruction.",
+      "With the successor started and holding the file, the predecessor saves what is durable and stops. It does not close its own terminal: if it did, it could not report a failed launch."
+    ]
+  },
+  {
+    "title": "Quiz · Hand over",
+    "kind": "quiz",
+    "name": "Hand over",
+    "phase": 0,
+    "questions": [
+      [
+        "Who closes the predecessor's terminal?",
+        [
+          "The predecessor itself, before launching the successor",
+          "The successor, once verified",
+          "Always the coordinator"
+        ],
+        1,
+        "A session that closes itself mid-handoff cannot report a failed launch. Someone else closes it only when the predecessor is blocked."
+      ],
+      [
+        "How does the predecessor's handle travel?",
+        [
+          "Only in the agent's memory",
+          "In the handoff file header and in the successor's first prompt",
+          "In a repository commit"
+        ],
+        1,
+        "It uses two channels: the file, which survives, and the prompt, which the successor treats as an instruction."
+      ],
+      [
+        "ORCA_TERMINAL_HANDLE is empty. What does the predecessor do?",
+        [
+          "Lists the terminals of the current worktree and matches its pane",
+          "Launches the successor without a handle",
+          "Closes everything with --all"
+        ],
+        0,
+        "It is the fallback the skill gives. Without a verified handle, the successor would have nothing to close."
+      ]
+    ],
+    "summary": "The outgoing agent writes its handle in the file and in the successor's prompt, then stops without closing itself."
+  },
+  {
+    "title": "Map · Verify",
+    "kind": "map",
+    "phase": 1,
+    "words": [
+      "The successor checks its own address and registers the handoff before it touches the old tab."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Read and check",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 1,
+    "doc": 3,
+    "cargo": "term_9b3e",
+    "frames": [
+      [
+        "head -n 4 handoffs/handoff-02.md",
+        "# Handoff 02 · conductor\nPredecessor terminal: term_7f2a\nPredecessor session: sess_41c9\nCoordinator: term_c001"
+      ],
+      [
+        "printf '%s\\n' \"$ORCA_TERMINAL_HANDLE\"",
+        "term_9b3e"
+      ]
+    ],
+    "words": [
+      "The successor reads the file top to bottom and takes the predecessor handle, and the coordinator's if there is one, from the header.",
+      "Then it reads its own address. It must be non-empty and different from term_7f2a, so the close order never points at itself."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Register the handoff",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 1,
+    "doc": 3,
+    "cargo": "registry",
+    "frames": [
+      [
+        "echo '{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"pending\"}' >> handoffs/handoff-registry.jsonl",
+        ""
+      ],
+      [
+        "tail -n 1 handoffs/handoff-registry.jsonl",
+        "{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"pending\"}"
+      ]
+    ],
+    "words": [
+      "Before closing anything, the successor appends one JSON line to the registry: lineage, both handles, the handoff file and close_status as pending. The registry sits next to the handoff file, in a git-ignored directory.",
+      "Reading the last line back confirms it was written. If the close fails later, the registry keeps the old handle for whoever has to verify it."
+    ]
+  },
+  {
+    "title": "Quiz · Verify",
+    "kind": "quiz",
+    "name": "Verify",
+    "phase": 1,
+    "questions": [
+      [
+        "What must hold before the predecessor is closed?",
+        [
+          "My handle is non-empty and differs from the predecessor's handle",
+          "The predecessor confirms by message",
+          "A handoff commit exists"
+        ],
+        0,
+        "Those are checks 2.1 to 2.3 of the skill. Without them even an unattended close is not allowed."
+      ],
+      [
+        "Where is handoff-registry.jsonl written?",
+        [
+          "In the repository, committed",
+          "In the git-ignored directory where the handoff file lives",
+          "In the person's home"
+        ],
+        1,
+        "It is an operational log: it is never committed."
+      ],
+      [
+        "What value does close_status hold when the handoff is registered?",
+        [
+          "closed",
+          "pending",
+          "manual"
+        ],
+        1,
+        "It starts as pending and changes once the close result is known."
+      ]
+    ],
+    "summary": "The successor checks its own address and registers the handoff before it touches the old tab."
+  },
+  {
+    "title": "Map · Close",
+    "kind": "map",
+    "phase": 2,
+    "words": [
+      "The successor closes only the predecessor's tab, with --tab when the tab is its own."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Check the layout",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 2,
+    "doc": 4,
+    "cargo": "term_7f2a",
+    "frames": [
+      [
+        "orca terminal list --worktree current --include-visual-layouts --json",
+        "[{\"tab\":\"tab_31\",\"terminals\":[\"term_7f2a\"]},{\"tab\":\"tab_32\",\"terminals\":[\"term_9b3e\"]}]"
+      ],
+      [
+        "orca terminal list --worktree current --include-visual-layouts --json",
+        "[{\"tab\":\"tab_31\",\"terminals\":[\"term_7f2a\",\"term_55d1\"]},{\"tab\":\"tab_32\",\"terminals\":[\"term_9b3e\"]}]"
+      ]
+    ],
+    "words": [
+      "The agent checks whether the predecessor shares its tab with another pane. In the common case its tab holds a single pane.",
+      "If another live pane shares the tab, closing the whole tab would take the neighbor pane too. Then the agent omits --tab."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Close the tab",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 2,
+    "doc": 4,
+    "cargo": "--tab",
+    "frames": [
+      [
+        "orca terminal close --terminal term_7f2a --tab --json </dev/null",
+        "{\"ok\": true}"
+      ],
+      [
+        "orca terminal close --terminal term_7f2a --json </dev/null",
+        "{\"ok\": true}"
+      ],
+      [
+        "orca terminal close --terminal term_7f2a --tab --json </dev/null",
+        "error: terminal_handle_stale"
+      ]
+    ],
+    "words": [
+      "Single-pane tab: the agent closes the whole tab. --tab waits for Orca to persist the change and deletes the resume record, so no entry is left to be restored when the workspace opens.",
+      "Shared tab: without --tab, so the sibling panes stay open.",
+      "If the handle is already gone, the error is terminal_handle_stale. The agent does not retry blindly: it records not_found."
+    ]
+  },
+  {
+    "title": "Quiz · Close",
+    "kind": "quiz",
+    "name": "Close",
+    "phase": 2,
+    "questions": [
+      [
+        "What does --tab do in a normal handoff?",
+        [
+          "It closes the whole tab and Orca deletes its resume record",
+          "It closes every tab of the worktree",
+          "It only hides the pane"
+        ],
+        0,
+        "Without that deletion an asleep (no terminal) entry would stay and Orca would restore it when the workspace opens."
+      ],
+      [
+        "The predecessor shares its tab with another live pane. What do you do?",
+        [
+          "Omit --tab",
+          "Use --all",
+          "Close anyway with --tab"
+        ],
+        0,
+        "That closes only the predecessor's pane and the neighbors stay open."
+      ],
+      [
+        "Which option is never used in a handoff?",
+        [
+          "close --all",
+          "close --terminal",
+          "close --tab"
+        ],
+        0,
+        "Only the single predecessor_handle from the file is closed; even with nobody at the keyboard --all is not allowed."
+      ]
+    ],
+    "summary": "The successor closes only the predecessor's tab, with --tab when the tab is its own."
+  },
+  {
+    "title": "Map · Report",
+    "kind": "map",
+    "phase": 3,
+    "words": [
+      "The agent records how the close ended and tells the coordinator. If the predecessor cannot hand off, someone else closes it."
+    ]
+  },
+  {
+    "kind": "term",
+    "solo": true,
+    "title": "Record the outcome",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 3,
+    "doc": 6,
+    "cargo": "close_status",
+    "frames": [
+      [
+        "tail -n 1 handoffs/handoff-registry.jsonl",
+        "{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"closed\"}"
+      ],
+      [
+        "tail -n 1 handoffs/handoff-registry.jsonl",
+        "{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"not_found\"}"
+      ],
+      [
+        "tail -n 1 handoffs/handoff-registry.jsonl",
+        "{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"failed\"}"
+      ],
+      [
+        "tail -n 1 handoffs/handoff-registry.jsonl",
+        "{\"ts\":\"2026-12-06T03:00:00Z\",\"lineage\":\"conductor\",\"predecessor\":{\"name\":\"conductor-01\",\"handle\":\"term_7f2a\"},\"successor\":{\"name\":\"conductor-02\",\"handle\":\"term_9b3e\"},\"handoff_file\":\"handoffs/handoff-02.md\",\"close_status\":\"manual\"}"
+      ]
+    ],
+    "words": [
+      "closed: orca terminal close returned ok true. This is the expected result.",
+      "not_found: the handle is already gone. It is not retried blindly.",
+      "failed: any other error. The agent keeps the exact message.",
+      "manual: there is no Orca runtime on this machine, as in a plain terminal or a cloud session. The agent asks the person to close the old terminal."
+    ]
+  },
+  {
+    "kind": "term",
+    "title": "Tell the coordinator",
+    "meta": [
+      "workspace"
+    ],
+    "phase": 3,
+    "doc": 6,
+    "cargo": "info",
+    "frames": [
+      [
+        "cat handoffs/notify.txt",
+        "predecessor_handle: term_7f2a\nsuccessor_handle: term_9b3e\nhandoff_file: handoffs/handoff-02.md\nclose_status: closed"
+      ],
+      [
+        "orca orchestration send --to term_c001 --type info --subject \"handoff: conductor-02\" --body-file handoffs/notify.txt --json",
+        "{\"ok\": true}"
+      ]
+    ],
+    "words": [
+      "If the handoff names a coordinator or a bot, the agent writes a plain-text body to a scratch file with both handles, the handoff file and close_status.",
+      "It sends it as info. With not_found or failed, the message flags it explicitly so someone can verify no duplicate tab remains."
+    ]
+  },
+  {
+    "kind": "session",
+    "title": "A blocked predecessor",
+    "meta": [
+      "Claude Code",
+      "Coordinator"
+    ],
+    "phase": 3,
+    "doc": 7,
+    "cargo": "term_7f2a",
+    "frames": [
+      [
+        "10:12",
+        "The predecessor shows the usage-limit menu. The successor is alive and registered its handle: I close the blocked tab.",
+        "orca terminal close --terminal term_7f2a --tab --json",
+        "running",
+        "Predecessor tabs · 1",
+        ""
+      ],
+      [
+        "10:12",
+        "Tab closed.",
+        "orca terminal close --terminal term_7f2a --tab --json",
+        "exit 0",
+        "Predecessor tabs · 0",
+        "{\"ok\": true}"
+      ]
+    ],
+    "words": [
+      "A predecessor blocked on a usage limit, frozen or crashed cannot hand off. The person or the coordinator launches the successor with the old transcript and the predecessor's handle in the brief, and waits for it to confirm it is alive.",
+      "With the successor registered, the successor or the coordinator closes the blocked tab with the same command. An entry with no handle (asleep (no terminal)) cannot be targeted with --terminal: that is wake-sessions work."
+    ]
+  },
+  {
+    "kind": "chat",
+    "title": "Companion skills",
+    "meta": [
+      "Chat",
+      "Agent"
+    ],
+    "phase": 3,
+    "doc": 10,
+    "cargo": "close_status",
+    "frames": [
+      [
+        "Ghost tabs",
+        "/wake-sessions",
+        "Resumes dropped tabs, flags superseded handoff chains and ghost entries, and hands the predecessor's close to this skill."
+      ],
+      [
+        "Cold cache",
+        "/session-rescue",
+        "Rescues from outside a session idle over one hour. With the successor alive and the person's OK, the old tab is closed with this skill."
+      ],
+      [
+        "Waiting on a person",
+        "/session-continuity",
+        "Hands off a session that only waits on someone. To close the old session it points to this skill's checks."
+      ],
+      [
+        "Project skill",
+        "/session-handoff",
+        "The project's own skill writes the handoff and launches the successor. It embeds the canonical patch so the handle travels in the header and in the first prompt."
+      ]
+    ],
+    "words": [
+      "/wake-sessions finds the tabs left open after a handoff and hands their close here while they still have a handle.",
+      "/session-rescue applies when the predecessor can no longer run its own handoff. The close follows this skill's steps.",
+      "/session-continuity hands off whoever waits on a person. In a JITSO project it closes with jitso close, not with orca terminal close.",
+      "Each project's session-handoff skill starts it all. This skill supplies the part that closes the loop."
+    ]
+  },
+  {
+    "title": "Quiz · Report",
+    "kind": "quiz",
+    "name": "Report",
+    "phase": 3,
+    "questions": [
+      [
+        "close_status when there is no Orca on the machine?",
+        [
+          "failed",
+          "manual",
+          "not_found"
+        ],
+        1,
+        "manual: the agent asks the person to close the old terminal."
+      ],
+      [
+        "Who closes a blocked predecessor, and when?",
+        [
+          "The successor or the coordinator, once the successor has registered its handle",
+          "The predecessor, once it unblocks",
+          "Nobody: it stays open"
+        ],
+        0,
+        "A blocked session cannot close itself, and closing it before the successor is alive would leave no continuity."
+      ],
+      [
+        "With nobody at the keyboard, what is allowed?",
+        [
+          "Closing the single predecessor_handle from the file, after checks 2.1 to 2.3",
+          "Closing with --all",
+          "Skipping the registry"
+        ],
+        0,
+        "If the close fails or the handle is missing, the agent records the outcome, tells the coordinator and carries on."
+      ]
+    ],
+    "summary": "The agent records how the close ended and tells the coordinator. If the predecessor cannot hand off, someone else closes it."
+  }
+],
+        phases = [
+  [
+    "Hand over",
+    "Handle, header, prompt",
+    "The outgoing agent writes its handle in the file and in the successor's prompt, then stops without closing itself.",
+    3
+  ],
+  [
+    "Verify",
+    "Address and registry",
+    "The successor checks its own address and registers the handoff before it touches the old tab.",
+    8
+  ],
+  [
+    "Close",
+    "One tab, not all",
+    "The successor closes only the predecessor's tab, with --tab when the tab is its own.",
+    12
+  ],
+  [
+    "Report",
+    "Outcome and coordinator",
+    "The agent records how the close ended and tells the coordinator. If the predecessor cannot hand off, someone else closes it.",
+    16
+  ]
+];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {
+        'Claude Code': '/session-handoff-close close predecessor term_7f2a',
+        Codex: '$session-handoff-close close predecessor term_7f2a',
+        OpenCode: '/session-handoff-close close predecessor term_7f2a',
+        Pi: '/skill:session-handoff-close close predecessor term_7f2a',
+      };
+      const implicit = {
+        sentence: "Close the old session term_7f2a now that the handoff is up and running",
+        via: "The agent recognizes the request from the skill description. Other skills also trigger it this way, for example when /session-rescue points to closing the old tab.",
+      };
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = 'Example · ' + (mode ? 'any agent' : logos[i].querySelector('span').textContent);
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = 'term_7f2a';
+        const cut = text.indexOf(ticket.textContent);
+        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Details · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const skill = 'Session handoff close';
+      const EXAMPLE = 'Example';
+      const icons = [
+        '<rect x="4" y="7" width="16" height="18" rx="2"/><path d="M14 16h14m-5-5 5 5-5 5"/>',
+        '<circle cx="16" cy="16" r="12"/><path d="m10.5 16.5 4 4 7-8"/>',
+        '<rect x="5" y="7" width="22" height="18" rx="2"/><path d="M12 13l8 8m0-8-8 8"/>',
+        '<path d="M5 8h22v13H15l-6 5v-5H5Z"/><path d="M10 13h12m-12 4h7"/>'
+      ];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Back to map · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Checkpoint' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "From a handle to <span>a closed tab</span>";
+        const overview = "The agent follows these phases on every handoff: hand over the handle, verify, close and report.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:export|function|return|if|const|class|type|test|expect|extends)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e, f] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        let app = 'Terminal',
+          route = m[0],
+          view = '';
+        const status = v =>
+          `<span class="chip ${/CHANGES|DEAD|STALE|NOT RUNNING|WARNING|failed|not_found|error/.test(v) ? 'bad' : /APPROVED|MERGED|ALIVE|exit 0|running|closed/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'term': {
+            app = 'Terminal';
+            route = m[0];
+            const shown = x.solo ? [row] : past.slice(-2);
+            view = `<div class="shell">${shown.map(([cmd, out], i) => `<div class="${i === shown.length - 1 ? 'target' : ''}"><code><b>${/^(bash |gh |orca |printf |echo |head |tail |cat )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code>${i === shown.length - 1 ? `<code class="output ${/DEAD|STALE|WARNING|did NOT/.test(out) ? 'warn' : ''}">${escapeText(out)}</code>` : ''}</div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          }
+          case 'session': {
+            app = m[0];
+            route = a;
+            const [label, count] = e.split(' · ');
+            view = `<div class="thread session"><div class="reply"><b>✦　${m[1]}</b>${b}</div>
+ <div class="task target"><code>${escapeText(c)}</code>${status(d)}</div>
+ ${f ? `<pre class="sysout reveal">${escapeText(f)}</pre>` : ''}
+ <div class="tally"><span>${label}</span><strong>${count ?? ''}</strong></div></div>`;
+            break;
+          }
+          case 'pr':
+            app = 'GitHub';
+            route = 'demo/product';
+            view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
+ <h3>${m[0]} <span>#${m[1]}</span></h3>
+ <div class="rowline"><small>${m[2]}</small>${status(c)}</div>
+ ${past.map(([who, text], i) => `<div class="entry ${active(i)}"><span>${who}</span><strong>${text}</strong></div>`).join('')}</div>`;
+            break;
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　main　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Message <b>↑</b></div></div>`;
+            break;
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>${EXAMPLE}</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agent</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Checkpoint ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' correct answers';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Retry checkpoint';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Choose an answer to continue.'
+              : (chosen === key ? 'Correct. ' : 'Incorrect. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end ? 'Restart' : reviews[n + 1] && s === steps[n] - 1 ? 'Quiz' : 'Next';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').innerHTML = '<span class="nm">/session-handoff-close</span><span>　·　' + pad(n + 1) + ' / ' + slides.length + '</span>';
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>

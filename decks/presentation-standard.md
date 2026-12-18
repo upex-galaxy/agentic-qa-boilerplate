@@ -81,6 +81,8 @@ Preserve the production rules, exceptions, thresholds, examples, notes and table
 
 ## 6. Verify before handoff
 
+Read `presentation-lessons.md` first: it lists the traps the first full rebuild hit and how to detect each one.
+
 1. Open both standalone files offline in a browser. Exercise every reveal in both themes at `1440 × 900`, `768 × 1024` and `390 × 844`. Check for external requests, console errors, clipping, missing translations and unintended scroll. Inspect screenshot grids at all three widths.
 2. Measure the settled window against the viewport. Target at least half the desktop area and at least 16 px for visible text inside the mockup at 1440. The pilots use roughly 55%. On tablet and phone aim for at least 12 px for labels and 16 px for explanatory text. Collapse sidebars first. Stack the map and handoff previews on narrow screens. Avoid scaling the whole slide.
 3. Run with motion enabled and reduced. Sample a handoff before, during and after travel. Check that both app names and the moving object remain legible, the token changes position, and only the destination remains. Check each phase transition, interruption and keyboard path.
