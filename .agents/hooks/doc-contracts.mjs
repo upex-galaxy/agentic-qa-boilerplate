@@ -202,11 +202,11 @@ export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2
   return false;
 }
 
-/** Copilot's `toolArgs` is an object or a JSON string. */
+/** Copilot's `toolArgs` is an object, a JSON string, or the freeform patch text of `apply_patch`. */
 export function copilotToolInput(toolArgs) {
   if (typeof toolArgs !== 'string') { return toolArgs && typeof toolArgs === 'object' ? toolArgs : {}; }
   try { return JSON.parse(toolArgs) ?? {}; }
-  catch { return {}; }
+  catch { return { patch: toolArgs }; }
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('doc-contracts.mjs')) {

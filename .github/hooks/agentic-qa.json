@@ -33,7 +33,7 @@
         "powershell": "$root = git rev-parse --show-toplevel; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node (Join-Path $root '.agents/hooks/doc-contracts.mjs') --harness copilot",
         "cwd": ".",
         "timeoutSec": 5,
-        "matcher": "edit|create|str_replace_editor|write"
+        "matcher": "edit|create|apply_patch|str_replace_editor|write"
       }
     ],
     "preCompact": [

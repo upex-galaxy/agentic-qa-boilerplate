@@ -245,10 +245,11 @@ describe('Copilot: doc-contract hook', () => {
   });
   const MARKED = join(REPO_ROOT, 'cli', 'lib', 'harness-selection.ts');
 
-  test('a marked file edited through toolArgs (object or JSON string) prints a top-level DOCS line', async () => {
+  test('a marked file edited through toolArgs (object, JSON string or apply_patch text) prints a top-level DOCS line', async () => {
     if (!await MAINTAINER) { return; }
-    for (const toolArgs of [{ path: MARKED }, JSON.stringify({ path: MARKED })]) {
-      const result = run({ sessionId: sessionId(), cwd: REPO_ROOT, toolName: 'edit', toolArgs });
+    const patch = `*** Begin Patch\n*** Update File: ${MARKED}\n@@\n-a\n+b\n*** End Patch\n`;
+    for (const [toolName, toolArgs] of [['edit', { path: MARKED }], ['edit', JSON.stringify({ path: MARKED })], ['apply_patch', patch]] as const) {
+      const result = run({ sessionId: sessionId(), cwd: REPO_ROOT, toolName, toolArgs });
       expect(result.exitCode).toBe(0);
       const out = JSON.parse(result.stdout.toString()) as Record<string, string>;
       expect(Object.keys(out)).toEqual(['additionalContext']);
