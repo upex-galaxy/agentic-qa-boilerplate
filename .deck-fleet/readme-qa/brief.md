@@ -1,5 +1,0 @@
-# Brief: readme-qa
-
-- Repository: agentic-qa-boilerplate. Branch: `docs/deck-readme-qa`.
-- **Kind: README update (decision D3: update the READMEs to the new standard).** File: `packages/decks/README.md`. Add a short section that says every per-skill `how-it-works.{es,en}.html` follows the presentation standard (`packages/decks/presentation-standard.md`, which arrives with the kit PR on branch `skill-presentation-lead`; link it by repo path) and the approved pilots, and summarize the deck shape in a few lines: cover with the Explicit / Implicit toggle, origin, folder tree, phase map, tool walkthroughs with handoffs, checkpoints, optional Detail panel, ES and EN twins, verified at 1440, 768 and 390. Correct any sentence in that README that describes an older deck format. Do not restate values that change (Critical Rule 17 of AGENTS.md).
-- No deck to build: skip runbook steps 0-6 and the grids. Do run step 7 (`bun run docs:check`, `bun run format:check`), and steps 8-10 with `notes.md`, `feedback.md` and `delivery.json` in `.deck-fleet/readme-qa/`.
