@@ -1,6 +1,6 @@
-# Lessons from the deck fleet
+# Lessons for building skill decks
 
-The conductor appends here when one worker finds an error that can repeat in other skills. Re-read this file (`git -C /tmp/kit pull -q`) before you verify, and again before your final push. Apply every lesson that touches your deck.
+Practical traps found while rebuilding every skill deck on the presentation standard (`presentation-standard.md`). Read them before building or changing a deck, and apply every one that touches it.
 
 1. **Handoff token on phones.** Keep each cargo label to one line of about 15 characters or fewer, and guard `.wire span` with `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` and a responsive `max-width` (46% desktop, 56% up to 960 px, 64% up to 720 px). Check at 390 and 768 that no hop shows an ellipsis and that the token moves at least 40 px between 0.9 s and 2.0 s.
 2. **Opening title on phones.** The huge `/skill-name` keeps at least 16 px of side margin at 390 and 768 (clamp the font size, or break a long name at a hyphen). It keeps its size at 1440.
@@ -11,9 +11,9 @@ The conductor appends here when one worker finds an error that can repeat in oth
 7. **Every prose invocation note, not only one.** Older decks say in several places that OpenCode or Codex "name the skill in prose" or "load the skill". Search the whole file (narrative and every `template`) for `prosa`, `prose`, `Codex` and `OpenCode`, and make each note agree with §2.1.
 8. **The highlighted token of the cover prompt.** The pilot highlights the last word of the typed prompt (a `bdi`). When your explicit and implicit prompts end in different words, derive the highlighted token per prompt instead of slicing a fixed string, or the typed text gets cut.
 9. **Spanish register is tú.** The decks in all three repos use tuteo (`abre`, `usa`, `puedes`); never voseo (`abrí`, `usá`, `podés`, `automatizá`). Text you write (narrative, cover, captions, checkpoints) uses tuteo; production text copied into Detalle keeps its wording. Grep your ES narrative for voseo forms before the final push.
-10. **Fresh cloud checkout.** Run `bun install --frozen-lockfile` (or `npm ci`) before the repo's lint check; without it `lint:check` fails with a module-resolution error. If the review tools say Playwright "was just installed", run `npx playwright install chromium` from `/tmp/pw`.
+10. **Fresh cloud checkout.** Run `bun install --frozen-lockfile` (or `npm ci`) before the repo's lint check; without it `lint:check` fails with a module-resolution error. If Playwright says it "was just installed", run `npx playwright install chromium`.
 11. **Testing the Pi logo.** A Playwright `hasText: 'Pi'` filter also matches the Codex button (its hidden license text contains "pi"). Pick logo buttons by index or by exact visible label.
-12. **Quotes inside JS strings.** An apostrophe inside a single-quoted string in the deck data (EN "skill's") breaks the whole script and the deck renders nothing. Escape it or use another quote; `review.cjs` then reports no `pageerror`.
+12. **Quotes inside JS strings.** An apostrophe inside a single-quoted string in the deck data (EN "skill's") breaks the whole script and the deck renders nothing. Escape it or use another quote; The browser console then shows no `pageerror`.
 13. **Status chip colors.** The pilot's chip regex `/200/` paints any value containing 200 green (`7200000`). Anchor it as `\b200\b` and check every green or red chip is a real status.
 14. **Detail panel classes.** Only these reader classes are styled: `ref-kicker`, `ref-card`, `ref-chip`, `ref-mono`, `ref-notes`, plus tables. Other `ref-*` classes copied from an old deck do nothing; restyle the content with the styled ones.
 15. **Translate the frame meta.** The player does not translate `meta` entries shown in window title bars ("Environment", "Session"); localize them in the ES data.
@@ -37,7 +37,7 @@ The conductor appends here when one worker finds an error that can repeat in oth
 33. **Diff frames.** Lines are numbered from 32 and the first of three frames is the removed one; keep captions consistent. At 390 the gutter clips: `.diffbox .line > span { min-width: 2.4rem; flex: none }` inside the phone media query.
 34. **Detail panel on phones.** The topic `<select>` takes its longest option's width and pushes the dialog past 390 px. Give it `max-width: 100%; min-width: 0` and check the panel at 390 with your longest topic label.
 35. **Header gap with long names.** Even with ellipsis, the counter can touch Detalle at 390. Render the name and the counter as separate spans so only the name truncates, and add `header:has(#details:not([hidden])) #sample { margin-right: .9rem }` under 720 px.
-36. **Shorter tokens on phones.** Some 15-character labels still ellipsize at 390; aim for 12 or fewer on the longest hop and confirm with `mid.cjs`.
+36. **Shorter tokens on phones.** Some 15-character labels still ellipsize at 390; aim for 12 or fewer on the longest hop and confirm with a phone capture taken mid-handoff.
 37. **Localize `meta[0]` of chat scenes** ("Agent · Chat" leaked into a Spanish deck), and use a non-breaking hyphen (U+2011) for a hyphenated skill name in the `#via` line so it does not break.
-38. **Build from one source, rebuild after a kit pull.** Workers who generated both files from one ES/EN data file had parity and no quoting bugs. If the kit pilot changed under you, rebuild from the new pilot instead of patching the output, and assert that every substitution matched (`re.subn`, `n >= 1`).
+38. **Build from one source, rebuild after a pilot change.** Generating both files from one ES/EN data file gives parity and avoids quoting bugs. If the pilot changes, rebuild from the new pilot instead of patching the output, and assert that every substitution matched (`re.subn`, `n >= 1`).
 39. **First-person replies read as voseo.** "Abrí el archivo" in an agent reply looks like voseo; prefer "He abierto" / "Abre" depending on the speaker.
