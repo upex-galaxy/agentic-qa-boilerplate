@@ -35,7 +35,7 @@ A skill covered by a category deck gets no folder of its own: its human explanat
 ## Per-skill decks follow the presentation standard
 
 Every per-skill `how-it-works.{es,en}.html` is built on
-`packages/decks/presentation-standard.md` (it arrives with the kit branch `skill-presentation-lead`) and on the
+[the presentation standard](presentation-standard.md) (with its [lessons](presentation-lessons.md)) and on the
 approved pilots, `sprint-testing/how-it-works.{es,en}.html` and
 `test-automation/how-it-works.{es,en}.html`. Read both before building or
 editing one; the player, styles, icons and tool frames come from the pilots.
