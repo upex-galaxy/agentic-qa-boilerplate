@@ -1,0 +1,4 @@
+LESSON: Building the `icons` array with `json.dumps` and then escaping backslashes produced `\\"` and a script syntax error (the deck renders nothing). Detect: `pageerror` from review.cjs. Fix: emit single-quoted JS strings for SVG markup.
+STANDARD: A passive doctrine skill has no artifact of its own, so the four phases follow what a calling workflow skill does with it (load, decide, delegate, close). The folder tree has only SKILL.md and references/, so two real reference files are shown as nested rows (CSS: indent row 4 and add its connector, drop the row 3 connector).
+STANDARD: Detail topics for a skill with no production deck are written from SKILL.md and the references; reference tables are split by phase and describe purpose without counting files (Critical Rule 17).
+DOUBT: The cover explicit example uses `test-design-doctrine DEMO-42` as an argument, but the skill takes no arguments (it is a doctrine host). Ely may prefer a bare `/agentic-qa-core`.

@@ -2209,9 +2209,20 @@
         }
       }
 
-      .tree div:nth-child(3):after { content: none; }
-      .tree div:nth-child(4) { margin-left: 5.3rem; }
-      .tree div:nth-child(4):after { content: ''; position: absolute; left: -1.96rem; top: 0; height: 100%; border-left: 1.6px solid var(--edge); }
+      .tree div:nth-child(3):after {
+        content: none;
+      }
+      .tree div:nth-child(4) {
+        margin-left: 5.3rem;
+      }
+      .tree div:nth-child(4):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
     </style>
   </head>
   <body>
@@ -2394,7 +2405,10 @@
           </svg>
         </div>
         <h1 style="--len: 16">/agentic-<span>qa-core</span></h1>
-        <p>El agente carga la doctrina compartida y abre solo las referencias que el trabajo necesita.</p>
+        <p>
+          El agente carga la doctrina compartida y abre solo las referencias que el trabajo
+          necesita.
+        </p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
             <button id="m-exp" aria-pressed="true">Explícita</button>
@@ -2510,7 +2524,8 @@
               <rect x="13" y="2" width="10" height="10" rx="2" />
               <rect x="2" y="25" width="8" height="8" rx="2" />
               <rect x="26" y="25" width="8" height="8" rx="2" /></svg
-            >Skill de flujo</div>
+            >Skill de flujo
+          </div>
           <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
             <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
             <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
@@ -2522,7 +2537,30 @@
       <section hidden class="folder">
         <div class="eyebrow path">.agents/skills/agentic-qa-core/</div>
         <h2>Qué hay <span>en la carpeta?</span></h2>
-        <div class="tree"><div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>agentic-qa-core/</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div><div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>references/<button id="browse" aria-haspopup="dialog">Ver archivos ↗</button></div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>stage-gates.md</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>briefing-template.md</div></div>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >agentic-qa-core/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">Ver archivos ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >stage-gates.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >briefing-template.md
+          </div>
+        </div>
         <p class="caption"></p>
       </section>
       <section id="stage" hidden></section>
@@ -2561,7 +2599,24 @@
         <button id="dismiss" aria-label="Cerrar">×</button>
       </div>
       <p>El agente abre la guía que necesita en cada paso.</p>
-      <ul><li>test-design-doctrine.md<span>Casos desde los criterios</span></li><li>defect-management-doctrine.md<span>Bug, Defect e Improvement</span></li><li>decision-protocol.md<span>Si una pregunta llega a una persona</span></li><li>briefing-template.md<span>Los siete componentes del despacho</span></li><li>dispatch-patterns.md<span>Single, Sequential, Parallel, Background</span></li><li>orchestration-doctrine.md<span>Reglas de orquestación</span></li><li>secret-hygiene.md<span>Credenciales por nombre</span></li><li>browser-sessions.md<span>Sesiones de navegador</span></li><li>preflight-gate.md<span>Sondeo antes de empezar</span></li><li>stage-gates.md<span>Definición de hecho por etapa</span></li><li>artifact-lifecycle.md<span>Estado de cada artefacto</span></li><li>session-footer-contract.md<span>Pie de sesión</span></li><li>evidence-conventions.md<span>Tres cubos de evidencia</span></li><li>skill-refinement-protocol.md<span>Lecciones propuestas</span></li><li>upstream-feedback.md<span>Problemas de la skill base</span></li><li>…<span>y más en references/</span></li></ul>
+      <ul>
+        <li>test-design-doctrine.md<span>Casos desde los criterios</span></li>
+        <li>defect-management-doctrine.md<span>Bug, Defect e Improvement</span></li>
+        <li>decision-protocol.md<span>Si una pregunta llega a una persona</span></li>
+        <li>briefing-template.md<span>Los siete componentes del despacho</span></li>
+        <li>dispatch-patterns.md<span>Single, Sequential, Parallel, Background</span></li>
+        <li>orchestration-doctrine.md<span>Reglas de orquestación</span></li>
+        <li>secret-hygiene.md<span>Credenciales por nombre</span></li>
+        <li>browser-sessions.md<span>Sesiones de navegador</span></li>
+        <li>preflight-gate.md<span>Sondeo antes de empezar</span></li>
+        <li>stage-gates.md<span>Definición de hecho por etapa</span></li>
+        <li>artifact-lifecycle.md<span>Estado de cada artefacto</span></li>
+        <li>session-footer-contract.md<span>Pie de sesión</span></li>
+        <li>evidence-conventions.md<span>Tres cubos de evidencia</span></li>
+        <li>skill-refinement-protocol.md<span>Lecciones propuestas</span></li>
+        <li>upstream-feedback.md<span>Problemas de la skill base</span></li>
+        <li>…<span>y más en references/</span></li>
+      </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
       <form method="dialog" class="refHead">
@@ -2576,796 +2631,1585 @@
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
     <template id="doc1" data-phase="0" data-doc="1" data-label="Qué es y qué no hace">
-<p class="ref-kicker">agentic-qa-core · biblioteca de referencia compartida</p><h3>Doctrina que las skills de QA citan en vez de copiar</h3><p>agentic-qa-core aloja la doctrina compartida: plantilla de briefing, patrones de despacho, reglas de orquestación y niveles de composición de skills. Vive aquí una vez, en lugar de repetirse en cada SKILL.md. Una skill de flujo (shift-left-testing, sprint-testing, test-automation y las demás) abre los archivos de references/ que necesita y los declara en un bloque Dependencies al inicio.</p><p>La skill es pasiva: no orquesta flujos, no genera archivos y no prepara un repositorio destino. El framework (skills, archivos base, scripts) se entrega como un solo repositorio y se adopta completo.</p><div class="ref-card"><h4>Fuera de alcance</h4><ul><li>Crear o modificar cualquier archivo.</li><li>Crear o modificar archivos de <span class="ref-mono">.context/</span> (eso es <span class="ref-mono">/project-discovery</span>).</li><li>Generar o preparar pruebas, fixtures o componentes KATA (<span class="ref-mono">/test-framework-adaptation</span> y <span class="ref-mono">/test-automation</span>).</li><li>Adaptar el framework a un stack concreto (<span class="ref-mono">/test-framework-adaptation</span>).</li><li>Sincronizar documentos críticos para la IA o datos propios del proyecto en <span class="ref-mono">AGENTS.md</span>.</li><li>Sincronizar esquemas OpenAPI (<span class="ref-mono">bun run api:sync</span>).</li></ul></div><p class="ref-notes">La evolución del framework (bases KATA, fixtures, cli/, scripts/, la tubería de api/schemas/) pertenece a <span class="ref-mono">/framework-development</span>.</p>
+      <p class="ref-kicker">agentic-qa-core · biblioteca de referencia compartida</p>
+      <h3>Doctrina que las skills de QA citan en vez de copiar</h3>
+      <p>
+        agentic-qa-core aloja la doctrina compartida: plantilla de briefing, patrones de despacho,
+        reglas de orquestación y niveles de composición de skills. Vive aquí una vez, en lugar de
+        repetirse en cada SKILL.md. Una skill de flujo (shift-left-testing, sprint-testing,
+        test-automation y las demás) abre los archivos de references/ que necesita y los declara en
+        un bloque Dependencies al inicio.
+      </p>
+      <p>
+        La skill es pasiva: no orquesta flujos, no genera archivos y no prepara un repositorio
+        destino. El framework (skills, archivos base, scripts) se entrega como un solo repositorio y
+        se adopta completo.
+      </p>
+      <div class="ref-card">
+        <h4>Fuera de alcance</h4>
+        <ul>
+          <li>Crear o modificar cualquier archivo.</li>
+          <li>
+            Crear o modificar archivos de <span class="ref-mono">.context/</span> (eso es
+            <span class="ref-mono">/project-discovery</span>).
+          </li>
+          <li>
+            Generar o preparar pruebas, fixtures o componentes KATA (<span class="ref-mono"
+              >/test-framework-adaptation</span
+            >
+            y <span class="ref-mono">/test-automation</span>).
+          </li>
+          <li>
+            Adaptar el framework a un stack concreto (<span class="ref-mono"
+              >/test-framework-adaptation</span
+            >).
+          </li>
+          <li>
+            Sincronizar documentos críticos para la IA o datos propios del proyecto en
+            <span class="ref-mono">AGENTS.md</span>.
+          </li>
+          <li>Sincronizar esquemas OpenAPI (<span class="ref-mono">bun run api:sync</span>).</li>
+        </ul>
+      </div>
+      <p class="ref-notes">
+        La evolución del framework (bases KATA, fixtures, cli/, scripts/, la tubería de
+        api/schemas/) pertenece a <span class="ref-mono">/framework-development</span>.
+      </p>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Invocación y quién la usa">
-<p class="ref-kicker">entradas · explícita, implícita y por declaración</p><h3>Quién abre la doctrina</h3><p>La skill no tiene disable-model-invocation en su frontmatter, así que el agente puede activarla por su descripción. Las skills de flujo que dependen de ella la declaran en su propio bloque Dependencies; la búsqueda de <span class="ref-mono">agentic-qa-core/references</span> en <span class="ref-mono">.agents/skills/*/SKILL.md</span> lista a quienes la citan.</p><table><thead><tr><th>Ruta</th><th>Cómo llega</th></tr></thead><tbody><tr><td>Persona, explícita</td><td><span class="ref-mono">/agentic-qa-core &lt;tema&gt;</span> en Claude Code y OpenCode, <span class="ref-mono">$agentic-qa-core</span> en Codex, <span class="ref-mono">/skill:agentic-qa-core</span> en Pi</td></tr><tr><td>Persona, implícita</td><td>Una frase que coincide con la descripción de la skill, sin nombrarla</td></tr><tr><td>Skill de flujo</td><td>Bloque Dependencies al inicio de su SKILL.md</td></tr><tr><td>AGENTS.md</td><td>Las reglas críticas y el router citan archivos de references/ por su ruta</td></tr><tr><td>Subagente</td><td>No abre la skill: recibe las reglas compactas dentro del briefing</td></tr></tbody></table><p class="ref-notes">Hosts compatibles declarados en el frontmatter: claude-code, copilot, cursor, codex, opencode y pi.</p>
+      <p class="ref-kicker">entradas · explícita, implícita y por declaración</p>
+      <h3>Quién abre la doctrina</h3>
+      <p>
+        La skill no tiene disable-model-invocation en su frontmatter, así que el agente puede
+        activarla por su descripción. Las skills de flujo que dependen de ella la declaran en su
+        propio bloque Dependencies; la búsqueda de
+        <span class="ref-mono">agentic-qa-core/references</span> en
+        <span class="ref-mono">.agents/skills/*/SKILL.md</span> lista a quienes la citan.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Ruta</th>
+            <th>Cómo llega</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Persona, explícita</td>
+            <td>
+              <span class="ref-mono">/agentic-qa-core &lt;tema&gt;</span> en Claude Code y OpenCode,
+              <span class="ref-mono">$agentic-qa-core</span> en Codex,
+              <span class="ref-mono">/skill:agentic-qa-core</span> en Pi
+            </td>
+          </tr>
+          <tr>
+            <td>Persona, implícita</td>
+            <td>Una frase que coincide con la descripción de la skill, sin nombrarla</td>
+          </tr>
+          <tr>
+            <td>Skill de flujo</td>
+            <td>Bloque Dependencies al inicio de su SKILL.md</td>
+          </tr>
+          <tr>
+            <td>AGENTS.md</td>
+            <td>Las reglas críticas y el router citan archivos de references/ por su ruta</td>
+          </tr>
+          <tr>
+            <td>Subagente</td>
+            <td>No abre la skill: recibe las reglas compactas dentro del briefing</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Hosts compatibles declarados en el frontmatter: claude-code, copilot, cursor, codex,
+        opencode y pi.
+      </p>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Bloque Dependencies">
-<p class="ref-kicker">declaración · la forma exacta</p><h3>Cómo una skill nombra lo que carga</h3><p>Una skill de flujo que cita agentic-qa-core/references/*.md agrega este bloque cerca del inicio de su SKILL.md, para que el agente sepa qué cargar bajo demanda:</p><pre>## Dependencies
+      <p class="ref-kicker">declaración · la forma exacta</p>
+      <h3>Cómo una skill nombra lo que carga</h3>
+      <p>
+        Una skill de flujo que cita agentic-qa-core/references/*.md agrega este bloque cerca del
+        inicio de su SKILL.md, para que el agente sepa qué cargar bajo demanda:
+      </p>
+      <pre>
+## Dependencies
 Requires `agentic-qa-core`. Loads on demand:
 - agentic-qa-core/references/briefing-template.md
-- agentic-qa-core/references/dispatch-patterns.md</pre><p class="ref-notes">El bloque es documentación: el agente lo lee y abre los archivos citados. Nada lo conecta de forma automática, porque las skills son markdown y no código.</p>
+- agentic-qa-core/references/dispatch-patterns.md</pre>
+      <p class="ref-notes">
+        El bloque es documentación: el agente lo lee y abre los archivos citados. Nada lo conecta de
+        forma automática, porque las skills son markdown y no código.
+      </p>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="Carpeta e instalación">
-<p class="ref-kicker">qué hay y cómo se adopta</p><h3>Una skill sola no funciona</h3><pre>agentic-qa-core/
+      <p class="ref-kicker">qué hay y cómo se adopta</p>
+      <h3>Una skill sola no funciona</h3>
+      <pre>
+agentic-qa-core/
   SKILL.md
-  references/</pre><p>El boilerplate se clona completo. Las skills de flujo dependen de archivos base en la raíz (AGENTS.md, .agents/, scripts/, package.json, tests/) y de estas referencias compartidas. Un directorio de skill copiado solo carece de lo que necesita y no funciona.</p><p>Quien solo tiene las skills clona el repositorio completo y lo integra como una unidad. La skill no ofrece andamiaje por skill, porque el conjunto es inseparable de la base.</p>
+  references/</pre>
+      <p>
+        El boilerplate se clona completo. Las skills de flujo dependen de archivos base en la raíz
+        (AGENTS.md, .agents/, scripts/, package.json, tests/) y de estas referencias compartidas. Un
+        directorio de skill copiado solo carece de lo que necesita y no funciona.
+      </p>
+      <p>
+        Quien solo tiene las skills clona el repositorio completo y lo integra como una unidad. La
+        skill no ofrece andamiaje por skill, porque el conjunto es inseparable de la base.
+      </p>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Reglas compactas · carga">
-<p class="ref-kicker">SKILL.md · las reglas que gobiernan la carga</p><h3>Cuándo cargar qué</h3><table><thead><tr><th>Cuando</th><th>El agente</th></tr></thead><tbody><tr><td>Una skill cita referencias</td><td>Carga solo los archivos que su bloque Dependencies nombra. Nunca precarga el conjunto</td></tr><tr><td>Deriva casos desde ACs</td><td><span class="ref-mono">test-design-doctrine.md</span> primero</td></tr><tr><td>Registra un bug, defecto o mejora</td><td><span class="ref-mono">defect-management-doctrine.md</span> primero</td></tr><tr><td>Toca una credencial</td><td>La cita solo por nombre (Regla crítica #1) y consulta <span class="ref-mono">secret-hygiene.md</span></td></tr><tr><td>Despacha un subagente</td><td>Usa el briefing de siete componentes y elige el patrón con <span class="ref-mono">dispatch-patterns.md</span></td></tr><tr><td>Va a preguntar a una persona</td><td>Corre <span class="ref-mono">decision-protocol.md</span> antes</td></tr><tr><td>Cierra una etapa</td><td>Verifica la definición de hecho en <span class="ref-mono">stage-gates.md</span></td></tr><tr><td>Cambia una regla</td><td>Edita la referencia, corre <span class="ref-mono">bun run skills:registry</span> y refresca el deck</td></tr></tbody></table>
+      <p class="ref-kicker">SKILL.md · las reglas que gobiernan la carga</p>
+      <h3>Cuándo cargar qué</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Cuando</th>
+            <th>El agente</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Una skill cita referencias</td>
+            <td>
+              Carga solo los archivos que su bloque Dependencies nombra. Nunca precarga el conjunto
+            </td>
+          </tr>
+          <tr>
+            <td>Deriva casos desde ACs</td>
+            <td><span class="ref-mono">test-design-doctrine.md</span> primero</td>
+          </tr>
+          <tr>
+            <td>Registra un bug, defecto o mejora</td>
+            <td><span class="ref-mono">defect-management-doctrine.md</span> primero</td>
+          </tr>
+          <tr>
+            <td>Toca una credencial</td>
+            <td>
+              La cita solo por nombre (Regla crítica #1) y consulta
+              <span class="ref-mono">secret-hygiene.md</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Despacha un subagente</td>
+            <td>
+              Usa el briefing de siete componentes y elige el patrón con
+              <span class="ref-mono">dispatch-patterns.md</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Va a preguntar a una persona</td>
+            <td>Corre <span class="ref-mono">decision-protocol.md</span> antes</td>
+          </tr>
+          <tr>
+            <td>Cierra una etapa</td>
+            <td>Verifica la definición de hecho en <span class="ref-mono">stage-gates.md</span></td>
+          </tr>
+          <tr>
+            <td>Cambia una regla</td>
+            <td>
+              Edita la referencia, corre <span class="ref-mono">bun run skills:registry</span> y
+              refresca el deck
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc6" data-phase="1" data-doc="6" data-label="Diseño de pruebas">
-<p class="ref-kicker">test-design-doctrine · cómo derivar casos desde los criterios</p><h3>El AC es el piso, no el techo</h3><table><thead><tr><th>Principio</th><th>Qué exige</th></tr></thead><tbody><tr><td>1</td><td>Verificar los criterios de aceptación no es probar.</td></tr><tr><td>2</td><td>Los AC definen el piso, no el techo.</td></tr><tr><td>3</td><td>Un criterio describe una condición; un caso de prueba la explora.</td></tr><tr><td>4</td><td>Relación 1:N: explotar por defecto. Colapsar a un caso exige justificarlo por escrito como trivialmente atómico.</td></tr><tr><td>5</td><td>El riesgo vive fuera del criterio.</td></tr></tbody></table><table><thead><tr><th>Técnica</th><th>Cuándo es obligatoria</th></tr></thead><tbody><tr><td>EP</td><td>Siempre, como primera lente</td></tr><tr><td>BVA</td><td>Donde exista un rango o un límite</td></tr><tr><td>State-Transition</td><td>Entidades con estado</td></tr><tr><td>Decision Table</td><td>Dos o más condiciones que interactúan</td></tr><tr><td>Pairwise</td><td>Tres o más factores combinables</td></tr><tr><td>Error guessing y charters</td><td>La capa de experiencia</td></tr><tr><td>Priorización por riesgo</td><td>Ordena el conjunto; nunca lo trunca en silencio</td></tr></tbody></table><p class="ref-notes">La cobertura nunca se reporta como "% de ACs verificados". La Test-Design Checklist es la compuerta: cada línea se responde con sí o con un N/A justificado antes de dar el plan por terminado.</p>
+      <p class="ref-kicker">test-design-doctrine · cómo derivar casos desde los criterios</p>
+      <h3>El AC es el piso, no el techo</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Principio</th>
+            <th>Qué exige</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Verificar los criterios de aceptación no es probar.</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Los AC definen el piso, no el techo.</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Un criterio describe una condición; un caso de prueba la explora.</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>
+              Relación 1:N: explotar por defecto. Colapsar a un caso exige justificarlo por escrito
+              como trivialmente atómico.
+            </td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>El riesgo vive fuera del criterio.</td>
+          </tr>
+        </tbody>
+      </table>
+      <table>
+        <thead>
+          <tr>
+            <th>Técnica</th>
+            <th>Cuándo es obligatoria</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>EP</td>
+            <td>Siempre, como primera lente</td>
+          </tr>
+          <tr>
+            <td>BVA</td>
+            <td>Donde exista un rango o un límite</td>
+          </tr>
+          <tr>
+            <td>State-Transition</td>
+            <td>Entidades con estado</td>
+          </tr>
+          <tr>
+            <td>Decision Table</td>
+            <td>Dos o más condiciones que interactúan</td>
+          </tr>
+          <tr>
+            <td>Pairwise</td>
+            <td>Tres o más factores combinables</td>
+          </tr>
+          <tr>
+            <td>Error guessing y charters</td>
+            <td>La capa de experiencia</td>
+          </tr>
+          <tr>
+            <td>Priorización por riesgo</td>
+            <td>Ordena el conjunto; nunca lo trunca en silencio</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        La cobertura nunca se reporta como "% de ACs verificados". La Test-Design Checklist es la
+        compuerta: cada línea se responde con sí o con un N/A justificado antes de dar el plan por
+        terminado.
+      </p>
     </template>
     <template id="doc7" data-phase="1" data-doc="7" data-label="Defectos">
-<p class="ref-kicker">defect-management-doctrine y traceability-linking</p><h3>Clasificar, asignar y enlazar</h3><table><thead><tr><th>Clase</th><th>Cuándo</th></tr></thead><tbody><tr><td>Bug</td><td>La funcionalidad ya está publicada por encima de Staging</td></tr><tr><td>Defect</td><td>La funcionalidad aún está antes de su publicación</td></tr><tr><td>Improvement</td><td>No rompe un AC: es una mejora o un AC sin especificar que un caso fuera del criterio descubrió</td></tr></tbody></table><p>La clase depende del ciclo de vida de la funcionalidad, no de dónde se halló. Modelo de tres ejes: el padre es la épica de proceso QA (QA Defect Management), el vínculo apunta a la historia de origen y los componentes nombran el módulo de producto.</p><ul><li>El agente se asigna como <span class="ref-mono">qa_assignee</span> y no sobrescribe un responsable existente.</li><li>Los componentes son obligatorios y la prioridad se deriva de la severidad.</li><li>La trazabilidad declarada se convierte en vínculos reales de Jira: historia a cobertura, historia a bug por causa o bloqueo, y la cascada TC → ATS → historia.</li></ul>
+      <p class="ref-kicker">defect-management-doctrine y traceability-linking</p>
+      <h3>Clasificar, asignar y enlazar</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Clase</th>
+            <th>Cuándo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Bug</td>
+            <td>La funcionalidad ya está publicada por encima de Staging</td>
+          </tr>
+          <tr>
+            <td>Defect</td>
+            <td>La funcionalidad aún está antes de su publicación</td>
+          </tr>
+          <tr>
+            <td>Improvement</td>
+            <td>
+              No rompe un AC: es una mejora o un AC sin especificar que un caso fuera del criterio
+              descubrió
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        La clase depende del ciclo de vida de la funcionalidad, no de dónde se halló. Modelo de tres
+        ejes: el padre es la épica de proceso QA (QA Defect Management), el vínculo apunta a la
+        historia de origen y los componentes nombran el módulo de producto.
+      </p>
+      <ul>
+        <li>
+          El agente se asigna como <span class="ref-mono">qa_assignee</span> y no sobrescribe un
+          responsable existente.
+        </li>
+        <li>Los componentes son obligatorios y la prioridad se deriva de la severidad.</li>
+        <li>
+          La trazabilidad declarada se convierte en vínculos reales de Jira: historia a cobertura,
+          historia a bug por causa o bloqueo, y la cascada TC → ATS → historia.
+        </li>
+      </ul>
     </template>
     <template id="doc8" data-phase="1" data-doc="8" data-label="Protocolo de decisión">
-<p class="ref-kicker">decision-protocol · si una pregunta llega a una persona</p><h3>Buscar, seguir, decidir o escalar</h3><pre>duda o bifurcación
+      <p class="ref-kicker">decision-protocol · si una pregunta llega a una persona</p>
+      <h3>Buscar, seguir, decidir o escalar</h3>
+      <pre>
+duda o bifurcación
   1 buscar en el registro --&gt; resuelto: seguirlo y citarlo
   2 no resuelto, uno de los cuatro tipos --&gt; escalar con contexto
-  3 si no --&gt; decidirlo y anotarlo (DECIDED)</pre><p>La búsqueda va primero: razonar desde cero sobre algo ya resuelto produce una segunda respuesta, no una segunda opinión. En una suite eso son dos oráculos para un mismo comportamiento.</p><div class="ref-card"><h4>Solo cuatro tipos llegan a una persona</h4><ol><li>Comportamiento del producto: el resultado esperado.</li><li>Una postura de seguridad que ninguna regla cubre.</li><li>Una acción irreversible o saliente, sin deshacer.</li><li>Lo que la columna "La persona firma" de stage-gates.md reserva.</li></ol></div><p class="ref-notes">Las dudas pequeñas se barren con la herramienta de preguntas del arnés, en rondas, cada una con opción recomendada, texto libre y "Después". Las decisiones pesadas van al deck mkd. Una sesión lanzada por otra, un subagente o una rutina nunca pregunta a la persona: envía sus pendientes a quien la lanzó.</p>
+  3 si no --&gt; decidirlo y anotarlo (DECIDED)</pre>
+      <p>
+        La búsqueda va primero: razonar desde cero sobre algo ya resuelto produce una segunda
+        respuesta, no una segunda opinión. En una suite eso son dos oráculos para un mismo
+        comportamiento.
+      </p>
+      <div class="ref-card">
+        <h4>Solo cuatro tipos llegan a una persona</h4>
+        <ol>
+          <li>Comportamiento del producto: el resultado esperado.</li>
+          <li>Una postura de seguridad que ninguna regla cubre.</li>
+          <li>Una acción irreversible o saliente, sin deshacer.</li>
+          <li>Lo que la columna "La persona firma" de stage-gates.md reserva.</li>
+        </ol>
+      </div>
+      <p class="ref-notes">
+        Las dudas pequeñas se barren con la herramienta de preguntas del arnés, en rondas, cada una
+        con opción recomendada, texto libre y "Después". Las decisiones pesadas van al deck mkd. Una
+        sesión lanzada por otra, un subagente o una rutina nunca pregunta a la persona: envía sus
+        pendientes a quien la lanzó.
+      </p>
     </template>
     <template id="doc9" data-phase="1" data-doc="9" data-label="Referencias · decidir">
-<p class="ref-kicker">tabla de referencias · diseño, defectos y decisiones</p><h3>Archivos de esta fase</h3><table><thead><tr><th>Archivo</th><th>Para qué sirve</th></tr></thead><tbody><tr><td><span class="ref-mono">test-design-doctrine.md</span></td><td>Cinco principios, modelo de cobertura y técnicas formales con sus disparadores</td></tr><tr><td><span class="ref-mono">defect-management-doctrine.md</span></td><td>Bug, Defect e Improvement por ciclo de vida, asignación, componentes y severidad a prioridad</td></tr><tr><td><span class="ref-mono">traceability-linking.md</span></td><td>De la trazabilidad declarada a vínculos reales de Jira</td></tr><tr><td><span class="ref-mono">decision-protocol.md</span></td><td>Si una pregunta llega a una persona</td></tr><tr><td><span class="ref-mono">decision-elicitation-doctrine.md</span></td><td>Cómo el arnés pregunta: barrido, deck y contrato de respuesta</td></tr><tr><td><span class="ref-mono">question-research.md</span></td><td>El brief para un subagente de investigación de preguntas</td></tr><tr><td><span class="ref-mono">adversarial-verification.md</span></td><td>El verificador que intenta refutar un hallazgo</td></tr><tr><td><span class="ref-mono">triage-veto.md</span></td><td>La lista única de vetos antes de cualquier puntaje de riesgo</td></tr><tr><td><span class="ref-mono">discovery-driven-doctrine.md</span></td><td>Vocabulario del trabajo sin historia: alcance, oráculo y resultados</td></tr><tr><td><span class="ref-mono">adr-doctrine.md</span></td><td>Cuándo una decisión de arquitectura de pruebas merece un ADR</td></tr><tr><td><span class="ref-mono">planning-ladder.md</span></td><td>Altitudes de plan MTP, FTP, STP, ATP y RTP</td></tr></tbody></table>
+      <p class="ref-kicker">tabla de referencias · diseño, defectos y decisiones</p>
+      <h3>Archivos de esta fase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Archivo</th>
+            <th>Para qué sirve</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">test-design-doctrine.md</span></td>
+            <td>Cinco principios, modelo de cobertura y técnicas formales con sus disparadores</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">defect-management-doctrine.md</span></td>
+            <td>
+              Bug, Defect e Improvement por ciclo de vida, asignación, componentes y severidad a
+              prioridad
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">traceability-linking.md</span></td>
+            <td>De la trazabilidad declarada a vínculos reales de Jira</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">decision-protocol.md</span></td>
+            <td>Si una pregunta llega a una persona</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">decision-elicitation-doctrine.md</span></td>
+            <td>Cómo el arnés pregunta: barrido, deck y contrato de respuesta</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">question-research.md</span></td>
+            <td>El brief para un subagente de investigación de preguntas</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">adversarial-verification.md</span></td>
+            <td>El verificador que intenta refutar un hallazgo</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">triage-veto.md</span></td>
+            <td>La lista única de vetos antes de cualquier puntaje de riesgo</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">discovery-driven-doctrine.md</span></td>
+            <td>Vocabulario del trabajo sin historia: alcance, oráculo y resultados</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">adr-doctrine.md</span></td>
+            <td>Cuándo una decisión de arquitectura de pruebas merece un ADR</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">planning-ladder.md</span></td>
+            <td>Altitudes de plan MTP, FTP, STP, ATP y RTP</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc10" data-phase="2" data-doc="10" data-label="Briefing de 7 componentes">
-<p class="ref-kicker">briefing-template · lo único que el subagente ve</p><h3>Un hueco en el briefing es un hueco en el subagente</h3><table><thead><tr><th>#</th><th>Componente</th><th>Contenido</th></tr></thead><tbody><tr><td>1</td><td>Goal</td><td>Una frase con el resultado</td></tr><tr><td>2</td><td>Context docs</td><td>Archivos que lee antes de actuar, con rutas absolutas</td></tr><tr><td>3</td><td>Project Standards</td><td>Reglas compactas de las skills relevantes, tomadas de REGISTRY.md (máximo cinco bloques)</td></tr><tr><td>4</td><td>Skills to load</td><td>Skills que invoca antes de llamar herramientas, como /acli</td></tr><tr><td>5</td><td>Exact instructions</td><td>Pasos numerados, cada uno con su herramienta</td></tr><tr><td>6</td><td>Report format</td><td>Un objeto JSON o viñetas con encabezados. Un despacho que inicia sesión o captura tráfico devuelve secrets_materialized y cleaned</td></tr><tr><td>7</td><td>Rules</td><td>Reglas críticas y guardas del proyecto</td></tr></tbody></table><p>Tres reglas viajan en el componente 7 de todo despacho que pueda activarlas, porque el ejecutor nunca abre la referencia que las posee:</p><ul><li>Decisiones: correr <span class="ref-mono">decision-protocol.md</span> antes de preguntar.</li><li>Identidad: cada rol inicia sesión solo por el login propio de la aplicación.</li><li>Comentarios: el código nuevo no lleva comentarios salvo una directiva de herramienta o una línea del porqué (Regla crítica #18).</li></ul>
+      <p class="ref-kicker">briefing-template · lo único que el subagente ve</p>
+      <h3>Un hueco en el briefing es un hueco en el subagente</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Componente</th>
+            <th>Contenido</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Goal</td>
+            <td>Una frase con el resultado</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Context docs</td>
+            <td>Archivos que lee antes de actuar, con rutas absolutas</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Project Standards</td>
+            <td>
+              Reglas compactas de las skills relevantes, tomadas de REGISTRY.md (máximo cinco
+              bloques)
+            </td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Skills to load</td>
+            <td>Skills que invoca antes de llamar herramientas, como /acli</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Exact instructions</td>
+            <td>Pasos numerados, cada uno con su herramienta</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Report format</td>
+            <td>
+              Un objeto JSON o viñetas con encabezados. Un despacho que inicia sesión o captura
+              tráfico devuelve secrets_materialized y cleaned
+            </td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Rules</td>
+            <td>Reglas críticas y guardas del proyecto</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Tres reglas viajan en el componente 7 de todo despacho que pueda activarlas, porque el
+        ejecutor nunca abre la referencia que las posee:
+      </p>
+      <ul>
+        <li>
+          Decisiones: correr <span class="ref-mono">decision-protocol.md</span> antes de preguntar.
+        </li>
+        <li>Identidad: cada rol inicia sesión solo por el login propio de la aplicación.</li>
+        <li>
+          Comentarios: el código nuevo no lleva comentarios salvo una directiva de herramienta o una
+          línea del porqué (Regla crítica #18).
+        </li>
+      </ul>
     </template>
     <template id="doc11" data-phase="2" data-doc="11" data-label="Patrones de despacho">
-<p class="ref-kicker">dispatch-patterns y orchestration-doctrine</p><h3>Elegir cuántos subagentes y en qué orden</h3><table><thead><tr><th>Patrón</th><th>Úsalo cuando</th><th>Cantidad</th><th>Antipatrón</th></tr></thead><tbody><tr><td>Single</td><td>Una tarea contenida que aísla el contexto principal</td><td>1</td><td>No para ediciones triviales de un archivo</td></tr><tr><td>Sequential</td><td>La etapa B necesita la salida de la A</td><td>1 por etapa</td><td>No si las etapas son independientes</td></tr><tr><td>Parallel</td><td>N tareas independientes</td><td>2-10</td><td>No más de 10 contra una misma API</td></tr><tr><td>Background</td><td>Tarea larga (más de 5 minutos) que bloquea el hilo</td><td>1</td><td>No para tareas de menos de 5 minutos</td></tr></tbody></table><p>Las compuertas se recorren en orden y gana la primera que coincide: 1) trabajo corto de 2 archivos o menos, en línea; 2) larga y vigilable, Background; 3) N trabajos independientes iguales, Parallel; 4) cada etapa consume la salida anterior, Sequential; 5) tarea no trivial que aísla el contexto, Single.</p><ul><li>El orquestador es dueño del plan; los subagentes lo ejecutan.</li><li>No se despacha sin un paso de unión de los informes.</li><li>Cada despacho es un agente nuevo: lo que debe persistir va en archivos del orquestador.</li></ul><p class="ref-notes">behavioral-layer.md espeja el registro de respuesta de AGENTS.md para un subagente que responde directo a la persona; orchestration-doctrine.md espeja la sección de orquestación.</p>
+      <p class="ref-kicker">dispatch-patterns y orchestration-doctrine</p>
+      <h3>Elegir cuántos subagentes y en qué orden</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Patrón</th>
+            <th>Úsalo cuando</th>
+            <th>Cantidad</th>
+            <th>Antipatrón</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Single</td>
+            <td>Una tarea contenida que aísla el contexto principal</td>
+            <td>1</td>
+            <td>No para ediciones triviales de un archivo</td>
+          </tr>
+          <tr>
+            <td>Sequential</td>
+            <td>La etapa B necesita la salida de la A</td>
+            <td>1 por etapa</td>
+            <td>No si las etapas son independientes</td>
+          </tr>
+          <tr>
+            <td>Parallel</td>
+            <td>N tareas independientes</td>
+            <td>2-10</td>
+            <td>No más de 10 contra una misma API</td>
+          </tr>
+          <tr>
+            <td>Background</td>
+            <td>Tarea larga (más de 5 minutos) que bloquea el hilo</td>
+            <td>1</td>
+            <td>No para tareas de menos de 5 minutos</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Las compuertas se recorren en orden y gana la primera que coincide: 1) trabajo corto de 2
+        archivos o menos, en línea; 2) larga y vigilable, Background; 3) N trabajos independientes
+        iguales, Parallel; 4) cada etapa consume la salida anterior, Sequential; 5) tarea no trivial
+        que aísla el contexto, Single.
+      </p>
+      <ul>
+        <li>El orquestador es dueño del plan; los subagentes lo ejecutan.</li>
+        <li>No se despacha sin un paso de unión de los informes.</li>
+        <li>
+          Cada despacho es un agente nuevo: lo que debe persistir va en archivos del orquestador.
+        </li>
+      </ul>
+      <p class="ref-notes">
+        behavioral-layer.md espeja el registro de respuesta de AGENTS.md para un subagente que
+        responde directo a la persona; orchestration-doctrine.md espeja la sección de orquestación.
+      </p>
     </template>
     <template id="doc12" data-phase="2" data-doc="12" data-label="Secretos y sesiones">
-<p class="ref-kicker">secret-hygiene, browser-sessions y test-accounts</p><h3>Credenciales por nombre, nunca por valor</h3><p>Una credencial se referencia solo por el nombre de su variable. El agente no abre <span class="ref-mono">.env*</span> (salvo <span class="ref-mono">.env.example</span> y los esquemas <span class="ref-mono">.env*.schema</span> comprometidos), <span class="ref-mono">.auth/**</span> ni <span class="ref-mono">.claude/settings.local.json</span>.</p><table><thead><tr><th>Necesidad</th><th>Forma segura</th></tr></thead><tbody><tr><td>Saber si una variable está definida</td><td><span class="ref-mono">bunx varlock load --agent</span></td></tr><tr><td>Escribir un valor que no es secreto</td><td><span class="ref-mono">bun run env:set KEY=value</span></td></tr><tr><td>Escribir un secreto</td><td>La persona lo escribe en su terminal o en el gestor de secretos, nunca por el chat</td></tr></tbody></table><p class="ref-notes">Nunca se corre printenv, env, echo de un secreto, set -x ni curl -v. Las sesiones de navegador siguen browser-sessions.md: un archivo de estado por ambiente y rol en <span class="ref-mono">.auth/</span>, y el login propio de la aplicación como única vía. Las cuentas desechables por rol están en test-accounts.md.</p>
+      <p class="ref-kicker">secret-hygiene, browser-sessions y test-accounts</p>
+      <h3>Credenciales por nombre, nunca por valor</h3>
+      <p>
+        Una credencial se referencia solo por el nombre de su variable. El agente no abre
+        <span class="ref-mono">.env*</span> (salvo <span class="ref-mono">.env.example</span> y los
+        esquemas <span class="ref-mono">.env*.schema</span> comprometidos),
+        <span class="ref-mono">.auth/**</span> ni
+        <span class="ref-mono">.claude/settings.local.json</span>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Necesidad</th>
+            <th>Forma segura</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Saber si una variable está definida</td>
+            <td><span class="ref-mono">bunx varlock load --agent</span></td>
+          </tr>
+          <tr>
+            <td>Escribir un valor que no es secreto</td>
+            <td><span class="ref-mono">bun run env:set KEY=value</span></td>
+          </tr>
+          <tr>
+            <td>Escribir un secreto</td>
+            <td>
+              La persona lo escribe en su terminal o en el gestor de secretos, nunca por el chat
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Nunca se corre printenv, env, echo de un secreto, set -x ni curl -v. Las sesiones de
+        navegador siguen browser-sessions.md: un archivo de estado por ambiente y rol en
+        <span class="ref-mono">.auth/</span>, y el login propio de la aplicación como única vía. Las
+        cuentas desechables por rol están en test-accounts.md.
+      </p>
     </template>
     <template id="doc13" data-phase="2" data-doc="13" data-label="Preflight y capacidades">
-<p class="ref-kicker">preflight-gate, mcp-capabilities y las doctrinas de API y base de datos</p><h3>Comprobar antes de empezar el trabajo real</h3><pre>1 resolver el ambiente (por defecto staging)
+      <p class="ref-kicker">
+        preflight-gate, mcp-capabilities y las doctrinas de API y base de datos
+      </p>
+      <h3>Comprobar antes de empezar el trabajo real</h3>
+      <pre>
+1 resolver el ambiente (por defecto staging)
 2 armar el conjunto de capacidades requeridas
 3 probar cada capacidad: GREEN o RED
 4 todo GREEN: continuar con la reanudación
-5 algún RED: resolverlo y volver a probar</pre><ul><li>Vocabulario de capacidades MCP: <span class="ref-mono">web-search</span>, <span class="ref-mono">library-docs</span>, <span class="ref-mono">db</span> y <span class="ref-mono">api-schema</span>. El prefijo de una herramienta es el servidor y el sufijo es la capacidad.</li><li>Una capacidad ausente en el punto de uso detiene el trabajo con un STOP: nunca hay un reemplazo silencioso.</li><li>API: el MCP de OpenAPI solo lee el esquema, <span class="ref-mono">bun run api:login</span> solo emite el token y curl ejecuta la llamada.</li><li>Base de datos: DBHub como herramienta de base de datos y un recetario de consultas de validación.</li></ul>
+5 algún RED: resolverlo y volver a probar</pre>
+      <ul>
+        <li>
+          Vocabulario de capacidades MCP: <span class="ref-mono">web-search</span>,
+          <span class="ref-mono">library-docs</span>, <span class="ref-mono">db</span> y
+          <span class="ref-mono">api-schema</span>. El prefijo de una herramienta es el servidor y
+          el sufijo es la capacidad.
+        </li>
+        <li>
+          Una capacidad ausente en el punto de uso detiene el trabajo con un STOP: nunca hay un
+          reemplazo silencioso.
+        </li>
+        <li>
+          API: el MCP de OpenAPI solo lee el esquema,
+          <span class="ref-mono">bun run api:login</span> solo emite el token y curl ejecuta la
+          llamada.
+        </li>
+        <li>
+          Base de datos: DBHub como herramienta de base de datos y un recetario de consultas de
+          validación.
+        </li>
+      </ul>
     </template>
     <template id="doc14" data-phase="2" data-doc="14" data-label="Referencias · delegar">
-<p class="ref-kicker">tabla de referencias · orquestación, herramientas y entorno</p><h3>Archivos de esta fase</h3><table><thead><tr><th>Archivo</th><th>Para qué sirve</th></tr></thead><tbody><tr><td><span class="ref-mono">briefing-template.md</span></td><td>Plantilla de siete componentes con ejemplos por patrón</td></tr><tr><td><span class="ref-mono">dispatch-patterns.md</span></td><td>Tabla y heurística para elegir el patrón</td></tr><tr><td><span class="ref-mono">orchestration-doctrine.md</span></td><td>Espejo cacheable de la sección de orquestación de AGENTS.md</td></tr><tr><td><span class="ref-mono">behavioral-layer.md</span></td><td>Espejo del registro de respuesta para subagentes</td></tr><tr><td><span class="ref-mono">skill-composition-strategy.md</span></td><td>Niveles T1 a T4 y contrato de composición</td></tr><tr><td><span class="ref-mono">skill-resolver.md</span></td><td>Protocolo para resolver skills desde el registro</td></tr><tr><td><span class="ref-mono">preflight-gate.md</span></td><td>Sondeo de herramientas, MCP, CLI y credenciales antes de empezar</td></tr><tr><td><span class="ref-mono">mcp-capabilities.md</span></td><td>Vocabulario de capacidades y el STOP en el punto de uso</td></tr><tr><td><span class="ref-mono">mcp-atlassian-optin.md</span></td><td>El bloque opcional del MCP de Atlassian y el contrato de paridad</td></tr><tr><td><span class="ref-mono">api-testing-doctrine.md</span></td><td>Esquema, token y llamada: tres herramientas distintas</td></tr><tr><td><span class="ref-mono">db-testing-doctrine.md</span></td><td>DBHub, variables DBHUB_* y recetario de consultas</td></tr><tr><td><span class="ref-mono">browser-sessions.md</span></td><td>Qué sesión de navegador y de quién es el login</td></tr><tr><td><span class="ref-mono">secret-hygiene.md</span></td><td>Canon de la Regla crítica #1</td></tr><tr><td><span class="ref-mono">test-accounts.md</span></td><td>Cuentas desechables por rol en un dominio de entrada</td></tr><tr><td><span class="ref-mono">acli-integration.md</span></td><td>Qué slug, estado y campo enviar a /acli en este repositorio</td></tr><tr><td><span class="ref-mono">jira-publishing-gotchas.md</span></td><td>Bordes de Markdown a ADF que dan HTTP 400</td></tr></tbody></table>
+      <p class="ref-kicker">tabla de referencias · orquestación, herramientas y entorno</p>
+      <h3>Archivos de esta fase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Archivo</th>
+            <th>Para qué sirve</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">briefing-template.md</span></td>
+            <td>Plantilla de siete componentes con ejemplos por patrón</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">dispatch-patterns.md</span></td>
+            <td>Tabla y heurística para elegir el patrón</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">orchestration-doctrine.md</span></td>
+            <td>Espejo cacheable de la sección de orquestación de AGENTS.md</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">behavioral-layer.md</span></td>
+            <td>Espejo del registro de respuesta para subagentes</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-composition-strategy.md</span></td>
+            <td>Niveles T1 a T4 y contrato de composición</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-resolver.md</span></td>
+            <td>Protocolo para resolver skills desde el registro</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">preflight-gate.md</span></td>
+            <td>Sondeo de herramientas, MCP, CLI y credenciales antes de empezar</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">mcp-capabilities.md</span></td>
+            <td>Vocabulario de capacidades y el STOP en el punto de uso</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">mcp-atlassian-optin.md</span></td>
+            <td>El bloque opcional del MCP de Atlassian y el contrato de paridad</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">api-testing-doctrine.md</span></td>
+            <td>Esquema, token y llamada: tres herramientas distintas</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">db-testing-doctrine.md</span></td>
+            <td>DBHub, variables DBHUB_* y recetario de consultas</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">browser-sessions.md</span></td>
+            <td>Qué sesión de navegador y de quién es el login</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">secret-hygiene.md</span></td>
+            <td>Canon de la Regla crítica #1</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">test-accounts.md</span></td>
+            <td>Cuentas desechables por rol en un dominio de entrada</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">acli-integration.md</span></td>
+            <td>Qué slug, estado y campo enviar a /acli en este repositorio</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">jira-publishing-gotchas.md</span></td>
+            <td>Bordes de Markdown a ADF que dan HTTP 400</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Gates de etapa">
-<p class="ref-kicker">stage-gates · definición de hecho por etapa</p><h3>Una etapa no termina porque el subagente haya vuelto</h3><p>El orquestador nombra la definición de hecho en el briefing, verifica cada punto contra el informe y los archivos antes de registrar el checkpoint, y trata un punto incumplido como NEEDS REVISION. Un N/A cuenta solo si está declarado.</p><table><thead><tr><th>Etapa</th><th>Skill dueña</th></tr></thead><tbody><tr><td>Shift-Left</td><td><span class="ref-mono">shift-left-testing</span></td></tr><tr><td>Planning</td><td><span class="ref-mono">sprint-testing</span></td></tr><tr><td>Execution</td><td><span class="ref-mono">sprint-testing</span> / <span class="ref-mono">exploratory-testing</span></td></tr><tr><td>Reporting</td><td><span class="ref-mono">sprint-testing</span></td></tr><tr><td>Documentation</td><td><span class="ref-mono">test-documentation</span></td></tr><tr><td>Automation</td><td><span class="ref-mono">test-automation</span></td></tr><tr><td>Regression</td><td><span class="ref-mono">regression-testing</span></td></tr><tr><td>Observation</td><td>Sin skill dueña: se declara, no se implementa</td></tr></tbody></table><p class="ref-notes">Toda etapa cierra con el verificador ligero de ocho líneas: artefactos, vínculos, estados, responsable, padre y componentes, campos escritos, checkpoint y pie de sesión. Cada línea es YES o un N/A con motivo; una línea en blanco es un verificador fallido.</p>
+      <p class="ref-kicker">stage-gates · definición de hecho por etapa</p>
+      <h3>Una etapa no termina porque el subagente haya vuelto</h3>
+      <p>
+        El orquestador nombra la definición de hecho en el briefing, verifica cada punto contra el
+        informe y los archivos antes de registrar el checkpoint, y trata un punto incumplido como
+        NEEDS REVISION. Un N/A cuenta solo si está declarado.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Etapa</th>
+            <th>Skill dueña</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Shift-Left</td>
+            <td><span class="ref-mono">shift-left-testing</span></td>
+          </tr>
+          <tr>
+            <td>Planning</td>
+            <td><span class="ref-mono">sprint-testing</span></td>
+          </tr>
+          <tr>
+            <td>Execution</td>
+            <td>
+              <span class="ref-mono">sprint-testing</span> /
+              <span class="ref-mono">exploratory-testing</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Reporting</td>
+            <td><span class="ref-mono">sprint-testing</span></td>
+          </tr>
+          <tr>
+            <td>Documentation</td>
+            <td><span class="ref-mono">test-documentation</span></td>
+          </tr>
+          <tr>
+            <td>Automation</td>
+            <td><span class="ref-mono">test-automation</span></td>
+          </tr>
+          <tr>
+            <td>Regression</td>
+            <td><span class="ref-mono">regression-testing</span></td>
+          </tr>
+          <tr>
+            <td>Observation</td>
+            <td>Sin skill dueña: se declara, no se implementa</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Toda etapa cierra con el verificador ligero de ocho líneas: artefactos, vínculos, estados,
+        responsable, padre y componentes, campos escritos, checkpoint y pie de sesión. Cada línea es
+        YES o un N/A con motivo; una línea en blanco es un verificador fallido.
+      </p>
     </template>
     <template id="doc16" data-phase="3" data-doc="16" data-label="Ciclo de vida de artefactos">
-<p class="ref-kicker">artifact-lifecycle · en qué estado vive cada artefacto</p><h3>Un artefacto que nunca se mueve parece que nadie lo trabajó</h3><table><thead><tr><th>Artefacto</th><th>Nace en</th><th>Termina en</th></tr></thead><tbody><tr><td>ATP</td><td>planning</td><td>completed</td></tr><tr><td>STP / FTP</td><td>planning</td><td>completed</td></tr><tr><td>RTP</td><td>planning</td><td>ready (de larga vida)</td></tr><tr><td>ATR / STR / RTR</td><td>active</td><td>close</td></tr><tr><td>Test (TC)</td><td>draft</td><td>según el flujo de automatización</td></tr><tr><td>Bug / Defect / Improvement</td><td>open</td><td>closed</td></tr><tr><td>Épicas de proceso QA</td><td>backlog</td><td>nunca se mueven</td></tr></tbody></table><ul><li>El agente se asigna como responsable de todo artefacto QA al crearlo: Xray rechaza editar un plan ajeno.</li><li>Si falta el slug de una transición: listar las transiciones vivas, proponer la más cercana en una sola pregunta, ejecutar el id vivo y recomendar <span class="ref-mono">bun run jira:sync-workflows</span>.</li><li>Se pregunta antes de tocar un artefacto que otra persona posee.</li></ul>
+      <p class="ref-kicker">artifact-lifecycle · en qué estado vive cada artefacto</p>
+      <h3>Un artefacto que nunca se mueve parece que nadie lo trabajó</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Artefacto</th>
+            <th>Nace en</th>
+            <th>Termina en</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ATP</td>
+            <td>planning</td>
+            <td>completed</td>
+          </tr>
+          <tr>
+            <td>STP / FTP</td>
+            <td>planning</td>
+            <td>completed</td>
+          </tr>
+          <tr>
+            <td>RTP</td>
+            <td>planning</td>
+            <td>ready (de larga vida)</td>
+          </tr>
+          <tr>
+            <td>ATR / STR / RTR</td>
+            <td>active</td>
+            <td>close</td>
+          </tr>
+          <tr>
+            <td>Test (TC)</td>
+            <td>draft</td>
+            <td>según el flujo de automatización</td>
+          </tr>
+          <tr>
+            <td>Bug / Defect / Improvement</td>
+            <td>open</td>
+            <td>closed</td>
+          </tr>
+          <tr>
+            <td>Épicas de proceso QA</td>
+            <td>backlog</td>
+            <td>nunca se mueven</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>
+          El agente se asigna como responsable de todo artefacto QA al crearlo: Xray rechaza editar
+          un plan ajeno.
+        </li>
+        <li>
+          Si falta el slug de una transición: listar las transiciones vivas, proponer la más cercana
+          en una sola pregunta, ejecutar el id vivo y recomendar
+          <span class="ref-mono">bun run jira:sync-workflows</span>.
+        </li>
+        <li>Se pregunta antes de tocar un artefacto que otra persona posee.</li>
+      </ul>
     </template>
     <template id="doc17" data-phase="3" data-doc="17" data-label="Pie de sesión y evidencia">
-<p class="ref-kicker">session-footer-contract y evidence-conventions</p><h3>Lo que el agente dice sin que se lo pidan</h3><p>Antes de decir que una sesión terminó, el agente imprime dos bloques en el chat. Nunca van a un comentario de Jira ni al ATR.</p><ul><li>Rutas de evidencia: la ruta relativa de cada captura en el momento en que existe, y la lista completa al cerrar, con las anotaciones de bugs primero. Solo cuentan archivos verificados en disco.</li><li>Pie de herramientas: skills cargadas, MCPs y CLIs realmente usados, una línea por nivel de la pirámide tocado, con "none" para los no tocados, y los refinamientos propuestos.</li></ul><table><thead><tr><th>Cubo de evidencia</th><th>Qué es</th></tr></thead><tbody><tr><td>A</td><td>Logs automáticos de la herramienta: ruido, en su directorio propio</td></tr><tr><td>B</td><td>Evidencia real capturada a propósito, siempre con destino explícito en la carpeta evidence/ del ticket</td></tr><tr><td>C</td><td>Intermedios de anotación: solo en el borrador de la sesión, desechables</td></tr></tbody></table><p class="ref-notes">Un trace o un HAR es material de sesión hasta que se limpia.</p>
+      <p class="ref-kicker">session-footer-contract y evidence-conventions</p>
+      <h3>Lo que el agente dice sin que se lo pidan</h3>
+      <p>
+        Antes de decir que una sesión terminó, el agente imprime dos bloques en el chat. Nunca van a
+        un comentario de Jira ni al ATR.
+      </p>
+      <ul>
+        <li>
+          Rutas de evidencia: la ruta relativa de cada captura en el momento en que existe, y la
+          lista completa al cerrar, con las anotaciones de bugs primero. Solo cuentan archivos
+          verificados en disco.
+        </li>
+        <li>
+          Pie de herramientas: skills cargadas, MCPs y CLIs realmente usados, una línea por nivel de
+          la pirámide tocado, con "none" para los no tocados, y los refinamientos propuestos.
+        </li>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Cubo de evidencia</th>
+            <th>Qué es</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A</td>
+            <td>Logs automáticos de la herramienta: ruido, en su directorio propio</td>
+          </tr>
+          <tr>
+            <td>B</td>
+            <td>
+              Evidencia real capturada a propósito, siempre con destino explícito en la carpeta
+              evidence/ del ticket
+            </td>
+          </tr>
+          <tr>
+            <td>C</td>
+            <td>Intermedios de anotación: solo en el borrador de la sesión, desechables</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">Un trace o un HAR es material de sesión hasta que se limpia.</p>
     </template>
     <template id="doc18" data-phase="3" data-doc="18" data-label="Refinamientos y feedback">
-<p class="ref-kicker">skill-refinement-protocol y upstream-feedback</p><h3>Una sesión propone, una persona aprueba</h3><table><thead><tr><th>Criterio</th><th>Falla cuando</th></tr></thead><tbody><tr><td>1 Estable: verdadero también el próximo sprint</td><td>trata de este ticket, esta compilación o esta semana</td></tr><tr><td>2 No regenerable: ningún comando lo produce desde una fuente</td><td>es un hecho que pertenece a .context/</td></tr><tr><td>3 Cambia lo que el agente hará</td><td>es una narración</td></tr><tr><td>4 Pagada: fecha, etiqueta de sesión y qué se midió</td><td>es una corazonada</td></tr></tbody></table><p>Una lección que cumple los cuatro criterios se agrega como bloque a <span class="ref-mono">refinements.md</span> dentro del alcance de la skill en ejecución. La sesión nunca aplica sus propuestas: la persona responde aplicar o descartar por entrada.</p><p>Un problema de la skill base se redacta como borrador sin datos del proyecto. El repositorio destino se resuelve en este orden: <span class="ref-mono">UPEX_TEMPLATE_REPO</span>, el campo template de <span class="ref-mono">.template/installer.lock.json</span> y, si ninguno existe, este checkout es el boilerplate y se corrige local con <span class="ref-mono">/framework-development</span>. Abrir el issue requiere un OK explícito.</p>
+      <p class="ref-kicker">skill-refinement-protocol y upstream-feedback</p>
+      <h3>Una sesión propone, una persona aprueba</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Criterio</th>
+            <th>Falla cuando</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1 Estable: verdadero también el próximo sprint</td>
+            <td>trata de este ticket, esta compilación o esta semana</td>
+          </tr>
+          <tr>
+            <td>2 No regenerable: ningún comando lo produce desde una fuente</td>
+            <td>es un hecho que pertenece a .context/</td>
+          </tr>
+          <tr>
+            <td>3 Cambia lo que el agente hará</td>
+            <td>es una narración</td>
+          </tr>
+          <tr>
+            <td>4 Pagada: fecha, etiqueta de sesión y qué se midió</td>
+            <td>es una corazonada</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Una lección que cumple los cuatro criterios se agrega como bloque a
+        <span class="ref-mono">refinements.md</span> dentro del alcance de la skill en ejecución. La
+        sesión nunca aplica sus propuestas: la persona responde aplicar o descartar por entrada.
+      </p>
+      <p>
+        Un problema de la skill base se redacta como borrador sin datos del proyecto. El repositorio
+        destino se resuelve en este orden: <span class="ref-mono">UPEX_TEMPLATE_REPO</span>, el
+        campo template de <span class="ref-mono">.template/installer.lock.json</span> y, si ninguno
+        existe, este checkout es el boilerplate y se corrige local con
+        <span class="ref-mono">/framework-development</span>. Abrir el issue requiere un OK
+        explícito.
+      </p>
     </template>
     <template id="doc19" data-phase="3" data-doc="19" data-label="Cuando una regla cambia">
-<p class="ref-kicker">SKILL.md · decks de referencia y orden de actualización</p><h3>La prosa es la fuente</h3><pre>1 editar la referencia que posee la regla
+      <p class="ref-kicker">SKILL.md · decks de referencia y orden de actualización</p>
+      <h3>La prosa es la fuente</h3>
+      <pre>
+1 editar la referencia que posee la regla
 2 bun run skills:registry
-3 refrescar el deck en packages/decks/agentic-qa-core/</pre><p>Ese orden mantiene alineados la prosa, el registro y los decks. La skill aloja tres decks de referencia para personas:</p><table><thead><tr><th>Archivo</th><th>Enseña</th></tr></thead><tbody><tr><td><span class="ref-mono">naming-conventions.es.html</span></td><td>El Naming Codex: formato de título de cada artefacto en siete capas</td></tr><tr><td><span class="ref-mono">skills-io-flow.es.html</span></td><td>Qué lee, carga y produce cada skill en el flujo de la historia</td></tr><tr><td><span class="ref-mono">output-style.es.html</span></td><td>El contrato del estilo de respuesta: capas y disparadores de cambio de registro</td></tr></tbody></table><p class="ref-notes">La prosa comprometida nombra la fuente de verdad y no su valor actual (Regla crítica #17); volatile-facts.md define las cinco categorías y el escape volatile-ok.</p>
+3 refrescar el deck en packages/decks/agentic-qa-core/</pre>
+      <p>
+        Ese orden mantiene alineados la prosa, el registro y los decks. La skill aloja tres decks de
+        referencia para personas:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Archivo</th>
+            <th>Enseña</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">naming-conventions.es.html</span></td>
+            <td>El Naming Codex: formato de título de cada artefacto en siete capas</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skills-io-flow.es.html</span></td>
+            <td>Qué lee, carga y produce cada skill en el flujo de la historia</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">output-style.es.html</span></td>
+            <td>El contrato del estilo de respuesta: capas y disparadores de cambio de registro</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        La prosa comprometida nombra la fuente de verdad y no su valor actual (Regla crítica #17);
+        volatile-facts.md define las cinco categorías y el escape volatile-ok.
+      </p>
     </template>
     <template id="doc20" data-phase="3" data-doc="20" data-label="Referencias · cerrar">
-<p class="ref-kicker">tabla de referencias · ciclo, sesión y evidencia</p><h3>Archivos de esta fase</h3><table><thead><tr><th>Archivo</th><th>Para qué sirve</th></tr></thead><tbody><tr><td><span class="ref-mono">stage-gates.md</span></td><td>Definición de hecho y contrato agéntico por etapa</td></tr><tr><td><span class="ref-mono">artifact-lifecycle.md</span></td><td>Estado de cada artefacto, quién lo mueve y el verificador ligero</td></tr><tr><td><span class="ref-mono">session-management.md</span></td><td>Plan primero, checkpoint por etapa y reanudación bajo .session/</td></tr><tr><td><span class="ref-mono">session-footer-contract.md</span></td><td>Los dos bloques que el agente muestra al cerrar</td></tr><tr><td><span class="ref-mono">evidence-conventions.md</span></td><td>Tres cubos de evidencia y la regla de verificar en disco</td></tr><tr><td><span class="ref-mono">evidence-page.md</span></td><td>Puntero a la skill evidence-artifact</td></tr><tr><td><span class="ref-mono">skill-refinement-protocol.md</span></td><td>Cómo una sesión propone una lección para una skill</td></tr><tr><td><span class="ref-mono">skill-scaffold.md</span></td><td>El contrato con el que nace toda skill T1</td></tr><tr><td><span class="ref-mono">upstream-feedback.md</span></td><td>Cómo reportar un problema de una skill al boilerplate</td></tr><tr><td><span class="ref-mono">volatile-facts.md</span></td><td>Canon de la Regla crítica #17</td></tr></tbody></table>
+      <p class="ref-kicker">tabla de referencias · ciclo, sesión y evidencia</p>
+      <h3>Archivos de esta fase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Archivo</th>
+            <th>Para qué sirve</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">stage-gates.md</span></td>
+            <td>Definición de hecho y contrato agéntico por etapa</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">artifact-lifecycle.md</span></td>
+            <td>Estado de cada artefacto, quién lo mueve y el verificador ligero</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">session-management.md</span></td>
+            <td>Plan primero, checkpoint por etapa y reanudación bajo .session/</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">session-footer-contract.md</span></td>
+            <td>Los dos bloques que el agente muestra al cerrar</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">evidence-conventions.md</span></td>
+            <td>Tres cubos de evidencia y la regla de verificar en disco</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">evidence-page.md</span></td>
+            <td>Puntero a la skill evidence-artifact</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-refinement-protocol.md</span></td>
+            <td>Cómo una sesión propone una lección para una skill</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-scaffold.md</span></td>
+            <td>El contrato con el que nace toda skill T1</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">upstream-feedback.md</span></td>
+            <td>Cómo reportar un problema de una skill al boilerplate</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">volatile-facts.md</span></td>
+            <td>Canon de la Regla crítica #17</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "La skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocación",
-    "kind": "open",
-    "words": [
-      "Directa. La persona pregunta qué doctrina compartida aplica a su tarea. El agente carga la skill y abre solo la referencia que el pedido necesita.",
-      "Por declaración. Una skill de flujo, como /sprint-testing, lista en su bloque Dependencies las referencias que carga. Las reglas de AGENTS.md citan los mismos archivos."
-    ]
-  },
-  {
-    "title": "Archivos",
-    "kind": "open",
-    "words": [
-      "SKILL.md es la puerta: resume las reglas compactas, la tabla de referencias y lo que la skill no hace. Es pasiva: no crea ni modifica archivos.",
-      "references/ guarda la doctrina, un archivo por tema. El agente abre solo los que el bloque Dependencies de la skill llamadora nombra.",
-      "stage-gates.md fija qué debe cumplirse antes de pasar a la etapa siguiente. El agente la consulta al cerrar una etapa.",
-      "briefing-template.md define los siete componentes de cada despacho a un subagente. El agente la consulta al delegar."
-    ]
-  },
-  {
-    "title": "Mapa · Cargar",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "El agente decide qué doctrina necesita el trabajo y abre solo esos archivos."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Pedido",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Declarada",
-        "/sprint-testing DEMO-42",
-        "El agente lee el bloque Dependencies de la skill antes de diseñar casos."
-      ],
-      [
-        "Directa",
-        "/agentic-qa-core test-design-doctrine DEMO-42",
-        "Abre solo esa referencia y resume lo que aplica a DEMO-42."
-      ]
-    ],
-    "words": [
-      "Una skill de flujo arranca con un ticket. Antes del trabajo que lo requiere, el agente revisa qué referencias de agentic-qa-core declara esa skill.",
-      "Si la persona nombra la doctrina, el agente abre únicamente ese archivo. La skill no ejecuta flujos ni crea archivos por su cuenta."
-    ],
-    "phase": 0,
-    "doc": 2,
-    "cargo": ""
-  },
-  {
-    "kind": "edit",
-    "title": "Dependencies",
-    "meta": [
-      "skills",
-      "sprint-testing"
-    ],
-    "frames": [
-      [
-        "SKILL.md",
-        "## Dependencies",
-        "Requires `agentic-qa-core`.",
-        "Loads on demand:",
-        "- agentic-qa-core/references/briefing-template.md",
-        "- agentic-qa-core/references/dispatch-patterns.md",
-        "4"
-      ],
-      [
-        "SKILL.md",
-        "## Dependencies",
-        "Requires `agentic-qa-core`.",
-        "Loads on demand:",
-        "- agentic-qa-core/references/briefing-template.md",
-        "- agentic-qa-core/references/dispatch-patterns.md",
-        "5"
-      ],
-      [
-        "SKILL.md",
-        "## Compact Rules",
-        "- Load only the files named",
-        "  by the Dependencies block.",
-        "- Never preload the whole",
-        "  reference set.",
-        "2"
-      ]
-    ],
-    "words": [
-      "El bloque Dependencies enumera las referencias que la skill usa. El agente lo lee y toma ese listado como el alcance de la carga.",
-      "Cada línea nombra un archivo de agentic-qa-core/references/. El bloque es documentación: ningún mecanismo lo conecta solo, así que el agente abre los archivos por su cuenta.",
-      "La regla compacta prohíbe precargar todo el conjunto. Un archivo que no figura en el bloque no se abre."
-    ],
-    "phase": 0,
-    "doc": 3,
-    "cargo": "Dependencies"
-  },
-  {
-    "kind": "term",
-    "title": "Referencias",
-    "meta": [
-      "qa / skills"
-    ],
-    "frames": [
-      [
-        "ls .agents/skills/agentic-qa-core",
-        "SKILL.md   references/"
-      ],
-      [
-        "rg -l \"agentic-qa-core/references\" .agents/skills",
-        "✓ las skills de flujo la declaran"
-      ],
-      [
-        "Read references/stage-gates.md",
-        "✓ definición de hecho de la etapa"
-      ]
-    ],
-    "words": [
-      "El agente comprueba qué contiene la carpeta de la skill. Solo hay SKILL.md y references/: no hay scripts ni plantillas que ejecutar.",
-      "Para saber quién la usa, busca el nombre de la carpeta de referencias en las demás skills. Cada coincidencia es una skill que depende de esta doctrina.",
-      "El agente abre el archivo que necesita en ese momento, por ejemplo stage-gates.md al cerrar una etapa, y no otro."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "Referencias"
-  },
-  {
-    "title": "Repaso · Cargar",
-    "kind": "quiz",
-    "name": "Cargar",
-    "phase": 0,
-    "questions": [
-      [
-        "Quién decide qué referencias se cargan?",
-        [
-          "El bloque Dependencies de la skill llamadora",
-          "Siempre se cargan todas",
-          "El nombre de la rama"
+          {
+            title: 'La skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocación',
+            kind: 'open',
+            words: [
+              'Directa. La persona pregunta qué doctrina compartida aplica a su tarea. El agente carga la skill y abre solo la referencia que el pedido necesita.',
+              'Por declaración. Una skill de flujo, como /sprint-testing, lista en su bloque Dependencies las referencias que carga. Las reglas de AGENTS.md citan los mismos archivos.',
+            ],
+          },
+          {
+            title: 'Archivos',
+            kind: 'open',
+            words: [
+              'SKILL.md es la puerta: resume las reglas compactas, la tabla de referencias y lo que la skill no hace. Es pasiva: no crea ni modifica archivos.',
+              'references/ guarda la doctrina, un archivo por tema. El agente abre solo los que el bloque Dependencies de la skill llamadora nombra.',
+              'stage-gates.md fija qué debe cumplirse antes de pasar a la etapa siguiente. El agente la consulta al cerrar una etapa.',
+              'briefing-template.md define los siete componentes de cada despacho a un subagente. El agente la consulta al delegar.',
+            ],
+          },
+          {
+            title: 'Mapa · Cargar',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'El agente decide qué doctrina necesita el trabajo y abre solo esos archivos.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Pedido',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Declarada',
+                '/sprint-testing DEMO-42',
+                'El agente lee el bloque Dependencies de la skill antes de diseñar casos.',
+              ],
+              [
+                'Directa',
+                '/agentic-qa-core test-design-doctrine DEMO-42',
+                'Abre solo esa referencia y resume lo que aplica a DEMO-42.',
+              ],
+            ],
+            words: [
+              'Una skill de flujo arranca con un ticket. Antes del trabajo que lo requiere, el agente revisa qué referencias de agentic-qa-core declara esa skill.',
+              'Si la persona nombra la doctrina, el agente abre únicamente ese archivo. La skill no ejecuta flujos ni crea archivos por su cuenta.',
+            ],
+            phase: 0,
+            doc: 2,
+            cargo: '',
+          },
+          {
+            kind: 'edit',
+            title: 'Dependencies',
+            meta: ['skills', 'sprint-testing'],
+            frames: [
+              [
+                'SKILL.md',
+                '## Dependencies',
+                'Requires `agentic-qa-core`.',
+                'Loads on demand:',
+                '- agentic-qa-core/references/briefing-template.md',
+                '- agentic-qa-core/references/dispatch-patterns.md',
+                '4',
+              ],
+              [
+                'SKILL.md',
+                '## Dependencies',
+                'Requires `agentic-qa-core`.',
+                'Loads on demand:',
+                '- agentic-qa-core/references/briefing-template.md',
+                '- agentic-qa-core/references/dispatch-patterns.md',
+                '5',
+              ],
+              [
+                'SKILL.md',
+                '## Compact Rules',
+                '- Load only the files named',
+                '  by the Dependencies block.',
+                '- Never preload the whole',
+                '  reference set.',
+                '2',
+              ],
+            ],
+            words: [
+              'El bloque Dependencies enumera las referencias que la skill usa. El agente lo lee y toma ese listado como el alcance de la carga.',
+              'Cada línea nombra un archivo de agentic-qa-core/references/. El bloque es documentación: ningún mecanismo lo conecta solo, así que el agente abre los archivos por su cuenta.',
+              'La regla compacta prohíbe precargar todo el conjunto. Un archivo que no figura en el bloque no se abre.',
+            ],
+            phase: 0,
+            doc: 3,
+            cargo: 'Dependencies',
+          },
+          {
+            kind: 'term',
+            title: 'Referencias',
+            meta: ['qa / skills'],
+            frames: [
+              ['ls .agents/skills/agentic-qa-core', 'SKILL.md   references/'],
+              [
+                'rg -l "agentic-qa-core/references" .agents/skills',
+                '✓ las skills de flujo la declaran',
+              ],
+              ['Read references/stage-gates.md', '✓ definición de hecho de la etapa'],
+            ],
+            words: [
+              'El agente comprueba qué contiene la carpeta de la skill. Solo hay SKILL.md y references/: no hay scripts ni plantillas que ejecutar.',
+              'Para saber quién la usa, busca el nombre de la carpeta de referencias en las demás skills. Cada coincidencia es una skill que depende de esta doctrina.',
+              'El agente abre el archivo que necesita en ese momento, por ejemplo stage-gates.md al cerrar una etapa, y no otro.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'Referencias',
+          },
+          {
+            title: 'Repaso · Cargar',
+            kind: 'quiz',
+            name: 'Cargar',
+            phase: 0,
+            questions: [
+              [
+                'Quién decide qué referencias se cargan?',
+                [
+                  'El bloque Dependencies de la skill llamadora',
+                  'Siempre se cargan todas',
+                  'El nombre de la rama',
+                ],
+                0,
+                'La skill llamadora declara lo que usa y el agente abre solo eso.',
+              ],
+              [
+                'Qué crea o modifica agentic-qa-core?',
+                [
+                  'Los artefactos de Jira',
+                  'Nada: es una skill pasiva',
+                  'Los archivos de .context/',
+                ],
+                1,
+                'No tiene ruta de escritura propia. El trabajo lo ejecutan las skills de flujo.',
+              ],
+              [
+                'Qué pasa con una referencia que no figura en el bloque?',
+                ['Se precarga por si acaso', 'No se abre', 'Se copia a la skill'],
+                1,
+                'La regla compacta pide no precargar el conjunto completo.',
+              ],
+            ],
+            summary: 'El agente decide qué doctrina necesita el trabajo y abre solo esos archivos.',
+          },
+          {
+            title: 'Mapa · Decidir',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Diseño de casos',
+            meta: ['specs', 'profile'],
+            frames: [
+              [
+                'ac-cases.md',
+                '# DEMO-42 · alias',
+                'AC: alias from 3 to 10 chars',
+                'EP: valid, short, long',
+                'BVA: 2 · 3 · 10 · 11',
+                '1 AC → 4 cases',
+                '4',
+              ],
+              [
+                'states.md',
+                '# Alias states',
+                'draft → active     allowed',
+                'draft → deleted    denied',
+                'Verify final state',
+                'State-Transition',
+                '3',
+              ],
+              [
+                'risk.md',
+                '# Risk beyond the AC',
+                'Alias with an emoji',
+                'Double click on save',
+                'Role without permission',
+                '3 extra cases',
+                '2',
+              ],
+            ],
+            words: [
+              'El agente trata el criterio como el piso. Un AC con rango se explota en varios casos: particiones de equivalencia y valores justo en cada límite.',
+              'Si el campo cambia de estado, añade una tabla de transiciones permitidas y prohibidas. Las técnicas se eligen por su disparador, no por costumbre.',
+              'Después busca riesgo que el criterio no menciona. Esos casos suben la cobertura por encima del AC. Un solo caso por AC exige justificar que es trivialmente atómico.',
+            ],
+            phase: 1,
+            doc: 6,
+            cargo: 'DEMO-42',
+          },
+          {
+            kind: 'jira',
+            title: 'Defecto',
+            meta: ['DEMO-91', 'Alias no se guarda', 'Open'],
+            frames: [
+              ['Clase', 'Defect · funcionalidad sin publicar'],
+              ['Padre', 'QA Defect Management'],
+              ['Componente', 'Profile'],
+              ['QA Assignee', 'el agente, si estaba vacío'],
+            ],
+            words: [
+              'El agente clasifica por el ciclo de vida de la funcionalidad, no por dónde la encontró. Una funcionalidad ya publicada por encima de Staging da un Bug. Una aún sin publicar da un Defect.',
+              'El padre es la épica de proceso de QA, nunca una épica de producto. Los defectos cuelgan de QA Defect Management.',
+              'El componente es obligatorio y nombra el módulo afectado. La historia de origen se enlaza con un vínculo de Jira y la prioridad se deriva de la severidad.',
+              'El agente se asigna como QA Assignee. Si ya había un responsable, no lo sobrescribe. Una mejora no rompe un AC: nace de un caso que va más allá del criterio.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-91',
+          },
+          {
+            kind: 'chat',
+            title: 'Decisión',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Acordado',
+                'Qué ambiente uso para DEMO-42?',
+                'El plan aprobado fija staging. El agente lo sigue y cita la fuente.',
+              ],
+              [
+                'Técnica',
+                'Qué fixture uso para el alias?',
+                'No está en el registro. Es una decisión técnica dentro del plan: DECIDED, y la informa.',
+              ],
+              [
+                'Escalada',
+                'Qué debe pasar con un alias duplicado?',
+                'Es comportamiento del producto. El agente lo escala a la persona con lo que encontró.',
+              ],
+            ],
+            words: [
+              'Ante una duda, el agente busca primero en el registro: plan de la sesión, decisiones guardadas, ADR y comentarios sincronizados. Si ya está resuelto, lo sigue y lo cita.',
+              'Si no está resuelto y es una decisión técnica dentro del plan aprobado, la toma, la anota como DECIDED con la opción que descartó y sigue.',
+              'Solo cuatro tipos llegan a una persona: comportamiento del producto, una postura de seguridad nueva, una acción irreversible o saliente, y lo que la etapa reserva a la firma de una persona.',
+            ],
+            phase: 1,
+            doc: 8,
+            cargo: 'Decisión',
+          },
+          {
+            title: 'Repaso · Decidir',
+            kind: 'quiz',
+            name: 'Decidir',
+            phase: 1,
+            questions: [
+              [
+                'Un AC dice "alias de 3 a 10 caracteres". Qué hace el agente?',
+                [
+                  'Un solo caso con 5 caracteres',
+                  'Varios casos: particiones y límites',
+                  'Ningún caso: ya está en el AC',
+                ],
+                1,
+                'El AC es el piso. Los rangos piden valores justo en cada límite.',
+              ],
+              [
+                'Cómo clasifica una falla en una funcionalidad aún sin publicar?',
+                ['Bug', 'Defect', 'Improvement'],
+                1,
+                'Se clasifica por el ciclo de vida de la funcionalidad: antes de publicar es un Defect.',
+              ],
+              [
+                'Cuál de estas dudas llega a una persona?',
+                [
+                  'Qué fixture usar',
+                  'El resultado esperado de un alias duplicado',
+                  'Qué ambiente usar si el plan ya lo fija',
+                ],
+                1,
+                'El comportamiento esperado del producto es el oráculo, y solo una persona lo define.',
+              ],
+            ],
+            summary:
+              'El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado.',
+          },
+          {
+            title: 'Mapa · Delegar',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Briefing',
+            meta: ['briefing', 'dispatch'],
+            frames: [
+              [
+                'briefing.md',
+                '# Briefing · DEMO-42',
+                '1 Goal: cases for the alias',
+                '2 Context docs: absolute paths',
+                '3 Standards: compact rules',
+                '4 Skills to load: /acli',
+                '2',
+              ],
+              [
+                'briefing.md',
+                '5 Instructions: numbered steps',
+                '6 Report format: named fields',
+                '7 Rules: Critical Rules',
+                '  Decisions · Identity',
+                '  Comments',
+                '3',
+              ],
+              [
+                'report.json',
+                '{',
+                '  "skills_loaded": ["acli"],',
+                '  "secrets_materialized": "none",',
+                '  "cleaned": "yes"',
+                '}',
+                '3',
+              ],
+            ],
+            words: [
+              'El agente rellena siete componentes antes de despachar. El subagente solo ve su briefing, así que cada hueco del briefing es un hueco del subagente.',
+              'Los pasos van numerados y el informe pide campos con nombre. El componente de reglas lleva decisiones, identidad y comentarios, porque el ejecutor nunca abre la referencia que las posee.',
+              'Si el despacho inicia sesión o captura tráfico, el informe incluye secrets_materialized y cleaned. Un "no" en cleaned es un bloqueo que el orquestador muestra.',
+            ],
+            phase: 2,
+            doc: 10,
+            cargo: 'Briefing',
+          },
+          {
+            kind: 'term',
+            title: 'Patrón',
+            meta: ['qa / dispatch'],
+            frames: [
+              ['gh run watch 4821 --exit-status', '✓ Background · larga y vigilable'],
+              [
+                'gh run download 4821 -n allure-results',
+                '✓ Parallel · tres descargas independientes',
+              ],
+              ['bun run skills:registry', '✓ REGISTRY.md regenerado'],
+            ],
+            words: [
+              'Si la tarea es larga y se puede vigilar desde fuera, como una ejecución de CI, el agente la manda a segundo plano. Lo que tarda menos de cinco minutos se espera en línea.',
+              'Con varios trabajos independientes de la misma forma, el agente los lanza en paralelo en un solo bloque, hasta diez. Antes de lanzarlos sabe cómo unirá los informes.',
+              'Las reglas compactas del briefing salen de REGISTRY.md, que se regenera con el script del registro. El agente no las pega a mano.',
+            ],
+            phase: 2,
+            doc: 11,
+            cargo: 'Patrón',
+          },
+          {
+            kind: 'term',
+            title: 'Secretos',
+            meta: ['qa / secrets'],
+            frames: [
+              ['bunx varlock load --agent', '✓ STAGING_USER_PASSWORD definida · valor oculto'],
+              ['bun run env:set TEST_ENV=staging', '✓ guardada · no es un secreto'],
+              ['cat .env', '✕ rechazado · solo por nombre'],
+            ],
+            words: [
+              'Para saber si una variable existe, el agente corre la comprobación con redacción. Ve que está definida, nunca su valor.',
+              'Un valor que no es secreto lo escribe el agente con el script de variables. Un secreto lo escribe la persona en su propia terminal.',
+              'El agente no abre archivos .env ni imprime una variable. Las credenciales se citan solo por nombre, aunque la tarea parezca pedir el valor.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'Secretos',
+          },
+          {
+            title: 'Repaso · Delegar',
+            kind: 'quiz',
+            name: 'Delegar',
+            phase: 2,
+            questions: [
+              [
+                'Cuántos componentes tiene el briefing de un subagente?',
+                ['Tres', 'Siete', 'Diez'],
+                1,
+                'Objetivo, documentos, estándares, skills, instrucciones, formato de informe y reglas.',
+              ],
+              [
+                'Qué patrón corresponde a una ejecución de CI de veinte minutos?',
+                ['Single', 'Parallel', 'Background'],
+                2,
+                'Es larga, bloquea el hilo principal y se puede vigilar desde fuera.',
+              ],
+              [
+                'Cómo comprueba el agente que un token existe?',
+                [
+                  'Imprime la variable',
+                  'Lee el archivo .env',
+                  'Corre la comprobación con redacción',
+                ],
+                2,
+                'Ve el nombre y si está definida, pero nunca el valor.',
+              ],
+            ],
+            summary:
+              'El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre.',
+          },
+          {
+            title: 'Mapa · Cerrar',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión.',
+            ],
+          },
+          {
+            kind: 'xray',
+            title: 'Definición de hecho',
+            meta: ['Planning'],
+            frames: [
+              ['Planning', 'Etapa Planning', 'Test-Design Checklist', 'YES'],
+              ['Planning', 'Etapa Planning', 'Cobertura sobre el piso del AC', 'YES'],
+              ['Planning', 'Etapa Planning', 'Verificador de etapa', 'NO'],
+            ],
+            words: [
+              'La etapa no termina porque el subagente haya vuelto. El orquestador revisa cada punto de la definición de hecho contra el informe y los archivos.',
+              'Cada punto se responde con un sí o con un N/A justificado. Un N/A sin explicación cuenta como omitido.',
+              'Si algún punto queda en no, la etapa queda en revisión: se vuelve a despachar con la brecha nombrada o se muestra un bloqueo. Una etapa a medias no avanza.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'DoD',
+          },
+          {
+            kind: 'jira',
+            title: 'Estados',
+            meta: ['DEMO-42', 'ATP · Cobertura del alias', 'Ready'],
+            frames: [
+              ['Plan (ATP)', 'Planning → Ready'],
+              ['Ejecución (ATR)', 'Active → Close'],
+              ['Responsable', 'el agente, al crear'],
+            ],
+            words: [
+              'El agente deja cada artefacto en el estado que le corresponde. Un plan que se queda en Planning después de su historia dice que nunca se diseñó.',
+              'Una ejecución de pruebas (ATR) pasa a Close solo cuando todas las corridas están registradas y la historia llegó a un estado final.',
+              'Cada artefacto queda asignado al agente al crearlo, porque Xray rechaza editar un plan ajeno. Si falta el slug de una transición, el agente lista las vivas, propone la más cercana y pregunta una vez.',
+            ],
+            phase: 3,
+            doc: 16,
+            cargo: 'Estados',
+          },
+          {
+            kind: 'chat',
+            title: 'Pie de sesión',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Evidencia',
+                'Terminó DEMO-42?',
+                'Screenshots: .context/PBI/…/evidence/DEMO-42-ac1-alias.png',
+              ],
+              [
+                'Herramientas',
+                'Qué usó la sesión?',
+                'Skills: sprint-testing, acli · MCPs: dbhub · CLIs: acli, curl',
+              ],
+              [
+                'Niveles',
+                'Y los niveles de prueba?',
+                'UI/E2E: alias guardado · API: none · Unit: none',
+              ],
+            ],
+            words: [
+              'En el momento en que existe una captura, el agente da su ruta relativa en el chat. Al cerrar, las lista todas y pone primero las anotaciones de bugs.',
+              'Antes de decir que terminó, el agente muestra el pie: skills cargadas, MCPs y CLIs realmente usados. Va solo al chat, nunca a un comentario de Jira.',
+              'Los niveles de la pirámide que no se tocaron figuran como none, para que la omisión se vea. Solo cuentan los archivos verificados en disco.',
+            ],
+            phase: 3,
+            doc: 17,
+            cargo: 'Pie',
+          },
+          {
+            kind: 'chat',
+            title: 'Lección',
+            meta: ['QA · Chat', 'Agente'],
+            frames: [
+              [
+                'Lección',
+                'Aprendí algo estable sobre la skill',
+                'Escribe una propuesta en refinements.md. No edita la skill.',
+              ],
+              [
+                'Upstream',
+                'El fallo es de la skill base',
+                'Redacta un borrador sin datos del proyecto y espera el visto bueno.',
+              ],
+            ],
+            words: [
+              'Una lección pasa a propuesta solo si es estable, no se puede regenerar, cambia lo que el agente hará y tiene una medición con fecha. Si no, queda en la memoria de la sesión.',
+              'Un problema de la skill base se redacta como borrador y se limpia de datos del proyecto. Abrir el issue requiere el visto bueno de la persona: la sesión nunca lo abre sola.',
+            ],
+            phase: 3,
+            doc: 18,
+            cargo: 'Lección',
+          },
+          {
+            kind: 'term',
+            title: 'Cambio de regla',
+            meta: ['qa / core'],
+            frames: [
+              [
+                'git diff -- .agents/skills/agentic-qa-core/references',
+                '✓ la regla cambia en su referencia',
+              ],
+              ['bun run skills:registry', '✓ REGISTRY.md regenerado'],
+              [
+                'ls packages/decks/agentic-qa-core',
+                'how-it-works.es.html   how-it-works.en.html   ...',
+              ],
+            ],
+            words: [
+              'Cuando una regla cambia, el agente edita primero la referencia que la posee, con /framework-development. La prosa es la fuente; el registro y los decks la reflejan.',
+              'Luego regenera el registro de skills, para que los briefings de los subagentes reciban la regla nueva.',
+              'Por último refresca el deck de packages/decks/agentic-qa-core/. Ese orden evita que prosa, registro y decks se desfasen.',
+            ],
+            phase: 3,
+            doc: 19,
+            cargo: 'Regla',
+          },
+          {
+            title: 'Repaso · Cerrar',
+            kind: 'quiz',
+            name: 'Cerrar',
+            phase: 3,
+            questions: [
+              [
+                'Qué hace falta para avanzar una etapa?',
+                [
+                  'Que el subagente haya vuelto',
+                  'Cada punto de la definición de hecho en sí, o N/A justificado',
+                  'Una mayoría de puntos en sí',
+                ],
+                1,
+                'Un punto en blanco o en no deja la etapa en revisión.',
+              ],
+              [
+                'Dónde se imprime el pie de sesión?',
+                ['En un comentario de Jira', 'En el chat', 'En el cuerpo del ATR'],
+                1,
+                'Solo en el chat. Los artefactos de Jira conservan sus propias plantillas.',
+              ],
+              [
+                'En qué orden se actualiza una regla?',
+                [
+                  'Deck, registro, referencia',
+                  'Referencia, registro, deck',
+                  'Registro, deck, referencia',
+                ],
+                1,
+                'La prosa es la fuente: primero la referencia, después el registro y por último el deck.',
+              ],
+            ],
+            summary:
+              'El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión.',
+          },
         ],
-        0,
-        "La skill llamadora declara lo que usa y el agente abre solo eso."
-      ],
-      [
-        "Qué crea o modifica agentic-qa-core?",
-        [
-          "Los artefactos de Jira",
-          "Nada: es una skill pasiva",
-          "Los archivos de .context/"
-        ],
-        1,
-        "No tiene ruta de escritura propia. El trabajo lo ejecutan las skills de flujo."
-      ],
-      [
-        "Qué pasa con una referencia que no figura en el bloque?",
-        [
-          "Se precarga por si acaso",
-          "No se abre",
-          "Se copia a la skill"
-        ],
-        1,
-        "La regla compacta pide no precargar el conjunto completo."
-      ]
-    ],
-    "summary": "El agente decide qué doctrina necesita el trabajo y abre solo esos archivos."
-  },
-  {
-    "title": "Mapa · Decidir",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Diseño de casos",
-    "meta": [
-      "specs",
-      "profile"
-    ],
-    "frames": [
-      [
-        "ac-cases.md",
-        "# DEMO-42 · alias",
-        "AC: alias from 3 to 10 chars",
-        "EP: valid, short, long",
-        "BVA: 2 · 3 · 10 · 11",
-        "1 AC → 4 cases",
-        "4"
-      ],
-      [
-        "states.md",
-        "# Alias states",
-        "draft → active     allowed",
-        "draft → deleted    denied",
-        "Verify final state",
-        "State-Transition",
-        "3"
-      ],
-      [
-        "risk.md",
-        "# Risk beyond the AC",
-        "Alias with an emoji",
-        "Double click on save",
-        "Role without permission",
-        "3 extra cases",
-        "2"
-      ]
-    ],
-    "words": [
-      "El agente trata el criterio como el piso. Un AC con rango se explota en varios casos: particiones de equivalencia y valores justo en cada límite.",
-      "Si el campo cambia de estado, añade una tabla de transiciones permitidas y prohibidas. Las técnicas se eligen por su disparador, no por costumbre.",
-      "Después busca riesgo que el criterio no menciona. Esos casos suben la cobertura por encima del AC. Un solo caso por AC exige justificar que es trivialmente atómico."
-    ],
-    "phase": 1,
-    "doc": 6,
-    "cargo": "DEMO-42"
-  },
-  {
-    "kind": "jira",
-    "title": "Defecto",
-    "meta": [
-      "DEMO-91",
-      "Alias no se guarda",
-      "Open"
-    ],
-    "frames": [
-      [
-        "Clase",
-        "Defect · funcionalidad sin publicar"
-      ],
-      [
-        "Padre",
-        "QA Defect Management"
-      ],
-      [
-        "Componente",
-        "Profile"
-      ],
-      [
-        "QA Assignee",
-        "el agente, si estaba vacío"
-      ]
-    ],
-    "words": [
-      "El agente clasifica por el ciclo de vida de la funcionalidad, no por dónde la encontró. Una funcionalidad ya publicada por encima de Staging da un Bug. Una aún sin publicar da un Defect.",
-      "El padre es la épica de proceso de QA, nunca una épica de producto. Los defectos cuelgan de QA Defect Management.",
-      "El componente es obligatorio y nombra el módulo afectado. La historia de origen se enlaza con un vínculo de Jira y la prioridad se deriva de la severidad.",
-      "El agente se asigna como QA Assignee. Si ya había un responsable, no lo sobrescribe. Una mejora no rompe un AC: nace de un caso que va más allá del criterio."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "DEMO-91"
-  },
-  {
-    "kind": "chat",
-    "title": "Decisión",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Acordado",
-        "Qué ambiente uso para DEMO-42?",
-        "El plan aprobado fija staging. El agente lo sigue y cita la fuente."
-      ],
-      [
-        "Técnica",
-        "Qué fixture uso para el alias?",
-        "No está en el registro. Es una decisión técnica dentro del plan: DECIDED, y la informa."
-      ],
-      [
-        "Escalada",
-        "Qué debe pasar con un alias duplicado?",
-        "Es comportamiento del producto. El agente lo escala a la persona con lo que encontró."
-      ]
-    ],
-    "words": [
-      "Ante una duda, el agente busca primero en el registro: plan de la sesión, decisiones guardadas, ADR y comentarios sincronizados. Si ya está resuelto, lo sigue y lo cita.",
-      "Si no está resuelto y es una decisión técnica dentro del plan aprobado, la toma, la anota como DECIDED con la opción que descartó y sigue.",
-      "Solo cuatro tipos llegan a una persona: comportamiento del producto, una postura de seguridad nueva, una acción irreversible o saliente, y lo que la etapa reserva a la firma de una persona."
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "Decisión"
-  },
-  {
-    "title": "Repaso · Decidir",
-    "kind": "quiz",
-    "name": "Decidir",
-    "phase": 1,
-    "questions": [
-      [
-        "Un AC dice \"alias de 3 a 10 caracteres\". Qué hace el agente?",
-        [
-          "Un solo caso con 5 caracteres",
-          "Varios casos: particiones y límites",
-          "Ningún caso: ya está en el AC"
-        ],
-        1,
-        "El AC es el piso. Los rangos piden valores justo en cada límite."
-      ],
-      [
-        "Cómo clasifica una falla en una funcionalidad aún sin publicar?",
-        [
-          "Bug",
-          "Defect",
-          "Improvement"
-        ],
-        1,
-        "Se clasifica por el ciclo de vida de la funcionalidad: antes de publicar es un Defect."
-      ],
-      [
-        "Cuál de estas dudas llega a una persona?",
-        [
-          "Qué fixture usar",
-          "El resultado esperado de un alias duplicado",
-          "Qué ambiente usar si el plan ya lo fija"
-        ],
-        1,
-        "El comportamiento esperado del producto es el oráculo, y solo una persona lo define."
-      ]
-    ],
-    "summary": "El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado."
-  },
-  {
-    "title": "Mapa · Delegar",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Briefing",
-    "meta": [
-      "briefing",
-      "dispatch"
-    ],
-    "frames": [
-      [
-        "briefing.md",
-        "# Briefing · DEMO-42",
-        "1 Goal: cases for the alias",
-        "2 Context docs: absolute paths",
-        "3 Standards: compact rules",
-        "4 Skills to load: /acli",
-        "2"
-      ],
-      [
-        "briefing.md",
-        "5 Instructions: numbered steps",
-        "6 Report format: named fields",
-        "7 Rules: Critical Rules",
-        "  Decisions · Identity",
-        "  Comments",
-        "3"
-      ],
-      [
-        "report.json",
-        "{",
-        "  \"skills_loaded\": [\"acli\"],",
-        "  \"secrets_materialized\": \"none\",",
-        "  \"cleaned\": \"yes\"",
-        "}",
-        "3"
-      ]
-    ],
-    "words": [
-      "El agente rellena siete componentes antes de despachar. El subagente solo ve su briefing, así que cada hueco del briefing es un hueco del subagente.",
-      "Los pasos van numerados y el informe pide campos con nombre. El componente de reglas lleva decisiones, identidad y comentarios, porque el ejecutor nunca abre la referencia que las posee.",
-      "Si el despacho inicia sesión o captura tráfico, el informe incluye secrets_materialized y cleaned. Un \"no\" en cleaned es un bloqueo que el orquestador muestra."
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "Briefing"
-  },
-  {
-    "kind": "term",
-    "title": "Patrón",
-    "meta": [
-      "qa / dispatch"
-    ],
-    "frames": [
-      [
-        "gh run watch 4821 --exit-status",
-        "✓ Background · larga y vigilable"
-      ],
-      [
-        "gh run download 4821 -n allure-results",
-        "✓ Parallel · tres descargas independientes"
-      ],
-      [
-        "bun run skills:registry",
-        "✓ REGISTRY.md regenerado"
-      ]
-    ],
-    "words": [
-      "Si la tarea es larga y se puede vigilar desde fuera, como una ejecución de CI, el agente la manda a segundo plano. Lo que tarda menos de cinco minutos se espera en línea.",
-      "Con varios trabajos independientes de la misma forma, el agente los lanza en paralelo en un solo bloque, hasta diez. Antes de lanzarlos sabe cómo unirá los informes.",
-      "Las reglas compactas del briefing salen de REGISTRY.md, que se regenera con el script del registro. El agente no las pega a mano."
-    ],
-    "phase": 2,
-    "doc": 11,
-    "cargo": "Patrón"
-  },
-  {
-    "kind": "term",
-    "title": "Secretos",
-    "meta": [
-      "qa / secrets"
-    ],
-    "frames": [
-      [
-        "bunx varlock load --agent",
-        "✓ STAGING_USER_PASSWORD definida · valor oculto"
-      ],
-      [
-        "bun run env:set TEST_ENV=staging",
-        "✓ guardada · no es un secreto"
-      ],
-      [
-        "cat .env",
-        "✕ rechazado · solo por nombre"
-      ]
-    ],
-    "words": [
-      "Para saber si una variable existe, el agente corre la comprobación con redacción. Ve que está definida, nunca su valor.",
-      "Un valor que no es secreto lo escribe el agente con el script de variables. Un secreto lo escribe la persona en su propia terminal.",
-      "El agente no abre archivos .env ni imprime una variable. Las credenciales se citan solo por nombre, aunque la tarea parezca pedir el valor."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "Secretos"
-  },
-  {
-    "title": "Repaso · Delegar",
-    "kind": "quiz",
-    "name": "Delegar",
-    "phase": 2,
-    "questions": [
-      [
-        "Cuántos componentes tiene el briefing de un subagente?",
-        [
-          "Tres",
-          "Siete",
-          "Diez"
-        ],
-        1,
-        "Objetivo, documentos, estándares, skills, instrucciones, formato de informe y reglas."
-      ],
-      [
-        "Qué patrón corresponde a una ejecución de CI de veinte minutos?",
-        [
-          "Single",
-          "Parallel",
-          "Background"
-        ],
-        2,
-        "Es larga, bloquea el hilo principal y se puede vigilar desde fuera."
-      ],
-      [
-        "Cómo comprueba el agente que un token existe?",
-        [
-          "Imprime la variable",
-          "Lee el archivo .env",
-          "Corre la comprobación con redacción"
-        ],
-        2,
-        "Ve el nombre y si está definida, pero nunca el valor."
-      ]
-    ],
-    "summary": "El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre."
-  },
-  {
-    "title": "Mapa · Cerrar",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión."
-    ]
-  },
-  {
-    "kind": "xray",
-    "title": "Definición de hecho",
-    "meta": [
-      "Planning"
-    ],
-    "frames": [
-      [
-        "Planning",
-        "Etapa Planning",
-        "Test-Design Checklist",
-        "YES"
-      ],
-      [
-        "Planning",
-        "Etapa Planning",
-        "Cobertura sobre el piso del AC",
-        "YES"
-      ],
-      [
-        "Planning",
-        "Etapa Planning",
-        "Verificador de etapa",
-        "NO"
-      ]
-    ],
-    "words": [
-      "La etapa no termina porque el subagente haya vuelto. El orquestador revisa cada punto de la definición de hecho contra el informe y los archivos.",
-      "Cada punto se responde con un sí o con un N/A justificado. Un N/A sin explicación cuenta como omitido.",
-      "Si algún punto queda en no, la etapa queda en revisión: se vuelve a despachar con la brecha nombrada o se muestra un bloqueo. Una etapa a medias no avanza."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "DoD"
-  },
-  {
-    "kind": "jira",
-    "title": "Estados",
-    "meta": [
-      "DEMO-42",
-      "ATP · Cobertura del alias",
-      "Ready"
-    ],
-    "frames": [
-      [
-        "Plan (ATP)",
-        "Planning → Ready"
-      ],
-      [
-        "Ejecución (ATR)",
-        "Active → Close"
-      ],
-      [
-        "Responsable",
-        "el agente, al crear"
-      ]
-    ],
-    "words": [
-      "El agente deja cada artefacto en el estado que le corresponde. Un plan que se queda en Planning después de su historia dice que nunca se diseñó.",
-      "Una ejecución de pruebas (ATR) pasa a Close solo cuando todas las corridas están registradas y la historia llegó a un estado final.",
-      "Cada artefacto queda asignado al agente al crearlo, porque Xray rechaza editar un plan ajeno. Si falta el slug de una transición, el agente lista las vivas, propone la más cercana y pregunta una vez."
-    ],
-    "phase": 3,
-    "doc": 16,
-    "cargo": "Estados"
-  },
-  {
-    "kind": "chat",
-    "title": "Pie de sesión",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Evidencia",
-        "Terminó DEMO-42?",
-        "Screenshots: .context/PBI/…/evidence/DEMO-42-ac1-alias.png"
-      ],
-      [
-        "Herramientas",
-        "Qué usó la sesión?",
-        "Skills: sprint-testing, acli · MCPs: dbhub · CLIs: acli, curl"
-      ],
-      [
-        "Niveles",
-        "Y los niveles de prueba?",
-        "UI/E2E: alias guardado · API: none · Unit: none"
-      ]
-    ],
-    "words": [
-      "En el momento en que existe una captura, el agente da su ruta relativa en el chat. Al cerrar, las lista todas y pone primero las anotaciones de bugs.",
-      "Antes de decir que terminó, el agente muestra el pie: skills cargadas, MCPs y CLIs realmente usados. Va solo al chat, nunca a un comentario de Jira.",
-      "Los niveles de la pirámide que no se tocaron figuran como none, para que la omisión se vea. Solo cuentan los archivos verificados en disco."
-    ],
-    "phase": 3,
-    "doc": 17,
-    "cargo": "Pie"
-  },
-  {
-    "kind": "chat",
-    "title": "Lección",
-    "meta": [
-      "QA · Chat",
-      "Agente"
-    ],
-    "frames": [
-      [
-        "Lección",
-        "Aprendí algo estable sobre la skill",
-        "Escribe una propuesta en refinements.md. No edita la skill."
-      ],
-      [
-        "Upstream",
-        "El fallo es de la skill base",
-        "Redacta un borrador sin datos del proyecto y espera el visto bueno."
-      ]
-    ],
-    "words": [
-      "Una lección pasa a propuesta solo si es estable, no se puede regenerar, cambia lo que el agente hará y tiene una medición con fecha. Si no, queda en la memoria de la sesión.",
-      "Un problema de la skill base se redacta como borrador y se limpia de datos del proyecto. Abrir el issue requiere el visto bueno de la persona: la sesión nunca lo abre sola."
-    ],
-    "phase": 3,
-    "doc": 18,
-    "cargo": "Lección"
-  },
-  {
-    "kind": "term",
-    "title": "Cambio de regla",
-    "meta": [
-      "qa / core"
-    ],
-    "frames": [
-      [
-        "git diff -- .agents/skills/agentic-qa-core/references",
-        "✓ la regla cambia en su referencia"
-      ],
-      [
-        "bun run skills:registry",
-        "✓ REGISTRY.md regenerado"
-      ],
-      [
-        "ls packages/decks/agentic-qa-core",
-        "how-it-works.es.html   how-it-works.en.html   ..."
-      ]
-    ],
-    "words": [
-      "Cuando una regla cambia, el agente edita primero la referencia que la posee, con /framework-development. La prosa es la fuente; el registro y los decks la reflejan.",
-      "Luego regenera el registro de skills, para que los briefings de los subagentes reciban la regla nueva.",
-      "Por último refresca el deck de packages/decks/agentic-qa-core/. Ese orden evita que prosa, registro y decks se desfasen."
-    ],
-    "phase": 3,
-    "doc": 19,
-    "cargo": "Regla"
-  },
-  {
-    "title": "Repaso · Cerrar",
-    "kind": "quiz",
-    "name": "Cerrar",
-    "phase": 3,
-    "questions": [
-      [
-        "Qué hace falta para avanzar una etapa?",
-        [
-          "Que el subagente haya vuelto",
-          "Cada punto de la definición de hecho en sí, o N/A justificado",
-          "Una mayoría de puntos en sí"
-        ],
-        1,
-        "Un punto en blanco o en no deja la etapa en revisión."
-      ],
-      [
-        "Dónde se imprime el pie de sesión?",
-        [
-          "En un comentario de Jira",
-          "En el chat",
-          "En el cuerpo del ATR"
-        ],
-        1,
-        "Solo en el chat. Los artefactos de Jira conservan sus propias plantillas."
-      ],
-      [
-        "En qué orden se actualiza una regla?",
-        [
-          "Deck, registro, referencia",
-          "Referencia, registro, deck",
-          "Registro, deck, referencia"
-        ],
-        1,
-        "La prosa es la fuente: primero la referencia, después el registro y por último el deck."
-      ]
-    ],
-    "summary": "El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión."
-  }
-],
         phases = [
-  [
-    "Cargar",
-    "Referencias bajo demanda",
-    "El agente decide qué doctrina necesita el trabajo y abre solo esos archivos.",
-    3
-  ],
-  [
-    "Decidir",
-    "Casos y decisiones",
-    "El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado.",
-    8
-  ],
-  [
-    "Delegar",
-    "Briefing y secretos",
-    "El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre.",
-    13
-  ],
-  [
-    "Cerrar",
-    "Gates y pie de sesión",
-    "El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión.",
-    18
-  ]
-];
+          [
+            'Cargar',
+            'Referencias bajo demanda',
+            'El agente decide qué doctrina necesita el trabajo y abre solo esos archivos.',
+            3,
+          ],
+          [
+            'Decidir',
+            'Casos y decisiones',
+            'El agente deriva casos desde los criterios, clasifica los defectos y decide si pregunta o sigue lo ya acordado.',
+            8,
+          ],
+          [
+            'Delegar',
+            'Briefing y secretos',
+            'El agente arma el briefing de siete componentes, elige el patrón de despacho y maneja credenciales solo por nombre.',
+            13,
+          ],
+          [
+            'Cerrar',
+            'Gates y pie de sesión',
+            'El agente verifica la definición de hecho, deja cada artefacto en su estado y cierra con el pie de sesión.',
+            18,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3397,15 +4241,16 @@ Requires `agentic-qa-core`. Loads on demand:
         }
       }
       const prompts = {
-  "Claude Code": "/agentic-qa-core test-design-doctrine DEMO-42",
-  "Codex": "$agentic-qa-core test-design-doctrine DEMO-42",
-  "OpenCode": "/agentic-qa-core test-design-doctrine DEMO-42",
-  "Pi": "/skill:agentic-qa-core test-design-doctrine DEMO-42"
-};
+        'Claude Code': '/agentic-qa-core test-design-doctrine DEMO-42',
+        Codex: '$agentic-qa-core test-design-doctrine DEMO-42',
+        OpenCode: '/agentic-qa-core test-design-doctrine DEMO-42',
+        Pi: '/skill:agentic-qa-core test-design-doctrine DEMO-42',
+      };
       const implicit = {
-  "sentence": "Qué referencia de doctrina compartida de QA debo cargar para diseñar los casos de DEMO-42?",
-  "via": "El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /sprint-testing declara en su bloque Dependencies las referencias que carga."
-};
+        sentence:
+          'Qué referencia de doctrina compartida de QA debo cargar para diseñar los casos de DEMO-42?',
+        via: 'El agente reconoce el pedido por la descripción de la skill. Otras skills también la activan así: /sprint-testing declara en su bloque Dependencies las referencias que carga.',
+      };
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -3482,8 +4327,13 @@ Requires `agentic-qa-core`. Loads on demand:
       $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
       $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
 
-      const skill = "Agentic QA core";
-      const icons = ['<path d="M5 6h22v20H5ZM5 12h22M12 12v14"/>','<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>','<path d="M16 3v6M16 23v6M3 16h6M23 16h6M10 10l-3-3M25 25l-3-3M22 10l3-3M7 25l3-3"/><circle cx="16" cy="16" r="3.2"/>','<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>'];
+      const skill = 'Agentic QA core';
+      const icons = [
+        '<path d="M5 6h22v20H5ZM5 12h22M12 12v14"/>',
+        '<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>',
+        '<path d="M16 3v6M16 23v6M3 16h6M23 16h6M10 10l-3-3M25 25l-3-3M22 10l3-3M7 25l3-3"/><circle cx="16" cy="16" r="3.2"/>',
+        '<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>',
+      ];
       function emblem(i) {
         return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
       }
@@ -3510,8 +4360,9 @@ Requires `agentic-qa-core`. Loads on demand:
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "De la tarea a la <span>doctrina aplicada</span>";
-        const overview = "El agente sigue esta ruta cuando una skill de flujo le pide doctrina: carga, decide, delega y cierra.";
+        const title = 'De la tarea a la <span>doctrina aplicada</span>';
+        const overview =
+          'El agente sigue esta ruta cuando una skill de flujo le pide doctrina: carga, decide, delega y cierra.';
         const stage = $('stage');
         stage.className = 'map';
         stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>

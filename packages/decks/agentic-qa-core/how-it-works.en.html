@@ -2209,9 +2209,20 @@
         }
       }
 
-      .tree div:nth-child(3):after { content: none; }
-      .tree div:nth-child(4) { margin-left: 5.3rem; }
-      .tree div:nth-child(4):after { content: ''; position: absolute; left: -1.96rem; top: 0; height: 100%; border-left: 1.6px solid var(--edge); }
+      .tree div:nth-child(3):after {
+        content: none;
+      }
+      .tree div:nth-child(4) {
+        margin-left: 5.3rem;
+      }
+      .tree div:nth-child(4):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
     </style>
   </head>
   <body>
@@ -2510,7 +2521,8 @@
               <rect x="13" y="2" width="10" height="10" rx="2" />
               <rect x="2" y="25" width="8" height="8" rx="2" />
               <rect x="26" y="25" width="8" height="8" rx="2" /></svg
-            >Workflow skill</div>
+            >Workflow skill
+          </div>
           <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
             <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
             <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
@@ -2522,7 +2534,30 @@
       <section hidden class="folder">
         <div class="eyebrow path">.agents/skills/agentic-qa-core/</div>
         <h2>What’s <span>in the folder?</span></h2>
-        <div class="tree"><div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>agentic-qa-core/</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>SKILL.md</div><div><svg viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg>references/<button id="browse" aria-haspopup="dialog">Browse files ↗</button></div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>stage-gates.md</div><div><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg>briefing-template.md</div></div>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >agentic-qa-core/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">Browse files ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >stage-gates.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >briefing-template.md
+          </div>
+        </div>
         <p class="caption"></p>
       </section>
       <section id="stage" hidden></section>
@@ -2561,7 +2596,24 @@
         <button id="dismiss" aria-label="Close">×</button>
       </div>
       <p>The agent opens the guide it needs at each step.</p>
-      <ul><li>test-design-doctrine.md<span>Cases from the criteria</span></li><li>defect-management-doctrine.md<span>Bug, Defect and Improvement</span></li><li>decision-protocol.md<span>Whether a question reaches a person</span></li><li>briefing-template.md<span>The seven dispatch components</span></li><li>dispatch-patterns.md<span>Single, Sequential, Parallel, Background</span></li><li>orchestration-doctrine.md<span>Orchestration rules</span></li><li>secret-hygiene.md<span>Credentials by name</span></li><li>browser-sessions.md<span>Browser sessions</span></li><li>preflight-gate.md<span>Probe before starting</span></li><li>stage-gates.md<span>Definition of done per stage</span></li><li>artifact-lifecycle.md<span>Status of each artifact</span></li><li>session-footer-contract.md<span>Session footer</span></li><li>evidence-conventions.md<span>Three evidence buckets</span></li><li>skill-refinement-protocol.md<span>Proposed lessons</span></li><li>upstream-feedback.md<span>Problems in the base skill</span></li><li>…<span>and more in references/</span></li></ul>
+      <ul>
+        <li>test-design-doctrine.md<span>Cases from the criteria</span></li>
+        <li>defect-management-doctrine.md<span>Bug, Defect and Improvement</span></li>
+        <li>decision-protocol.md<span>Whether a question reaches a person</span></li>
+        <li>briefing-template.md<span>The seven dispatch components</span></li>
+        <li>dispatch-patterns.md<span>Single, Sequential, Parallel, Background</span></li>
+        <li>orchestration-doctrine.md<span>Orchestration rules</span></li>
+        <li>secret-hygiene.md<span>Credentials by name</span></li>
+        <li>browser-sessions.md<span>Browser sessions</span></li>
+        <li>preflight-gate.md<span>Probe before starting</span></li>
+        <li>stage-gates.md<span>Definition of done per stage</span></li>
+        <li>artifact-lifecycle.md<span>Status of each artifact</span></li>
+        <li>session-footer-contract.md<span>Session footer</span></li>
+        <li>evidence-conventions.md<span>Three evidence buckets</span></li>
+        <li>skill-refinement-protocol.md<span>Proposed lessons</span></li>
+        <li>upstream-feedback.md<span>Problems in the base skill</span></li>
+        <li>…<span>and more in references/</span></li>
+      </ul>
     </dialog>
     <dialog id="reader" aria-labelledby="refTitle" closedby="any">
       <form method="dialog" class="refHead">
@@ -2576,796 +2628,1562 @@
       <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
     </dialog>
     <template id="doc1" data-phase="0" data-doc="1" data-label="What it is and is not">
-<p class="ref-kicker">agentic-qa-core · shared reference library</p><h3>Doctrine the QA skills cite instead of copying</h3><p>agentic-qa-core hosts the shared doctrine: the briefing template, dispatch patterns, orchestration rules and skill composition tiers. It lives here once instead of being copied into every SKILL.md. A workflow skill (shift-left-testing, sprint-testing, test-automation and the rest) opens the references/ files it needs and declares them in a Dependencies block at its top.</p><p>The skill is passive. It does not orchestrate workflows, generate files or bootstrap a target repo. The framework (skills, foundation files, scripts) ships as one repo and is adopted whole.</p><div class="ref-card"><h4>Out of scope</h4><ul><li>Create or modify any files.</li><li>Create or modify <span class="ref-mono">.context/</span> files (<span class="ref-mono">/project-discovery</span>).</li><li>Generate or scaffold tests, fixtures or KATA components (<span class="ref-mono">/test-framework-adaptation</span> and <span class="ref-mono">/test-automation</span>).</li><li>Adapt the framework to a specific stack (<span class="ref-mono">/test-framework-adaptation</span>).</li><li>Sync AI-critical documents or project-specific facts in <span class="ref-mono">AGENTS.md</span>.</li><li>Sync OpenAPI or API schemas (<span class="ref-mono">bun run api:sync</span>).</li></ul></div><p class="ref-notes">Framework evolution (KATA bases, fixtures, cli/, scripts/, the api/schemas/ pipeline) belongs to <span class="ref-mono">/framework-development</span>.</p>
+      <p class="ref-kicker">agentic-qa-core · shared reference library</p>
+      <h3>Doctrine the QA skills cite instead of copying</h3>
+      <p>
+        agentic-qa-core hosts the shared doctrine: the briefing template, dispatch patterns,
+        orchestration rules and skill composition tiers. It lives here once instead of being copied
+        into every SKILL.md. A workflow skill (shift-left-testing, sprint-testing, test-automation
+        and the rest) opens the references/ files it needs and declares them in a Dependencies block
+        at its top.
+      </p>
+      <p>
+        The skill is passive. It does not orchestrate workflows, generate files or bootstrap a
+        target repo. The framework (skills, foundation files, scripts) ships as one repo and is
+        adopted whole.
+      </p>
+      <div class="ref-card">
+        <h4>Out of scope</h4>
+        <ul>
+          <li>Create or modify any files.</li>
+          <li>
+            Create or modify <span class="ref-mono">.context/</span> files (<span class="ref-mono"
+              >/project-discovery</span
+            >).
+          </li>
+          <li>
+            Generate or scaffold tests, fixtures or KATA components (<span class="ref-mono"
+              >/test-framework-adaptation</span
+            >
+            and <span class="ref-mono">/test-automation</span>).
+          </li>
+          <li>
+            Adapt the framework to a specific stack (<span class="ref-mono"
+              >/test-framework-adaptation</span
+            >).
+          </li>
+          <li>
+            Sync AI-critical documents or project-specific facts in
+            <span class="ref-mono">AGENTS.md</span>.
+          </li>
+          <li>Sync OpenAPI or API schemas (<span class="ref-mono">bun run api:sync</span>).</li>
+        </ul>
+      </div>
+      <p class="ref-notes">
+        Framework evolution (KATA bases, fixtures, cli/, scripts/, the api/schemas/ pipeline)
+        belongs to <span class="ref-mono">/framework-development</span>.
+      </p>
     </template>
     <template id="doc2" data-phase="0" data-doc="2" data-label="Invocation and callers">
-<p class="ref-kicker">entry routes · explicit, implicit and declared</p><h3>Who opens the doctrine</h3><p>The skill does not set disable-model-invocation in its frontmatter, so the agent can trigger it from its description. The workflow skills that depend on it declare it in their own Dependencies block; searching <span class="ref-mono">agentic-qa-core/references</span> across <span class="ref-mono">.agents/skills/*/SKILL.md</span> lists who cites it.</p><table><thead><tr><th>Route</th><th>How it arrives</th></tr></thead><tbody><tr><td>Person, explicit</td><td><span class="ref-mono">/agentic-qa-core &lt;tema&gt;</span> in Claude Code and OpenCode, <span class="ref-mono">$agentic-qa-core</span> in Codex, <span class="ref-mono">/skill:agentic-qa-core</span> in Pi</td></tr><tr><td>Person, implicit</td><td>A sentence that matches the skill description, without naming it</td></tr><tr><td>Workflow skill</td><td>Dependencies block at the top of its SKILL.md</td></tr><tr><td>AGENTS.md</td><td>The critical rules and the router cite references/ files by path</td></tr><tr><td>Subagent</td><td>Does not open the skill: receives the compact rules inside its briefing</td></tr></tbody></table><p class="ref-notes">Compatible hosts declared in the frontmatter: claude-code, copilot, cursor, codex, opencode and pi.</p>
+      <p class="ref-kicker">entry routes · explicit, implicit and declared</p>
+      <h3>Who opens the doctrine</h3>
+      <p>
+        The skill does not set disable-model-invocation in its frontmatter, so the agent can trigger
+        it from its description. The workflow skills that depend on it declare it in their own
+        Dependencies block; searching
+        <span class="ref-mono">agentic-qa-core/references</span> across
+        <span class="ref-mono">.agents/skills/*/SKILL.md</span> lists who cites it.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>How it arrives</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Person, explicit</td>
+            <td>
+              <span class="ref-mono">/agentic-qa-core &lt;tema&gt;</span> in Claude Code and
+              OpenCode, <span class="ref-mono">$agentic-qa-core</span> in Codex,
+              <span class="ref-mono">/skill:agentic-qa-core</span> in Pi
+            </td>
+          </tr>
+          <tr>
+            <td>Person, implicit</td>
+            <td>A sentence that matches the skill description, without naming it</td>
+          </tr>
+          <tr>
+            <td>Workflow skill</td>
+            <td>Dependencies block at the top of its SKILL.md</td>
+          </tr>
+          <tr>
+            <td>AGENTS.md</td>
+            <td>The critical rules and the router cite references/ files by path</td>
+          </tr>
+          <tr>
+            <td>Subagent</td>
+            <td>Does not open the skill: receives the compact rules inside its briefing</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Compatible hosts declared in the frontmatter: claude-code, copilot, cursor, codex, opencode
+        and pi.
+      </p>
     </template>
     <template id="doc3" data-phase="0" data-doc="3" data-label="Dependencies block">
-<p class="ref-kicker">declaration · the exact shape</p><h3>How a skill names what it loads</h3><p>A workflow skill that cites agentic-qa-core/references/*.md adds this block near the top of its SKILL.md, so the agent knows what to load on demand:</p><pre>## Dependencies
+      <p class="ref-kicker">declaration · the exact shape</p>
+      <h3>How a skill names what it loads</h3>
+      <p>
+        A workflow skill that cites agentic-qa-core/references/*.md adds this block near the top of
+        its SKILL.md, so the agent knows what to load on demand:
+      </p>
+      <pre>
+## Dependencies
 Requires `agentic-qa-core`. Loads on demand:
 - agentic-qa-core/references/briefing-template.md
-- agentic-qa-core/references/dispatch-patterns.md</pre><p class="ref-notes">The block is documentation: the agent reads it and pulls the cited files. Nothing wires it automatically, because skills are markdown, not code.</p>
+- agentic-qa-core/references/dispatch-patterns.md</pre>
+      <p class="ref-notes">
+        The block is documentation: the agent reads it and pulls the cited files. Nothing wires it
+        automatically, because skills are markdown, not code.
+      </p>
     </template>
     <template id="doc4" data-phase="0" data-doc="4" data-label="Folder and install model">
-<p class="ref-kicker">what is inside and how it is adopted</p><h3>A skill alone does not work</h3><pre>agentic-qa-core/
+      <p class="ref-kicker">what is inside and how it is adopted</p>
+      <h3>A skill alone does not work</h3>
+      <pre>
+agentic-qa-core/
   SKILL.md
-  references/</pre><p>The boilerplate is cloned in full. The workflow skills depend on foundation files at the repo root (AGENTS.md, .agents/, scripts/, package.json, tests/) and on these shared references, so a skill directory copied alone lacks what it needs and will not function.</p><p>Someone who has only the skills clones the full repository and integrates it as one unit. The skill offers no per-skill scaffolding, because the skill set is inseparable from the foundation.</p>
+  references/</pre>
+      <p>
+        The boilerplate is cloned in full. The workflow skills depend on foundation files at the
+        repo root (AGENTS.md, .agents/, scripts/, package.json, tests/) and on these shared
+        references, so a skill directory copied alone lacks what it needs and will not function.
+      </p>
+      <p>
+        Someone who has only the skills clones the full repository and integrates it as one unit.
+        The skill offers no per-skill scaffolding, because the skill set is inseparable from the
+        foundation.
+      </p>
     </template>
     <template id="doc5" data-phase="0" data-doc="5" data-label="Compact rules · loading">
-<p class="ref-kicker">SKILL.md · the rules that govern loading</p><h3>When to load what</h3><table><thead><tr><th>When</th><th>The agent</th></tr></thead><tbody><tr><td>A skill cites references</td><td>Loads only the files its Dependencies block names. Never preloads the set</td></tr><tr><td>Derives cases from ACs</td><td><span class="ref-mono">test-design-doctrine.md</span> first</td></tr><tr><td>Files a bug, defect or improvement</td><td><span class="ref-mono">defect-management-doctrine.md</span> first</td></tr><tr><td>Touches a credential</td><td>Cites it by name only (Critical Rule #1) and reads <span class="ref-mono">secret-hygiene.md</span></td></tr><tr><td>Dispatches a subagent</td><td>Uses the seven-component briefing and picks the pattern with <span class="ref-mono">dispatch-patterns.md</span></td></tr><tr><td>Is about to ask a person</td><td>Runs <span class="ref-mono">decision-protocol.md</span> first</td></tr><tr><td>Closes a stage</td><td>Verifies the definition of done in <span class="ref-mono">stage-gates.md</span></td></tr><tr><td>A rule changes</td><td>Edits the reference, runs <span class="ref-mono">bun run skills:registry</span> and refreshes the deck</td></tr></tbody></table>
+      <p class="ref-kicker">SKILL.md · the rules that govern loading</p>
+      <h3>When to load what</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>The agent</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A skill cites references</td>
+            <td>Loads only the files its Dependencies block names. Never preloads the set</td>
+          </tr>
+          <tr>
+            <td>Derives cases from ACs</td>
+            <td><span class="ref-mono">test-design-doctrine.md</span> first</td>
+          </tr>
+          <tr>
+            <td>Files a bug, defect or improvement</td>
+            <td><span class="ref-mono">defect-management-doctrine.md</span> first</td>
+          </tr>
+          <tr>
+            <td>Touches a credential</td>
+            <td>
+              Cites it by name only (Critical Rule #1) and reads
+              <span class="ref-mono">secret-hygiene.md</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Dispatches a subagent</td>
+            <td>
+              Uses the seven-component briefing and picks the pattern with
+              <span class="ref-mono">dispatch-patterns.md</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Is about to ask a person</td>
+            <td>Runs <span class="ref-mono">decision-protocol.md</span> first</td>
+          </tr>
+          <tr>
+            <td>Closes a stage</td>
+            <td>Verifies the definition of done in <span class="ref-mono">stage-gates.md</span></td>
+          </tr>
+          <tr>
+            <td>A rule changes</td>
+            <td>
+              Edits the reference, runs <span class="ref-mono">bun run skills:registry</span> and
+              refreshes the deck
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc6" data-phase="1" data-doc="6" data-label="Test design">
-<p class="ref-kicker">test-design-doctrine · deriving cases from criteria</p><h3>The AC is the floor, not the ceiling</h3><table><thead><tr><th>Principle</th><th>What it requires</th></tr></thead><tbody><tr><td>1</td><td>Verifying acceptance criteria is not testing.</td></tr><tr><td>2</td><td>ACs define the floor, not the ceiling.</td></tr><tr><td>3</td><td>A criterion describes a condition; a test case explores it.</td></tr><tr><td>4</td><td>1:N relationship: explode by default. Collapsing to one case needs a written trivially atomic justification.</td></tr><tr><td>5</td><td>Risk lives outside the criterion.</td></tr></tbody></table><table><thead><tr><th>Technique</th><th>When it is required</th></tr></thead><tbody><tr><td>EP</td><td>Always, as the starting lens</td></tr><tr><td>BVA</td><td>Wherever a range or limit exists</td></tr><tr><td>State-Transition</td><td>Stateful entities</td></tr><tr><td>Decision Table</td><td>2+ interacting conditions</td></tr><tr><td>Pairwise</td><td>3+ combinable factors</td></tr><tr><td>Error guessing and charters</td><td>The experience layer</td></tr><tr><td>Risk-based prioritization</td><td>Orders the set, never truncates it silently</td></tr></tbody></table><p class="ref-notes">Completeness is never reported as "% of ACs verified". The Test-Design Checklist is the gate: each line is answered YES or a justified N/A before a plan counts as done.</p>
+      <p class="ref-kicker">test-design-doctrine · deriving cases from criteria</p>
+      <h3>The AC is the floor, not the ceiling</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Principle</th>
+            <th>What it requires</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Verifying acceptance criteria is not testing.</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>ACs define the floor, not the ceiling.</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>A criterion describes a condition; a test case explores it.</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>
+              1:N relationship: explode by default. Collapsing to one case needs a written trivially
+              atomic justification.
+            </td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Risk lives outside the criterion.</td>
+          </tr>
+        </tbody>
+      </table>
+      <table>
+        <thead>
+          <tr>
+            <th>Technique</th>
+            <th>When it is required</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>EP</td>
+            <td>Always, as the starting lens</td>
+          </tr>
+          <tr>
+            <td>BVA</td>
+            <td>Wherever a range or limit exists</td>
+          </tr>
+          <tr>
+            <td>State-Transition</td>
+            <td>Stateful entities</td>
+          </tr>
+          <tr>
+            <td>Decision Table</td>
+            <td>2+ interacting conditions</td>
+          </tr>
+          <tr>
+            <td>Pairwise</td>
+            <td>3+ combinable factors</td>
+          </tr>
+          <tr>
+            <td>Error guessing and charters</td>
+            <td>The experience layer</td>
+          </tr>
+          <tr>
+            <td>Risk-based prioritization</td>
+            <td>Orders the set, never truncates it silently</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Completeness is never reported as "% of ACs verified". The Test-Design Checklist is the
+        gate: each line is answered YES or a justified N/A before a plan counts as done.
+      </p>
     </template>
     <template id="doc7" data-phase="1" data-doc="7" data-label="Defects">
-<p class="ref-kicker">defect-management-doctrine and traceability-linking</p><h3>Classify, assign and link</h3><table><thead><tr><th>Class</th><th>When</th></tr></thead><tbody><tr><td>Bug</td><td>The feature is already live above Staging</td></tr><tr><td>Defect</td><td>The feature is still pre-release</td></tr><tr><td>Improvement</td><td>Not a broken AC: an enhancement, or an under-specified AC that a test beyond the AC surfaced</td></tr></tbody></table><p>The class follows the feature’s lifecycle stage, not where it was found. Three-axis model: the parent is the QA process epic (QA Defect Management), the link points to the source story and components name the product module.</p><ul><li>The agent sets itself as <span class="ref-mono">qa_assignee</span> and never overwrites an existing owner.</li><li>Components are mandatory and priority is derived from severity.</li><li>Declared traceability becomes real Jira issue links: story to coverage, story to bug by causation or blocking, and the TC → ATS → Story cascade.</li></ul>
+      <p class="ref-kicker">defect-management-doctrine and traceability-linking</p>
+      <h3>Classify, assign and link</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Class</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Bug</td>
+            <td>The feature is already live above Staging</td>
+          </tr>
+          <tr>
+            <td>Defect</td>
+            <td>The feature is still pre-release</td>
+          </tr>
+          <tr>
+            <td>Improvement</td>
+            <td>
+              Not a broken AC: an enhancement, or an under-specified AC that a test beyond the AC
+              surfaced
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The class follows the feature’s lifecycle stage, not where it was found. Three-axis model:
+        the parent is the QA process epic (QA Defect Management), the link points to the source
+        story and components name the product module.
+      </p>
+      <ul>
+        <li>
+          The agent sets itself as <span class="ref-mono">qa_assignee</span> and never overwrites an
+          existing owner.
+        </li>
+        <li>Components are mandatory and priority is derived from severity.</li>
+        <li>
+          Declared traceability becomes real Jira issue links: story to coverage, story to bug by
+          causation or blocking, and the TC → ATS → Story cascade.
+        </li>
+      </ul>
     </template>
     <template id="doc8" data-phase="1" data-doc="8" data-label="Decision protocol">
-<p class="ref-kicker">decision-protocol · whether a question reaches a person</p><h3>Search, follow, decide or escalate</h3><pre>question or fork
+      <p class="ref-kicker">decision-protocol · whether a question reaches a person</p>
+      <h3>Search, follow, decide or escalate</h3>
+      <pre>
+question or fork
   1 search the record --&gt; settled: follow it and cite it
   2 not settled, one of the four kinds --&gt; escalate with context
-  3 otherwise --&gt; decide it and record it (DECIDED)</pre><p>The search comes first because reasoning from scratch about a settled question produces a second answer, not a second opinion. In a test suite that means two oracles for one behaviour.</p><div class="ref-card"><h4>Only four kinds reach a person</h4><ol><li>Product behaviour: the expected result.</li><li>A security posture no existing rule covers.</li><li>An irreversible or outward action with no undo.</li><li>What the "The person signs" column of stage-gates.md reserves.</li></ol></div><p class="ref-notes">Small questions are swept with the harness question tool, in rounds, each with a recommended option, free text and "Later". Heavy decisions go to the mkd deck. A session launched by another session, a subagent or a routine never asks the person: it sends its pendings to its launcher.</p>
+  3 otherwise --&gt; decide it and record it (DECIDED)</pre>
+      <p>
+        The search comes first because reasoning from scratch about a settled question produces a
+        second answer, not a second opinion. In a test suite that means two oracles for one
+        behaviour.
+      </p>
+      <div class="ref-card">
+        <h4>Only four kinds reach a person</h4>
+        <ol>
+          <li>Product behaviour: the expected result.</li>
+          <li>A security posture no existing rule covers.</li>
+          <li>An irreversible or outward action with no undo.</li>
+          <li>What the "The person signs" column of stage-gates.md reserves.</li>
+        </ol>
+      </div>
+      <p class="ref-notes">
+        Small questions are swept with the harness question tool, in rounds, each with a recommended
+        option, free text and "Later". Heavy decisions go to the mkd deck. A session launched by
+        another session, a subagent or a routine never asks the person: it sends its pendings to its
+        launcher.
+      </p>
     </template>
     <template id="doc9" data-phase="1" data-doc="9" data-label="References · decide">
-<p class="ref-kicker">reference table · design, defects and decisions</p><h3>Files for this phase</h3><table><thead><tr><th>File</th><th>What it is for</th></tr></thead><tbody><tr><td><span class="ref-mono">test-design-doctrine.md</span></td><td>Five principles, coverage model and formal techniques with their triggers</td></tr><tr><td><span class="ref-mono">defect-management-doctrine.md</span></td><td>Bug, Defect and Improvement by lifecycle, assignee, components and severity to priority</td></tr><tr><td><span class="ref-mono">traceability-linking.md</span></td><td>From declared traceability to real Jira issue links</td></tr><tr><td><span class="ref-mono">decision-protocol.md</span></td><td>Whether a question reaches a person</td></tr><tr><td><span class="ref-mono">decision-elicitation-doctrine.md</span></td><td>How the harness asks: the sweep, the deck and the answer contract</td></tr><tr><td><span class="ref-mono">question-research.md</span></td><td>The brief for a Question Research subagent</td></tr><tr><td><span class="ref-mono">adversarial-verification.md</span></td><td>The verifier that tries to refute a finding</td></tr><tr><td><span class="ref-mono">triage-veto.md</span></td><td>The one veto list before any risk score</td></tr><tr><td><span class="ref-mono">discovery-driven-doctrine.md</span></td><td>Vocabulary for work with no story: scope, oracle and outcomes</td></tr><tr><td><span class="ref-mono">adr-doctrine.md</span></td><td>When a test-architecture decision earns an ADR</td></tr><tr><td><span class="ref-mono">planning-ladder.md</span></td><td>Plan altitudes MTP, FTP, STP, ATP and RTP</td></tr></tbody></table>
+      <p class="ref-kicker">reference table · design, defects and decisions</p>
+      <h3>Files for this phase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>What it is for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">test-design-doctrine.md</span></td>
+            <td>Five principles, coverage model and formal techniques with their triggers</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">defect-management-doctrine.md</span></td>
+            <td>
+              Bug, Defect and Improvement by lifecycle, assignee, components and severity to
+              priority
+            </td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">traceability-linking.md</span></td>
+            <td>From declared traceability to real Jira issue links</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">decision-protocol.md</span></td>
+            <td>Whether a question reaches a person</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">decision-elicitation-doctrine.md</span></td>
+            <td>How the harness asks: the sweep, the deck and the answer contract</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">question-research.md</span></td>
+            <td>The brief for a Question Research subagent</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">adversarial-verification.md</span></td>
+            <td>The verifier that tries to refute a finding</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">triage-veto.md</span></td>
+            <td>The one veto list before any risk score</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">discovery-driven-doctrine.md</span></td>
+            <td>Vocabulary for work with no story: scope, oracle and outcomes</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">adr-doctrine.md</span></td>
+            <td>When a test-architecture decision earns an ADR</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">planning-ladder.md</span></td>
+            <td>Plan altitudes MTP, FTP, STP, ATP and RTP</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc10" data-phase="2" data-doc="10" data-label="7-component briefing">
-<p class="ref-kicker">briefing-template · all the subagent sees</p><h3>A gap in the briefing is a gap in the subagent</h3><table><thead><tr><th>#</th><th>Component</th><th>Content</th></tr></thead><tbody><tr><td>1</td><td>Goal</td><td>One sentence, the outcome</td></tr><tr><td>2</td><td>Context docs</td><td>Files read before acting, as absolute paths</td></tr><tr><td>3</td><td>Project Standards</td><td>Compact rules of the relevant skills, from REGISTRY.md (max 5 blocks)</td></tr><tr><td>4</td><td>Skills to load</td><td>Skills it invokes before tool calls, such as /acli</td></tr><tr><td>5</td><td>Exact instructions</td><td>Numbered steps, each naming the tool</td></tr><tr><td>6</td><td>Report format</td><td>A JSON object or headed bullets. A dispatch that logs in or captures traffic returns secrets_materialized and cleaned</td></tr><tr><td>7</td><td>Rules</td><td>Critical Rules and project guardrails</td></tr></tbody></table><p>Three rules go in component 7 of every dispatch they can bind, because the executor never opens the reference that owns them:</p><ul><li>Decisions: run <span class="ref-mono">decision-protocol.md</span> before asking.</li><li>Identity: every role signs in through the app’s own login only.</li><li>Comments: new code carries no comments except a toolchain directive or one line of WHY (Critical Rule #18).</li></ul>
+      <p class="ref-kicker">briefing-template · all the subagent sees</p>
+      <h3>A gap in the briefing is a gap in the subagent</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Component</th>
+            <th>Content</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Goal</td>
+            <td>One sentence, the outcome</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Context docs</td>
+            <td>Files read before acting, as absolute paths</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Project Standards</td>
+            <td>Compact rules of the relevant skills, from REGISTRY.md (max 5 blocks)</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Skills to load</td>
+            <td>Skills it invokes before tool calls, such as /acli</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Exact instructions</td>
+            <td>Numbered steps, each naming the tool</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Report format</td>
+            <td>
+              A JSON object or headed bullets. A dispatch that logs in or captures traffic returns
+              secrets_materialized and cleaned
+            </td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Rules</td>
+            <td>Critical Rules and project guardrails</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Three rules go in component 7 of every dispatch they can bind, because the executor never
+        opens the reference that owns them:
+      </p>
+      <ul>
+        <li>Decisions: run <span class="ref-mono">decision-protocol.md</span> before asking.</li>
+        <li>Identity: every role signs in through the app’s own login only.</li>
+        <li>
+          Comments: new code carries no comments except a toolchain directive or one line of WHY
+          (Critical Rule #18).
+        </li>
+      </ul>
     </template>
     <template id="doc11" data-phase="2" data-doc="11" data-label="Dispatch patterns">
-<p class="ref-kicker">dispatch-patterns and orchestration-doctrine</p><h3>Choosing how many subagents and in what order</h3><table><thead><tr><th>Pattern</th><th>Use when</th><th>Count</th><th>Anti-pattern</th></tr></thead><tbody><tr><td>Single</td><td>One contained task that isolates main context</td><td>1</td><td>Not for trivial 1-file edits</td></tr><tr><td>Sequential</td><td>Stage B needs stage A’s output</td><td>1 per stage</td><td>Not when stages are independent</td></tr><tr><td>Parallel</td><td>N independent tasks</td><td>2-10</td><td>No more than 10 against one API</td></tr><tr><td>Background</td><td>Long task (over 5 minutes) that blocks the thread</td><td>1</td><td>Not for tasks under 5 minutes</td></tr></tbody></table><p>The gates run in order and the first match wins: 1) short work on 2 files or fewer, inline; 2) long and watchable, Background; 3) N independent jobs of the same shape, Parallel; 4) each stage consumes the previous output, Sequential; 5) a non-trivial task that isolates context, Single.</p><ul><li>The orchestrator owns the plan; subagents execute it.</li><li>Never fan out without a merge step.</li><li>Each dispatch is a fresh agent: state worth keeping goes in files the orchestrator owns.</li></ul><p class="ref-notes">behavioral-layer.md mirrors the reply register of AGENTS.md for a subagent that answers the person directly; orchestration-doctrine.md mirrors the orchestration section.</p>
+      <p class="ref-kicker">dispatch-patterns and orchestration-doctrine</p>
+      <h3>Choosing how many subagents and in what order</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Pattern</th>
+            <th>Use when</th>
+            <th>Count</th>
+            <th>Anti-pattern</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Single</td>
+            <td>One contained task that isolates main context</td>
+            <td>1</td>
+            <td>Not for trivial 1-file edits</td>
+          </tr>
+          <tr>
+            <td>Sequential</td>
+            <td>Stage B needs stage A’s output</td>
+            <td>1 per stage</td>
+            <td>Not when stages are independent</td>
+          </tr>
+          <tr>
+            <td>Parallel</td>
+            <td>N independent tasks</td>
+            <td>2-10</td>
+            <td>No more than 10 against one API</td>
+          </tr>
+          <tr>
+            <td>Background</td>
+            <td>Long task (over 5 minutes) that blocks the thread</td>
+            <td>1</td>
+            <td>Not for tasks under 5 minutes</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The gates run in order and the first match wins: 1) short work on 2 files or fewer, inline;
+        2) long and watchable, Background; 3) N independent jobs of the same shape, Parallel; 4)
+        each stage consumes the previous output, Sequential; 5) a non-trivial task that isolates
+        context, Single.
+      </p>
+      <ul>
+        <li>The orchestrator owns the plan; subagents execute it.</li>
+        <li>Never fan out without a merge step.</li>
+        <li>
+          Each dispatch is a fresh agent: state worth keeping goes in files the orchestrator owns.
+        </li>
+      </ul>
+      <p class="ref-notes">
+        behavioral-layer.md mirrors the reply register of AGENTS.md for a subagent that answers the
+        person directly; orchestration-doctrine.md mirrors the orchestration section.
+      </p>
     </template>
     <template id="doc12" data-phase="2" data-doc="12" data-label="Secrets and sessions">
-<p class="ref-kicker">secret-hygiene, browser-sessions and test-accounts</p><h3>Credentials by name, never by value</h3><p>A credential is referenced only through its variable name. The agent never opens <span class="ref-mono">.env*</span> (except <span class="ref-mono">.env.example</span> and the committed <span class="ref-mono">.env*.schema</span> files), <span class="ref-mono">.auth/**</span> or <span class="ref-mono">.claude/settings.local.json</span>.</p><table><thead><tr><th>Need</th><th>Safe form</th></tr></thead><tbody><tr><td>Know whether a variable is set</td><td><span class="ref-mono">bunx varlock load --agent</span></td></tr><tr><td>Write a non-secret value</td><td><span class="ref-mono">bun run env:set KEY=value</span></td></tr><tr><td>Write a secret</td><td>The person types it in a terminal or the secret manager, never through chat</td></tr></tbody></table><p class="ref-notes">The agent never runs printenv, env, echo of a secret, set -x or curl -v. Browser sessions follow browser-sessions.md: one state file per environment and role under <span class="ref-mono">.auth/</span>, and the app’s own login as the only route. Disposable role accounts are in test-accounts.md.</p>
+      <p class="ref-kicker">secret-hygiene, browser-sessions and test-accounts</p>
+      <h3>Credentials by name, never by value</h3>
+      <p>
+        A credential is referenced only through its variable name. The agent never opens
+        <span class="ref-mono">.env*</span> (except <span class="ref-mono">.env.example</span> and
+        the committed <span class="ref-mono">.env*.schema</span> files),
+        <span class="ref-mono">.auth/**</span> or
+        <span class="ref-mono">.claude/settings.local.json</span>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Need</th>
+            <th>Safe form</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Know whether a variable is set</td>
+            <td><span class="ref-mono">bunx varlock load --agent</span></td>
+          </tr>
+          <tr>
+            <td>Write a non-secret value</td>
+            <td><span class="ref-mono">bun run env:set KEY=value</span></td>
+          </tr>
+          <tr>
+            <td>Write a secret</td>
+            <td>The person types it in a terminal or the secret manager, never through chat</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        The agent never runs printenv, env, echo of a secret, set -x or curl -v. Browser sessions
+        follow browser-sessions.md: one state file per environment and role under
+        <span class="ref-mono">.auth/</span>, and the app’s own login as the only route. Disposable
+        role accounts are in test-accounts.md.
+      </p>
     </template>
     <template id="doc13" data-phase="2" data-doc="13" data-label="Preflight and capabilities">
-<p class="ref-kicker">preflight-gate, mcp-capabilities and the API and database doctrines</p><h3>Probe before the real work starts</h3><pre>1 resolve the environment (default staging)
+      <p class="ref-kicker">preflight-gate, mcp-capabilities and the API and database doctrines</p>
+      <h3>Probe before the real work starts</h3>
+      <pre>
+1 resolve the environment (default staging)
 2 assemble the required capability set
 3 probe each capability: GREEN or RED
 4 all GREEN: continue to the resume check
-5 any RED: resolve it and re-probe</pre><ul><li>MCP capability vocabulary: <span class="ref-mono">web-search</span>, <span class="ref-mono">library-docs</span>, <span class="ref-mono">db</span> and <span class="ref-mono">api-schema</span>. A tool prefix is the server and the suffix is the capability.</li><li>A capability missing at the point of use stops the work with a STOP: never a silent fallback.</li><li>API: the OpenAPI MCP only reads the schema, <span class="ref-mono">bun run api:login</span> only mints the token and curl runs the call.</li><li>Database: DBHub as the database tool and a cookbook of validation queries.</li></ul>
+5 any RED: resolve it and re-probe</pre>
+      <ul>
+        <li>
+          MCP capability vocabulary: <span class="ref-mono">web-search</span>,
+          <span class="ref-mono">library-docs</span>, <span class="ref-mono">db</span> and
+          <span class="ref-mono">api-schema</span>. A tool prefix is the server and the suffix is
+          the capability.
+        </li>
+        <li>
+          A capability missing at the point of use stops the work with a STOP: never a silent
+          fallback.
+        </li>
+        <li>
+          API: the OpenAPI MCP only reads the schema,
+          <span class="ref-mono">bun run api:login</span> only mints the token and curl runs the
+          call.
+        </li>
+        <li>Database: DBHub as the database tool and a cookbook of validation queries.</li>
+      </ul>
     </template>
     <template id="doc14" data-phase="2" data-doc="14" data-label="References · delegate">
-<p class="ref-kicker">reference table · orchestration, tooling and environment</p><h3>Files for this phase</h3><table><thead><tr><th>File</th><th>What it is for</th></tr></thead><tbody><tr><td><span class="ref-mono">briefing-template.md</span></td><td>Seven-component template with examples per pattern</td></tr><tr><td><span class="ref-mono">dispatch-patterns.md</span></td><td>Table and heuristic for picking the pattern</td></tr><tr><td><span class="ref-mono">orchestration-doctrine.md</span></td><td>Cacheable mirror of the orchestration section of AGENTS.md</td></tr><tr><td><span class="ref-mono">behavioral-layer.md</span></td><td>Mirror of the reply register for subagents</td></tr><tr><td><span class="ref-mono">skill-composition-strategy.md</span></td><td>T1-T4 tier model and composition contract</td></tr><tr><td><span class="ref-mono">skill-resolver.md</span></td><td>Protocol for resolving skills from the registry</td></tr><tr><td><span class="ref-mono">preflight-gate.md</span></td><td>Probe of tools, MCPs, CLIs and credentials before starting</td></tr><tr><td><span class="ref-mono">mcp-capabilities.md</span></td><td>Capability vocabulary and the point-of-use STOP</td></tr><tr><td><span class="ref-mono">mcp-atlassian-optin.md</span></td><td>The opt-in Atlassian MCP block and the parity contract</td></tr><tr><td><span class="ref-mono">api-testing-doctrine.md</span></td><td>Schema, token and call: three separate tools</td></tr><tr><td><span class="ref-mono">db-testing-doctrine.md</span></td><td>DBHub, DBHUB_* variables and the query cookbook</td></tr><tr><td><span class="ref-mono">browser-sessions.md</span></td><td>Which browser session and whose login</td></tr><tr><td><span class="ref-mono">secret-hygiene.md</span></td><td>Canon for Critical Rule #1</td></tr><tr><td><span class="ref-mono">test-accounts.md</span></td><td>Disposable role accounts on an inbound domain</td></tr><tr><td><span class="ref-mono">acli-integration.md</span></td><td>Which slug, status and field to send /acli here</td></tr><tr><td><span class="ref-mono">jira-publishing-gotchas.md</span></td><td>Markdown to ADF edges that produce an HTTP 400</td></tr></tbody></table>
+      <p class="ref-kicker">reference table · orchestration, tooling and environment</p>
+      <h3>Files for this phase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>What it is for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">briefing-template.md</span></td>
+            <td>Seven-component template with examples per pattern</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">dispatch-patterns.md</span></td>
+            <td>Table and heuristic for picking the pattern</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">orchestration-doctrine.md</span></td>
+            <td>Cacheable mirror of the orchestration section of AGENTS.md</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">behavioral-layer.md</span></td>
+            <td>Mirror of the reply register for subagents</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-composition-strategy.md</span></td>
+            <td>T1-T4 tier model and composition contract</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-resolver.md</span></td>
+            <td>Protocol for resolving skills from the registry</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">preflight-gate.md</span></td>
+            <td>Probe of tools, MCPs, CLIs and credentials before starting</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">mcp-capabilities.md</span></td>
+            <td>Capability vocabulary and the point-of-use STOP</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">mcp-atlassian-optin.md</span></td>
+            <td>The opt-in Atlassian MCP block and the parity contract</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">api-testing-doctrine.md</span></td>
+            <td>Schema, token and call: three separate tools</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">db-testing-doctrine.md</span></td>
+            <td>DBHub, DBHUB_* variables and the query cookbook</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">browser-sessions.md</span></td>
+            <td>Which browser session and whose login</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">secret-hygiene.md</span></td>
+            <td>Canon for Critical Rule #1</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">test-accounts.md</span></td>
+            <td>Disposable role accounts on an inbound domain</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">acli-integration.md</span></td>
+            <td>Which slug, status and field to send /acli here</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">jira-publishing-gotchas.md</span></td>
+            <td>Markdown to ADF edges that produce an HTTP 400</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <template id="doc15" data-phase="3" data-doc="15" data-label="Stage gates">
-<p class="ref-kicker">stage-gates · definition of done per stage</p><h3>A stage is not done because the subagent returned</h3><p>The orchestrator names the DoD in the briefing, verifies each item against the report and the files before appending the checkpoint, and treats an unmet item as NEEDS REVISION. An N/A counts only when stated.</p><table><thead><tr><th>Stage</th><th>Owning skill</th></tr></thead><tbody><tr><td>Shift-Left</td><td><span class="ref-mono">shift-left-testing</span></td></tr><tr><td>Planning</td><td><span class="ref-mono">sprint-testing</span></td></tr><tr><td>Execution</td><td><span class="ref-mono">sprint-testing</span> / <span class="ref-mono">exploratory-testing</span></td></tr><tr><td>Reporting</td><td><span class="ref-mono">sprint-testing</span></td></tr><tr><td>Documentation</td><td><span class="ref-mono">test-documentation</span></td></tr><tr><td>Automation</td><td><span class="ref-mono">test-automation</span></td></tr><tr><td>Regression</td><td><span class="ref-mono">regression-testing</span></td></tr><tr><td>Observation</td><td>No owning skill: declared, not implemented</td></tr></tbody></table><p class="ref-notes">Every stage closes with the eight-line light verifier: artifacts, links, statuses, assignee, parent and components, fields written, checkpoint and session footer. Each line is YES or an N/A with a reason; a blank line is a failed verifier.</p>
+      <p class="ref-kicker">stage-gates · definition of done per stage</p>
+      <h3>A stage is not done because the subagent returned</h3>
+      <p>
+        The orchestrator names the DoD in the briefing, verifies each item against the report and
+        the files before appending the checkpoint, and treats an unmet item as NEEDS REVISION. An
+        N/A counts only when stated.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Owning skill</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Shift-Left</td>
+            <td><span class="ref-mono">shift-left-testing</span></td>
+          </tr>
+          <tr>
+            <td>Planning</td>
+            <td><span class="ref-mono">sprint-testing</span></td>
+          </tr>
+          <tr>
+            <td>Execution</td>
+            <td>
+              <span class="ref-mono">sprint-testing</span> /
+              <span class="ref-mono">exploratory-testing</span>
+            </td>
+          </tr>
+          <tr>
+            <td>Reporting</td>
+            <td><span class="ref-mono">sprint-testing</span></td>
+          </tr>
+          <tr>
+            <td>Documentation</td>
+            <td><span class="ref-mono">test-documentation</span></td>
+          </tr>
+          <tr>
+            <td>Automation</td>
+            <td><span class="ref-mono">test-automation</span></td>
+          </tr>
+          <tr>
+            <td>Regression</td>
+            <td><span class="ref-mono">regression-testing</span></td>
+          </tr>
+          <tr>
+            <td>Observation</td>
+            <td>No owning skill: declared, not implemented</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Every stage closes with the eight-line light verifier: artifacts, links, statuses, assignee,
+        parent and components, fields written, checkpoint and session footer. Each line is YES or an
+        N/A with a reason; a blank line is a failed verifier.
+      </p>
     </template>
     <template id="doc16" data-phase="3" data-doc="16" data-label="Artifact lifecycle">
-<p class="ref-kicker">artifact-lifecycle · the status each artifact lives in</p><h3>An artifact that is never moved looks like nobody worked on it</h3><table><thead><tr><th>Artifact</th><th>Created in</th><th>Terminal</th></tr></thead><tbody><tr><td>ATP</td><td>planning</td><td>completed</td></tr><tr><td>STP / FTP</td><td>planning</td><td>completed</td></tr><tr><td>RTP</td><td>planning</td><td>ready (long-lived)</td></tr><tr><td>ATR / STR / RTR</td><td>active</td><td>close</td></tr><tr><td>Test (TC)</td><td>draft</td><td>per the automation flow</td></tr><tr><td>Bug / Defect / Improvement</td><td>open</td><td>closed</td></tr><tr><td>QA process epics</td><td>backlog</td><td>never moved</td></tr></tbody></table><ul><li>The agent assigns itself on every QA artifact at create time: Xray refuses edits on a plan the caller does not own.</li><li>If a transition slug is missing: list the live transitions, propose the closest in one question, fire the live id and recommend <span class="ref-mono">bun run jira:sync-workflows</span>.</li><li>Ask before touching an artifact someone else owns.</li></ul>
+      <p class="ref-kicker">artifact-lifecycle · the status each artifact lives in</p>
+      <h3>An artifact that is never moved looks like nobody worked on it</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Artifact</th>
+            <th>Created in</th>
+            <th>Terminal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ATP</td>
+            <td>planning</td>
+            <td>completed</td>
+          </tr>
+          <tr>
+            <td>STP / FTP</td>
+            <td>planning</td>
+            <td>completed</td>
+          </tr>
+          <tr>
+            <td>RTP</td>
+            <td>planning</td>
+            <td>ready (long-lived)</td>
+          </tr>
+          <tr>
+            <td>ATR / STR / RTR</td>
+            <td>active</td>
+            <td>close</td>
+          </tr>
+          <tr>
+            <td>Test (TC)</td>
+            <td>draft</td>
+            <td>per the automation flow</td>
+          </tr>
+          <tr>
+            <td>Bug / Defect / Improvement</td>
+            <td>open</td>
+            <td>closed</td>
+          </tr>
+          <tr>
+            <td>QA process epics</td>
+            <td>backlog</td>
+            <td>never moved</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>
+          The agent assigns itself on every QA artifact at create time: Xray refuses edits on a plan
+          the caller does not own.
+        </li>
+        <li>
+          If a transition slug is missing: list the live transitions, propose the closest in one
+          question, fire the live id and recommend
+          <span class="ref-mono">bun run jira:sync-workflows</span>.
+        </li>
+        <li>Ask before touching an artifact someone else owns.</li>
+      </ul>
     </template>
     <template id="doc17" data-phase="3" data-doc="17" data-label="Session footer and evidence">
-<p class="ref-kicker">session-footer-contract and evidence-conventions</p><h3>What the agent says unprompted</h3><p>Before it says a session is done, the agent prints two blocks in chat. They never go into a Jira comment or the ATR.</p><ul><li>Evidence paths: the relative path of each screenshot the moment it exists, and the full list at close, bug annotations first. Only files verified on disk count.</li><li>Tools footer: skills loaded, MCPs and CLIs actually used, one line per testing-pyramid level touched, "none" for untouched ones, and the refinements proposed.</li></ul><table><thead><tr><th>Evidence bucket</th><th>What it is</th></tr></thead><tbody><tr><td>A</td><td>Auto-generated tool logs: noise, in the tool’s own directory</td></tr><tr><td>B</td><td>Real evidence captured on purpose, always with an explicit destination in the ticket’s evidence/ folder</td></tr><tr><td>C</td><td>Annotation intermediates: session scratch only, disposable</td></tr></tbody></table><p class="ref-notes">A trace or HAR is session material until it is scrubbed.</p>
+      <p class="ref-kicker">session-footer-contract and evidence-conventions</p>
+      <h3>What the agent says unprompted</h3>
+      <p>
+        Before it says a session is done, the agent prints two blocks in chat. They never go into a
+        Jira comment or the ATR.
+      </p>
+      <ul>
+        <li>
+          Evidence paths: the relative path of each screenshot the moment it exists, and the full
+          list at close, bug annotations first. Only files verified on disk count.
+        </li>
+        <li>
+          Tools footer: skills loaded, MCPs and CLIs actually used, one line per testing-pyramid
+          level touched, "none" for untouched ones, and the refinements proposed.
+        </li>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Evidence bucket</th>
+            <th>What it is</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A</td>
+            <td>Auto-generated tool logs: noise, in the tool’s own directory</td>
+          </tr>
+          <tr>
+            <td>B</td>
+            <td>
+              Real evidence captured on purpose, always with an explicit destination in the ticket’s
+              evidence/ folder
+            </td>
+          </tr>
+          <tr>
+            <td>C</td>
+            <td>Annotation intermediates: session scratch only, disposable</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">A trace or HAR is session material until it is scrubbed.</p>
     </template>
     <template id="doc18" data-phase="3" data-doc="18" data-label="Refinements and feedback">
-<p class="ref-kicker">skill-refinement-protocol and upstream-feedback</p><h3>A session proposes, a person approves</h3><table><thead><tr><th>Criterion</th><th>Fails when</th></tr></thead><tbody><tr><td>1 Stable: true next sprint too</td><td>it is about this ticket, this build, this week</td></tr><tr><td>2 Not regenerable: no command produces it from a source</td><td>it is a fact that belongs in .context/</td></tr><tr><td>3 Changes what the agent does next time</td><td>it is narrative</td></tr><tr><td>4 Paid for: a date, a session label and what was measured</td><td>it is a hunch</td></tr></tbody></table><p>A lesson that meets all four criteria is appended as a block to <span class="ref-mono">refinements.md</span> inside the running skill’s scope. The session never applies its proposals: the person answers apply or drop per entry.</p><p>A problem in the base skill becomes a draft with no project data. The target repository resolves in this order: <span class="ref-mono">UPEX_TEMPLATE_REPO</span>, the template field of <span class="ref-mono">.template/installer.lock.json</span> and, if neither exists, this checkout is the boilerplate and the fix is local through <span class="ref-mono">/framework-development</span>. Filing the issue needs an explicit OK.</p>
+      <p class="ref-kicker">skill-refinement-protocol and upstream-feedback</p>
+      <h3>A session proposes, a person approves</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Criterion</th>
+            <th>Fails when</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1 Stable: true next sprint too</td>
+            <td>it is about this ticket, this build, this week</td>
+          </tr>
+          <tr>
+            <td>2 Not regenerable: no command produces it from a source</td>
+            <td>it is a fact that belongs in .context/</td>
+          </tr>
+          <tr>
+            <td>3 Changes what the agent does next time</td>
+            <td>it is narrative</td>
+          </tr>
+          <tr>
+            <td>4 Paid for: a date, a session label and what was measured</td>
+            <td>it is a hunch</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        A lesson that meets all four criteria is appended as a block to
+        <span class="ref-mono">refinements.md</span> inside the running skill’s scope. The session
+        never applies its proposals: the person answers apply or drop per entry.
+      </p>
+      <p>
+        A problem in the base skill becomes a draft with no project data. The target repository
+        resolves in this order: <span class="ref-mono">UPEX_TEMPLATE_REPO</span>, the template field
+        of <span class="ref-mono">.template/installer.lock.json</span> and, if neither exists, this
+        checkout is the boilerplate and the fix is local through
+        <span class="ref-mono">/framework-development</span>. Filing the issue needs an explicit OK.
+      </p>
     </template>
     <template id="doc19" data-phase="3" data-doc="19" data-label="When a rule changes">
-<p class="ref-kicker">SKILL.md · core decks and update order</p><h3>The prose is the source</h3><pre>1 edit the reference that owns the rule
+      <p class="ref-kicker">SKILL.md · core decks and update order</p>
+      <h3>The prose is the source</h3>
+      <pre>
+1 edit the reference that owns the rule
 2 bun run skills:registry
-3 refresh the deck under packages/decks/agentic-qa-core/</pre><p>That order keeps prose, registry and decks from drifting. The skill hosts three reference decks for people:</p><table><thead><tr><th>File</th><th>Teaches</th></tr></thead><tbody><tr><td><span class="ref-mono">naming-conventions.es.html</span></td><td>The Naming Codex: the title format of every artifact across seven layers</td></tr><tr><td><span class="ref-mono">skills-io-flow.es.html</span></td><td>What each skill reads, loads and produces along the story flow</td></tr><tr><td><span class="ref-mono">output-style.es.html</span></td><td>The reply-style contract: layers and register-switch triggers</td></tr></tbody></table><p class="ref-notes">Committed prose names the source of truth, never its current value (Critical Rule #17); volatile-facts.md defines the five categories and the volatile-ok escape.</p>
+3 refresh the deck under packages/decks/agentic-qa-core/</pre>
+      <p>
+        That order keeps prose, registry and decks from drifting. The skill hosts three reference
+        decks for people:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Teaches</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">naming-conventions.es.html</span></td>
+            <td>The Naming Codex: the title format of every artifact across seven layers</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skills-io-flow.es.html</span></td>
+            <td>What each skill reads, loads and produces along the story flow</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">output-style.es.html</span></td>
+            <td>The reply-style contract: layers and register-switch triggers</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="ref-notes">
+        Committed prose names the source of truth, never its current value (Critical Rule #17);
+        volatile-facts.md defines the five categories and the volatile-ok escape.
+      </p>
     </template>
     <template id="doc20" data-phase="3" data-doc="20" data-label="References · close">
-<p class="ref-kicker">reference table · lifecycle, session and evidence</p><h3>Files for this phase</h3><table><thead><tr><th>File</th><th>What it is for</th></tr></thead><tbody><tr><td><span class="ref-mono">stage-gates.md</span></td><td>Definition of done and agentic contract per stage</td></tr><tr><td><span class="ref-mono">artifact-lifecycle.md</span></td><td>Status of each artifact, who moves it and the light verifier</td></tr><tr><td><span class="ref-mono">session-management.md</span></td><td>Plan-first, per-stage checkpoint and resume under .session/</td></tr><tr><td><span class="ref-mono">session-footer-contract.md</span></td><td>The two blocks the agent shows at close</td></tr><tr><td><span class="ref-mono">evidence-conventions.md</span></td><td>Three evidence buckets and the verify-on-disk rule</td></tr><tr><td><span class="ref-mono">evidence-page.md</span></td><td>Pointer to the evidence-artifact skill</td></tr><tr><td><span class="ref-mono">skill-refinement-protocol.md</span></td><td>How a session proposes a lesson for a skill</td></tr><tr><td><span class="ref-mono">skill-scaffold.md</span></td><td>The contract every new T1 skill is born with</td></tr><tr><td><span class="ref-mono">upstream-feedback.md</span></td><td>Filing a skill problem against the boilerplate</td></tr><tr><td><span class="ref-mono">volatile-facts.md</span></td><td>Canon for Critical Rule #17</td></tr></tbody></table>
+      <p class="ref-kicker">reference table · lifecycle, session and evidence</p>
+      <h3>Files for this phase</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>What it is for</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-mono">stage-gates.md</span></td>
+            <td>Definition of done and agentic contract per stage</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">artifact-lifecycle.md</span></td>
+            <td>Status of each artifact, who moves it and the light verifier</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">session-management.md</span></td>
+            <td>Plan-first, per-stage checkpoint and resume under .session/</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">session-footer-contract.md</span></td>
+            <td>The two blocks the agent shows at close</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">evidence-conventions.md</span></td>
+            <td>Three evidence buckets and the verify-on-disk rule</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">evidence-page.md</span></td>
+            <td>Pointer to the evidence-artifact skill</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-refinement-protocol.md</span></td>
+            <td>How a session proposes a lesson for a skill</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">skill-scaffold.md</span></td>
+            <td>The contract every new T1 skill is born with</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">upstream-feedback.md</span></td>
+            <td>Filing a skill problem against the boilerplate</td>
+          </tr>
+          <tr>
+            <td><span class="ref-mono">volatile-facts.md</span></td>
+            <td>Canon for Critical Rule #17</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
     <script>
       const $ = id => document.getElementById(id);
       const slides = [
-  {
-    "title": "The skill",
-    "words": [
-      ""
-    ],
-    "kind": "open"
-  },
-  {
-    "title": "Invocation",
-    "kind": "open",
-    "words": [
-      "Direct. A person asks which shared doctrine applies to the task. The agent loads the skill and opens only the reference the request needs.",
-      "By declaration. A workflow skill such as /sprint-testing lists the references it loads in its Dependencies block. The rules in AGENTS.md cite the same files."
-    ]
-  },
-  {
-    "title": "Files",
-    "kind": "open",
-    "words": [
-      "SKILL.md is the front door: it summarizes the compact rules, the table of references and what the skill does not do. It is passive: it creates and edits no files.",
-      "references/ holds the doctrine, one file per topic. The agent opens only the files the calling skill names in its Dependencies block.",
-      "stage-gates.md sets what must hold before the next stage starts. The agent reads it when it closes a stage.",
-      "briefing-template.md defines the seven components of every dispatch to a subagent. The agent reads it when it delegates."
-    ]
-  },
-  {
-    "title": "Map · Load",
-    "kind": "map",
-    "phase": 0,
-    "words": [
-      "",
-      "The agent decides which doctrine the work needs and opens only those files."
-    ]
-  },
-  {
-    "kind": "chat",
-    "title": "Request",
-    "meta": [
-      "QA · Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "Declared",
-        "/sprint-testing DEMO-42",
-        "The agent reads the skill’s Dependencies block before it designs cases."
-      ],
-      [
-        "Direct",
-        "/agentic-qa-core test-design-doctrine DEMO-42",
-        "Opens only that reference and summarizes what applies to DEMO-42."
-      ]
-    ],
-    "words": [
-      "A workflow skill starts with a ticket. Before the work that needs it, the agent checks which agentic-qa-core references that skill declares.",
-      "If the person names the doctrine, the agent opens only that file. The skill runs no workflow and creates no files on its own."
-    ],
-    "phase": 0,
-    "doc": 2,
-    "cargo": ""
-  },
-  {
-    "kind": "edit",
-    "title": "Dependencies",
-    "meta": [
-      "skills",
-      "sprint-testing"
-    ],
-    "frames": [
-      [
-        "SKILL.md",
-        "## Dependencies",
-        "Requires `agentic-qa-core`.",
-        "Loads on demand:",
-        "- agentic-qa-core/references/briefing-template.md",
-        "- agentic-qa-core/references/dispatch-patterns.md",
-        "4"
-      ],
-      [
-        "SKILL.md",
-        "## Dependencies",
-        "Requires `agentic-qa-core`.",
-        "Loads on demand:",
-        "- agentic-qa-core/references/briefing-template.md",
-        "- agentic-qa-core/references/dispatch-patterns.md",
-        "5"
-      ],
-      [
-        "SKILL.md",
-        "## Compact Rules",
-        "- Load only the files named",
-        "  by the Dependencies block.",
-        "- Never preload the whole",
-        "  reference set.",
-        "2"
-      ]
-    ],
-    "words": [
-      "The Dependencies block lists the references the skill uses. The agent reads it and takes that list as the scope of what to load.",
-      "Each line names a file in agentic-qa-core/references/. The block is documentation: nothing wires it automatically, so the agent opens the files itself.",
-      "The compact rule forbids preloading the whole set. A file that is not in the block stays closed."
-    ],
-    "phase": 0,
-    "doc": 3,
-    "cargo": "Dependencies"
-  },
-  {
-    "kind": "term",
-    "title": "References",
-    "meta": [
-      "qa / skills"
-    ],
-    "frames": [
-      [
-        "ls .agents/skills/agentic-qa-core",
-        "SKILL.md   references/"
-      ],
-      [
-        "rg -l \"agentic-qa-core/references\" .agents/skills",
-        "✓ the workflow skills declare it"
-      ],
-      [
-        "Read references/stage-gates.md",
-        "✓ the stage definition of done"
-      ]
-    ],
-    "words": [
-      "The agent checks what the skill folder holds. There is only SKILL.md and references/: no scripts or templates to run.",
-      "To find who uses it, the agent searches the other skills for the references folder name. Each match is a skill that depends on this doctrine.",
-      "The agent opens the file it needs at that moment, for example stage-gates.md when closing a stage, and no other."
-    ],
-    "phase": 0,
-    "doc": 5,
-    "cargo": "References"
-  },
-  {
-    "title": "Review · Load",
-    "kind": "quiz",
-    "name": "Load",
-    "phase": 0,
-    "questions": [
-      [
-        "Who decides which references get loaded?",
-        [
-          "The calling skill’s Dependencies block",
-          "All of them, every time",
-          "The branch name"
+          {
+            title: 'The skill',
+            words: [''],
+            kind: 'open',
+          },
+          {
+            title: 'Invocation',
+            kind: 'open',
+            words: [
+              'Direct. A person asks which shared doctrine applies to the task. The agent loads the skill and opens only the reference the request needs.',
+              'By declaration. A workflow skill such as /sprint-testing lists the references it loads in its Dependencies block. The rules in AGENTS.md cite the same files.',
+            ],
+          },
+          {
+            title: 'Files',
+            kind: 'open',
+            words: [
+              'SKILL.md is the front door: it summarizes the compact rules, the table of references and what the skill does not do. It is passive: it creates and edits no files.',
+              'references/ holds the doctrine, one file per topic. The agent opens only the files the calling skill names in its Dependencies block.',
+              'stage-gates.md sets what must hold before the next stage starts. The agent reads it when it closes a stage.',
+              'briefing-template.md defines the seven components of every dispatch to a subagent. The agent reads it when it delegates.',
+            ],
+          },
+          {
+            title: 'Map · Load',
+            kind: 'map',
+            phase: 0,
+            words: [
+              '',
+              'The agent decides which doctrine the work needs and opens only those files.',
+            ],
+          },
+          {
+            kind: 'chat',
+            title: 'Request',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              [
+                'Declared',
+                '/sprint-testing DEMO-42',
+                'The agent reads the skill’s Dependencies block before it designs cases.',
+              ],
+              [
+                'Direct',
+                '/agentic-qa-core test-design-doctrine DEMO-42',
+                'Opens only that reference and summarizes what applies to DEMO-42.',
+              ],
+            ],
+            words: [
+              'A workflow skill starts with a ticket. Before the work that needs it, the agent checks which agentic-qa-core references that skill declares.',
+              'If the person names the doctrine, the agent opens only that file. The skill runs no workflow and creates no files on its own.',
+            ],
+            phase: 0,
+            doc: 2,
+            cargo: '',
+          },
+          {
+            kind: 'edit',
+            title: 'Dependencies',
+            meta: ['skills', 'sprint-testing'],
+            frames: [
+              [
+                'SKILL.md',
+                '## Dependencies',
+                'Requires `agentic-qa-core`.',
+                'Loads on demand:',
+                '- agentic-qa-core/references/briefing-template.md',
+                '- agentic-qa-core/references/dispatch-patterns.md',
+                '4',
+              ],
+              [
+                'SKILL.md',
+                '## Dependencies',
+                'Requires `agentic-qa-core`.',
+                'Loads on demand:',
+                '- agentic-qa-core/references/briefing-template.md',
+                '- agentic-qa-core/references/dispatch-patterns.md',
+                '5',
+              ],
+              [
+                'SKILL.md',
+                '## Compact Rules',
+                '- Load only the files named',
+                '  by the Dependencies block.',
+                '- Never preload the whole',
+                '  reference set.',
+                '2',
+              ],
+            ],
+            words: [
+              'The Dependencies block lists the references the skill uses. The agent reads it and takes that list as the scope of what to load.',
+              'Each line names a file in agentic-qa-core/references/. The block is documentation: nothing wires it automatically, so the agent opens the files itself.',
+              'The compact rule forbids preloading the whole set. A file that is not in the block stays closed.',
+            ],
+            phase: 0,
+            doc: 3,
+            cargo: 'Dependencies',
+          },
+          {
+            kind: 'term',
+            title: 'References',
+            meta: ['qa / skills'],
+            frames: [
+              ['ls .agents/skills/agentic-qa-core', 'SKILL.md   references/'],
+              [
+                'rg -l "agentic-qa-core/references" .agents/skills',
+                '✓ the workflow skills declare it',
+              ],
+              ['Read references/stage-gates.md', '✓ the stage definition of done'],
+            ],
+            words: [
+              'The agent checks what the skill folder holds. There is only SKILL.md and references/: no scripts or templates to run.',
+              'To find who uses it, the agent searches the other skills for the references folder name. Each match is a skill that depends on this doctrine.',
+              'The agent opens the file it needs at that moment, for example stage-gates.md when closing a stage, and no other.',
+            ],
+            phase: 0,
+            doc: 5,
+            cargo: 'References',
+          },
+          {
+            title: 'Review · Load',
+            kind: 'quiz',
+            name: 'Load',
+            phase: 0,
+            questions: [
+              [
+                'Who decides which references get loaded?',
+                [
+                  'The calling skill’s Dependencies block',
+                  'All of them, every time',
+                  'The branch name',
+                ],
+                0,
+                'The calling skill declares what it uses and the agent opens only that.',
+              ],
+              [
+                'What does agentic-qa-core create or change?',
+                [
+                  'The Jira artifacts',
+                  'Nothing: it is a passive skill',
+                  'The files under .context/',
+                ],
+                1,
+                'It has no write path of its own. The workflow skills do the work.',
+              ],
+              [
+                'What happens to a reference that is not in the block?',
+                ['It is preloaded just in case', 'It stays closed', 'It is copied into the skill'],
+                1,
+                'The compact rule says not to preload the whole set.',
+              ],
+            ],
+            summary: 'The agent decides which doctrine the work needs and opens only those files.',
+          },
+          {
+            title: 'Map · Decide',
+            kind: 'map',
+            phase: 1,
+            words: [
+              'The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Case design',
+            meta: ['specs', 'profile'],
+            frames: [
+              [
+                'ac-cases.md',
+                '# DEMO-42 · alias',
+                'AC: alias from 3 to 10 chars',
+                'EP: valid, short, long',
+                'BVA: 2 · 3 · 10 · 11',
+                '1 AC → 4 cases',
+                '4',
+              ],
+              [
+                'states.md',
+                '# Alias states',
+                'draft → active     allowed',
+                'draft → deleted    denied',
+                'Verify final state',
+                'State-Transition',
+                '3',
+              ],
+              [
+                'risk.md',
+                '# Risk beyond the AC',
+                'Alias with an emoji',
+                'Double click on save',
+                'Role without permission',
+                '3 extra cases',
+                '2',
+              ],
+            ],
+            words: [
+              'The agent treats the criterion as the floor. An AC with a range explodes into several cases: equivalence partitions and values right at each limit.',
+              'If the field changes state, it adds a table of allowed and forbidden transitions. Techniques are picked by their trigger, not by habit.',
+              'Then it looks for risk the criterion never mentions. Those cases lift coverage above the AC. A single case per AC needs a written justification that it is trivially atomic.',
+            ],
+            phase: 1,
+            doc: 6,
+            cargo: 'DEMO-42',
+          },
+          {
+            kind: 'jira',
+            title: 'Defect',
+            meta: ['DEMO-91', 'Alias is not saved', 'Open'],
+            frames: [
+              ['Class', 'Defect · feature not yet released'],
+              ['Parent', 'QA Defect Management'],
+              ['Component', 'Profile'],
+              ['QA Assignee', 'the agent, if it was empty'],
+            ],
+            words: [
+              'The agent classifies by the feature’s lifecycle stage, not by where it found the issue. A feature already live above Staging gives a Bug. One still pre-release gives a Defect.',
+              'The parent is the QA process epic, never a product epic. Defects hang under QA Defect Management.',
+              'The component is mandatory and names the affected module. The source story is linked with a Jira link and priority is derived from severity.',
+              'The agent sets itself as QA Assignee. An existing owner is never overwritten. An Improvement does not break an AC: it comes from a case beyond the criterion.',
+            ],
+            phase: 1,
+            doc: 7,
+            cargo: 'DEMO-91',
+          },
+          {
+            kind: 'chat',
+            title: 'Decision',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              [
+                'Settled',
+                'Which environment do I use for DEMO-42?',
+                'The approved plan sets staging. The agent follows it and cites the source.',
+              ],
+              [
+                'Technical',
+                'Which fixture do I use for the alias?',
+                'It is not in the record. It is a technical call inside the plan: DECIDED, and reported.',
+              ],
+              [
+                'Escalated',
+                'What should happen with a duplicate alias?',
+                'That is product behaviour. The agent escalates it to a person with what it found.',
+              ],
+            ],
+            words: [
+              'Faced with a question, the agent searches the record first: session plan, saved decisions, ADRs and synced comments. If it is settled, the agent follows it and cites it.',
+              'If it is not settled and it is a technical call inside the approved plan, the agent decides it, records it as DECIDED with the option it beat and moves on.',
+              'Only four kinds reach a person: product behaviour, a new security posture, an irreversible or outward action, and what the stage reserves for a person’s signature.',
+            ],
+            phase: 1,
+            doc: 8,
+            cargo: 'Decision',
+          },
+          {
+            title: 'Review · Decide',
+            kind: 'quiz',
+            name: 'Decide',
+            phase: 1,
+            questions: [
+              [
+                'An AC says "alias from 3 to 10 characters". What does the agent do?',
+                [
+                  'One case with 5 characters',
+                  'Several cases: partitions and limits',
+                  'No case: the AC already covers it',
+                ],
+                1,
+                'The AC is the floor. Ranges call for values right at each limit.',
+              ],
+              [
+                'How does it classify a failure in a feature not yet released?',
+                ['Bug', 'Defect', 'Improvement'],
+                1,
+                'Classification follows the feature’s lifecycle: before release it is a Defect.',
+              ],
+              [
+                'Which of these questions reaches a person?',
+                [
+                  'Which fixture to use',
+                  'The expected result of a duplicate alias',
+                  'Which environment to use when the plan sets it',
+                ],
+                1,
+                'Expected product behaviour is the oracle, and only a person defines it.',
+              ],
+            ],
+            summary:
+              'The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled.',
+          },
+          {
+            title: 'Map · Delegate',
+            kind: 'map',
+            phase: 2,
+            words: [
+              'The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only.',
+            ],
+          },
+          {
+            kind: 'edit',
+            title: 'Briefing',
+            meta: ['briefing', 'dispatch'],
+            frames: [
+              [
+                'briefing.md',
+                '# Briefing · DEMO-42',
+                '1 Goal: cases for the alias',
+                '2 Context docs: absolute paths',
+                '3 Standards: compact rules',
+                '4 Skills to load: /acli',
+                '2',
+              ],
+              [
+                'briefing.md',
+                '5 Instructions: numbered steps',
+                '6 Report format: named fields',
+                '7 Rules: Critical Rules',
+                '  Decisions · Identity',
+                '  Comments',
+                '3',
+              ],
+              [
+                'report.json',
+                '{',
+                '  "skills_loaded": ["acli"],',
+                '  "secrets_materialized": "none",',
+                '  "cleaned": "yes"',
+                '}',
+                '3',
+              ],
+            ],
+            words: [
+              'The agent fills seven components before it dispatches. The subagent sees only its briefing, so a gap in the briefing is a gap in the subagent.',
+              'Steps are numbered and the report asks for named fields. The rules component carries decisions, identity and comments, because the executor never opens the reference that owns them.',
+              'If the dispatch logs in or captures traffic, the report includes secrets_materialized and cleaned. A "no" in cleaned is a blocker the orchestrator surfaces.',
+            ],
+            phase: 2,
+            doc: 10,
+            cargo: 'Briefing',
+          },
+          {
+            kind: 'term',
+            title: 'Pattern',
+            meta: ['qa / dispatch'],
+            frames: [
+              ['gh run watch 4821 --exit-status', '✓ Background · long and watchable'],
+              [
+                'gh run download 4821 -n allure-results',
+                '✓ Parallel · three independent downloads',
+              ],
+              ['bun run skills:registry', '✓ REGISTRY.md regenerated'],
+            ],
+            words: [
+              'If the task is long and can be watched from outside, like a CI run, the agent puts it in the background. Anything under five minutes is awaited inline.',
+              'With several independent jobs of the same shape, the agent fans them out in one block, up to ten. Before it fans out it knows how it will merge the reports.',
+              'The briefing’s compact rules come from REGISTRY.md, which the registry script regenerates. The agent never pastes them by hand.',
+            ],
+            phase: 2,
+            doc: 11,
+            cargo: 'Pattern',
+          },
+          {
+            kind: 'term',
+            title: 'Secrets',
+            meta: ['qa / secrets'],
+            frames: [
+              ['bunx varlock load --agent', '✓ STAGING_USER_PASSWORD set · value hidden'],
+              ['bun run env:set TEST_ENV=staging', '✓ saved · not a secret'],
+              ['cat .env', '✕ refused · by name only'],
+            ],
+            words: [
+              'To know whether a variable exists, the agent runs the redacted check. It sees that the variable is set, never its value.',
+              'A non-secret value is written by the agent with the variables script. A secret is typed by the person in their own terminal.',
+              'The agent does not open .env files or print a variable. Credentials are cited by name only, even when the task seems to ask for the value.',
+            ],
+            phase: 2,
+            doc: 12,
+            cargo: 'Secrets',
+          },
+          {
+            title: 'Review · Delegate',
+            kind: 'quiz',
+            name: 'Delegate',
+            phase: 2,
+            questions: [
+              [
+                'How many components does a subagent briefing have?',
+                ['Three', 'Seven', 'Ten'],
+                1,
+                'Goal, context docs, standards, skills, instructions, report format and rules.',
+              ],
+              [
+                'Which pattern fits a twenty-minute CI run?',
+                ['Single', 'Parallel', 'Background'],
+                2,
+                'It is long, blocks the main thread and can be watched from outside.',
+              ],
+              [
+                'How does the agent check that a token exists?',
+                ['It prints the variable', 'It reads the .env file', 'It runs the redacted check'],
+                2,
+                'It sees the name and whether it is set, never the value.',
+              ],
+            ],
+            summary:
+              'The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only.',
+          },
+          {
+            title: 'Map · Close',
+            kind: 'map',
+            phase: 3,
+            words: [
+              'The agent checks the definition of done, leaves each artifact in its status and closes with the session footer.',
+            ],
+          },
+          {
+            kind: 'xray',
+            title: 'Definition of done',
+            meta: ['Planning'],
+            frames: [
+              ['Planning', 'Planning stage', 'Test-Design Checklist', 'YES'],
+              ['Planning', 'Planning stage', 'Coverage above the AC floor', 'YES'],
+              ['Planning', 'Planning stage', 'Stage verifier', 'NO'],
+            ],
+            words: [
+              'A stage is not done because the subagent returned. The orchestrator checks each definition-of-done item against the report and the files.',
+              'Each item is answered YES or a stated N/A. An N/A with no reason counts as skipped.',
+              'If any item is NO, the stage needs revision: the agent re-dispatches with the gap named or surfaces a blocker. A partial stage does not advance.',
+            ],
+            phase: 3,
+            doc: 15,
+            cargo: 'DoD',
+          },
+          {
+            kind: 'jira',
+            title: 'Statuses',
+            meta: ['DEMO-42', 'ATP · Alias coverage', 'Ready'],
+            frames: [
+              ['Plan (ATP)', 'Planning → Ready'],
+              ['Execution (ATR)', 'Active → Close'],
+              ['Assignee', 'the agent, at create time'],
+            ],
+            words: [
+              'The agent leaves each artifact in the status it belongs in. A plan left in Planning after its story shipped says it was never designed.',
+              'A test execution (ATR) moves to Close only when every run is recorded and the story reached a done-category status.',
+              'Each artifact is assigned to the agent at create time, because Xray refuses edits on a plan the caller does not own. If a transition slug is missing, the agent lists the live ones, proposes the closest and asks once.',
+            ],
+            phase: 3,
+            doc: 16,
+            cargo: 'Statuses',
+          },
+          {
+            kind: 'chat',
+            title: 'Session footer',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              [
+                'Evidence',
+                'Is DEMO-42 done?',
+                'Screenshots: .context/PBI/…/evidence/DEMO-42-ac1-alias.png',
+              ],
+              [
+                'Tools',
+                'What did the session use?',
+                'Skills: sprint-testing, acli · MCPs: dbhub · CLIs: acli, curl',
+              ],
+              ['Levels', 'And the testing levels?', 'UI/E2E: alias saved · API: none · Unit: none'],
+            ],
+            words: [
+              'The moment a screenshot exists, the agent states its relative path in chat. At close it lists them all and puts bug annotations first.',
+              'Before it says it is done, the agent prints the footer: skills loaded, MCPs and CLIs actually used. It goes to chat only, never to a Jira comment.',
+              'Pyramid levels the session did not touch read none, so the omission is visible. Only files verified on disk count.',
+            ],
+            phase: 3,
+            doc: 17,
+            cargo: 'Footer',
+          },
+          {
+            kind: 'chat',
+            title: 'Lesson',
+            meta: ['QA · Chat', 'Agent'],
+            frames: [
+              [
+                'Lesson',
+                'I learned something stable about the skill',
+                'Writes a proposal in refinements.md. It does not edit the skill.',
+              ],
+              [
+                'Upstream',
+                'The fault is in the base skill',
+                'Drafts an issue with no project data and waits for approval.',
+              ],
+            ],
+            words: [
+              'A lesson becomes a proposal only if it is stable, cannot be regenerated, changes what the agent does and carries a dated measurement. Otherwise it stays in session memory.',
+              'A problem in the base skill becomes a draft, stripped of project data. Filing the issue needs the person’s go-ahead: the session never files on its own.',
+            ],
+            phase: 3,
+            doc: 18,
+            cargo: 'Lesson',
+          },
+          {
+            kind: 'term',
+            title: 'Rule change',
+            meta: ['qa / core'],
+            frames: [
+              [
+                'git diff -- .agents/skills/agentic-qa-core/references',
+                '✓ the rule changes in its reference',
+              ],
+              ['bun run skills:registry', '✓ REGISTRY.md regenerated'],
+              [
+                'ls packages/decks/agentic-qa-core',
+                'how-it-works.es.html   how-it-works.en.html   ...',
+              ],
+            ],
+            words: [
+              'When a rule changes, the agent edits the reference that owns it first, through /framework-development. The prose is the source; the registry and the decks mirror it.',
+              'Then it regenerates the skill registry, so subagent briefings receive the new rule.',
+              'Last it refreshes the deck under packages/decks/agentic-qa-core/. That order keeps prose, registry and decks from drifting.',
+            ],
+            phase: 3,
+            doc: 19,
+            cargo: 'Rule',
+          },
+          {
+            title: 'Review · Close',
+            kind: 'quiz',
+            name: 'Close',
+            phase: 3,
+            questions: [
+              [
+                'What does a stage need before it advances?',
+                [
+                  'That the subagent returned',
+                  'Every definition-of-done item YES or a stated N/A',
+                  'A majority of items YES',
+                ],
+                1,
+                'A blank or NO item leaves the stage needing revision.',
+              ],
+              [
+                'Where is the session footer printed?',
+                ['In a Jira comment', 'In chat', 'In the ATR body'],
+                1,
+                'In chat only. Jira artifacts keep their own templates.',
+              ],
+              [
+                'In what order is a rule updated?',
+                [
+                  'Deck, registry, reference',
+                  'Reference, registry, deck',
+                  'Registry, deck, reference',
+                ],
+                1,
+                'The prose is the source: reference first, then the registry, then the deck.',
+              ],
+            ],
+            summary:
+              'The agent checks the definition of done, leaves each artifact in its status and closes with the session footer.',
+          },
         ],
-        0,
-        "The calling skill declares what it uses and the agent opens only that."
-      ],
-      [
-        "What does agentic-qa-core create or change?",
-        [
-          "The Jira artifacts",
-          "Nothing: it is a passive skill",
-          "The files under .context/"
-        ],
-        1,
-        "It has no write path of its own. The workflow skills do the work."
-      ],
-      [
-        "What happens to a reference that is not in the block?",
-        [
-          "It is preloaded just in case",
-          "It stays closed",
-          "It is copied into the skill"
-        ],
-        1,
-        "The compact rule says not to preload the whole set."
-      ]
-    ],
-    "summary": "The agent decides which doctrine the work needs and opens only those files."
-  },
-  {
-    "title": "Map · Decide",
-    "kind": "map",
-    "phase": 1,
-    "words": [
-      "The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Case design",
-    "meta": [
-      "specs",
-      "profile"
-    ],
-    "frames": [
-      [
-        "ac-cases.md",
-        "# DEMO-42 · alias",
-        "AC: alias from 3 to 10 chars",
-        "EP: valid, short, long",
-        "BVA: 2 · 3 · 10 · 11",
-        "1 AC → 4 cases",
-        "4"
-      ],
-      [
-        "states.md",
-        "# Alias states",
-        "draft → active     allowed",
-        "draft → deleted    denied",
-        "Verify final state",
-        "State-Transition",
-        "3"
-      ],
-      [
-        "risk.md",
-        "# Risk beyond the AC",
-        "Alias with an emoji",
-        "Double click on save",
-        "Role without permission",
-        "3 extra cases",
-        "2"
-      ]
-    ],
-    "words": [
-      "The agent treats the criterion as the floor. An AC with a range explodes into several cases: equivalence partitions and values right at each limit.",
-      "If the field changes state, it adds a table of allowed and forbidden transitions. Techniques are picked by their trigger, not by habit.",
-      "Then it looks for risk the criterion never mentions. Those cases lift coverage above the AC. A single case per AC needs a written justification that it is trivially atomic."
-    ],
-    "phase": 1,
-    "doc": 6,
-    "cargo": "DEMO-42"
-  },
-  {
-    "kind": "jira",
-    "title": "Defect",
-    "meta": [
-      "DEMO-91",
-      "Alias is not saved",
-      "Open"
-    ],
-    "frames": [
-      [
-        "Class",
-        "Defect · feature not yet released"
-      ],
-      [
-        "Parent",
-        "QA Defect Management"
-      ],
-      [
-        "Component",
-        "Profile"
-      ],
-      [
-        "QA Assignee",
-        "the agent, if it was empty"
-      ]
-    ],
-    "words": [
-      "The agent classifies by the feature’s lifecycle stage, not by where it found the issue. A feature already live above Staging gives a Bug. One still pre-release gives a Defect.",
-      "The parent is the QA process epic, never a product epic. Defects hang under QA Defect Management.",
-      "The component is mandatory and names the affected module. The source story is linked with a Jira link and priority is derived from severity.",
-      "The agent sets itself as QA Assignee. An existing owner is never overwritten. An Improvement does not break an AC: it comes from a case beyond the criterion."
-    ],
-    "phase": 1,
-    "doc": 7,
-    "cargo": "DEMO-91"
-  },
-  {
-    "kind": "chat",
-    "title": "Decision",
-    "meta": [
-      "QA · Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "Settled",
-        "Which environment do I use for DEMO-42?",
-        "The approved plan sets staging. The agent follows it and cites the source."
-      ],
-      [
-        "Technical",
-        "Which fixture do I use for the alias?",
-        "It is not in the record. It is a technical call inside the plan: DECIDED, and reported."
-      ],
-      [
-        "Escalated",
-        "What should happen with a duplicate alias?",
-        "That is product behaviour. The agent escalates it to a person with what it found."
-      ]
-    ],
-    "words": [
-      "Faced with a question, the agent searches the record first: session plan, saved decisions, ADRs and synced comments. If it is settled, the agent follows it and cites it.",
-      "If it is not settled and it is a technical call inside the approved plan, the agent decides it, records it as DECIDED with the option it beat and moves on.",
-      "Only four kinds reach a person: product behaviour, a new security posture, an irreversible or outward action, and what the stage reserves for a person’s signature."
-    ],
-    "phase": 1,
-    "doc": 8,
-    "cargo": "Decision"
-  },
-  {
-    "title": "Review · Decide",
-    "kind": "quiz",
-    "name": "Decide",
-    "phase": 1,
-    "questions": [
-      [
-        "An AC says \"alias from 3 to 10 characters\". What does the agent do?",
-        [
-          "One case with 5 characters",
-          "Several cases: partitions and limits",
-          "No case: the AC already covers it"
-        ],
-        1,
-        "The AC is the floor. Ranges call for values right at each limit."
-      ],
-      [
-        "How does it classify a failure in a feature not yet released?",
-        [
-          "Bug",
-          "Defect",
-          "Improvement"
-        ],
-        1,
-        "Classification follows the feature’s lifecycle: before release it is a Defect."
-      ],
-      [
-        "Which of these questions reaches a person?",
-        [
-          "Which fixture to use",
-          "The expected result of a duplicate alias",
-          "Which environment to use when the plan sets it"
-        ],
-        1,
-        "Expected product behaviour is the oracle, and only a person defines it."
-      ]
-    ],
-    "summary": "The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled."
-  },
-  {
-    "title": "Map · Delegate",
-    "kind": "map",
-    "phase": 2,
-    "words": [
-      "The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only."
-    ]
-  },
-  {
-    "kind": "edit",
-    "title": "Briefing",
-    "meta": [
-      "briefing",
-      "dispatch"
-    ],
-    "frames": [
-      [
-        "briefing.md",
-        "# Briefing · DEMO-42",
-        "1 Goal: cases for the alias",
-        "2 Context docs: absolute paths",
-        "3 Standards: compact rules",
-        "4 Skills to load: /acli",
-        "2"
-      ],
-      [
-        "briefing.md",
-        "5 Instructions: numbered steps",
-        "6 Report format: named fields",
-        "7 Rules: Critical Rules",
-        "  Decisions · Identity",
-        "  Comments",
-        "3"
-      ],
-      [
-        "report.json",
-        "{",
-        "  \"skills_loaded\": [\"acli\"],",
-        "  \"secrets_materialized\": \"none\",",
-        "  \"cleaned\": \"yes\"",
-        "}",
-        "3"
-      ]
-    ],
-    "words": [
-      "The agent fills seven components before it dispatches. The subagent sees only its briefing, so a gap in the briefing is a gap in the subagent.",
-      "Steps are numbered and the report asks for named fields. The rules component carries decisions, identity and comments, because the executor never opens the reference that owns them.",
-      "If the dispatch logs in or captures traffic, the report includes secrets_materialized and cleaned. A \"no\" in cleaned is a blocker the orchestrator surfaces."
-    ],
-    "phase": 2,
-    "doc": 10,
-    "cargo": "Briefing"
-  },
-  {
-    "kind": "term",
-    "title": "Pattern",
-    "meta": [
-      "qa / dispatch"
-    ],
-    "frames": [
-      [
-        "gh run watch 4821 --exit-status",
-        "✓ Background · long and watchable"
-      ],
-      [
-        "gh run download 4821 -n allure-results",
-        "✓ Parallel · three independent downloads"
-      ],
-      [
-        "bun run skills:registry",
-        "✓ REGISTRY.md regenerated"
-      ]
-    ],
-    "words": [
-      "If the task is long and can be watched from outside, like a CI run, the agent puts it in the background. Anything under five minutes is awaited inline.",
-      "With several independent jobs of the same shape, the agent fans them out in one block, up to ten. Before it fans out it knows how it will merge the reports.",
-      "The briefing’s compact rules come from REGISTRY.md, which the registry script regenerates. The agent never pastes them by hand."
-    ],
-    "phase": 2,
-    "doc": 11,
-    "cargo": "Pattern"
-  },
-  {
-    "kind": "term",
-    "title": "Secrets",
-    "meta": [
-      "qa / secrets"
-    ],
-    "frames": [
-      [
-        "bunx varlock load --agent",
-        "✓ STAGING_USER_PASSWORD set · value hidden"
-      ],
-      [
-        "bun run env:set TEST_ENV=staging",
-        "✓ saved · not a secret"
-      ],
-      [
-        "cat .env",
-        "✕ refused · by name only"
-      ]
-    ],
-    "words": [
-      "To know whether a variable exists, the agent runs the redacted check. It sees that the variable is set, never its value.",
-      "A non-secret value is written by the agent with the variables script. A secret is typed by the person in their own terminal.",
-      "The agent does not open .env files or print a variable. Credentials are cited by name only, even when the task seems to ask for the value."
-    ],
-    "phase": 2,
-    "doc": 12,
-    "cargo": "Secrets"
-  },
-  {
-    "title": "Review · Delegate",
-    "kind": "quiz",
-    "name": "Delegate",
-    "phase": 2,
-    "questions": [
-      [
-        "How many components does a subagent briefing have?",
-        [
-          "Three",
-          "Seven",
-          "Ten"
-        ],
-        1,
-        "Goal, context docs, standards, skills, instructions, report format and rules."
-      ],
-      [
-        "Which pattern fits a twenty-minute CI run?",
-        [
-          "Single",
-          "Parallel",
-          "Background"
-        ],
-        2,
-        "It is long, blocks the main thread and can be watched from outside."
-      ],
-      [
-        "How does the agent check that a token exists?",
-        [
-          "It prints the variable",
-          "It reads the .env file",
-          "It runs the redacted check"
-        ],
-        2,
-        "It sees the name and whether it is set, never the value."
-      ]
-    ],
-    "summary": "The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only."
-  },
-  {
-    "title": "Map · Close",
-    "kind": "map",
-    "phase": 3,
-    "words": [
-      "The agent checks the definition of done, leaves each artifact in its status and closes with the session footer."
-    ]
-  },
-  {
-    "kind": "xray",
-    "title": "Definition of done",
-    "meta": [
-      "Planning"
-    ],
-    "frames": [
-      [
-        "Planning",
-        "Planning stage",
-        "Test-Design Checklist",
-        "YES"
-      ],
-      [
-        "Planning",
-        "Planning stage",
-        "Coverage above the AC floor",
-        "YES"
-      ],
-      [
-        "Planning",
-        "Planning stage",
-        "Stage verifier",
-        "NO"
-      ]
-    ],
-    "words": [
-      "A stage is not done because the subagent returned. The orchestrator checks each definition-of-done item against the report and the files.",
-      "Each item is answered YES or a stated N/A. An N/A with no reason counts as skipped.",
-      "If any item is NO, the stage needs revision: the agent re-dispatches with the gap named or surfaces a blocker. A partial stage does not advance."
-    ],
-    "phase": 3,
-    "doc": 15,
-    "cargo": "DoD"
-  },
-  {
-    "kind": "jira",
-    "title": "Statuses",
-    "meta": [
-      "DEMO-42",
-      "ATP · Alias coverage",
-      "Ready"
-    ],
-    "frames": [
-      [
-        "Plan (ATP)",
-        "Planning → Ready"
-      ],
-      [
-        "Execution (ATR)",
-        "Active → Close"
-      ],
-      [
-        "Assignee",
-        "the agent, at create time"
-      ]
-    ],
-    "words": [
-      "The agent leaves each artifact in the status it belongs in. A plan left in Planning after its story shipped says it was never designed.",
-      "A test execution (ATR) moves to Close only when every run is recorded and the story reached a done-category status.",
-      "Each artifact is assigned to the agent at create time, because Xray refuses edits on a plan the caller does not own. If a transition slug is missing, the agent lists the live ones, proposes the closest and asks once."
-    ],
-    "phase": 3,
-    "doc": 16,
-    "cargo": "Statuses"
-  },
-  {
-    "kind": "chat",
-    "title": "Session footer",
-    "meta": [
-      "QA · Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "Evidence",
-        "Is DEMO-42 done?",
-        "Screenshots: .context/PBI/…/evidence/DEMO-42-ac1-alias.png"
-      ],
-      [
-        "Tools",
-        "What did the session use?",
-        "Skills: sprint-testing, acli · MCPs: dbhub · CLIs: acli, curl"
-      ],
-      [
-        "Levels",
-        "And the testing levels?",
-        "UI/E2E: alias saved · API: none · Unit: none"
-      ]
-    ],
-    "words": [
-      "The moment a screenshot exists, the agent states its relative path in chat. At close it lists them all and puts bug annotations first.",
-      "Before it says it is done, the agent prints the footer: skills loaded, MCPs and CLIs actually used. It goes to chat only, never to a Jira comment.",
-      "Pyramid levels the session did not touch read none, so the omission is visible. Only files verified on disk count."
-    ],
-    "phase": 3,
-    "doc": 17,
-    "cargo": "Footer"
-  },
-  {
-    "kind": "chat",
-    "title": "Lesson",
-    "meta": [
-      "QA · Chat",
-      "Agent"
-    ],
-    "frames": [
-      [
-        "Lesson",
-        "I learned something stable about the skill",
-        "Writes a proposal in refinements.md. It does not edit the skill."
-      ],
-      [
-        "Upstream",
-        "The fault is in the base skill",
-        "Drafts an issue with no project data and waits for approval."
-      ]
-    ],
-    "words": [
-      "A lesson becomes a proposal only if it is stable, cannot be regenerated, changes what the agent does and carries a dated measurement. Otherwise it stays in session memory.",
-      "A problem in the base skill becomes a draft, stripped of project data. Filing the issue needs the person’s go-ahead: the session never files on its own."
-    ],
-    "phase": 3,
-    "doc": 18,
-    "cargo": "Lesson"
-  },
-  {
-    "kind": "term",
-    "title": "Rule change",
-    "meta": [
-      "qa / core"
-    ],
-    "frames": [
-      [
-        "git diff -- .agents/skills/agentic-qa-core/references",
-        "✓ the rule changes in its reference"
-      ],
-      [
-        "bun run skills:registry",
-        "✓ REGISTRY.md regenerated"
-      ],
-      [
-        "ls packages/decks/agentic-qa-core",
-        "how-it-works.es.html   how-it-works.en.html   ..."
-      ]
-    ],
-    "words": [
-      "When a rule changes, the agent edits the reference that owns it first, through /framework-development. The prose is the source; the registry and the decks mirror it.",
-      "Then it regenerates the skill registry, so subagent briefings receive the new rule.",
-      "Last it refreshes the deck under packages/decks/agentic-qa-core/. That order keeps prose, registry and decks from drifting."
-    ],
-    "phase": 3,
-    "doc": 19,
-    "cargo": "Rule"
-  },
-  {
-    "title": "Review · Close",
-    "kind": "quiz",
-    "name": "Close",
-    "phase": 3,
-    "questions": [
-      [
-        "What does a stage need before it advances?",
-        [
-          "That the subagent returned",
-          "Every definition-of-done item YES or a stated N/A",
-          "A majority of items YES"
-        ],
-        1,
-        "A blank or NO item leaves the stage needing revision."
-      ],
-      [
-        "Where is the session footer printed?",
-        [
-          "In a Jira comment",
-          "In chat",
-          "In the ATR body"
-        ],
-        1,
-        "In chat only. Jira artifacts keep their own templates."
-      ],
-      [
-        "In what order is a rule updated?",
-        [
-          "Deck, registry, reference",
-          "Reference, registry, deck",
-          "Registry, deck, reference"
-        ],
-        1,
-        "The prose is the source: reference first, then the registry, then the deck."
-      ]
-    ],
-    "summary": "The agent checks the definition of done, leaves each artifact in its status and closes with the session footer."
-  }
-],
         phases = [
-  [
-    "Load",
-    "References on demand",
-    "The agent decides which doctrine the work needs and opens only those files.",
-    3
-  ],
-  [
-    "Decide",
-    "Cases and decisions",
-    "The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled.",
-    8
-  ],
-  [
-    "Delegate",
-    "Briefing and secrets",
-    "The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only.",
-    13
-  ],
-  [
-    "Close",
-    "Gates and footer",
-    "The agent checks the definition of done, leaves each artifact in its status and closes with the session footer.",
-    18
-  ]
-];
+          [
+            'Load',
+            'References on demand',
+            'The agent decides which doctrine the work needs and opens only those files.',
+            3,
+          ],
+          [
+            'Decide',
+            'Cases and decisions',
+            'The agent derives cases from the criteria, classifies defects and decides whether to ask or to follow what is already settled.',
+            8,
+          ],
+          [
+            'Delegate',
+            'Briefing and secrets',
+            'The agent builds the seven-component briefing, picks the dispatch pattern and handles credentials by name only.',
+            13,
+          ],
+          [
+            'Close',
+            'Gates and footer',
+            'The agent checks the definition of done, leaves each artifact in its status and closes with the session footer.',
+            18,
+          ],
+        ];
       const opening = [...document.querySelectorAll('main section')].slice(0, 3);
       const last = slides.length - 1;
       const titles = slides.map(x => x.title);
@@ -3397,15 +4215,16 @@ Requires `agentic-qa-core`. Loads on demand:
         }
       }
       const prompts = {
-  "Claude Code": "/agentic-qa-core test-design-doctrine DEMO-42",
-  "Codex": "$agentic-qa-core test-design-doctrine DEMO-42",
-  "OpenCode": "/agentic-qa-core test-design-doctrine DEMO-42",
-  "Pi": "/skill:agentic-qa-core test-design-doctrine DEMO-42"
-};
+        'Claude Code': '/agentic-qa-core test-design-doctrine DEMO-42',
+        Codex: '$agentic-qa-core test-design-doctrine DEMO-42',
+        OpenCode: '/agentic-qa-core test-design-doctrine DEMO-42',
+        Pi: '/skill:agentic-qa-core test-design-doctrine DEMO-42',
+      };
       const implicit = {
-  "sentence": "Which shared QA doctrine reference should I load to design the cases for DEMO-42?",
-  "via": "The agent recognizes the request from the skill’s description. Other skills trigger it this way too: /sprint-testing declares the references it loads in its Dependencies block."
-};
+        sentence:
+          'Which shared QA doctrine reference should I load to design the cases for DEMO-42?',
+        via: 'The agent recognizes the request from the skill’s description. Other skills trigger it this way too: /sprint-testing declares the references it loads in its Dependencies block.',
+      };
       let mode = 0,
         at = 0;
       const logos = [...document.querySelectorAll('.logos button')];
@@ -3482,8 +4301,13 @@ Requires `agentic-qa-core`. Loads on demand:
       $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
       $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
 
-      const skill = "Agentic QA core";
-      const icons = ['<path d="M5 6h22v20H5ZM5 12h22M12 12v14"/>','<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>','<path d="M16 3v6M16 23v6M3 16h6M23 16h6M10 10l-3-3M25 25l-3-3M22 10l3-3M7 25l3-3"/><circle cx="16" cy="16" r="3.2"/>','<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>'];
+      const skill = 'Agentic QA core';
+      const icons = [
+        '<path d="M5 6h22v20H5ZM5 12h22M12 12v14"/>',
+        '<circle cx="16" cy="16" r="12"/><path d="M16 9v7l5 3"/>',
+        '<path d="M16 3v6M16 23v6M3 16h6M23 16h6M10 10l-3-3M25 25l-3-3M22 10l3-3M7 25l3-3"/><circle cx="16" cy="16" r="3.2"/>',
+        '<path d="M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8"/>',
+      ];
       function emblem(i) {
         return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
       }
@@ -3510,8 +4334,9 @@ Requires `agentic-qa-core`. Loads on demand:
       }
       function mapView(x, prev) {
         const active = page === 3 && !step ? -1 : x.phase;
-        const title = "From the task to <span>applied doctrine</span>";
-        const overview = "The agent follows this path when a workflow skill needs doctrine: load, decide, delegate and close.";
+        const title = 'From the task to <span>applied doctrine</span>';
+        const overview =
+          'The agent follows this path when a workflow skill needs doctrine: load, decide, delegate and close.';
         const stage = $('stage');
         stage.className = 'map';
         stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Skill map' : 'Phase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>

@@ -1,0 +1,12 @@
+{
+  "unit": "agentic-qa-core",
+  "files": [
+    "packages/decks/agentic-qa-core/how-it-works.es.html",
+    "packages/decks/agentic-qa-core/how-it-works.en.html",
+    "packages/pages-home/index.html"
+  ],
+  "duration_min": 40,
+  "checks": "pass: format:check, lint:check, docs:check",
+  "verified_widths": [1440, 768, 390],
+  "blocked": null
+}
