@@ -331,7 +331,7 @@ describe('one-harness projects (ADR-0012)', () => {
       writeFileSync(join(root, file), '{}\n');
     }
     const unused = unusedHarnessPaths(root);
-    expect(unused).toEqual(['opencode.jsonc', '.opencode/plugins', '.codex', '.pi/mcp.json', '.pi/extensions/agentic-qa.js']);
+    expect(unused).toEqual(['opencode.jsonc', '.opencode/plugins', '.codex', '.pi/mcp.json', '.pi/extensions/agentic-qa.js', '.agents/mcp_config.json', '.agents/hooks.json']);
 
     const watched = resolveProtectedWatchlist(root).map(e => e.path);
     expect(watched).toContain('.mcp.json');
@@ -347,6 +347,27 @@ describe('one-harness projects (ADR-0012)', () => {
     expect(isRepoOnlyPath('.pi/mcp.json', unused)).toBe(true);
     expect(isRepoOnlyPath('.pi/extensions/mine.js', unused)).toBe(false);
     expect(isRepoOnlyPath('.pi/extensions/agentic-qa.js', unused)).toBe(true);
+    expect(isRepoOnlyPath('.agents/mcp_config.json', unused)).toBe(true);
+    expect(isRepoOnlyPath('.agents/hooks.json', unused)).toBe(true);
+    expect(isRepoOnlyPath('.agents/hooks/secret-block.mjs', unused)).toBe(false);
+    expect(isRepoOnlyPath('.agents/hooks/secret-block-antigravity.mjs', unused)).toBe(false);
+    expect(isRepoOnlyPath('.agents/project.yaml', unused)).toBe(false);
+  });
+
+  test('a project that declares Antigravity later receives the adapter and, once, its registry', () => {
+    const root = temporaryRoot();
+    mkdirSync(join(root, '.agents'), { recursive: true });
+    writeFileSync(join(root, '.agents', 'project.yaml'), 'harnesses: [claude, antigravity]\n');
+    const unused = unusedHarnessPaths(root);
+    expect(isRepoOnlyPath('.agents/mcp_config.json', unused)).toBe(false);
+    expect(isRepoOnlyPath('.agents/hooks.json', unused)).toBe(false);
+
+    const adapter = COMPONENTS.find(c => c.name === 'antigravity-adapter');
+    const registry = COMPONENTS.find(c => c.name === 'antigravity-config');
+    expect(adapter).toMatchObject({ paths: ['.agents'], files: ['hooks.json'] });
+    expect(adapter?.bootstrapOnly).toBeUndefined();
+    expect(registry).toMatchObject({ paths: ['.agents'], files: ['mcp_config.json'], bootstrapOnly: true });
+    expect(resolveProtectedWatchlist(root).map(e => e.path)).toContain('.agents/mcp_config.json');
   });
 
   test('a project that declares Pi later receives the adapter and, once, its registry', () => {
