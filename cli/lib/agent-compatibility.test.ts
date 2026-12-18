@@ -42,6 +42,7 @@ import {
   mcpEnvLoaderArgs,
   stripJsonComments,
   unwrapEnvLoader,
+  validateCopilotAdapter,
   validateDocContractHooks,
   validateEslintBlockWiring,
   validateHookCompatibility,
@@ -94,7 +95,7 @@ const HAS_PI_MCP = existsSync(join(REPO_ROOT, '.pi/mcp.json'));
 /** The smallest adapter the Pi contracts (`validatePiAdapter`, the router hooks) accept. */
 const PI_ADAPTER_FIXTURE = [
   'import { agentContextLines, pendingRouteReminder, proposeSessionTitle, rearmRoutes } from \'../../.agents/hooks/personality-reinject.mjs\';',
-  'export function secretBlockReason() { return \'\'; }',
+  'import { secretBlockReason } from \'../../.agents/hooks/secret-block.mjs\';',
   'export default function adapter(pi) {',
   '  pi.on(\'input\', () => {});',
   '  pi.on(\'before_agent_start\', () => { pi.setSessionName(proposeSessionTitle({})); return agentContextLines({}); });',
@@ -104,6 +105,27 @@ const PI_ADAPTER_FIXTURE = [
   '}',
   '',
 ].join('\n');
+const COPILOT_ADAPTER = '.github/hooks/agentic-qa.json';
+const HAS_COPILOT_ADAPTER = existsSync(join(REPO_ROOT, COPILOT_ADAPTER));
+const HAS_COPILOT_MCP = existsSync(join(REPO_ROOT, '.github/mcp.json'));
+/** The smallest adapter `validateCopilotAdapter` accepts: every event routed through a shared emitter. */
+function copilotAdapterFixture(mutate: (hooks: Record<string, Array<Record<string, unknown>>>) => void = () => {}): string {
+  const entry = (file: string, flags: string): Record<string, unknown> => ({
+    type: 'command',
+    bash: `root="$(git rev-parse --show-toplevel)" && node "$root/.agents/hooks/${file}" ${flags}`,
+    powershell: `$root = git rev-parse --show-toplevel; node (Join-Path $root '.agents/hooks/${file}') ${flags}`,
+    timeoutSec: 5,
+  });
+  const hooks: Record<string, Array<Record<string, unknown>>> = {
+    sessionStart: [entry('personality-reinject.mjs', '--harness copilot --event sessionStart')],
+    userPromptTransformed: [entry('personality-reinject.mjs', '--harness copilot --event userPromptTransformed')],
+    postToolUse: [entry('personality-reinject.mjs', '--harness copilot --event postToolUse'), entry('doc-contracts.mjs', '--harness copilot')],
+    preCompact: [entry('personality-reinject.mjs', '--harness copilot --event preCompact')],
+    preToolUse: [entry('secret-block.mjs', '--harness copilot')],
+  };
+  mutate(hooks);
+  return `${JSON.stringify({ version: 1, hooks }, null, 2)}\n`;
+}
 const HAS_OPENCODE = existsSync(join(REPO_ROOT, OPENCODE_PLUGIN));
 // eslint-disable-next-line ts/no-explicit-any -- a plain-JS adapter with no type declarations
 const opencodePlugin: any = HAS_OPENCODE ? (await import(join(REPO_ROOT, OPENCODE_PLUGIN))).default : null;
@@ -429,6 +451,16 @@ function mcpJson(ids: string[]): string {
   return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
 }
 
+/** Copilot CLI's shape of the same servers: a `type` and `tools` on each (docs.github.com, 2026-12-18). */
+function copilotMcpJson(ids: string[], mutate: (servers: Record<string, Record<string, unknown>>) => void = () => {}): string {
+  const mcpServers = Object.fromEntries(ids.map((id) => {
+    const server = MCP_SERVERS[id] as Record<string, unknown>;
+    return [id, { type: 'url' in server ? 'http' : 'local', ...server, tools: ['*'] }];
+  })) as Record<string, Record<string, unknown>>;
+  mutate(mcpServers);
+  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+}
+
 function opencodeJsonc(ids: string[]): string {
   return `{
   // OpenCode shared team config
@@ -458,6 +490,9 @@ function hookSettings(command: string, windows?: string): string {
 function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
   const root = temporaryRoot(prefix);
   copyFromRepo(root, '.agents/hooks/personality-reinject.mjs');
+  copyFromRepo(root, '.agents/hooks/secret-block.mjs');
+  write(root, COPILOT_ADAPTER, copilotAdapterFixture());
+  write(root, '.github/mcp.json', copilotMcpJson(ids));
   if (HAS_OPENCODE) { copyFromRepo(root, OPENCODE_PLUGIN); }
   if (HAS_PI_ADAPTER) { copyFromRepo(root, PI_ADAPTER); }
   else { write(root, PI_ADAPTER, PI_ADAPTER_FIXTURE); }
@@ -2014,7 +2049,7 @@ describe.skipIf(!HAS_OPENCODE)('checkAgentCompatibility', () => {
 });
 
 describe('one-harness projects (ADR-0012)', () => {
-  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER];
+  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER, '.github/mcp.json', COPILOT_ADAPTER];
 
   test('a Claude-only project passes with one note per harness it dropped', () => {
     const root = repositoryFixture();
@@ -2023,7 +2058,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result).toMatchObject({ ok: true, errors: [], harnesses: ['claude'], alias: { status: 'valid' } });
-    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped']);
+    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped', 'copilot: none of its files present, skipped']);
   });
 
   test('one file of a harness still in use is drift, not a choice', () => {
@@ -2045,7 +2080,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
   test('a Pi-only project needs only its own two files', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN]) { rmSync(join(root, file), { force: true }); }
+    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.github/mcp.json', COPILOT_ADAPTER]) { rmSync(join(root, file), { force: true }); }
     write(root, '.agents/project.yaml', 'harnesses: [pi]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['pi'], alias: { status: 'not-used' } });
@@ -2097,6 +2132,112 @@ describe('one-harness projects (ADR-0012)', () => {
     expect([...findings.errors, ...findings.warnings].some(line => line.includes('runs a shell command'))).toBe(false);
   });
 
+  test('a Copilot-only project needs only its two files and the shared hooks', () => {
+    const root = repositoryFixture();
+    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    write(root, '.agents/project.yaml', 'harnesses: [copilot]\n');
+
+    expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['copilot'], alias: { status: 'not-used' } });
+    expect(declaredMcpIds(root)).toEqual([...BOILERPLATE_IDS].sort());
+  });
+
+  test('a Copilot project is held to the same MCP set, and the error names the host', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS.filter(id => id !== 'dbhub')));
+    expect(validateMcpParity(root)).toContain('MCP dbhub missing from copilot: declared in .mcp.json, absent from .github/mcp.json');
+  });
+
+  test('a Copilot server whose command drifts from .mcp.json fails parity', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.args = ['x', '-y', '@upstash/context7-mcp@0.0.1']; }));
+    expect(validateMcpParity(root).some(error => error.includes('copilot') && error.includes('context7'))).toBe(true);
+  });
+
+  test('a shipped Copilot server without "tools" is refused, a project-owned one is left to the generic check', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { delete servers.context7.tools; }));
+    expect(validateMcpParity(root).some(error => error.includes('.github/mcp.json context7 must declare a tools list'))).toBe(true);
+
+    const downstream = contractFixture(undefined, ['context7', 'tavily']);
+    write(downstream, '.github/mcp.json', copilotMcpJson(['context7', 'tavily'], (servers) => { delete servers.tavily.tools; }));
+    expect(validateMcpParity(downstream).filter(error => error.includes('tools'))).toEqual([]);
+  });
+
+  test('Copilot own keys (type, tools) do not count as drift', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.tools = ['resolve-library-id']; servers.context7.type = 'stdio'; }));
+    expect(validateMcpParity(root)).toEqual([]);
+  });
+
+  test('a Copilot project without Claude compares against the first declared harness', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [copilot, codex]\n');
+    rmSync(join(root, '.mcp.json'));
+    write(root, '.codex/config.toml', codexToml(BOILERPLATE_IDS.filter(id => id !== 'context7')));
+
+    expect(validateMcpParity(root)).toEqual(['MCP context7 missing from codex: declared in .github/mcp.json, absent from .codex/config.toml']);
+  });
+
+  test('missingHarnessFiles names the Copilot files a sync can bring', () => {
+    expect(missingHarnessFiles([
+      'Hook compatibility file missing: .github/hooks/agentic-qa.json',
+      'MCP config missing for copilot: .github/mcp.json (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)',
+    ])).toEqual(['.github/hooks/agentic-qa.json', '.github/mcp.json']);
+  });
+
+  test('the Copilot adapter contract names what it depends on', () => {
+    expect(validateCopilotAdapter(copilotAdapterFixture())).toEqual([]);
+    expect(validateCopilotAdapter('not json')).toEqual(['Copilot adapter .github/hooks/agentic-qa.json is not valid JSON.']);
+    expect(validateCopilotAdapter('{}')).toHaveLength(6);
+    expect(validateCopilotAdapter(copilotAdapterFixture((hooks) => { delete hooks.preToolUse; }))).toEqual(['Copilot adapter must register preToolUse.']);
+    expect(validateCopilotAdapter(copilotAdapterFixture((hooks) => { delete hooks.userPromptTransformed; }))).toEqual(['Copilot adapter must register userPromptTransformed.']);
+  });
+
+  test('a Copilot command must route through a shared hook, name its harness and carry no personal path', () => {
+    const own = copilotAdapterFixture((hooks) => { hooks.sessionStart[0].bash = 'echo hi'; });
+    expect(validateCopilotAdapter(own)).toEqual([expect.stringContaining('sessionStart bash command must run a shared hook')]);
+
+    const bare = copilotAdapterFixture((hooks) => { hooks.sessionStart[0].powershell = 'node (Join-Path $root \'.agents/hooks/personality-reinject.mjs\')'; });
+    expect(validateCopilotAdapter(bare)).toEqual([expect.stringContaining('sessionStart powershell command must pass --harness copilot')]);
+
+    const personal = copilotAdapterFixture((hooks) => { hooks.preCompact[0].bash = 'node "/Users/someone/repo/.agents/hooks/personality-reinject.mjs" --harness copilot'; });
+    expect(validateCopilotAdapter(personal)).toEqual([expect.stringContaining('preCompact bash command contains an absolute personal path')]);
+  });
+
+  test('a wrong version is refused', () => {
+    const adapter = JSON.parse(copilotAdapterFixture()) as Record<string, unknown>;
+    adapter.version = 2;
+    expect(validateCopilotAdapter(JSON.stringify(adapter))).toEqual(['Copilot adapter must declare "version": 1.']);
+  });
+
+  test('a Copilot project fails when a shared hook lost the double-run guard', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [copilot]\n');
+    write(root, '.agents/hooks/doc-contracts.mjs', '// no guard\n');
+    expect(validateHookCompatibility(root, ['copilot'])).toEqual([expect.stringContaining('doc-contracts.mjs must carry the Copilot double-run guard')]);
+  });
+
+  test('a Copilot project fails when secret-block.mjs is missing', () => {
+    const root = contractFixture();
+    rmSync(join(root, '.agents/hooks/secret-block.mjs'));
+    expect(validateHookCompatibility(root, ['copilot'])).toContain('Hook compatibility file missing: .agents/hooks/secret-block.mjs');
+  });
+
+  test.skipIf(!HAS_COPILOT_ADAPTER)('the real Copilot adapter meets that contract', () => {
+    expect(validateCopilotAdapter(readFileSync(join(REPO_ROOT, COPILOT_ADAPTER), 'utf8'))).toEqual([]);
+  });
+
+  test.skipIf(!HAS_COPILOT_MCP)('the real Copilot registry holds parity with .mcp.json and writes "tools" on every server', () => {
+    const root = contractFixture();
+    copyFromRepo(root, '.github/mcp.json');
+    expect(validateMcpParity(root)).toEqual([]);
+    const real = JSON.parse(readFileSync(join(REPO_ROOT, '.github/mcp.json'), 'utf8')) as { mcpServers: Record<string, { type?: string, tools?: string[] }> };
+    for (const server of Object.values(real.mcpServers)) {
+      expect(server.tools).toEqual(['*']);
+      expect(server.type).toBe('local');
+    }
+  });
+
   test('missingHarnessFiles names only what a sync can bring', () => {
     expect(missingHarnessFiles([
       'Hook compatibility file missing: .pi/extensions/agentic-qa.js',
@@ -2108,6 +2249,7 @@ describe('one-harness projects (ADR-0012)', () => {
   test('the Pi adapter contract names what it depends on', () => {
     expect(validatePiAdapter(PI_ADAPTER_FIXTURE)).toEqual([]);
     expect(validatePiAdapter('export default () => {};\n')).toHaveLength(6);
+    expect(validatePiAdapter(PI_ADAPTER_FIXTURE.replace('secret-block.mjs', 'elsewhere.mjs'))).toHaveLength(1);
   });
 
   test.skipIf(!HAS_PI_ADAPTER)('the real Pi adapter meets that contract', () => {
@@ -2122,7 +2264,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result.ok).toBe(false);
-    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi']);
+    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi', 'copilot']);
     expect(result.errors).toContain('Hook compatibility file missing: .codex/hooks.json');
     expect(result.errors).toContain('MCP config missing for codex: .codex/config.toml (the boilerplate checks every harness)');
   });
