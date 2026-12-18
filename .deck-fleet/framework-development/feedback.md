@@ -22,3 +22,5 @@ CONFLICT: [en] doc8: "from slide 10" -> "from «Docs follow-through»" (the old 
 CONFLICT: [en] doc13: "(slide 14)" -> "(see «cli/ closed to imports»)" (the old deck numbered its slides; the new one navigates by topic)
 CONFLICT: [en] doc17: production said OpenCode and Codex load the skill by name; the standard §2.1 gives OpenCode "/skill" and Codex "$skill". Rewrote the invocation line (Pi unchanged).
 CONFLICT: all 17 production kickers lost their "N de/of 17" counter (summarized: 32 NOTE lines in the build log).
+LESSON: After a kit pull the pilot may already carry earlier lessons (header .nm/.ct spans, --len cover title, titlebar nowrap, wire ellipsis, x.route and x.branch on diff and edit frames); rebuild from the new pilot and delete the generator overrides that duplicate it.
+DOUBT: At 390 the pilot's own header clamp (11.3 to 11.9 px with Detalle visible) and its .eyebrow (10.6 px) sit below 12 px; both come from the pilot CSS, not from this deck, so I left them.

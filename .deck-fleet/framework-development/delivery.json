@@ -4,8 +4,9 @@
     "packages/decks/framework-development/how-it-works.es.html",
     "packages/decks/framework-development/how-it-works.en.html"
   ],
-  "duration_min": 25,
-  "checks": "pass: format:check, lint:check, docs:check, pre-push hook",
+  "duration_min": 35,
+  "checks": "pass: format:check, lint:check, docs:check, pre-push hook; header gap at 390 min 13 px over all 133 slides with Detalle visible, ES and EN",
   "verified_widths": [1440, 768, 390],
-  "blocked": null
+  "blocked": null,
+  "lessons_applied": "1-39"
 }
