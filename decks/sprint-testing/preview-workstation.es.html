@@ -1,0 +1,1406 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>/sprint-testing · workstation</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        --bg: #faf7ee;
+        --fg: #20283b;
+        --muted: #4f5360;
+        --paper: #fffefa;
+        --key: #a53521;
+        --tint: #f8e3d8;
+        --line: #d5d0c5;
+        --pass: #186048;
+        --ok: #d9efe0;
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+        --display: Georgia, serif;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          1.28rem/1.32 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        margin: 0;
+      }
+      body.dark {
+        color-scheme: dark;
+        --bg: #191921;
+        --fg: #fbf1df;
+        --muted: #d6ccbf;
+        --paper: #252431;
+        --key: #ff987e;
+        --tint: #442e2f;
+        --line: #54505b;
+        --pass: #99edd0;
+        --ok: #153d36;
+      }
+      #stage {
+        max-width: 1560px;
+        margin: auto;
+        padding: 0 3.1rem;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: auto auto 1fr auto;
+      }
+      header,
+      footer,
+      nav,
+      .buttons,
+      .pair,
+      .product,
+      .transfer,
+      .commits,
+      .opts,
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      header,
+      footer {
+        padding: 0.85rem 0;
+      }
+      header {
+        border-bottom: 2px solid var(--fg);
+      }
+      header b {
+        font: 700 1.55rem var(--mono);
+        letter-spacing: -1px;
+      }
+      #style {
+        font: italic 1.45rem var(--display);
+        color: var(--key);
+      }
+      #scope,
+      #demo,
+      #count,
+      .bar,
+      .syll b {
+        font: 600 1rem/1.35 var(--mono);
+      }
+      #scope,
+      #demo {
+        color: var(--muted);
+      }
+      #scope {
+        margin-left: auto;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+      }
+      #demo {
+        margin-right: auto;
+      }
+      button,
+      summary {
+        cursor: pointer;
+        color: inherit;
+        line-height: 1.2;
+        font-family: inherit;
+        font-size: 1.04rem;
+        font-weight: 600;
+        background: transparent;
+        border: 1px solid var(--line);
+        padding: 0.7rem 1rem;
+        border-radius: 5px;
+        min-height: 48px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--key);
+        outline-offset: 3px;
+      }
+      button:hover:not(:disabled),
+      summary:hover,
+      label:hover {
+        background: var(--tint);
+      }
+      #next,
+      button[type='submit'] {
+        background: var(--fg);
+        color: var(--bg);
+        border-color: var(--fg);
+      }
+      #next:hover,
+      button[type='submit']:hover {
+        background: var(--key);
+      }
+      nav {
+        justify-content: space-between;
+        gap: 0.4rem;
+        border-bottom: 1px solid var(--line);
+      }
+      nav button {
+        border: none;
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        padding: 0.7rem 0.65rem;
+        color: var(--muted);
+        border-radius: 0;
+      }
+      nav b,
+      h2 span {
+        color: var(--key);
+        font: 700 1.1rem var(--mono);
+      }
+      nav [aria-current='step'] {
+        color: var(--key);
+        box-shadow: inset 0 -3px;
+      }
+      main,
+      section,
+      article {
+        min-width: 0;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: 700 3.1rem/1.04 var(--display);
+        letter-spacing: -0.04em;
+        text-wrap: balance;
+        outline: none;
+      }
+      h2 {
+        font-size: 1.45rem;
+        gap: 0.7rem;
+        line-height: 1.16;
+      }
+      p {
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .lead {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 2rem;
+        align-items: center;
+        padding: 1.4rem 0;
+      }
+      .note p,
+      .source p {
+        margin-top: 0.5rem;
+      }
+      .tool {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        position: relative;
+        min-width: 0;
+        align-self: stretch;
+      }
+      .bar {
+        background: var(--tint);
+        padding: 0.6rem 1rem;
+        color: var(--key);
+        font-size: 1.02rem;
+      }
+      .screen {
+        padding: 0.65rem 1rem;
+        font-size: 1.15rem;
+        line-height: 1.38;
+      }
+      .screen strong {
+        display: block;
+        font-size: 1.35rem;
+        letter-spacing: -0.025em;
+      }
+      .pair,
+      .product {
+        justify-content: space-between;
+        gap: 0.45rem;
+        padding: 0.29rem 0;
+      }
+      .pair + .pair {
+        border-top: 1px solid var(--line);
+      }
+      .pair span {
+        color: var(--muted);
+      }
+      .pair b {
+        text-align: right;
+      }
+      em,
+      .reply {
+        display: block;
+        font-style: normal;
+        background: var(--ok);
+        color: var(--pass);
+        padding: 0.16rem 0.42rem;
+        border-radius: 4px;
+        font-weight: 650;
+      }
+      .reply {
+        margin-top: 0.6rem;
+      }
+      code,
+      .stdout,
+      .url {
+        font: 550 1.05rem/1.45 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .shell {
+        background: #1a2335;
+        color: #f0f4ff;
+      }
+      .shell .bar {
+        background: #2c3750;
+        color: #e4ebff;
+      }
+      .shell code {
+        color: #c9dbff;
+      }
+      .shell .reply {
+        background: #174447;
+        color: #abf7dc;
+      }
+      .stdout {
+        margin: 0.6rem 0;
+      }
+      .prompt {
+        color: #80edc5;
+      }
+      .transfer,
+      .commits {
+        position: relative;
+        margin: 0.9rem 0;
+        justify-content: space-between;
+        color: var(--key);
+      }
+      .transfer i,
+      .commits:before {
+        height: 3px;
+        background: currentColor;
+        transform-origin: left;
+      }
+      .transfer i {
+        flex: 1;
+        position: relative;
+      }
+      .transfer i:after {
+        content: '';
+        position: absolute;
+        right: -1px;
+        top: -5px;
+        border-left: 10px solid;
+        border-block: 6px solid transparent;
+      }
+      .commits:before {
+        content: '';
+        position: absolute;
+        width: 100%;
+      }
+      .commits i {
+        width: 15px;
+        height: 15px;
+        background: var(--paper);
+        border: 4px solid;
+        border-radius: 100%;
+        z-index: 1;
+      }
+      .url {
+        background: var(--bg);
+        padding: 0.4rem 0.75rem;
+        border-radius: 20px;
+      }
+      aside {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        margin: 1.1rem 0;
+        padding: 1rem 1.25rem;
+        background: var(--tint);
+        font-size: 1.23rem;
+      }
+      aside b {
+        color: var(--key);
+      }
+      .questions {
+        display: grid;
+        gap: 1rem;
+      }
+      fieldset,
+      .questions article {
+        border: 1px solid var(--line);
+        padding: 1rem;
+        min-width: 0;
+        margin: 0;
+        background: var(--paper);
+      }
+      legend {
+        font-weight: 700;
+        padding: 0 0.35rem;
+      }
+      label {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: 1px solid var(--line);
+        min-height: 48px;
+        padding: 0.4rem 0.8rem;
+        border-radius: 5px;
+        font-size: 1.12rem;
+      }
+      input {
+        accent-color: var(--key);
+        width: 1.15rem;
+        height: 1.15rem;
+        flex-shrink: 0;
+      }
+      label:has(:checked) {
+        background: var(--tint);
+        border-color: var(--key);
+      }
+      .feedback {
+        font-size: 1.1rem;
+        color: var(--muted);
+      }
+      .feedback:not(:empty) {
+        margin-top: 0.5rem;
+      }
+      .buttons {
+        margin: 1.2rem 0;
+      }
+      .outline {
+        display: grid;
+        grid-template-columns: 1.32fr 1fr;
+        gap: 2rem;
+        padding-bottom: 1rem;
+      }
+      .syll {
+        display: flex;
+        align-items: center;
+        border-block-start: 1px solid var(--line);
+        padding: 0.56rem 0.5rem;
+        font-size: 1.2rem;
+      }
+      .syll b {
+        min-width: 5.2rem;
+        color: var(--key);
+      }
+      .review {
+        background: var(--tint);
+      }
+      .source {
+        padding: 1.3rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+      }
+      .source p + h2 {
+        margin-top: 1.3rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .tool:after {
+          content: '';
+          position: absolute;
+          right: 20%;
+          bottom: 19%;
+          width: 23px;
+          height: 30px;
+          clip-path: polygon(0 0, 95% 59%, 51% 64%, 28% 100%);
+          background: #ee7235;
+          opacity: 0;
+          animation: point 1.3s calc(var(--i) * 1.25s) both;
+          pointer-events: none;
+        }
+        .reply,
+        .tool em {
+          display: block;
+          animation: mark 0.4s calc(0.75s + var(--i) * 1.25s) both;
+        }
+        .transfer i,
+        .commits:before {
+          animation: draw 0.9s calc(0.25s + var(--i) * 1.25s) both;
+        }
+        .shell code {
+          display: block;
+          animation: typing 0.8s steps(20) calc(var(--i) * 1.25s) both;
+        }
+        @keyframes point {
+          0% {
+            opacity: 0;
+            transform: translate(-110px, -60px);
+          }
+          35%,
+          75% {
+            opacity: 1;
+          }
+          70% {
+            transform: scale(0.82);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(8px, 8px);
+          }
+        }
+        @keyframes mark {
+          from {
+            transform: translateY(5px);
+            opacity: 0;
+          }
+        }
+        @keyframes draw {
+          from {
+            transform: scaleX(0);
+          }
+        }
+        @keyframes typing {
+          from {
+            clip-path: inset(0 100% 0 0);
+          }
+          to {
+            clip-path: inset(0);
+          }
+        }
+      }
+
+      body {
+        --bg: #edf3f8;
+        --paper: #fff;
+        --key: #0056bc;
+        --tint: #d9e9fe;
+        --fg: #10284b;
+        --muted: #374f6d;
+        --line: #bfd1de;
+        --display: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      body.dark {
+        --bg: #0b1524;
+        --fg: #edf5ff;
+        --paper: #142237;
+        --key: #69dcf7;
+        --muted: #b7cde1;
+        --tint: #18334c;
+        --line: #334a62;
+      }
+      #stage {
+        grid-template-columns: 13rem 1fr;
+        grid-template-rows: auto 1fr auto;
+        column-gap: 1.5rem;
+        padding: 0 2rem;
+      }
+      header,
+      footer {
+        grid-column: 1/-1;
+        border-color: var(--line);
+      }
+      nav {
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: stretch;
+        padding: 1.45rem 0.9rem 0 0;
+        border: none;
+        border-right: 1px solid var(--line);
+      }
+      nav button {
+        border-radius: 7px;
+        padding: 0.9rem 0.6rem;
+      }
+      nav [aria-current='step'] {
+        box-shadow: inset 3px 0;
+        background: var(--tint);
+      }
+      #style {
+        font-style: normal;
+        font-weight: 650;
+      }
+      .lead {
+        display: block;
+        padding: 0.9rem 0;
+      }
+      .lead p {
+        margin-top: 0.65rem;
+      }
+      h1 {
+        font-size: 2.7rem;
+      }
+      .parts {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .parts article {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 1.5rem;
+        align-items: center;
+      }
+      .tool {
+        grid-column: 1;
+        grid-row: 1;
+        border-radius: 6px;
+      }
+      .note {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .screen {
+        font-size: 1.06rem;
+        padding: 0.42rem 0.85rem;
+      }
+      .bar {
+        padding: 0.32rem 0.85rem;
+        font-size: 0.95rem;
+      }
+      .pair {
+        padding: 0.12rem 0;
+      }
+      .transfer,
+      .commits,
+      .stdout {
+        margin: 0.25rem 0;
+      }
+      .screen strong {
+        font-size: 1.15rem;
+      }
+      .reply {
+        margin-top: 0.25rem;
+      }
+      h2 span {
+        background: var(--tint);
+        padding: 0.3rem 0.45rem;
+        border-radius: 5px;
+      }
+      aside {
+        margin: 0.55rem 0;
+        padding: 0.75rem 1rem;
+      }
+      .questions {
+        grid-template-columns: repeat(3, 1fr);
+        margin-top: 1.4rem;
+      }
+      fieldset {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 1rem;
+      }
+      legend {
+        float: left;
+        padding: 0 0 1rem;
+        width: 100%;
+        min-height: 7rem;
+      }
+      .opts {
+        flex-direction: column;
+        align-items: stretch;
+        clear: both;
+      }
+      .outline {
+        gap: 1rem;
+      }
+
+      @media (min-width: 1001px) and (max-width: 1399px) {
+        html {
+          font-size: 1.13vw;
+        }
+      }
+      @media (min-width: 1001px) and (max-height: 815px) {
+        html {
+          font-size: min(1.11vw, 1.73vh);
+        }
+      }
+      @media (max-width: 1000px) {
+        #stage {
+          display: block;
+          padding: 0 1rem;
+        }
+        body {
+          font-size: 1.15rem;
+        }
+        header,
+        footer,
+        nav,
+        .opts,
+        .buttons {
+          flex-wrap: wrap;
+          gap: 0.5rem;
+        }
+        #scope,
+        #style,
+        #demo {
+          font-size: 1rem;
+          margin: 0;
+        }
+        #scope {
+          order: 4;
+          width: 100%;
+        }
+        header b {
+          font-size: 1.1rem;
+        }
+        #theme {
+          margin-left: auto;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          padding: 0.5rem 0;
+          border: none;
+          gap: 0.15rem;
+        }
+        nav button {
+          justify-content: center;
+          padding: 0.3rem;
+          font-size: 0.9rem;
+          gap: 0.25rem;
+        }
+        nav b {
+          display: none;
+        }
+        .lead,
+        .parts,
+        .parts article,
+        .questions,
+        fieldset,
+        .outline {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+          align-items: stretch;
+        }
+        h1 {
+          font-size: 2.15rem;
+        }
+        .lead {
+          padding: 1rem 0;
+        }
+        .parts article {
+          grid-row: auto;
+        }
+        .parts article:after {
+          display: none !important;
+        }
+        .tool {
+          min-height: 0;
+        }
+        .screen,
+        .bar,
+        .screen code,
+        .pair {
+          font-size: 1rem;
+        }
+        .pair {
+          flex-wrap: wrap;
+        }
+        .note h2,
+        h2 {
+          font-size: 1.26rem;
+        }
+        aside {
+          display: block;
+          padding: 1rem;
+          font-size: 1.1rem;
+        }
+        aside b {
+          display: block;
+          margin-bottom: 0.45rem;
+        }
+        #demo {
+          width: 100%;
+        }
+        #motion {
+          width: 100%;
+        }
+        footer {
+          justify-content: space-between;
+        }
+        footer button {
+          padding: 0.4rem;
+          font-size: 0.94rem;
+        }
+        .syll {
+          font-size: 1.05rem;
+        }
+        legend,
+        .questions h2 {
+          min-height: 0;
+        }
+        .questions article {
+          padding: 1rem;
+        }
+        .shell code br {
+          display: initial;
+        }
+      }
+    </style>
+  </head>
+  <body data-style="b">
+    <div id="stage">
+      <header>
+        <b>/sprint-testing</b><span id="style"></span><span id="scope"></span
+        ><button id="theme"></button>
+      </header>
+      <nav id="nav"></nav>
+      <main id="pages"></main>
+      <footer>
+        <span id="demo"></span><button id="motion"></button><button id="prev"></button
+        ><b id="count"></b><button id="next"></button>
+      </footer>
+    </div>
+    <script>
+      const es = document.documentElement.lang === 'es',
+        t = (a, b) => (es ? a : b);
+      const style = document.body.dataset.style;
+      const plan = { a: [4, 4, 6, 5, 4, 4, 2], b: [3, 4, 5, 4, 4, 3, 2], c: [4, 5, 7, 6, 4, 5, 2] }[
+        style
+      ];
+      const total = plan.reduce((a, b) => a + b) + 3;
+      const name = {
+        a: t('Guía ilustrada', 'Illustrated guide'),
+        b: t('Mesa de trabajo', 'Workstation'),
+        c: t('Taller de decisiones', 'Decision lab'),
+      }[style];
+      const chip = x => '<em>' + x + '</em>';
+      const cmd = x => '<code>' + x + '</code>';
+      const r = (a, b) => '<div class="pair"><span>' + a + '</span><b>' + b + '</b></div>';
+      const tool = (title, html, k = '') =>
+        '<div class="tool ' +
+        k +
+        '"><div class="bar">' +
+        title +
+        '</div><div class="screen">' +
+        html +
+        '</div></div>';
+      const shell = (title, a, b, c) =>
+        tool(
+          title,
+          cmd('<span class="prompt">› </span>' + a) +
+            '<div class="stdout">' +
+            b +
+            '</div><div class="reply">' +
+            c +
+            '</div>',
+          'shell'
+        );
+      const story = t('Envío gratis desde $50', 'Free shipping from $50');
+      const jira = tool(
+        '◆　Jira　/　DEMO-42',
+        '<strong>' +
+          story +
+          '</strong>' +
+          r(t('Estado', 'Status'), chip('Ready for QA')) +
+          r(t('Si compras menos', 'Below the limit'), t('Envío de $5', '$5 shipping')) +
+          r(t('Comentario', 'Comment'), t('Solo envío local', 'Domestic only'))
+      );
+      const board = tool(
+        '◈　Orca　/　Sprint Board',
+        r(t('Coordinador', 'Coordinator'), cmd('/sprint-conductor')) +
+          '<div class="transfer"><b>DEMO-42</b><i></i><b>QA</b></div>' +
+          r(t('Ejecutor', 'Worker'), cmd('/sprint-testing'))
+      );
+      const ticket = shell(
+        '›_　Terminal　/　CLI',
+        '/sprint-testing<br>single-issue DEMO-42',
+        t('Entorno · staging', 'Environment · staging'),
+        t('1 historia · sin plan de sprint', '1 story · no sprint plan')
+      );
+      const sync = shell(
+        '›_　Terminal　/　Jira',
+        'bun run jira:sync-issues<br>get DEMO-42 --include-comments',
+        'story.md　+　comments.md',
+        t('Cambio vinculado · PR #18', 'Linked change · PR #18')
+      );
+      const git = tool(
+        '⑂　GitHub　/　PR #18',
+        '<strong>' +
+          t('Regla de envío', 'Shipping rule') +
+          '</strong><div class="commits"><i></i><i></i><i></i></div>' +
+          r('Merge', cmd('a91c2e7')) +
+          r('staging', cmd('b30f421'))
+      );
+      const deploy = tool(
+        '◉　staging　/　' + t('Versión', 'Build'),
+        '<div class="url">shop.example/version</div>' +
+          r('build', cmd('b30f421')) +
+          r('gh api · compare', chip('ahead')) +
+          '<div class="reply">' +
+          t('✓ Incluye el cambio', '✓ Change included') +
+          '</div>'
+      );
+      const risk = tool(
+        '◆　Jira　/　DEMO-42',
+        r(t('Regla', 'Rule'), t('Envío desde $50', 'Shipping at $50')) +
+          r(t('Riesgo', 'Risk'), t('Cobro incorrecto', 'Wrong charge')) +
+          r(t('Decisión', 'Decision'), chip(t('Prueba completa', 'Full test')))
+      );
+      const bounds = tool(
+        '▤　' + t('Plan de aceptación · ATP', 'Acceptance plan · ATP'),
+        r(t('Subtotal', 'Subtotal'), t('Envío esperado', 'Expected fee')) +
+          r('$49.99', '$5.00') +
+          r(chip('$50.00'), '$0.00') +
+          r('$50.01', '$0.00')
+      );
+      const set = tool(
+        '◆　Jira + Xray　/　DEMO-42',
+        r('ATS', t('3 casos vinculados', '3 linked tests')) +
+          r('ATP', t('Plan listo', 'Plan ready')) +
+          r('ATR', t('Ejecución · staging', 'Run · staging')) +
+          '<div class="reply">' +
+          t('Mismos casos en plan y ejecución', 'Same tests in plan and run') +
+          '</div>'
+      );
+      const cart = tool(
+        '◉　Playwright CLI　/　' + t('Navegador', 'Browser'),
+        '<div class="url">shop.example/cart</div><div class="product"><svg viewBox="0 0 84 64" width="74" height="58" aria-hidden="true"><path d="M17 43V29a25 25 0 0 1 50 0v14" fill="none" stroke="currentColor" stroke-width="6"/><g fill="var(--key)" stroke="currentColor" stroke-width="2"><rect x="10" y="30" width="17" height="27" rx="7"/><rect x="57" y="30" width="17" height="27" rx="7"/></g></svg><b>' +
+          t('Auriculares', 'Headphones') +
+          '</b><b>$50.00</b></div>' +
+          r(t('Envío', 'Shipping'), chip('$0.00'))
+      );
+      const api = shell(
+        '›_　curl　+　DBHub MCP',
+        'GET /orders/42',
+        '200 OK　 { "fee": 0 }',
+        t('Pedido 42 · BD · envío $0', 'Order 42 · DB · fee $0')
+      );
+      const atr = tool(
+        '◆　Jira　/　ATR',
+        r(t('Versión', 'Build'), 'b30f421') +
+          r(t('Muestra', 'Sample'), '$50.00 · PASS') +
+          r(t('Evidencia', 'Evidence'), t('Captura + datos', 'Capture + data')) +
+          r(t('Aprobación', 'Approval'), chip(t('Pendiente', 'Pending')))
+      );
+      const pages = [
+        [
+          t('Origen', 'Origin'),
+          t('Quién prueba el envío gratis?', 'Who tests free shipping?'),
+          t(
+            'Esta skill planifica, ejecuta y documenta pruebas manuales. Hoy revisa si la tienda deja de cobrar $5 al llegar a $50.',
+            'This skill plans, runs and reports manual tests. Today it checks whether a $5 shipping fee disappears when the cart reaches $50.'
+          ),
+          [
+            [
+              t('Quién lo encarga', 'Who assigns it'),
+              t(
+                'Puedes iniciar la prueba tú. En una flota, /sprint-conductor reparte los tickets y cada agente recibe uno con su contexto.',
+                'You can start the check yourself. In a fleet, /sprint-conductor assigns each worker one ticket with its context.'
+              ),
+              board,
+            ],
+            [
+              t('Qué recibe el agente', 'What the agent gets'),
+              t(
+                'El agente lee los criterios y los comentarios de Jira. El equipo aclaró que la tarifa solo aplica a pedidos locales.',
+                'The agent reads the criteria and Jira comments. The team clarified that the fee applies only to domestic orders.'
+              ),
+              jira,
+            ],
+            [
+              t('Qué alcance eliges', 'Which scope you choose'),
+              t(
+                'Usa single-issue para esta historia o para verificar un arreglo. Con sprint-wide, el agente consulta la cola y mantiene un plan de sprint en Jira.',
+                'Use single-issue for this story or a fix retest. With sprint-wide, the agent queries the queue and maintains a sprint plan in Jira.'
+              ),
+              ticket,
+            ],
+          ],
+          t(
+            'Recibes el plan, los resultados con evidencia y un comentario de QA. Tú decides el cambio de estado.',
+            'You get a plan, results with evidence and a QA comment. You decide whether the issue changes status.'
+          ),
+        ],
+        [
+          t('Preparación', 'Readiness'),
+          t('La versión incluye el cambio?', 'Is the change in this build?'),
+          t(
+            'Jira dice que la historia está lista. Probar una versión anterior podría hacer que informes un error en código que todavía no llegó a la tienda.',
+            'Jira says the story is ready. Testing an older build could lead you to report a defect in code that has yet to reach the store.'
+          ),
+          [
+            [
+              t('Recuperar la historia', 'Retrieve the story'),
+              t(
+                'El agente comprueba el entorno, los roles y las herramientas. Sincroniza el ticket y busca el enlace al cambio en los comentarios.',
+                'The agent checks the environment, test roles and tool access. It syncs the issue and comments, then looks for the linked change.'
+              ),
+              sync,
+            ],
+            [
+              t('Identificar el cambio', 'Identify the change'),
+              t(
+                'En GitHub, el agente identifica el commit integrado. Si hay varios PR, comprueba cada uno contra la versión que informa la aplicación.',
+                'On GitHub, the agent finds the merged commit. If there are several PRs, it checks each against the build reported by the app.'
+              ),
+              git,
+            ],
+            [
+              t('Comparar las versiones', 'Compare versions'),
+              t(
+                'Con gh api compara el cambio con la versión activa. Aquí la versión incluye el cambio y otros posteriores. El agente anota el identificador para el informe.',
+                'Using gh api, it compares the merge with the active build. This build contains the change and later commits. The agent records its ID for the report.'
+              ),
+              deploy,
+            ],
+          ],
+          t(
+            'Si falta el cambio, el agente se detiene antes de escribir en Jira. Si falta el identificador, registra la duda y comprueba primero el flujo básico.',
+            'If the change is absent, the agent stops before writing to Jira. If the ID is missing, it records the uncertainty and checks the basic flow first.'
+          ),
+        ],
+        [
+          t('Planificación', 'Planning'),
+          t('Un centavo cambia el precio.', 'One cent changes the price.'),
+          t(
+            'El agente explica la historia y diseña pruebas para detectar un cobro de más. Este ejemplo usa la configuración habitual de Jira con Xray.',
+            'The agent explains the story and designs tests to catch an overcharge. This example uses the default Jira and Xray setup.'
+          ),
+          [
+            [
+              t('Elegir la profundidad', 'Choose test depth'),
+              t(
+                'El cambio afecta una tarifa. El agente debe probar el flujo completo aunque el ajuste sea pequeño. Solo calcula una puntuación de riesgo si ninguna regla decide antes.',
+                'A fee is changing. Even a tiny edit calls for full testing. The agent calculates a risk score only if no earlier rule decides the scope.'
+              ),
+              risk,
+            ],
+            [
+              t('Probar el límite', 'Test the boundary'),
+              t(
+                'Si el código exige superar $50, fallará justo en $50. El agente prepara tres pedidos locales para comprobar el importe anterior, el exacto y el siguiente.',
+                'If the code requires more than $50, it fails at exactly $50. The agent prepares three domestic orders just below, at and just above the limit.'
+              ),
+              bounds,
+            ],
+            [
+              t('Vincular los casos', 'Link the tests'),
+              t(
+                'El agente agrupa los casos en el conjunto de aceptación (ATS). De ahí toma los casos del plan (ATP) y de la ejecución (ATR), que identifica el entorno.',
+                'The agent groups tests in an acceptance set (ATS). The plan (ATP) and run (ATR) inherit those tests. The run identifies the environment.'
+              ),
+              set,
+            ],
+          ],
+          t(
+            'Con Jira sin Xray, por defecto quedan escenarios en el plan. La creación de casos formales pasa a /test-documentation.',
+            'With Jira alone, the default is to keep outlines in the plan. /test-documentation creates formal tests later.'
+          ),
+        ],
+        [
+          t('Recorrido breve', 'Quick walkthrough'),
+          t('Cómo verificas el envío gratis?', 'What proves the $0 charge?'),
+          t(
+            'Tras comprobar el acceso, el flujo principal y la red, el agente prueba el límite. Esta muestra sigue solo el pedido de $50.',
+            'After checking access, the main flow and network activity, the agent tests the boundary. This sample follows only the $50 order.'
+          ),
+          [
+            [
+              t('Observar el carrito', 'Observe the cart'),
+              t(
+                'Con Playwright CLI, el agente abre el carrito y guarda una captura del envío. Si falla la prueba básica, detiene el recorrido e investiga el entorno.',
+                'With Playwright CLI, the agent opens the cart and captures the fee. If the smoke test fails, it stops and investigates the environment.'
+              ),
+              cart,
+            ],
+            [
+              t('Confirmar el cargo', 'Confirm the charge'),
+              t(
+                'El agente consulta el contrato con OpenAPI MCP y usa curl para leer el pedido. Con DBHub MCP comprueba que la base guardó el mismo cargo.',
+                'The agent reads the contract through OpenAPI MCP and retrieves the order with curl. It uses DBHub MCP to check the stored fee.'
+              ),
+              api,
+            ],
+            [
+              t('Mostrar la evidencia', 'Show the evidence'),
+              t(
+                'El agente adjunta la evidencia y registra el resultado observado en el ATR. Aún debe ejecutar los otros casos y pedir tu aprobación antes de mover la historia.',
+                'The agent attaches evidence and records the observed result in the ATR. It still needs to run the other cases and get your approval before moving the story.'
+              ),
+              atr,
+            ],
+          ],
+          t(
+            'Tras la aprobación, /test-documentation evalúa los casos. Solo un Candidate firmado pasa a /test-automation. Si la prueba falla, toca verificar el arreglo.',
+            'After approval, /test-documentation evaluates the tests. Only a signed Candidate goes to /test-automation. A failure calls for a fix and retest.'
+          ),
+        ],
+      ];
+      const questions = [
+        [
+          t(
+            'Quieres probar solo DEMO-42. Qué modo eliges?',
+            'You only want to test DEMO-42. Which mode fits?'
+          ),
+          ['sprint-wide', 'single-issue'],
+          1,
+          t(
+            'single-issue procesa una historia o un bug sin crear un plan de sprint.',
+            'single-issue handles one story or bug without creating a sprint plan.'
+          ),
+        ],
+        [
+          t(
+            'El cambio aún no llegó al entorno. Qué haces?',
+            'The change is absent from the build. What now?'
+          ),
+          [t('Parar y avisar', 'Stop and report'), t('Abrir un defecto', 'File a defect')],
+          0,
+          t(
+            'Detén la prueba y comunica las dos versiones. No hay evidencia de un defecto.',
+            'Stop and report both revisions. There is no evidence of a defect.'
+          ),
+        ],
+        [
+          t(
+            'El envío cuesta $0 en pantalla. Qué falta?',
+            'Shipping shows $0 on screen. What is missing?'
+          ),
+          [
+            t('Aprobar la historia', 'Approve the story'),
+            t('Contrastar el pedido', 'Check the order'),
+          ],
+          1,
+          t(
+            'Comprueba el pedido guardado. Ver un solo importe no cubre los demás casos.',
+            'Check the stored order. One displayed fee cannot establish that the other cases pass.'
+          ),
+        ],
+      ];
+      const sections = [
+        t('Origen, alcance, flota y sesión', 'Origin, scope, fleet and session'),
+        t(
+          'Entorno, reanudación, despliegue y contexto',
+          'Environment, resume, deployment and context'
+        ),
+        t(
+          'Riesgo, plan de la funcionalidad, criterios, datos y Xray',
+          'Risk, feature plan, criteria, data and Xray'
+        ),
+        t(
+          'Prueba básica, navegador, API, datos y evidencia',
+          'Smoke, browser, API, data and evidence'
+        ),
+        t(
+          'Bugs, bloqueos, aplazamientos y verificación',
+          'Bugs, blockers, deferrals and retesting'
+        ),
+        t(
+          'Informe, decisiones, tablero y cierre del sprint',
+          'Report, decisions, board and sprint close'
+        ),
+        t('Documentación, automatización y regresión', 'Documentation, automation and regression'),
+      ];
+
+      const el = id => document.getElementById(id);
+      const pad = i => String(i).padStart(2, '0');
+      const titles = pages.map(p => p[0]).concat(t('Repaso', 'Check'), t('Programa', 'Outline'));
+      const instructions = {
+        a: t(
+          'Elige una respuesta por pregunta y revisa las tres juntas.',
+          'Choose one answer per question and review all three together.'
+        ),
+        b: t(
+          'Elige una respuesta para ver la explicación. Puedes corregirla en el momento.',
+          'Choose a response to see the explanation. You can change it right away.'
+        ),
+        c: t(
+          'Piensa tu respuesta antes de descubrir cada solución. Compara tu razonamiento.',
+          'Think of your answer before revealing each solution. Compare your reasoning.'
+        ),
+      }[style];
+      const forks = [
+        [
+          t('Y si no tienes ticket?', 'No ticket?'),
+          t(
+            'Usa /exploratory-testing para investigar un flujo sin historia.',
+            'Use /exploratory-testing to investigate a flow without a story.'
+          ),
+        ],
+        [
+          t('Y si falta la versión?', 'No build ID?'),
+          t(
+            'Registra UNVERIFIED. Si la prueba básica falla, comprueba primero si se desplegó el cambio.',
+            'Record UNVERIFIED. If smoke fails, check the deployment first.'
+          ),
+        ],
+        [
+          t('Y si ya existe un plan?', 'Existing plan?'),
+          t(
+            'Reutiliza el análisis previo solo con ambas etiquetas de Shift-Left, fecha menor a 30 días y plan publicado que aún coincide con la historia.',
+            'Reuse prior analysis only with both Shift-Left labels, a date under 30 days old and a published plan that still matches the story.'
+          ),
+        ],
+        [
+          t('Y si falta un dato?', 'Missing data?'),
+          t(
+            'Intenta conseguirlo. Si depende de un tercero, documenta la evidencia y pide aprobación para aplazar. Nunca marques un caso sin observar como aprobado.',
+            'Try to obtain it. Document any external dependency and ask for approval to defer. Never mark an unobserved case as passed.'
+          ),
+        ],
+      ];
+      function lesson(p, n) {
+        const [topic, title, intro, steps, result] = p;
+        const extra =
+          style === 'c'
+            ? '<details class="fork"><summary>' +
+              forks[n][0] +
+              '</summary><p>' +
+              forks[n][1] +
+              '</p></details>'
+            : '';
+        const parts = steps
+          .map(
+            ([head, copy, panel], i) =>
+              '<article style="--i:' +
+              i +
+              '"><div class="note"><h2><span>' +
+              pad(i + 1) +
+              '</span>' +
+              head +
+              '</h2><p>' +
+              copy +
+              '</p></div>' +
+              panel +
+              '</article>'
+          )
+          .join('');
+        return (
+          '<div class="lead"><h1>' +
+          title +
+          '</h1><p>' +
+          intro +
+          '</p></div><div class="parts">' +
+          parts +
+          '</div><aside><b>' +
+          t('Resultado', 'Outcome') +
+          '</b><span>' +
+          result +
+          '</span></aside>' +
+          extra
+        );
+      }
+      function checkpoint() {
+        const cards = questions
+          .map(([q, opts, ans, why], i) => {
+            const options = opts
+              .map(
+                (x, j) =>
+                  '<label><input type="radio" name="q' +
+                  i +
+                  '" value="' +
+                  j +
+                  '" required>' +
+                  x +
+                  '</label>'
+              )
+              .join('');
+            const feedback = '<div class="feedback" id="f' + i + '" role="status"></div>';
+            if (style === 'c')
+              return (
+                '<article><h2><span>' +
+                pad(i + 1) +
+                '</span>' +
+                q +
+                '</h2><details><summary>' +
+                t('Ver solución', 'Show answer') +
+                '</summary><p>' +
+                why +
+                '</p></details></article>'
+              );
+            return (
+              '<fieldset><legend>' +
+              pad(i + 1) +
+              '　' +
+              q +
+              '</legend><div class="opts">' +
+              options +
+              '</div>' +
+              feedback +
+              '</fieldset>'
+            );
+          })
+          .join('');
+        return (
+          '<div class="lead"><h1>' +
+          t('Puedes decidir el siguiente paso?', 'Can you choose the next step?') +
+          '</h1><p>' +
+          instructions +
+          '</p></div><form aria-label="' +
+          titles[4] +
+          '"><div class="questions">' +
+          cards +
+          '</div><div class="buttons">' +
+          (style === 'a'
+            ? '<button type="submit">' + t('Revisar respuestas', 'Check answers') + '</button>'
+            : '') +
+          '<button type="reset">' +
+          t('Reintentar', 'Try again') +
+          '</button><b role="status" id="score"></b></div></form>'
+        );
+      }
+      function outline() {
+        let first = 1,
+          rows = '';
+        const add = (n, label, kind = '') => {
+          rows +=
+            '<div class="syll ' +
+            kind +
+            '"><b>' +
+            pad(first) +
+            (n > 1 ? '–' + pad(first + n - 1) : '') +
+            '</b>' +
+            label +
+            '</div>';
+          first += n;
+        };
+        sections.forEach((s, i) => {
+          add(plan[i], s);
+          if ([1, 3, 5].includes(i))
+            add(
+              1,
+              t('Repaso · ', 'Check · ') +
+                [
+                  null,
+                  t('alcance y versión', 'scope and build'),
+                  null,
+                  t('cobertura y evidencia', 'coverage and evidence'),
+                  null,
+                  t('decisiones y entrega', 'decisions and handoff'),
+                ][i] +
+                ' · ' +
+                t('3 preguntas', '3 questions'),
+              'review'
+            );
+        });
+        return (
+          '<div class="lead"><h1>' +
+          total +
+          t(' diapositivas previstas', ' slides planned') +
+          '</h1><p>' +
+          t(
+            'Esta propuesta muestra cuatro escenas iniciales, un repaso de muestra y este mapa. El programa completo incluye tres repasos.',
+            'This proposal shows four opening scenes, a sample check and this map. The full outline includes three checkpoints.'
+          ) +
+          '</p></div><div class="outline"><div>' +
+          rows +
+          '</div><div class="source"><h2>' +
+          t('Qué se revisó', 'What we reviewed') +
+          '</h2><p>' +
+          t(
+            'El primer piloto usó fragmentos de SKILL.md y reglas compartidas. Esta ronda abarca los 12 archivos de la skill, incluidas las 10 referencias, sus plantillas y las evaluaciones. También se rastrearon los scripts y las guías compartidas que cita.',
+            'The first pilot used excerpts of SKILL.md and shared rules. This round covers all 12 skill files, including 10 references, embedded templates and the evaluations. We also traced cited scripts and shared guides.'
+          ) +
+          '</p><h2>' +
+          t('Dónde termina', 'Where it ends') +
+          '</h2><p>' +
+          t(
+            'Tras documentar los casos, /test-automation recibe candidatos firmados y /regression-testing ejecuta la suite. Sin ticket, empieza con /exploratory-testing.',
+            'After documentation, /test-automation takes signed candidates and /regression-testing runs the suite. Without a ticket, start with /exploratory-testing.'
+          ) +
+          '</p></div></div>'
+        );
+      }
+      el('style').textContent = name;
+      el('scope').textContent =
+        t('Propuesta · apertura', 'Opening proposal') +
+        '　/　' +
+        total +
+        t(' previstas', ' planned');
+      el('demo').textContent = t('Ejemplo simulado', 'Simulated example') + '　·　DEMO-42';
+      el('theme').textContent = t('◐  Tema', '◐  Theme');
+      el('motion').textContent = t('↻  Repetir acción', '↻  Replay action');
+      el('prev').textContent = t('← Anterior', '← Previous');
+      el('next').textContent = t('Siguiente →', 'Next →');
+      el('nav').innerHTML = titles
+        .map((s, i) => '<button data-page="' + i + '"><b>' + pad(i + 1) + '</b>' + s + '</button>')
+        .join('');
+      el('pages').innerHTML = pages
+        .map(lesson)
+        .concat(checkpoint(), outline())
+        .map((html, i) => '<section hidden id="page' + i + '">' + html + '</section>')
+        .join('');
+      const form = document.querySelector('form');
+      function check() {
+        let correct = 0,
+          count = 0;
+        questions.forEach(([q, opts, ans, why], i) => {
+          const v = form.elements['q' + i].value;
+          if (!v) return;
+          const right = Number(v) === ans;
+          count++;
+          if (right) correct++;
+          el('f' + i).textContent =
+            (right ? t('Correcto. ', 'Correct. ') : t('Revisa. ', 'Review. ')) + why;
+        });
+        el('score').textContent = correct + ' / ' + count + t(' correctas', ' correct');
+      }
+      form.onsubmit = e => {
+        e.preventDefault();
+        check();
+      };
+      form.onchange = () => {
+        if (style === 'b') check();
+        else clearFeedback();
+      };
+      function clearFeedback() {
+        document.querySelectorAll('.feedback,#score').forEach(x => (x.textContent = ''));
+      }
+      form.onreset = () => {
+        clearFeedback();
+        form.querySelectorAll('details').forEach(d => (d.open = false));
+      };
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      function show(i, focus = true) {
+        if (i < 0 || i >= titles.length) return;
+        current = i;
+        for (const [j, b] of [...el('nav').children].entries()) {
+          b.setAttribute('aria-current', i === j ? 'step' : 'false');
+          el('page' + j).hidden = i !== j;
+        }
+        el('motion').hidden = i >= 4 || motion.matches;
+        el('prev').disabled = i === 0;
+        el('next').textContent =
+          i === 5 ? t('Volver al inicio', 'Back to start') : t('Siguiente →', 'Next →');
+        el('count').textContent = pad(i + 1) + ' / 06';
+        if (focus) {
+          const h = el('page' + i).querySelector('h1');
+          h.tabIndex = -1;
+          h.focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+        }
+      }
+      let current = 0;
+      el('nav').onclick = e => {
+        const b = e.target.closest('button');
+        if (b) show(Number(b.dataset.page));
+      };
+      el('prev').onclick = () => show(current - 1);
+      el('next').onclick = () => show((current + 1) % 6);
+      el('theme').onclick = () => document.body.classList.toggle('dark');
+      el('motion').onclick = () =>
+        el('page' + current)
+          .getAnimations({ subtree: true })
+          .forEach(a => {
+            a.currentTime = 0;
+            a.play();
+          });
+      motion.onchange = () => show(current, false);
+      document.body.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches);
+      addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input')) return;
+        if (e.key === 'ArrowRight') show(current + 1);
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'Home') show(0);
+        if (e.key === 'End') show(5);
+      });
+      show(0, false);
+    </script>
+  </body>
+</html>
