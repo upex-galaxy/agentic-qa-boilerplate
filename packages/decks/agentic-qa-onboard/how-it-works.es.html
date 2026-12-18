@@ -134,6 +134,17 @@
         font-size: 0.9rem;
         letter-spacing: 0.035em;
         font-weight: 500;
+        min-width: 0;
+        display: flex;
+        white-space: nowrap;
+      }
+      #sample .nm {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #sample .ct {
+        flex: none;
       }
       #next {
         color: var(--ink);
@@ -356,7 +367,7 @@
       }
       h1 {
         margin: 0.65rem 0 0.85rem;
-        font-size: min(6.4rem, 12vw);
+        font-size: min(6.4rem, calc(148vw / var(--len)));
         white-space: nowrap;
         letter-spacing: -0.048em;
       }
@@ -819,7 +830,7 @@
       .route {
         --size: clamp(5rem, 8vw, 7rem);
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--n, 4), 1fr);
         width: 100%;
         margin: 1.3rem 0 3.8rem;
       }
@@ -893,13 +904,13 @@
           0 0.72rem var(--edge),
           0 1.5rem 2rem var(--shadow);
       }
-      .station:nth-child(2) .tile {
+      .station:nth-child(4n + 2) .tile {
         --accent: var(--violet);
       }
-      .station:nth-child(3) .tile {
+      .station:nth-child(4n + 3) .tile {
         --accent: var(--aqua);
       }
-      .station:nth-child(4) .tile {
+      .station:nth-child(4n + 4) .tile {
         --accent: var(--good);
       }
       .here .tile {
@@ -1528,6 +1539,16 @@
         .titlebar small {
           font-size: 0.72rem;
         }
+        .titlebar strong,
+        .titlebar small {
+          flex: none;
+          white-space: nowrap;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         .workspace {
           min-height: 23rem;
         }
@@ -1755,6 +1776,7 @@
       #topic {
         flex: 1;
         min-width: 0;
+        max-width: 100%;
         background: var(--tint);
         color: var(--text);
         border: 1px solid var(--edge);
@@ -1900,9 +1922,14 @@
         header:has(#details:not([hidden])) #sample {
           font-size: clamp(10px, 2.9vw, 12px);
           letter-spacing: 0;
+          margin-right: 0.9rem;
         }
         #reader {
           width: 100vw;
+        }
+        .diffbox .line > span {
+          min-width: 2.4rem;
+          flex: none;
         }
         #reading {
           padding: 1.1em;
@@ -2124,14 +2151,16 @@
         transform: rotate(45deg);
       }
       .wire span {
-        max-width: 80%;
+        max-width: 46%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         color: var(--sky);
         background: var(--violet);
         box-shadow: 0 0.5rem 1.6rem var(--shadow);
         font: 600 1.1rem var(--mono);
         border-radius: 1.8rem;
         padding: 0.7em 1.05em;
-        overflow-wrap: anywhere;
       }
       @media (max-width: 720px) {
         .bridge {
@@ -2169,22 +2198,23 @@
           font-size: 0.88rem;
         }
       }
-
-      .opening h1 {
-        font-size: min(6.4rem, 9vw);
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
       }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+      }
+
       [data-step='2'] .source:first-child {
         color: var(--ink);
       }
       [data-step='2'] .fork path:first-child {
         stroke-dashoffset: 0;
         stroke: var(--violet);
-      }
-      #sample {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
         </style>
   </head>
@@ -2367,7 +2397,7 @@
             </g>
           </svg>
         </div>
-        <h1>/agentic-qa-<span>onboard</span></h1>
+        <h1 style="--len: 19">/agentic-qa-<span>onboard</span></h1>
         <p>El agente orienta a quien llega al repo y lo deriva a la skill que corresponde.</p>
         <div class="chat">
           <div class="mode" role="group" aria-label="Forma de invocar">
@@ -2997,7 +3027,7 @@
   "kind": "chat",
   "title": "Pregunta única",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3024,7 +3054,7 @@
   "kind": "chat",
   "title": "Modo enseñanza",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3057,7 +3087,7 @@
   "kind": "chat",
   "title": "Cuatro caminos",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3256,13 +3286,13 @@
   ],
   "phase": 1,
   "doc": 6,
-  "cargo": "jira-workflows"
+  "cargo": "workflows"
  },
  {
   "kind": "chat",
   "title": "Varias sesiones",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3359,13 +3389,13 @@
   ],
   "phase": 2,
   "doc": 9,
-  "cargo": "Base en verde"
+  "cargo": "Base verde"
  },
  {
   "kind": "chat",
   "title": "Herramientas",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3427,7 +3457,7 @@
   "kind": "chat",
   "title": "Descubrimiento y ajuste",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3558,7 +3588,7 @@
   "kind": "chat",
   "title": "Ofrecer un deck",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3609,13 +3639,13 @@
   ],
   "phase": 3,
   "doc": 12,
-  "cargo": "sprint-testing"
+  "cargo": "Deck"
  },
  {
   "kind": "chat",
   "title": "Handoff",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3648,7 +3678,7 @@
   "kind": "chat",
   "title": "Salvaguardas",
   "meta": [
-   "Chat",
+   "QA · Chat",
    "/agentic-qa-onboard"
   ],
   "frames": [
@@ -3803,7 +3833,9 @@
         const ticket = document.createElement('bdi');
         ticket.textContent = mode ? implicit.token : example;
         const cut = text.indexOf(ticket.textContent);
-        run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        if (cut >= 0)
+          run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        else run.append(text);
         $('typed').replaceChildren(run);
         if (!reduced.matches && run.animate) {
           const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
@@ -3891,8 +3923,8 @@
         const overview = "El agente sigue esta ruta con cada persona que llega al repo. Si ya sabe qué quiere, se detiene en la primera fase.";
         const stage = $('stage');
         stage.className = 'map';
-        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
- <div class="route">${phases
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / ' + pad(phases.length)}</div><h2>${title}</h2>
+ <div class="route" style="--n: ${phases.length}">${phases
    .map(
      (
        [label, topic],
@@ -4084,14 +4116,14 @@
             break;
           case 'diff':
             app = 'VS Code';
-            route = 'demo / tests / profile';
+            route = x.route || 'demo / tests / profile';
             view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
  <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
    .map(([line], i) => {
      const minus = i === 0 && frames.length === 3;
      return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
    })
-   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+   .join('')}</div><div class="comment reveal"><b>${x.label || 'QA'}</b>　${b}</div></div>`;
             break;
           case 'edit': {
             app = 'VS Code';
@@ -4106,13 +4138,13 @@
        `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
    )
    .join('')}
- <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+ <div class="statusbar">⑂　${x.branch || 'qa'}　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
             break;
           }
           case 'term':
             app = 'Terminal';
             route = m[0];
-            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |open |xdg-open )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli |git |gh |echo |mv |rm |npx |python3 |open |xdg-open )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
             break;
           case 'chat':
             app = m[0];
@@ -4121,7 +4153,7 @@
             break;
           case 'db':
             app = 'DBHub';
-            route = 'staging / public';
+            route = x.route || 'staging / public';
             view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
  <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
             break;
@@ -4388,7 +4420,12 @@
             ? 'Repaso'
             : 'Siguiente';
         $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
-        $('sample').textContent = '/agentic-qa-onboard　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('sample').innerHTML =
+          '<span class="nm">/agentic-qa-onboard</span><span class="ct">　·　' +
+          pad(n + 1) +
+          ' / ' +
+          slides.length +
+          '</span>';
         $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
         $('meter').setAttribute('aria-valuenow', n + 1);
         $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);

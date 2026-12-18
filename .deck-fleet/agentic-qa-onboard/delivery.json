@@ -5,7 +5,8 @@
     "packages/decks/agentic-qa-onboard/how-it-works.en.html"
   ],
   "duration_min": 17,
-  "checks": "pass: lint:check, docs:check, prettier on decks; format:check fails only on untouched packages/pages-home/test-management.es.html",
+  "checks": "pass: lint:check, docs:check, prettier on decks; header gap 13 px at 390 (ES, EN); format:check fails only on untouched packages/pages-home/test-management.es.html",
   "verified_widths": [1440, 768, 390],
-  "blocked": null
+  "blocked": null,
+  "audit_fix": "Rebuilt from the refreshed kit pilot (lessons 17-39: separate name/counter spans, margin-right .9rem, --len cover title, QA · Chat window name, cargo labels of 14 characters or fewer shortened)."
 }

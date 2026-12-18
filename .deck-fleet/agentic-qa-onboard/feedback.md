@@ -11,3 +11,4 @@ DOUBT: The cover keyboard note in the Cover topic ("S presentador, O overview, F
 DOUBT: Production Detalle text is in voseo (sabés, decís); narrative text is tuteo. Left per LESSONS 5 and 9.
 STANDARD: Skill has no `references/` folder, so the folder slide has four nodes and no file-list dialog (the dialog and its button were removed).
 STANDARD: The invocation slide shows three reveals: direct, implicit via the repo router, and the installer's next-step notice as an upstream artifact (not a caller). No skill calls this one as a sub-step.
+LESSON: Rebuilding from the refreshed pilot picked up the header-gap fix (separate .nm/.ct spans, margin-right .9rem) and the --len cover title with no own CSS; assert each substitution matched when regenerating.
