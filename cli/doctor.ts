@@ -265,9 +265,9 @@ export interface AgentCompatibilityDiagnostic {
     canonical_skills: boolean
     claude_alias: boolean
   }
-  hooks: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, ok: boolean }
+  hooks: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean, ok: boolean }
   /** `expected_servers` is whatever the canonical MCP config declares, never a literal count. */
-  mcp: { expected_servers: number, claude: boolean, opencode: boolean, codex: boolean, pi: boolean, parity: boolean }
+  mcp: { expected_servers: number, claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean, parity: boolean }
   /**
    * Pi's project trust gates `.agents/skills`, `.pi/mcp.json` and
    * `.pi/extensions`: without it a session gets `AGENTS.md` and nothing else.
@@ -278,6 +278,17 @@ export interface AgentCompatibilityDiagnostic {
     mcp_config_exists: boolean
     adapter_exists: boolean
     trust_status: PiTrustStatus
+  }
+  /**
+   * Antigravity loads a project's `.agents/mcp_config.json` and hooks only in a
+   * trusted workspace (`trustedWorkspaces` in
+   * `~/.gemini/antigravity-cli/settings.json`). Runtime state, read-only,
+   * reported apart from file correctness.
+   */
+  antigravity: {
+    mcp_config_exists: boolean
+    adapter_exists: boolean
+    trust_status: AntigravityTrustStatus
   }
   codex: {
     config_exists: boolean
@@ -569,6 +580,7 @@ export function diagnoseAgentCompatibility(
       opencode: !uses('opencode') || (!hasHookError('opencode.jsonc') && !hasHookError('.opencode/plugins')),
       codex: !uses('codex') || (codexHooksExist && !hasHookError('.codex/hooks.json') && !hasHookError('.codex/config.toml')),
       pi: !uses('pi') || (!hasHookError('.pi/extensions') && !hasHookError('Pi adapter')),
+      antigravity: !uses('antigravity') || (!hasHookError('.agents/hooks') && !hasHookError('Antigravity adapter')),
       ok: hookErrors.length === 0,
     },
     mcp: {
@@ -577,12 +589,18 @@ export function diagnoseAgentCompatibility(
       opencode: !uses('opencode') || !hasMcpError('opencode.jsonc'),
       codex: !uses('codex') || (codexConfigExists && !hasMcpError('.codex/config.toml')),
       pi: !uses('pi') || !hasMcpError('.pi/mcp.json'),
+      antigravity: !uses('antigravity') || !hasMcpError('.agents/mcp_config.json'),
       parity: mcpErrors.length === 0,
     },
     pi: {
       mcp_config_exists: existsSync(join(root, '.pi', 'mcp.json')),
       adapter_exists: existsSync(join(root, '.pi', 'extensions', 'agentic-qa.js')),
       trust_status: uses('pi') ? piTrustStatus(root) : 'unknown',
+    },
+    antigravity: {
+      mcp_config_exists: existsSync(join(root, '.agents', 'mcp_config.json')),
+      adapter_exists: existsSync(join(root, '.agents', 'hooks.json')),
+      trust_status: uses('antigravity') ? antigravityTrustStatus(root) : 'unknown',
     },
     codex: {
       config_exists: codexConfigExists,
@@ -669,6 +687,42 @@ export function piTrustStatus(root: string, env: Record<string, string | undefin
   if (settings.defaultProjectTrust === 'always') { return 'trusted'; }
   if (settings.defaultProjectTrust === 'never') { return 'declined'; }
   return 'ask';
+}
+
+export type AntigravityTrustStatus = 'trusted' | 'untrusted' | 'unknown';
+
+/**
+ * Whether Antigravity would load this folder's project MCP and hooks: the
+ * folder or a parent is listed in `trustedWorkspaces` of
+ * `~/.gemini/antigravity-cli/settings.json` (antigravity.google/docs,
+ * 2026-12-18; the file's exact shape is UNVERIFIED against a live Antigravity,
+ * so anything unreadable is `unknown`, never `untrusted`). Read only; starts
+ * nothing.
+ */
+export function antigravityTrustStatus(root: string, home: string = homedir()): AntigravityTrustStatus {
+  let settings: Record<string, unknown>;
+  try { settings = JSON.parse(readFileSync(join(home, '.gemini', 'antigravity-cli', 'settings.json'), 'utf8')) as Record<string, unknown>; }
+  catch { return 'unknown'; }
+  const workspaces = settings.trustedWorkspaces;
+  if (!Array.isArray(workspaces)) { return 'unknown'; }
+  let canonical = resolve(root);
+  try { canonical = realpathSync(canonical); }
+  catch { /* keep the resolved path */ }
+  const trusted = workspaces.filter((workspace): workspace is string => typeof workspace === 'string').map(workspace => resolve(workspace));
+  for (let directory = canonical; ; directory = dirname(directory)) {
+    if (trusted.includes(directory)) { return 'trusted'; }
+    if (dirname(directory) === directory) { break; }
+  }
+  return 'untrusted';
+}
+
+function antigravityTrustRow(status: AntigravityTrustStatus): string {
+  if (status === 'trusted') { return tui.statusIcon('ok'); }
+  const why = {
+    untrusted: 'workspace not trusted: Antigravity loads no project MCP or hooks; trust it when `agy` asks on first run',
+    unknown: 'Antigravity has no readable settings on this machine yet',
+  }[status];
+  return `${tui.statusIcon('warn')} ${why}`;
 }
 
 function codexTrustRow(status: CodexTrustStatus): string {
@@ -1506,7 +1560,7 @@ function printHuman(report: DoctorReport): void {
   const compat = report.agent_compatibility;
   const inUse = (harness: Harness): boolean => compat.harnesses.includes(harness);
   const notUsed = `${tui.statusIcon('ok')} not used`;
-  const hostList = (hosts: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean }): string =>
+  const hostList = (hosts: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean }): string =>
     compat.harnesses.map(host => `${host}:${hosts[host] ? 'ok' : 'FAIL'}`).join(' ');
   const fileRow = (exists: boolean, harness: Harness): string =>
     !inUse(harness) ? notUsed : exists ? tui.statusIcon('ok') : tui.statusIcon('fail');
@@ -1539,6 +1593,15 @@ function printHuman(report: DoctorReport): void {
   }
   else {
     checks.push(['Pi', notUsed]);
+  }
+  if (inUse('antigravity')) {
+    checks.push(
+      ['Antigravity MCP registry and adapter', compat.antigravity.mcp_config_exists && compat.antigravity.adapter_exists ? tui.statusIcon('ok') : tui.statusIcon('fail')],
+      ['Antigravity workspace trust', antigravityTrustRow(compat.antigravity.trust_status)],
+    );
+  }
+  else {
+    checks.push(['Antigravity', notUsed]);
   }
   checks.push(
     ['node_modules', report.deps_installed ? tui.statusIcon('ok') : tui.statusIcon('fail')],
@@ -1772,7 +1835,7 @@ function printHuman(report: DoctorReport): void {
 
   if (report.pending_actions.length === 0) {
     process.stdout.write('\n');
-    process.stdout.write(`${tui.successBox(['All file checks green. Open the agent: claude  /  opencode  /  codex (or its desktop app)  /  pi', 'Codex Desktop uses the same repository configuration; approve repository trust before hooks run.'])}\n`);
+    process.stdout.write(`${tui.successBox(['All file checks green. Open the agent: claude  /  opencode  /  codex (or its desktop app)  /  pi  /  agy', 'Codex Desktop uses the same repository configuration; approve repository trust before hooks run.'])}\n`);
   }
 }
 

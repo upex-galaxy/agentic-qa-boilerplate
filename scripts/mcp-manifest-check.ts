@@ -14,7 +14,7 @@ interface McpManifest {
   forbidden: string[]
 }
 
-const CONFIG_FILES = ['.mcp.json', 'opencode.jsonc', '.codex/config.toml', '.pi/mcp.json'] as const;
+const CONFIG_FILES = ['.mcp.json', 'opencode.jsonc', '.codex/config.toml', '.pi/mcp.json', '.agents/mcp_config.json'] as const;
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
@@ -71,7 +71,7 @@ export async function checkMcpManifest(root: string): Promise<string[]> {
     }
   }
 
-  const discovered = await discoverRequiredEnvVars(['claude-code', 'opencode', 'codex', 'pi'], root);
+  const discovered = await discoverRequiredEnvVars(['claude-code', 'opencode', 'codex', 'pi', 'antigravity'], root);
   const declaredVars = ids.flatMap(id => manifest.servers[id].variables);
   if (!sameSet(discovered, declaredVars)) {
     errors.push(`the configs ask for [${discovered.join(', ')}] but the manifest declares [${declaredVars.join(', ')}]`);

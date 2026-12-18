@@ -229,7 +229,7 @@ function prerequisites(mcpsWithKeys: string[]): PrerequisiteSpec[] {
       required: true,
       purpose: 'bun setup configures only the agents you pick, and does not start when none is installed.',
       installHint: 'https://github.com/upex-galaxy/agentic-qa-boilerplate#readme',
-      binaryNames: ['claude', 'opencode', 'codex', 'pi'],
+      binaryNames: ['claude', 'opencode', 'codex', 'pi', 'agy'],
       preflight: ['harness'],
     },
     {
