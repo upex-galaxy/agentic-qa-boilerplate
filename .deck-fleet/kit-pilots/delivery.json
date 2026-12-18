@@ -8,7 +8,11 @@
   ],
   "duration_min": 40,
   "checks": "pass: prettier --check on the four decks; review.cjs parity true, no errors; ES new text in tuteo; review.cjs parity true, no errors, no hscroll after lessons 18-25; 72 old/new screenshots compared: only header differences (name/counter gap)",
-  "verified_widths": [1440, 768, 390],
+  "verified_widths": [
+    1440,
+    768,
+    390
+  ],
   "blocked": null,
   "lessons_applied": [
     "18 phone title bars nowrap",
@@ -22,6 +26,7 @@
     "31 map route columns from --n (phases.length), station accents cycle every four, phase counter from phases.length",
     "33 diff gutter min-width 2.4rem at phone width",
     "34 Detail topic select max-width 100%",
-    "35 header name and counter split, only the name truncates, margin-right under 720px"
+    "35 header name and counter split, only the name truncates, margin-right under 720px",
+    "1 follow-up: every cargo label shortened to 12 characters or fewer; 16 hops per deck checked at 390 and 768 in ES and EN, none ellipsized"
   ]
 }

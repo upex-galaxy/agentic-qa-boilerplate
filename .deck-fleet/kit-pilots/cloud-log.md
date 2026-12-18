@@ -8,3 +8,4 @@
 - tuteo fix (conductor review): Automatiza; other new ES text checked, no voseo
 - lessons 18,19,20,21,24,25 applied to the four decks; verified review.cjs, covers at 1440/768/390 ES+EN, tool frames at 390; decks formatted with prettier --ignore-path /dev/null
 - lessons 1,30,31,33,34,35 applied; review.cjs parity true, no errors; old/new screenshots at 1440/768/390 ES+EN differ only in the header gap; five-phase map checked by cloning a station
+- cargo labels shortened (Límite, Fixture, Casos, Contrato, Pendientes, Plan, Spec; EN Contract, Plan, Spec); wire3 probe: 16 hops per deck at 390/768, none ellipsized
