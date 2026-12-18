@@ -1,7 +1,9 @@
 import { posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { agentContextLines, pendingRouteReminder, proposeSessionTitle, rearmRoutes, resolveWorktree, sessionLabel } from '../../.agents/hooks/personality-reinject.mjs';
+import { fsPath, isSecretPath, isText, secretBlockReason } from '../../.agents/hooks/secret-block.mjs';
+
+export { secretBlockReason };
 
 // Pi adapter: one thin extension over the shared emitter, same lines the other
 // harnesses get (`AGENT IDENTITY:`, `ORCA:`, setup warnings, `ROUTE:`).
@@ -23,62 +25,6 @@ import { agentContextLines, pendingRouteReminder, proposeSessionTitle, rearmRout
 // and other shell variants pass, `pi-subagents` background children are
 // untested, and it exists only where this adapter loads: an untrusted session,
 // or a print or RPC session under `ask`, has no block at all.
-
-/** Pi's own path handling before the checks: `@` stripped, a `file://` URL decoded. Null when it cannot be decoded. */
-function fsPath(path) {
-  const raw = String(path ?? '').replace(/\\/g, '/').replace(/^@/, '');
-  if (!/^file:\/\//.test(raw)) { return raw; }
-  try { return fileURLToPath(raw); }
-  catch { return null; }
-}
-
-/** `.env`, `.env.local`, `.env.<x>`: what Rule #1 forbids, minus the committed files. */
-function isSecretPath(path) {
-  // Pi resolves paths and a Mac disk folds case, so `.env/.` and `.ENV` open the same file.
-  const resolved = fsPath(path);
-  if (resolved === null) { return true; }
-  const normalized = posix.normalize(resolved).toLowerCase();
-  const segments = normalized.split('/').filter(segment => segment !== '' && segment !== '.');
-  const name = segments.at(-1) ?? '';
-  if (segments.includes('.auth')) { return true; }
-  if (name === 'settings.local.json' && segments.at(-2) === '.claude') { return true; }
-  if (name !== '.env' && !name.startsWith('.env.')) { return false; }
-  return name !== '.env.example' && !name.endsWith('.schema');
-}
-
-/** A `grep` glob that names a secret file. A wildcard that merely reaches one is `withholdSecretLines`' job. */
-function globNamesSecret(glob) {
-  const value = String(glob).toLowerCase();
-  return /(?:^|\/)\.auth(?:\/|$)|settings\.local|\.env/.test(value) && !/\.env\.example$|\.schema$/.test(value);
-}
-
-const SECRET_COMMAND = /^(?:(?:bunx\s+)?varlock\s+(?:printenv|reveal)\b|printenv\b|env(?:\s+-0)*\s*(?:\d*[<>].*)?$)/;
-
-/** One shell line's simple commands: quoted text blanked, leading `NAME=value` assignments dropped. */
-function simpleCommands(command) {
-  return command
-    .replace(/'[^']*'|"[^"]*"/g, '\'\'')
-    .split(/&&|\|\||[;|&\n]/)
-    .map(part => part.trim().replace(/^(?:\w+=\S*\s+)+/, ''));
-}
-
-const isText = value => typeof value === 'string';
-const isOptionalText = value => value === undefined || value === null || isText(value);
-
-/** Why this call is refused, or '' when it passes. Pure: a throwing `tool_call` handler blocks the tool. */
-export function secretBlockReason(toolName, input) {
-  const malformed = (toolName === 'read' && !isText(input?.path))
-    || (toolName === 'bash' && !isText(input?.command))
-    || (toolName === 'grep' && !(isOptionalText(input?.path) && isOptionalText(input?.glob)));
-  if (malformed) { return `Refused: a ${toolName} call with a malformed path, glob or command cannot be checked against Critical Rule #1.`; }
-
-  const readsSecret = (toolName === 'read' || toolName === 'grep') && isSecretPath(input?.path);
-  const globsSecret = toolName === 'grep' && Boolean(input?.glob) && globNamesSecret(input.glob);
-  const printsSecret = toolName === 'bash' && simpleCommands(input.command).some(part => SECRET_COMMAND.test(part));
-  return readsSecret || globsSecret || printsSecret
-    ? 'Refused (Critical Rule #1): secrets are used by name, never opened or printed. Presence check: bunx varlock load --agent.'
-    : '';
-}
 
 /**
  * `grep` passes one `--glob` to ripgrep, which overrides `.gitignore`, so `*`

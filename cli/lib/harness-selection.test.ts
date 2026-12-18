@@ -44,12 +44,12 @@ describe('declaredHarnesses', () => {
 
   test('an explicit list wins over the files present, in its own order', () => {
     const root = fixture(ALL_FILES, 'harnesses: [codex, opencode]\n');
-    expect(declaredHarnesses(root)).toMatchObject({ harnesses: ['codex', 'opencode'], skipped: ['claude', 'pi'], source: 'declared', warnings: [] });
+    expect(declaredHarnesses(root)).toMatchObject({ harnesses: ['codex', 'opencode'], skipped: ['claude', 'pi', 'antigravity'], source: 'declared', warnings: [] });
   });
 
   test('absent or null detects: a harness is in use while ANY of its files exists', () => {
     const claudeOnly = fixture([...HARNESS_FILES.claude, '.codex/hooks.json']);
-    expect(declaredHarnesses(claudeOnly)).toMatchObject({ harnesses: ['claude', 'codex'], skipped: ['opencode', 'pi'], source: 'detected' });
+    expect(declaredHarnesses(claudeOnly)).toMatchObject({ harnesses: ['claude', 'codex'], skipped: ['opencode', 'pi', 'antigravity'], source: 'detected' });
     const nullKey = fixture(HARNESS_FILES.opencode, 'project:\n  project_name: X\nharnesses: null\n');
     expect(declaredHarnesses(nullKey)).toMatchObject({ harnesses: ['opencode'], source: 'detected' });
   });
@@ -61,6 +61,15 @@ describe('declaredHarnesses', () => {
     expect(declaredHarnesses(fixture(['.pi/extensions/agentic-qa.js']))).toMatchObject({ harnesses: ['pi'], source: 'detected' });
   });
 
+  test('the shared .agents/ folder never puts Antigravity in use; its two files do', () => {
+    const shared = fixture([...HARNESS_FILES.claude, '.agents/skills/x/SKILL.md', '.agents/hooks/personality-reinject.mjs', '.agents/project.yaml']);
+    expect(declaredHarnesses(shared)).toMatchObject({ harnesses: ['claude'], skipped: expect.arrayContaining(['antigravity']), source: 'detected' });
+    expect(declaredHarnesses(fixture(['.agents/mcp_config.json']))).toMatchObject({ harnesses: ['antigravity'], source: 'detected' });
+    expect(declaredHarnesses(fixture(['.agents/hooks.json']))).toMatchObject({ harnesses: ['antigravity'], source: 'detected' });
+    expect(harnessOfPath('.agents/hooks.json')).toBe('antigravity');
+    expect(harnessOfPath('.agents/hooks/personality-reinject.mjs')).toBeNull();
+  });
+
   test('nothing found checks every harness', () => {
     expect(declaredHarnesses(fixture([]))).toMatchObject({ harnesses: [...HARNESSES], source: 'fallback' });
   });
@@ -69,7 +78,7 @@ describe('declaredHarnesses', () => {
     const typo = fixture(ALL_FILES, 'harnesses: [claude, cursor, claude]\n');
     const selected = declaredHarnesses(typo);
     expect(selected.harnesses).toEqual(['claude']);
-    expect(selected.warnings).toEqual(['harnesses: ignored "cursor" (one of claude, opencode, codex, pi)']);
+    expect(selected.warnings).toEqual(['harnesses: ignored "cursor" (one of claude, opencode, codex, pi, antigravity)']);
 
     const scalar = declaredHarnesses(fixture(HARNESS_FILES.codex, 'harnesses: codex\n'));
     expect(scalar).toMatchObject({ harnesses: ['codex'], source: 'detected' });
@@ -101,6 +110,7 @@ describe('helpers', () => {
       'opencode: not declared in .agents/project.yaml harnesses, skipped',
       'codex: not declared in .agents/project.yaml harnesses, skipped',
       'pi: not declared in .agents/project.yaml harnesses, skipped',
+      'antigravity: not declared in .agents/project.yaml harnesses, skipped',
     ]);
   });
 });

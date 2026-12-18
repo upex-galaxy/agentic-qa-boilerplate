@@ -142,7 +142,7 @@ build/
 .template/upstream-sha/
 
 # ===== MCP Configuration =====
-# .mcp.json, opencode.jsonc, .codex/config.toml and .pi/mcp.json are COMMITTED — they name
+# .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json and .agents/mcp_config.json are COMMITTED — they name
 # variables only; each MCP server reads its values from .env (ignored above)
 # through the .env loader (`varlock run --filter`).
 # Local per-developer overrides go in *.local.* files (ignored below).

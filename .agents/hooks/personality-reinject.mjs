@@ -6,7 +6,9 @@
  * (see "Re-arm sources" below); OpenCode imports the same exports from its
  * plugin adapter (`.opencode/plugins/personality-reinject.js`), which routes
  * from `chat.message` (OpenCode 1) or the session `prompt` hook (OpenCode 2).
- * Pi imports them from its extension (`.pi/extensions/agentic-qa.js`). The emitter
+ * Pi imports them from its extension (`.pi/extensions/agentic-qa.js`). Antigravity
+ * runs this file as a command hook (`.agents/hooks.json`, `--harness antigravity
+ * --event <Event>`) and reads `injectSteps` from stdout. The emitter
  * carries four payloads, in this order (the AGENTS.md §2 output contract is
  * not one of them: the harness loads it once per session):
  *
@@ -1326,6 +1328,117 @@ export function renderHookOutput(options = {}) {
   return `${JSON.stringify({ hookSpecificOutput })}\n`;
 }
 
+/** The value after `--<name>` in an argv, or '' when absent. */
+export function flagValue(argv, name) {
+  const at = argv.indexOf(`--${name}`);
+  return at !== -1 && typeof argv[at + 1] === 'string' && !argv[at + 1].startsWith('--') ? argv[at + 1] : '';
+}
+
+/** Antigravity's `args` is an object or a JSON string; a call whose shape is unknown reads as empty. */
+function antigravityToolArgs(value) {
+  if (typeof value === 'string') {
+    try { return antigravityToolArgs(JSON.parse(value)); }
+    catch { return { command: value }; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+/**
+ * An Antigravity tool call as `sectionsReadBy` reads it. The tool names
+ * (`view_file`, `run_command`) and their argument keys are UNVERIFIED
+ * (antigravity.google/docs, 2026-12-18), so a string argument whose key says
+ * `command` is a shell line and one that says `path` or `file` is a file view.
+ */
+function antigravityEmitterToolCall(toolCall) {
+  const args = antigravityToolArgs(toolCall?.args);
+  const entries = Object.entries(args).filter(([, value]) => typeof value === 'string');
+  const command = entries.find(([key]) => /command|cmdline|script/i.test(key));
+  if (command) { return { toolName: 'Bash', toolInput: { command: command[1] } }; }
+  const file = entries.find(([key]) => /path|file/i.test(key));
+  return { toolName: 'Read', toolInput: { file_path: file ? file[1] : '' } };
+}
+
+/** What Antigravity runs as a hook output: steps injected into the conversation (`antigravity.google/docs`, 2026-12-18). */
+function antigravitySteps(lines) {
+  return `${JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: lines.join('\n'), metadata: {} } }] })}\n`;
+}
+
+function antigravityTurnPath(root, sessionId) {
+  return routeStatePath(root, `${sessionId}.turn`);
+}
+
+function readAntigravityTurn(root, sessionId) {
+  return readJson(antigravityTurnPath(root, sessionId))?.input ?? '';
+}
+
+function writeAntigravityTurn(root, sessionId, input) {
+  const path = antigravityTurnPath(root, sessionId);
+  try {
+    if (input === '') { rmSync(path, { force: true }); return; }
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify({ input })}\n`);
+  }
+  catch { /* a read-only temp dir costs the same-turn guard, never the prompt */ }
+}
+
+/**
+ * Drop from the pending set the sections this tool call is about to read, and
+ * say nothing: Antigravity cannot inject context from a tool event, and the
+ * `PostInvocation` reminder must not name a file the model already opened.
+ */
+export function noteRouteReads(options = {}) {
+  const state = options.routeState === undefined
+    ? fileRouteState(routerRoot(options), options.sessionId ?? '')
+    : options.routeState;
+  if (!state) { return; }
+  const record = normalizeRouteRecord(state.read());
+  if (record.pending.length === 0) { return; }
+  const read = new Set(sectionsReadBy(options.toolName, options.toolInput));
+  const pending = record.pending.filter(path => !read.has(path));
+  if (pending.length !== record.pending.length) { state.write({ ...record, pending }); }
+}
+
+/**
+ * Antigravity hook stdout (antigravity.google/docs, 2026-12-18; not run live):
+ * `injectSteps` on `SessionStart`, `PreInvocation` and `PostInvocation` only.
+ * It has no prompt-submit event, so the per-prompt channel is `PreInvocation`
+ * with `lastUserInput`. Whether that fires once per user turn or once per model
+ * call is UNVERIFIED: the routes are idempotent either way, because the session
+ * record never routes a file twice and a call with the same `lastUserInput` as
+ * the previous one prints nothing and leaves the record untouched. With no
+ * conversation id nothing can be deduplicated, so `PreInvocation` prints nothing.
+ */
+export function renderAntigravityOutput(options = {}) {
+  const { env = process.env, hookInput = {}, home = homedir(), event = '' } = options;
+  const sessionId = text(hookInput.conversationId);
+  const directory = text(hookInput.cwd) || (Array.isArray(hookInput.workspacePaths) ? text(hookInput.workspacePaths[0]) : '');
+  const base = { ...options, env, hookInput: { ...hookInput, cwd: directory }, home, harness: 'antigravity', sessionId };
+  if (event === 'SessionStart') {
+    rearmRoutes(base);
+    if (sessionId) { writeAntigravityTurn(routerRoot(base), sessionId, ''); }
+    return antigravitySteps(agentContextLines(base));
+  }
+  if (event === 'PreInvocation') {
+    const prompt = text(hookInput.lastUserInput);
+    if (!sessionId || !prompt) { return ''; }
+    const root = routerRoot(base);
+    const digest = createHash('sha1').update(prompt).digest('hex');
+    if (readAntigravityTurn(root, sessionId) === digest) { return ''; }
+    writeAntigravityTurn(root, sessionId, digest);
+    const lines = agentContextLines({ ...base, prompt });
+    const routes = lines.filter(line => line.startsWith(ROUTE_PREFIX) || line.startsWith(ROUTE_OPTIONAL_PREFIX));
+    return routes.length > 0 ? antigravitySteps([lines[0], ...routes]) : '';
+  }
+  if (event === 'PostInvocation') {
+    const reminder = pendingRouteReminder(base);
+    return reminder ? antigravitySteps([reminder]) : '';
+  }
+  if (event === 'PreToolUse') {
+    noteRouteReads({ ...base, ...antigravityEmitterToolCall(hookInput.toolCall) });
+  }
+  return '';
+}
+
 export function emitHookOutput(stream = process.stdout, options = {}) {
   const hookInput = options.hookInput ?? readHookInput();
   stream.write(renderHookOutput({ ...options, hookInput }));
@@ -1333,5 +1446,12 @@ export function emitHookOutput(stream = process.stdout, options = {}) {
 
 const entrypoint = process.argv[1];
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
-  emitHookOutput();
+  const argv = process.argv.slice(2);
+  const hookInput = readHookInput();
+  if (flagValue(argv, 'harness') === 'antigravity') {
+    process.stdout.write(renderAntigravityOutput({ hookInput, event: flagValue(argv, 'event') }));
+  }
+  else {
+    emitHookOutput(process.stdout, { hookInput });
+  }
 }

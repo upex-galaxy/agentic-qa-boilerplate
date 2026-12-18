@@ -207,7 +207,8 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
         escritorio o un worker lanzado de forma nativa no trae variables en su entorno. Por eso
         todos los harnesses leen igual: cada MCP que necesita valores de <code>.env</code> arranca
         con el mismo loader delante, en <code>.mcp.json</code>, <code>opencode.jsonc</code>,
-        <code>.codex/config.toml</code> y <code>.pi/mcp.json</code>.
+        <code>.codex/config.toml</code>, <code>.pi/mcp.json</code> y
+        <code>.agents/mcp_config.json</code>.
       </p>
       <pre
         data-lang="bash"
@@ -310,9 +311,9 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
       <p>
         El principio: un server remoto cuyo único contenido del lado del proyecto era una API key es
         asunto del harness, no del repo. Solo los servers locales (stdio) viven en
-        <code>.mcp.json</code>, <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y
-        <code>.pi/mcp.json</code>. El navegador no es un MCP: toda la automatización de navegador
-        pasa por <code>/playwright-cli</code>.
+        <code>.mcp.json</code>, <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
+        <code>.pi/mcp.json</code> y <code>.agents/mcp_config.json</code>. El navegador no es un MCP:
+        toda la automatización de navegador pasa por <code>/playwright-cli</code>.
       </p>
       <div class="table-wrap">
         <table>
@@ -327,8 +328,8 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
             <tr>
               <td>
                 Los servers locales: los que declara <code>.mcp.json</code> (con sus espejos en
-                <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y
-                <code>.pi/mcp.json</code>)
+                <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
+                <code>.pi/mcp.json</code> y <code>.agents/mcp_config.json</code>)
               </td>
               <td>
                 En el proyecto. Las variables que lee cada uno, y su alcance, están en
@@ -406,6 +407,15 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
               <td>Pi</td>
               <td><code>~/.pi/agent/mcp.json</code></td>
               <td><code>pi mcp add</code>. Los conectores de claude.ai no existen en Pi.</td>
+            </tr>
+            <tr>
+              <td>Antigravity</td>
+              <td><code>~/.gemini/config/mcp_config.json</code></td>
+              <td>
+                <code>agy mcp add</code>, o editar el archivo (clave <code>mcpServers</code>; un
+                server remoto va en <code>serverUrl</code>). Los conectores de claude.ai no existen
+                en Antigravity.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -496,8 +506,12 @@ bun run setup:doctor --json   # env_var_scopes[] y harness_level_mcps para un ag
         <code>.auth/**</code> y de <code>.claude/settings.local.json</code>, y los comandos tipo
         <code>printenv</code>. Es un cinturón de seguridad: variantes por shell como
         <code>cat .env</code> pasan, los hijos en segundo plano de <code>pi-subagents</code> no se
-        probaron, y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene. El
-        detalle completo, con los comandos seguros y qué hacer si un valor se filtra, está en
+        probaron, y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene.
+        Antigravity tampoco admite una lista de denegados en el repo (los permisos viven solo en
+        <code>~/.gemini/antigravity-cli/settings.json</code>): su hook <code>PreToolUse</code>
+        (<code>.agents/hooks.json</code>) aplica el mismo rechazo, con el mismo límite de cinturón
+        de seguridad. El detalle completo, con los comandos seguros y qué hacer si un valor se
+        filtra, está en
         <code>.agents/skills/agentic-qa-core/references/secret-hygiene.md</code>.
       </p>
 

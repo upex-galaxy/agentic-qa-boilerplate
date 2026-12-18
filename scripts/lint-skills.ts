@@ -174,6 +174,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node
 
 import { dirname, join } from 'node:path';
 import { isBoilerplateOnlyPath } from '../cli/lib/boilerplate-only';
+import { HARNESS_FILES } from '../cli/lib/harness-selection';
 import { contractsEnforced } from './lib/doc-contracts';
 import { skillRouterSource } from './lib/instructions';
 import { relativePosix } from './lib/posix-path';
@@ -867,6 +868,8 @@ const STALE_PATH_ALLOWED = new Set<string>([
   '.context/guidelines/tae/kata-architecture.md',
 ]);
 
+const HARNESS_FILE_PATHS = new Set<string>(Object.values(HARNESS_FILES).flat());
+
 /**
  * The example artifacts the boilerplate SHIPS and `/test-framework-adaptation` DELETES.
  *
@@ -953,6 +956,7 @@ function checkStalePaths(
     if (path.endsWith('/')) { continue; } // directory-shape illustration, not a file ref
     if (path.endsWith('/...')) { continue; } // elided-tree illustration (`.context/...`), not a file ref
     if (STALE_PATH_ALLOWED.has(path)) { continue; } // gitignored artifact / intentional example
+    if (HARNESS_FILE_PATHS.has(path)) { continue; } // a harness the project dropped takes its files with it (ADR-0012)
     if (isExampleArtifact(path)) { continue; } // shipped here, deleted once adapted
     if (path.startsWith('.context/') && isGeneratedContextPath(path, strictContext)) { continue; } // written per project by a generator
     if (isPrunedBoilerplateAdr(path, repoRoot)) { continue; } // pruned by the scaffolder, cited as the why

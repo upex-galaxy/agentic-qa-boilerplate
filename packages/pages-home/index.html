@@ -1484,9 +1484,9 @@
             <p class="eyebrow">03 · Compatibilidad</p>
             <h2>Un solo origen, todos los harnesses</h2>
             <p>
-              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop) y Pi. No hay una
-              copia de las instrucciones ni una carpeta de skills por harness: hay una sola fuente y
-              adaptadores finos donde los hosts realmente difieren.
+              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop), Pi y Antigravity.
+              No hay una copia de las instrucciones ni una carpeta de skills por harness: hay una
+              sola fuente y adaptadores finos donde los hosts realmente difieren.
             </p>
           </div>
 
@@ -1495,9 +1495,9 @@
             <div class="fig-scroll">
               <svg
                 class="diagram d-harness"
-                viewBox="0 0 720 378"
+                viewBox="0 0 720 454"
                 role="img"
-                aria-label="Claude Code, OpenCode, Codex y Pi convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex y Pi la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
+                aria-label="Claude Code, OpenCode, Codex, Pi y Antigravity convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex, Pi y Antigravity la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
               >
                 <defs>
                   <marker
@@ -1525,34 +1525,40 @@
                 <rect class="box" x="16" y="244" width="176" height="56" rx="8" />
                 <text class="t-name" x="32" y="269">Pi</text>
                 <text class="t-mono" x="32" y="286">.pi/mcp.json</text>
-                <path class="flow" d="M192,44 H272 V152" />
-                <path class="flow" d="M192,120 H272 V152" />
-                <path class="flow" d="M192,196 H272 V152" />
-                <path class="flow" d="M192,272 H272 V152" />
-                <line class="flow" x1="272" y1="152" x2="348" y2="152" marker-end="url(#ah3)" />
+                <rect class="box" x="16" y="320" width="176" height="56" rx="8" />
+                <text class="t-name" x="32" y="345">Antigravity</text>
+                <text class="t-mono" x="32" y="362">.agents/mcp_config.json</text>
+                <path class="flow" d="M192,44 H272 V196" />
+                <path class="flow" d="M192,120 H272 V196" />
+                <path class="flow" d="M192,196 H272 V196" />
+                <path class="flow" d="M192,272 H272 V196" />
+                <path class="flow" d="M192,348 H272 V196" />
+                <line class="flow" x1="272" y1="196" x2="348" y2="196" marker-end="url(#ah3)" />
                 <text class="t-mono" x="200" y="36">shim generado</text>
                 <text class="t-mono" x="200" y="112">nativo</text>
                 <text class="t-mono" x="200" y="188">nativo</text>
                 <text class="t-mono" x="200" y="264">nativo</text>
-                <rect class="accent-box" x="356" y="98" width="308" height="108" rx="10" />
-                <text class="t-phase t-amber" x="510" y="122" text-anchor="middle">
+                <text class="t-mono" x="200" y="340">nativo</text>
+                <rect class="accent-box" x="356" y="142" width="308" height="108" rx="10" />
+                <text class="t-phase t-amber" x="510" y="166" text-anchor="middle">
                   UNA SOLA FUENTE
                 </text>
-                <text class="t-code" x="510" y="150" text-anchor="middle">AGENTS.md</text>
-                <text class="t-code" x="510" y="174" text-anchor="middle">.agents/skills/</text>
-                <text class="t-sub" x="510" y="193" text-anchor="middle">
+                <text class="t-code" x="510" y="194" text-anchor="middle">AGENTS.md</text>
+                <text class="t-code" x="510" y="218" text-anchor="middle">.agents/skills/</text>
+                <text class="t-sub" x="510" y="237" text-anchor="middle">
                   instrucciones y skills, sin copias
                 </text>
-                <rect class="dashed" x="16" y="324" width="648" height="44" rx="8" />
-                <text class="t-phase" x="32" y="344">ADAPTADORES GENERADOS</text>
-                <text class="t-mono" x="32" y="360">
+                <rect class="dashed" x="16" y="400" width="648" height="44" rx="8" />
+                <text class="t-phase" x="32" y="420">ADAPTADORES GENERADOS</text>
+                <text class="t-mono" x="32" y="436">
                   hook · MCP · alias de skills: bun run agents:compat:check
                 </text>
               </svg>
             </div>
             <figcaption>
               Todas las flechas entran al mismo bloque. Lo único que cambia por host es el formato
-              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex y Pi leen
+              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex, Pi y Antigravity
+              leen
               <code>AGENTS.md</code> nativo, Claude Code lo alcanza por un shim de una línea. Todo
               lo generado se verifica en el pre-push.
             </figcaption>

@@ -2,7 +2,7 @@
 name: project-discovery
 description: "Onboard a project by reverse-engineering its code into a domain map and an infra map. Use when setting up or onboarding a repo; connecting to a project; discovering architecture; creating a PRD or SRS from existing code. Not for incremental refresh (`project-context`)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [meta-skill]
 metadata:
   kind: workflow

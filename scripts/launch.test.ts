@@ -83,6 +83,13 @@ describe('package.json', () => {
 });
 
 describe('harness binaries', () => {
+  test('Antigravity is refused by its agy binary and by its legacy antigravity alias', () => {
+    expect(HARNESS_BINARIES).toContain('agy');
+    expect(HARNESS_BINARIES).toContain('antigravity');
+    expect(launch(['/opt/bin/agy', '-p', 'hi'], deps({ env: {} }))).toBe(2);
+    expect(spawned).toEqual([]);
+  });
+
   test('refuses claude, codex and opencode, by name or by path, and spawns nothing', () => {
     for (const bin of [...HARNESS_BINARIES, '/usr/local/bin/claude']) {
       expect(launch([bin], deps({ env: {} }))).toBe(2);

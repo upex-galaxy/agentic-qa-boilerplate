@@ -2,7 +2,7 @@
 name: jira-administration
 description: "Administer Jira in two approval-gated modes: Components reconciliation and instance migration. Use when syncing or reconciling Jira components; when the Jira URL changed, the site migrated, or Jira must be repointed."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [issue-tracker, meta-skill]
 metadata:
   kind: workflow
