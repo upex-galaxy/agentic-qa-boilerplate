@@ -1,0 +1,42 @@
+{
+  "agentic-qa": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness antigravity --event SessionStart",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness antigravity --event PreInvocation",
+        "timeout": 5
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness antigravity --event PostInvocation",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/secret-block-antigravity.mjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && node \"$root/.agents/hooks/personality-reinject.mjs\" --harness antigravity --event PreToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
