@@ -2,7 +2,7 @@
 name: shift-left-testing
 description: "Shift-left QA: refine acceptance criteria on a batch of backlog Stories before they enter a sprint. Use when shift-lefting or grooming the backlog; running pre-sprint AC refinement on listed Story IDs; drafting an ATP outline for Stories not yet in a sprint. Not for in-sprint QA (sprint-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, issue-tracker, tms]
 metadata:
   kind: workflow

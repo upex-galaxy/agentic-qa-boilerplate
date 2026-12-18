@@ -2,7 +2,7 @@
 name: test-framework-adaptation
 description: "Adapt this boilerplate's KATA architecture, auth, variables, fixtures, CI and MCPs to a project that project-discovery already mapped. Use when adapting the framework or KATA to a stack; wiring fixtures, auth or the env schema; or re-checking how generic the repo still is. Plans first, writes after approval."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, testing-api, ci-cd, meta-skill]
 metadata:
   kind: workflow

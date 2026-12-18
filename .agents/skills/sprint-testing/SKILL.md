@@ -2,7 +2,7 @@
 name: sprint-testing
 description: "Runs in-sprint manual QA per issue: plan, execute and report. Use when testing a user story; retesting a bug fix; smoke-testing or exploring a ticket's feature; working the sprint QA backlog or resuming a ticket. Not for ticket-free exploration (exploratory-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, testing-api, issue-tracker]
 metadata:
   kind: workflow

@@ -2,7 +2,7 @@
 name: framework-development
 description: "Evolve the QA boilerplate itself: KATA bases, fixtures, installer, scripts, OpenAPI pipeline, skills and instruction files. Use when changing a fixture API, a KATA base, `cli/`, `scripts/` or deps; adding or rewriting a skill; editing AGENTS.md, a section or the ROUTER (mode `instructions`); syncing AI context or memory after a change. Per-ticket tests belong to test-automation."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [framework-evolution, meta-skill]
 metadata:
   kind: workflow

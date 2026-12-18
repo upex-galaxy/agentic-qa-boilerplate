@@ -2,7 +2,7 @@
 name: agentic-qa-core
 description: "Shared doctrine host for the QA skills. A skill loads the references/ files its ## Dependencies block names."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [meta-skill]
 metadata:
   kind: core

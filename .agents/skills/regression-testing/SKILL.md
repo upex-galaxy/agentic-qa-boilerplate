@@ -2,7 +2,7 @@
 name: regression-testing
 description: "Run regression, smoke or sanity suites through CI and decide GO / CAUTION / NO-GO. Use when running or triggering a suite; analyzing a failed or nightly run and classifying flaky, regression or environment failures; judging release readiness; writing a quality report. Not for writing regression tests (test-automation) or retesting one bug fix (sprint-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, ci-cd]
 metadata:
   kind: workflow
