@@ -198,7 +198,15 @@ describe('Copilot also runs .claude/settings.json hooks: the double-run guard', 
     expect(guard({ argv: [], env: {}, hookInput: { ...claudePayload, turn_id: 't1' }, cwd: root })).toBe(false);
     expect(guard({ argv: ['--harness', 'copilot'], env: {}, hookInput: claudePayload, cwd: root })).toBe(false);
     expect(guard({ argv: [], env: {}, hookInput: claudePayload, cwd: checkout(false) })).toBe(false);
-    expect(guard({ argv: [], env: {}, hookInput: { sessionId: 'camel' }, cwd: root })).toBe(false);
+    expect(guard({ argv: [], env: {}, hookInput: {}, cwd: root })).toBe(false);
+  });
+
+  test.each(GUARDS)('%s stays silent on Copilot\'s camelCase payload even with Claude\'s markers inherited', (_name, guard) => {
+    const root = checkout(true);
+    const copilotPayload = { sessionId: sessionId(), prompt: GIT_PROMPT, cwd: root };
+    expect(guard({ argv: [], env: {}, hookInput: copilotPayload, cwd: root })).toBe(true);
+    expect(guard({ argv: [], env: { CLAUDE_PROJECT_DIR: root, CLAUDE_CODE_SESSION_ID: 'x' }, hookInput: copilotPayload, cwd: root })).toBe(true);
+    expect(guard({ argv: [], env: {}, hookInput: { ...copilotPayload, cwd: checkout(false) }, cwd: checkout(false) })).toBe(false);
   });
 
   test('the real emitter process prints nothing for it, and the same payload with Claude\'s marker still routes', () => {
@@ -216,6 +224,15 @@ describe('Copilot also runs .claude/settings.json hooks: the double-run guard', 
       env: { PATH: process.env.PATH ?? '', HOME: tmpdir(), CLAUDE_PROJECT_DIR: REPO_ROOT },
     });
     expect(spoken.stdout.toString()).toContain('ROUTE: read .agents/instructions/agent-git.md');
+  });
+
+  test('Claude\'s registration fed Copilot\'s payload leaves the routes to the adapter\'s userPromptTransformed', () => {
+    const copilotPayload = { sessionId: sessionId(), prompt: GIT_PROMPT, cwd: REPO_ROOT };
+    const env = { PATH: process.env.PATH ?? '', HOME: tmpdir(), CLAUDE_PROJECT_DIR: REPO_ROOT };
+    const claudeRun = Bun.spawnSync([NODE_BINARY, join(HOOKS, 'personality-reinject.mjs')], { cwd: REPO_ROOT, stdin: Buffer.from(JSON.stringify(copilotPayload)), env });
+    expect(claudeRun.stdout.toString()).toBe('');
+    const adapterRun = Bun.spawnSync([NODE_BINARY, join(HOOKS, 'personality-reinject.mjs'), '--harness', 'copilot', '--event', 'userPromptTransformed'], { cwd: REPO_ROOT, stdin: Buffer.from(JSON.stringify(copilotPayload)), env });
+    expect(adapterRun.stdout.toString()).toContain('ROUTE: read .agents/instructions/agent-git.md');
   });
 });
 

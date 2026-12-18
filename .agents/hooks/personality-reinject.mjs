@@ -1443,16 +1443,21 @@ export function renderAntigravityOutput(options = {}) {
 export const COPILOT_ADAPTER_FILE = '.github/hooks/agentic-qa.json';
 
 /**
- * Copilot CLI also runs the hooks of `.claude/settings.json`, with Claude's
- * snake_case payload and no `--harness` flag. The Copilot adapter already
- * speaks for that session, so this second run prints nothing. A real Claude
- * Code run exports its own markers and a Codex run carries `turn_id`.
+ * Copilot CLI also runs the hooks of `.claude/settings.json`, with no
+ * `--harness` flag. Measured on Copilot CLI 1.0.129: that run gets Copilot's
+ * own camelCase payload (`sessionId`, `prompt`), which Claude Code never sends,
+ * so it is Copilot whatever the inherited environment says. A snake_case
+ * payload is Copilot only without Claude's markers or Codex's `turn_id`. The
+ * Copilot adapter already speaks for that session (and shares its route
+ * record), so this second run prints nothing.
  */
 export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2), env = process.env, hookInput = {}, cwd = process.cwd() } = {}) {
   if (flagValue(argv, 'harness')) { return false; }
   const snakeCase = text(hookInput.session_id) !== '' || text(hookInput.hook_event_name) !== '';
-  if (!snakeCase || text(hookInput.turn_id)) { return false; }
-  if (text(env.CLAUDE_PROJECT_DIR) || text(env.CLAUDE_CODE_SESSION_ID) || text(env.CLAUDE_PID)) { return false; }
+  const camelCase = !snakeCase && text(hookInput.sessionId) !== '';
+  if (!snakeCase && !camelCase) { return false; }
+  if (snakeCase && text(hookInput.turn_id)) { return false; }
+  if (snakeCase && (text(env.CLAUDE_PROJECT_DIR) || text(env.CLAUDE_CODE_SESSION_ID) || text(env.CLAUDE_PID))) { return false; }
   const start = text(hookInput.cwd) || cwd;
   const root = checkoutRootOf(start);
   return root !== '' && existsSync(join(root, COPILOT_ADAPTER_FILE));

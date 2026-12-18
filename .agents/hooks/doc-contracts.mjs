@@ -184,12 +184,14 @@ function textOf(value) {
   return typeof value === 'string' ? value : '';
 }
 
-/** Copilot CLI also runs `.claude/settings.json` hooks, with Claude's payload and no `--harness`: the Copilot adapter already speaks, so this run prints nothing. Same rule as `personality-reinject.mjs`. */
+/** Copilot CLI also runs `.claude/settings.json` hooks with no `--harness`, and (measured on 1.0.129) with its own camelCase payload: the Copilot adapter already speaks, so this run prints nothing. Same rule as `personality-reinject.mjs`. */
 export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2), env = process.env, input = {}, cwd = process.cwd() } = {}) {
   if (flagValue(argv, 'harness')) { return false; }
-  if (!textOf(input.session_id) && !textOf(input.hook_event_name)) { return false; }
-  if (textOf(input.turn_id)) { return false; }
-  if (env.CLAUDE_PROJECT_DIR || env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_PID) { return false; }
+  const snakeCase = textOf(input.session_id) !== '' || textOf(input.hook_event_name) !== '';
+  const camelCase = !snakeCase && textOf(input.sessionId) !== '';
+  if (!snakeCase && !camelCase) { return false; }
+  if (snakeCase && textOf(input.turn_id)) { return false; }
+  if (snakeCase && (env.CLAUDE_PROJECT_DIR || env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_PID)) { return false; }
   let dir = resolve(textOf(input.cwd) || cwd);
   for (let depth = 0; depth < 64; depth++) {
     if (existsSync(join(dir, '.git'))) { return existsSync(join(dir, COPILOT_ADAPTER_FILE)); }
