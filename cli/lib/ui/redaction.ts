@@ -149,7 +149,7 @@ export function redactParseError(message: string): string {
   return redactSecretText(message.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, `"${REDACTED}"`));
 }
 
-const MCP_FILES = ['.mcp.json', 'opencode.jsonc', 'opencode.json', '.codex/config.toml', '.pi/mcp.json'];
+const MCP_FILES = ['.mcp.json', 'opencode.jsonc', 'opencode.json', '.codex/config.toml', '.pi/mcp.json', '.github/mcp.json'];
 
 export function holdsEnvValues(path: string): boolean {
   const posix = path.replace(/\\/g, '/');
