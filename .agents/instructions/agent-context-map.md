@@ -34,6 +34,7 @@ When the request is a goal and not yet a skill name, pick by intent. The skill's
 | Publish evidence for a ticket or annotate a bug screenshot | `/evidence-artifact`, `/bug-screenshot-annotation` |
 | Branch, commit, push or open a PR | `/git-flow-master` |
 | Review someone's PR | `/pr-review-lead` |
+| Work, answer or close a GitHub issue on this repo | `issue-attention` |
 | Change the boilerplate or the agent instructions | `/framework-development` |
 | Free disk space, or clear generated files (test output, reports, playwright-cli logs, scratch, builds) | `bun run clean` (dry run first; its registry in `cli/lib/clean.ts` is the list of what is safe to delete) |
 | Continue in a fresh session | `/session-handoff` |
@@ -72,6 +73,7 @@ Two requests cut across the list. Deriving coverage from ACs loads `agentic-qa-c
 | Orchestrate several sessions (fleet of workers) | "orchestrate", "fleet", "workers", "one session per story", "resume the run", "automation routine" | `/agent-orchestration` (user level) | `.agents/project.yaml` `orchestration:` block (defaults); `agentic-qa-core/references/fleet-project-profile.md`, `fleet-launch-seam.md`, `fleet-provisioning.md` (this repo's parts) | `[ORCHESTRATION_TOOL]` (gate: binary plus reachable runtime; silent when absent) |
 | Hand this session to a fresh one (context window filling up) | "handoff", "pass the context to another session", "continue this in another session", "hand this session over", "write a handoff" | `/session-handoff` | `<<PRIMARY_ROOT>>/.session/handoffs/` (the lineage so far, in the primary checkout even from a worktree); the skill loads its own capture contract | terminal of the SAME harness in the SAME worktree (runtime optional: without it the owner pastes the line) |
 | Deliver on evidence, or wait on a PR until it merges | "push on evidence", "merge when green", "watch the PR until it merges", "does this need a person to approve" | `edd` (loads by meaning) | `.agents/project.yaml` `evidence:` and `git_strategy.policy`; the skill's `references/` | `gh` + the bundled PR watcher |
+| Attend a GitHub issue on this repo (start, PR, decision, merge, the weekly pass) | "work issue #N", "close the loop on the issue", "answer the issue author", "weekly issue pass" | `issue-attention` (loads by meaning) | the skill's `references/comment-templates.md`; `agentic-qa-core/references/upstream-feedback.md` §3 (redaction) | `gh` |
 | Git / PR work | any git intent | `/git-flow-master` (loads by meaning) | `git status`, `git log` | `git` + `gh` |
 | Browser action | "screenshot", "trace", "record", "log in as <role>", "pair testing", "use my browser" | `/playwright-cli` | `agentic-qa-core/references/browser-sessions.md`, read before the first `open`: whose login, which browser, `testing.browser.pair_mode` | Playwright CLI |
 | Jira / Xray operation | "Jira issue", "Xray import" | `/acli` or `/xray-cli` | `.agents/jira-required.yaml`, `.agents/jira-fields.json` | CLI |
