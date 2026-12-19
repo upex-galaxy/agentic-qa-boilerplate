@@ -83,6 +83,7 @@ Shift-left rules:
 - On completion add the label `shift-left-reviewed` and transition Backlog to Shift-Left QA to Ready For Dev.
 - AI Effort is binding: in Phase 3 set `{{jira.ai_effort}}` (Low / Medium / High) on every refined Story with `references/ai-effort-checklist.md`. It sizes the whole item in an agentic workflow, implementing and verifying it, never a time or token forecast. `High` only warns: the handoff comment says the Story may need splitting, and it still moves to Ready For Dev. A PO may split and re-refine; the agent never splits or creates Stories. Whoever resolves a split may add one optional label (`split-accepted`, `split-edited`, `split-rejected`). With the field absent, write a structured `## AI Effort` comment, never block. DTU and QTU (`{{jira.development_token_usage}}`, `{{jira.quality_token_usage}}`) are written later by dev and QA, never here.
 - Each interview step has a path for runs with nobody at the keyboard (`## With nobody at the keyboard`): record the questions and continue.
+- A Story's PO/Dev questions are researched and, when decided, verified before anyone is asked, and every one is recorded in the Story's single `## Open Questions` comment through `bun run jira:questions`; a blocking question still open keeps the Story out of Ready For Dev (`references/question-ledger.md`). QA authors no product ruling: an unanswered product question escalates.
 
 **Read full SKILL.md when**: running the batch grooming pipeline, writing the per-Story `shift-left-refinement.md`, or handling the PO/Dev handoff.
 
@@ -98,6 +99,8 @@ The scope is per batch: `<scope>` = `<YYYY-MM-DD>-<descriptor>` (for example `20
 |-------|---------|---------------|
 | 1 Selection | Single | Pull candidates through `[ISSUE_TRACKER_TOOL]`, apply the veto and risk score, return a ranked table. After the OK, find or create the subtask per accepted Story (assignee = self, left at `{{jira.status.subtask.active}}`; skip with a warning without a subtask work type) |
 | 2 Refinement | Sequential, one subagent per Story | Load `acceptance-test-planning.md` Phases 1-3 plus outline-only Phase 4, write `shift-left-refinement.md`, append the PO/Dev questions, return a summary block |
+| 2 Question research | Single per Story, after the Refinement subagent | Research the admitted questions delegated (`agentic-qa-core/references/question-research.md`), return `open-questions.json` |
+| 2 Verifier | Single per DECIDED answer that touches an AC, rule, scope or contract | Try to refute it (`agentic-qa-core/references/adversarial-verification.md` §6), return `holds`, `refutes` or `doubt` |
 | 3 Handoff | Sequential, per Story | Update the Jira description and `{{jira.acceptance_test_plan}}` (no Test Plan item), post the comment, set labels, close the subtask, set `{{jira.ai_effort}}`, transition `backlog -> shift_left_qa -> ready_for_dev`. Return the transition log and trace check |
 | 3 Batch report | Single | Aggregate the summaries into `.session/shift-left-testing/<batch-id>/batch-report.md` and post it to the parent epic when the Stories share one |
 
@@ -235,16 +238,20 @@ It is a buffer, not a deliverable. Phase 3 publishes its full body to the Jira `
 
 Folder bootstrap: if the Story's PBI folder does not exist yet, the refinement subagent creates it. Mirrored content (`story.md`, `acceptance-criteria.md`, parent epic, comments) comes from `bun run jira:sync-issues get <STORY_KEY> --include-comments` and is never hand-written. Hand-authored files are only `shift-left-refinement.md` and `context.md` (local session notes), as in `sprint-testing/references/session-entry-points.md` §Step 7. No `evidence/` subfolder: there is nothing to capture yet.
 
+### Research and verify the questions before asking
+
+Before the summary, run the question flow of `references/question-ledger.md` §1 on the questions the Refinement subagent returned: admit and order them (`agentic-qa-core/references/decision-protocol.md` §1.1), research them with the Question Research subagent, send each DECIDED answer that would change an AC, a rule, the scope or a contract through the verifier, apply what the record settles or what held, cascade level by level, and record every question in the Story's `## Open Questions` comment (`bun run jira:questions`). The stop rules of `decision-protocol.md` §4 hold throughout. Only what is left escalated reaches the interview below; the summary reports each question as FOLLOWED, DECIDED or ESCALATED with its basis.
+
 ### The summary, the interview and the OK
 
 After the subagent returns, the orchestrator presents the per-Story summary (it replaces sprint-testing's Story Explanation step). The user's OK or veto comes before the next dispatch.
 
 When the summary has genuine open questions (gaps, ambiguities, ACs marked NEEDS PO/DEV CONFIRMATION) and a person is at the keyboard, interview them:
 
-1. Call the Skill tool with "grilling" and give it this Story's open questions. It asks in numbered rounds, each question with a recommended answer. An AC the Story already answers is not asked (gotcha 13), and a clean Story has no interview. Ask each round through the harness question tool (`agentic-qa-core/references/decision-elicitation-doctrine.md` §7), with grilling's recommended answer as the first option. Prose rounds are that doctrine's fallback only.
+1. Call the Skill tool with "grilling" and give it this Story's questions still ESCALATED after the research, roots of the dependency graph first, each with the researcher's proposal as the recommended answer. It asks in numbered rounds, each question with a recommended answer. An AC the Story already answers is not asked (gotcha 13), and a clean Story has no interview. Ask each round through the harness question tool (`agentic-qa-core/references/decision-elicitation-doctrine.md` §7), with grilling's recommended answer as the first option. Prose rounds are that doctrine's fallback only.
 2. Fold each settled answer into the refined ACs and the open-questions list by sending the answers to a refinement subagent that updates `shift-left-refinement.md`. Remove the NEEDS PO/DEV CONFIRMATION marker only for an answer from someone who owns it (the PO or BA for behavior, the Dev for feasibility). An answer from the QA alone keeps the marker, so the PO still sees it at sprint planning.
 3. When an answer settles a domain term the glossary lacks or contradicts, call the Skill tool with "domain-modeling" for that term. Here the glossary is the `business-domain-context` map, which accepts edits as proposals: load that skill and follow its `references/refresh.md`, a one-section edit with `evidence`, `before` and `after`, applied only on approval. A new term is a new `term-<slug>` section proposed the same way. Show the proposal in the interview and apply it on the person's yes. This skill never edits the map itself, and `business-domain-context` writes nowhere outside its own `references/`. Skip `domain-modeling`'s ADR offers: a Story refinement is not an architecture decision.
-4. Questions the person cannot answer (they belong to the PO or Dev) stay in the list, travel to Jira in Phase 3 and can go into the PO questionnaire of Phase 1 step 7.
+4. Record each answer in the ledger (`approve` when the proposal was accepted, `answer` when it was changed, with `--by` the person), and re-run the cascade: an answer can settle or moot a question in the next round. Questions the person cannot answer (they belong to the PO or Dev) stay open in the ledger and can go into the PO questionnaire of Phase 1 step 7.
 
 Without a person, take the path in `## With nobody at the keyboard` and move on.
 
@@ -271,7 +278,9 @@ Phase 0.2 already loaded `/acli`. The pseudocode uses `[ISSUE_TRACKER_TOOL]` onl
      # FALLBACK (field absent): structured comment headed "## Acceptance Criteria"
      #   per the .agents/jira-required.yaml fallback: key. Never block.
    Then append "QA Refinements (Shift-Left Analysis)" to the Story description:
-   Edge Cases Identified, Clarified Business Rules, Open Questions for PO / Dev.
+   Edge Cases Identified, Clarified Business Rules, and one line pointing to the
+   Story's "## Open Questions" comment (the ledger, `references/question-ledger.md`).
+   The questions are not copied into the description.
    Run `bun run jira:sync-issues get {STORY_KEY} --include-comments` and read back
    the synced `acceptance-criteria.md` to confirm the field landed.
 
@@ -325,6 +334,7 @@ Phase 0.2 already loaded `/acli`. The pseudocode uses `[ISSUE_TRACKER_TOOL]` onl
      [ISSUE_TRACKER_TOOL] Set qa_assignee = <authenticated session user>   # skip if already owned
      # If in backlog:
      [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.analyze}}      # backlog -> shift_left_qa
+     bun run jira:questions gate {STORY_KEY}     # FAIL: stop at shift_left_qa, list the open blocking questions
      [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}     # shift_left_qa -> ready_for_dev
      # If already in shift_left_qa, advance only the missing leg.
      # Stop at ready_for_dev: sprint commitment and dev start belong to PO and Dev.
@@ -354,7 +364,7 @@ After all Stories are handed off, dispatch one Batch Report subagent (Single pat
 
 - Session metadata: date, mode, candidate count, accepted count, rejected count.
 - One line per Story: ID, title, risk level, number of gaps, number of critical questions, transition status.
-- The top PO/Dev open questions, deduped across Stories, and the path of any questionnaire written.
+- The top PO/Dev open questions, deduped across Stories, and the path of any questionnaire written; per Story, the FOLLOWED / DECIDED / ESCALATED counts from the ledger and every rule promoted to an Epic's `## Module Context (QA)`.
 - The risk distribution (LOW / MEDIUM / HIGH counts).
 - Blockers: Stories that surfaced data feasibility gaps, flagged for the PO before sprint planning.
 - The recommended sprint-planning order, by risk and dependency.
@@ -371,7 +381,7 @@ After the report lands, append the final progress entry `## Phase 3 — Handoff 
 
 Shift-left also runs as a fleet worker or a scheduled routine, where nobody answers a question and waiting would stall the run. Each interview step then has a documented path, and the run continues:
 
-- Interview: call the Skill tool with "grilling" and follow its autonomous path. Write every open question, with your recommended answer, into `## Critical Questions for PO` (behaviour) or `## Technical Questions for Dev` (feasibility) of `shift-left-refinement.md` (`references/atp-outline-template.md`), keep every inferred AC marked NEEDS PO/DEV CONFIRMATION, and say in the report which answers you assumed. The questions reach the PO through Phase 3 (the description section and the handoff comment), so the PO answers them at sprint planning.
+- Interview: call the Skill tool with "grilling" and follow its autonomous path. The research and verifier still run (they never ask anyone). Write every question still ESCALATED, with the researcher's proposal, into `## Critical Questions for PO` (behaviour) or `## Technical Questions for Dev` (feasibility) of `shift-left-refinement.md` (`references/atp-outline-template.md`), keep every inferred AC marked NEEDS PO/DEV CONFIRMATION, and say in the report which answers you assumed. With a brief that allows Jira writes, the questions reach the PO in the Story's `## Open Questions` comment, so the PO answers them at sprint planning; without one they stay in the local file and the batch report.
 - Glossary: do not edit the `business-domain-context` map. List each candidate term with its evidence and your recommended definition under "Proposed glossary terms" in the subtask annotations and the batch report. A supervised worker also sends them to its conductor, which decides whether to propose the edit to the person (that skill's own rule for workers).
 - PO questionnaire: call the Skill tool with "to-questionnaire" and follow its autonomous path. Take the recipient (the PO named on the Story, else its reporter) and the needed facts from the open questions, state the assumption in one line under Purpose, write the file into `.session/shift-left-testing/<batch-id>/`, put its path in the batch report and keep going.
 
@@ -438,6 +448,7 @@ Load the narrow one for the situation.
 | `references/refinement-playbook.md` | Phase 2: the refinement subagent and the shift-left deltas. |
 | `references/atp-outline-template.md` | Phase 2: body skeleton for `shift-left-refinement.md`, lighter than sprint-testing's ATP body. |
 | `references/refinement-questions.md` | Phase 2: PO / Dev / Design gap-spotting questions by AC archetype, a checklist for sparse Stories. |
+| `references/question-ledger.md` | Phase 2 and 3: research and verify the questions before asking, the `## Open Questions` comment kept by `bun run jira:questions`, the Ready For Dev gate, and where a decided rule is promoted (the Epic's `## Module Context (QA)`). |
 | `references/ai-effort-checklist.md` | Phase 3: setting `{{jira.ai_effort}}`, the size note for High, the split labels, a worked example. |
 | `references/handoff-protocol.md` | Phase 3: Jira mutation sequence per Story, label and transition rules, batch report template, epic-comment rules. |
 | `../agentic-qa-core/references/artifact-lifecycle.md` | Before any transition: lifecycle rows (§1), assignee at create (§2), unmapped-status fallback (§4), light stage verifier (§5). |
@@ -449,7 +460,7 @@ Load the narrow one for the situation.
 
 - [ ] Resume check ran, modality persisted to `plan.md` §Inputs, `/acli` loaded (no `/xray-cli`), context maps verified, candidate list confirmed, `plan.md` written
 - [ ] Phase 1: ranked table OK'd, subtask found or created per Story (assignee = self) or skipped with a warning; PO questionnaire written or its autonomous path taken
-- [ ] Phase 2: one subagent per Story, each summary OK'd, interview run on genuine open questions (or recorded), new domain terms proposed to `business-domain-context`, `shift-left-refinement.md` written per Story
+- [ ] Phase 2: one subagent per Story, questions researched and DECIDED answers verified before asking, every question in the Story's `## Open Questions` ledger, each summary OK'd, interview run on the questions still escalated (or recorded), new domain terms proposed to `business-domain-context`, `shift-left-refinement.md` written per Story
 - [ ] Phase 3 per Story: Jira description, ATP field, AI Effort, comment, labels, transition stopping at `ready_for_dev`, no Test Plan item, subtask closed (or skipped with a warning), trace verified, light stage verifier all YES or a stated N/A
 - [ ] Batch report written and posted to the parent epic if there is one; archived; `mem_session_summary` called; no git commit
 - [ ] User told to run `/sprint-testing` when each Story reaches `Ready For QA`, and session footer plus the consolidated screenshot list printed in chat, never in a Jira comment
