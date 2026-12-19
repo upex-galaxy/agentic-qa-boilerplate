@@ -21,6 +21,9 @@ The veto runs before the risk score. A veto that fires ends the triage with its 
 | State machines | workflow transitions, status changes, order or subscription lifecycle, multi-step processes |
 | Calculations / formulas | tax, discount, accrual, interest, any numeric result users depend on |
 | Fix in a critical module | a bug fix inside any module above |
+| Critical component (project-declared) | the ticket touches an entry of `qa.critical_components` in `.agents/project.yaml`, by the matching rule of `critical-components.md` §3. Fires only when the project declares the list; without it this row does not exist |
+
+When the critical-component row fires, the triage result carries `CRITICAL: <name> (signed | unsigned)` for each touched entry (`critical-components.md` §5). The row can only raise the outcome: a ticket off the list goes through the other rows and the risk score as before.
 
 ## 3. SKIP (Code Review only)
 
