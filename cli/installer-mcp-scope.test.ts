@@ -19,7 +19,7 @@ describe('the installer asks only for what the QA boilerplate uses', () => {
   });
 
   test('no shipped MCP config, secret map or variable manifest entry is Dev-only', () => {
-    for (const file of ['.mcp.json', 'opencode.jsonc', '.codex/config.toml', '.pi/mcp.json', '.agents/mcp_config.json']) {
+    for (const file of ['.mcp.json', 'opencode.jsonc', '.codex/config.toml', '.pi/mcp.json', '.agents/mcp_config.json', '.github/mcp.json']) {
       expect(readFileSync(join(REPO_ROOT, file), 'utf8')).not.toMatch(DEV_ONLY);
     }
     expect(JSON.stringify(MCP_SERVER_SECRETS)).not.toMatch(DEV_ONLY);
@@ -27,7 +27,7 @@ describe('the installer asks only for what the QA boilerplate uses', () => {
   });
 
   test('the variables discovered from the shipped configs never include a Dev-only name', async () => {
-    const names = await discoverRequiredEnvVars(['claude-code', 'opencode', 'codex', 'pi', 'antigravity'], REPO_ROOT);
+    const names = await discoverRequiredEnvVars(['claude-code', 'opencode', 'codex', 'pi', 'antigravity', 'copilot'], REPO_ROOT);
     expect(names.filter(n => DEV_ONLY.test(n))).toEqual([]);
     expect(names.filter(isUndistributedMcpVar)).toEqual([]);
   });

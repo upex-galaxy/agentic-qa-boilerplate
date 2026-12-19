@@ -404,7 +404,7 @@ export function sessionLabel({ sessionName = '', nameSource = 'none', sessionId 
 export function resolveAgentIdentity(options = {}) {
   const { env = process.env, hookInput = {}, home = homedir() } = options;
   const harness = text(options.harness) || detectHarness({ env, hookInput });
-  let sessionId = text(options.sessionId) || text(hookInput.session_id) || text(hookInput.sessionID);
+  let sessionId = text(options.sessionId) || text(hookInput.session_id) || text(hookInput.sessionId) || text(hookInput.sessionID);
   let sessionName = '';
   let nameSource = 'none';
 
@@ -1439,6 +1439,86 @@ export function renderAntigravityOutput(options = {}) {
   return '';
 }
 
+/** The Copilot adapter's repo-relative path: its presence marks a checkout that wires Copilot hooks. */
+export const COPILOT_ADAPTER_FILE = '.github/hooks/agentic-qa.json';
+
+/**
+ * Copilot CLI also runs the hooks of `.claude/settings.json`, with no
+ * `--harness` flag. Measured on Copilot CLI 1.0.129: that run gets Copilot's
+ * own camelCase payload (`sessionId`, `prompt`), which Claude Code never sends,
+ * so it is Copilot whatever the inherited environment says. A snake_case
+ * payload is Copilot only without Claude's markers or Codex's `turn_id`. The
+ * Copilot adapter already speaks for that session (and shares its route
+ * record), so this second run prints nothing.
+ */
+export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2), env = process.env, hookInput = {}, cwd = process.cwd() } = {}) {
+  if (flagValue(argv, 'harness')) { return false; }
+  const snakeCase = text(hookInput.session_id) !== '' || text(hookInput.hook_event_name) !== '';
+  const camelCase = !snakeCase && text(hookInput.sessionId) !== '';
+  if (!snakeCase && !camelCase) { return false; }
+  if (snakeCase && text(hookInput.turn_id)) { return false; }
+  if (snakeCase && (text(env.CLAUDE_PROJECT_DIR) || text(env.CLAUDE_CODE_SESSION_ID) || text(env.CLAUDE_PID))) { return false; }
+  const start = text(hookInput.cwd) || cwd;
+  const root = checkoutRootOf(start);
+  return root !== '' && existsSync(join(root, COPILOT_ADAPTER_FILE));
+}
+
+/** Copilot's `toolArgs` is an object or a JSON string. */
+function copilotToolArgs(value) {
+  if (typeof value !== 'string') { return value && typeof value === 'object' ? value : {}; }
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : { command: value };
+  }
+  catch { return { command: value }; }
+}
+
+/** Copilot's tool names and arguments as `sectionsReadBy` reads them. Copilot's built-in tool names are UNVERIFIED, so both file-view and shell spellings are accepted. */
+function copilotEmitterToolCall(toolName, toolArgs) {
+  const args = copilotToolArgs(toolArgs);
+  const name = text(toolName).toLowerCase();
+  if (['view', 'read', 'read_file', 'open'].includes(name)) { return { toolName: 'Read', toolInput: { file_path: text(args.path) || text(args.file_path) } }; }
+  if (['bash', 'shell', 'powershell', 'run', 'execute'].includes(name)) { return { toolName: 'Bash', toolInput: { command: text(args.command) } }; }
+  return { toolName: text(toolName), toolInput: args };
+}
+
+/**
+ * Copilot CLI hook stdout: top-level JSON, never `hookSpecificOutput`
+ * (docs.github.com, 2026-12-18). `additionalContext` is honoured on
+ * `sessionStart` and `postToolUse`; the per-prompt channel is
+ * `userPromptTransformed` with `modifiedTransformedPrompt`, because
+ * `userPromptSubmitted` cannot inject.
+ */
+export function renderCopilotOutput(options = {}) {
+  const { env = process.env, hookInput = {}, home = homedir(), event = '' } = options;
+  const sessionId = text(hookInput.sessionId);
+  const base = { ...options, env, hookInput, home, harness: 'copilot', sessionId };
+  const json = value => `${JSON.stringify(value)}\n`;
+  if (event === 'sessionStart') {
+    if (text(hookInput.source) === 'new') { rearmRoutes(base); }
+    const lines = agentContextLines(base);
+    if (text(hookInput.source) === 'startup') {
+      const notice = updateNoticeLine(routerRoot(base), options.updateNotice);
+      if (notice) { lines.push(notice); }
+    }
+    return json({ additionalContext: lines.join('\n') });
+  }
+  if (event === 'userPromptTransformed') {
+    const lines = agentContextLines({ ...base, prompt: text(hookInput.prompt) });
+    if (lines.length === 0) { return ''; }
+    return json({ modifiedTransformedPrompt: `${text(hookInput.transformedPrompt) || text(hookInput.prompt)}\n\n${lines.join('\n')}` });
+  }
+  if (event === 'postToolUse') {
+    const reminder = pendingRouteReminder({ ...base, ...copilotEmitterToolCall(hookInput.toolName, hookInput.toolArgs) });
+    return reminder ? json({ additionalContext: reminder }) : '';
+  }
+  if (event === 'preCompact') {
+    rearmRoutes(base);
+    return '';
+  }
+  return '';
+}
+
 export function emitHookOutput(stream = process.stdout, options = {}) {
   const hookInput = options.hookInput ?? readHookInput();
   stream.write(renderHookOutput({ ...options, hookInput }));
@@ -1448,10 +1528,14 @@ const entrypoint = process.argv[1];
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
   const argv = process.argv.slice(2);
   const hookInput = readHookInput();
-  if (flagValue(argv, 'harness') === 'antigravity') {
+  const harness = flagValue(argv, 'harness');
+  if (harness === 'antigravity') {
     process.stdout.write(renderAntigravityOutput({ hookInput, event: flagValue(argv, 'event') }));
   }
-  else {
+  else if (harness === 'copilot') {
+    process.stdout.write(renderCopilotOutput({ hookInput, event: flagValue(argv, 'event') }));
+  }
+  else if (!isCopilotRunningClaudeRegistration({ argv, hookInput })) {
     emitHookOutput(process.stdout, { hookInput });
   }
 }

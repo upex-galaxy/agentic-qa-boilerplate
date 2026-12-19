@@ -167,7 +167,7 @@ export function unwrapEnvLoader(command: string, args: readonly string[]): Unwra
 }
 
 export type KnownMcpId = (typeof KNOWN_MCP_IDS)[number];
-export type McpHost = 'claude' | 'opencode' | 'codex' | 'pi' | 'antigravity';
+export type McpHost = 'claude' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 type Transport = 'stdio' | 'http';
 
 /**
@@ -303,6 +303,7 @@ export const EXPECTED_MCP: Record<McpHost, Record<KnownMcpId, NormalizedMcpServe
   codex: CODEX_SHAPE,
   pi: EVERY_HOST,
   antigravity: EVERY_HOST,
+  copilot: EVERY_HOST,
 };
 
 function object(value: unknown, label: string): JsonObject {
@@ -651,6 +652,7 @@ const MCP_CONFIG_FILE: Record<McpHost, string> = {
   codex: '.codex/config.toml',
   pi: '.pi/mcp.json',
   antigravity: '.agents/mcp_config.json',
+  copilot: '.github/mcp.json',
 };
 
 function isKnownMcpId(id: string): id is KnownMcpId {
@@ -754,12 +756,29 @@ function markCommandValues(root: JsonObject, config: NormalizedMcpConfig): Norma
   }));
 }
 
+/**
+ * Copilot CLI's reference says every server declares `tools`; its `type`
+ * (`local`, `stdio`, `http`, `sse`) and `tools` change how Copilot starts and
+ * exposes a server, never which one runs. A shipped server without `tools` is
+ * drift, a project's own server is left to the generic check.
+ */
+function requireCopilotTools(root: JsonObject, config: NormalizedMcpConfig): NormalizedMcpConfig {
+  const servers = object(root.mcpServers, `${MCP_CONFIG_FILE.copilot} mcpServers`);
+  for (const id of Object.keys(config)) {
+    if (isKnownMcpId(id) && !Array.isArray(object(servers[id], `${MCP_CONFIG_FILE.copilot} ${id}`).tools)) {
+      throw new TypeError(`${MCP_CONFIG_FILE.copilot} ${id} must declare a tools list (tools: [*]): Copilot CLI reads it as required and a server without it exposes nothing (UNVERIFIED against a live Copilot).`);
+    }
+  }
+  return config;
+}
+
 const NORMALIZE: Record<McpHost, (root: JsonObject) => NormalizedMcpConfig> = {
   claude: root => normalizeMcpServers(root, MCP_CONFIG_FILE.claude),
   opencode: normalizeOpenCode,
   codex: normalizeCodex,
   pi: root => markCommandValues(root, normalizeMcpServers(root, MCP_CONFIG_FILE.pi)),
   antigravity: root => normalizeMcpServers(root, MCP_CONFIG_FILE.antigravity, ['serverUrl', 'url']),
+  copilot: root => requireCopilotTools(root, normalizeMcpServers(root, MCP_CONFIG_FILE.copilot)),
 };
 const PARSE: Record<McpHost, (path: string) => JsonObject> = {
   claude: parseJson,
@@ -767,6 +786,7 @@ const PARSE: Record<McpHost, (path: string) => JsonObject> = {
   codex: parseToml,
   pi: parseJson,
   antigravity: parseJson,
+  copilot: parseJson,
 };
 
 /** One host's MCP config, normalized; null when its file is absent. Throws when it is malformed. */
@@ -853,7 +873,7 @@ function rawPiServers(root: string): JsonObject {
   return object(parseJson(join(root, MCP_CONFIG_FILE.pi)).mcpServers, `${MCP_CONFIG_FILE.pi} mcpServers`);
 }
 
-const SERVERS_KEY: Record<McpHost, string> = { claude: 'mcpServers', opencode: 'mcp', codex: 'mcp_servers', pi: 'mcpServers', antigravity: 'mcpServers' };
+const SERVERS_KEY: Record<McpHost, string> = { claude: 'mcpServers', opencode: 'mcp', codex: 'mcp_servers', pi: 'mcpServers', antigravity: 'mcpServers', copilot: 'mcpServers' };
 
 /** A host's raw server table, read leniently: the scan below never adds a parse error. */
 function rawHostServers(root: string, host: McpHost): JsonObject {
@@ -1323,7 +1343,7 @@ export function validatePiAdapter(adapter: string): string[] {
   if (!adapter.includes('setSessionName') || !adapter.includes('proposeSessionTitle')) {
     errors.push('Pi adapter must name the session (setSessionName from the shared proposeSessionTitle).');
   }
-  if (!adapter.includes('\'tool_call\'') || !adapter.includes('secretBlockReason')) {
+  if (!adapter.includes('\'tool_call\'') || !adapter.includes('secretBlockReason') || !adapter.includes('../../.agents/hooks/secret-block.mjs')) {
     errors.push('Pi adapter must keep the secret block in tool_call: Pi has no deny config.');
   }
   return errors;
@@ -1386,6 +1406,52 @@ export function validateAntigravityAdapter(adapter: string): string[] {
   return errors;
 }
 
+export const COPILOT_HOOK_EVENTS = ['sessionStart', 'userPromptTransformed', 'postToolUse', 'preCompact', 'preToolUse'] as const;
+const COPILOT_DOUBLE_RUN_GUARD = 'isCopilotRunningClaudeRegistration';
+const COPILOT_SHARED_HOOKS = ['personality-reinject.mjs', 'doc-contracts.mjs', 'secret-block.mjs'];
+
+/**
+ * The Copilot adapter is one JSON file of command hooks over the shared
+ * emitters. Copilot also runs `.claude/settings.json`, so the double-run
+ * guard is checked in the emitter and in the doc-contract hook. Event names
+ * and the `bash` / `powershell` pair are docs.github.com, 2026-12-18; no
+ * command here was run against a live Copilot.
+ */
+export function validateCopilotAdapter(adapter: string): string[] {
+  let parsed: unknown;
+  try { parsed = JSON.parse(adapter); }
+  catch { return ['Copilot adapter .github/hooks/agentic-qa.json is not valid JSON.']; }
+  const errors: string[] = [];
+  const file = parsed as JsonObject;
+  if (typeof file !== 'object' || file === null || file.version !== 1) {
+    errors.push('Copilot adapter must declare "version": 1.');
+  }
+  const hooks = typeof file?.hooks === 'object' && file.hooks !== null ? file.hooks as JsonObject : {};
+  for (const event of COPILOT_HOOK_EVENTS) {
+    const entries = hooks[event];
+    if (!Array.isArray(entries) || entries.length === 0) {
+      errors.push(`Copilot adapter must register ${event}.`);
+      continue;
+    }
+    for (const entry of entries) {
+      const hook = typeof entry === 'object' && entry !== null ? entry as JsonObject : {};
+      for (const key of ['bash', 'powershell'] as const) {
+        const command = typeof hook[key] === 'string' ? hook[key] : '';
+        if (!COPILOT_SHARED_HOOKS.some(name => command.includes(`.agents/hooks/${name}`))) {
+          errors.push(`Copilot adapter ${event} ${key} command must run a shared hook (${COPILOT_SHARED_HOOKS.join(', ')}).`);
+        }
+        else if (!command.includes('--harness copilot')) {
+          errors.push(`Copilot adapter ${event} ${key} command must pass --harness copilot: without it the emitter cannot tell Copilot from Claude's registration.`);
+        }
+        else if (personalAbsolutePath(command)) {
+          errors.push(`Copilot adapter ${event} ${key} command contains an absolute personal path.`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
 function readHookCommand(settings: JsonObject, host: 'claude' | 'codex'): JsonObject {
   const hooks = object(settings.hooks, `${host} hooks`);
   const event = hooks.UserPromptSubmit;
@@ -1406,6 +1472,7 @@ export const HOOK_ADAPTER_FILE: Record<Harness, string> = {
   codex: '.codex/hooks.json',
   pi: '.pi/extensions/agentic-qa.js',
   antigravity: '.agents/hooks.json',
+  copilot: '.github/hooks/agentic-qa.json',
 };
 
 /**
@@ -1421,6 +1488,7 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
     '.agents/hooks/personality-reinject.mjs',
     ...HARNESSES.filter(uses).map(harness => HOOK_ADAPTER_FILE[harness]),
     ...(uses('antigravity') ? ['.agents/hooks/secret-block.mjs', ANTIGRAVITY_SECRET_BLOCK] : []),
+    ...(uses('copilot') || uses('pi') ? ['.agents/hooks/secret-block.mjs'] : []),
   ];
   for (const path of required) {
     if (!existsSync(join(resolvedRoot, path))) {
@@ -1512,6 +1580,16 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
       const adapter = readFileSync(join(resolvedRoot, HOOK_ADAPTER_FILE.antigravity), 'utf8');
       errors.push(...validateAntigravityAdapter(adapter));
       sources.push(['Antigravity adapter', adapter]);
+    }
+    if (uses('copilot')) {
+      const adapter = readFileSync(join(resolvedRoot, HOOK_ADAPTER_FILE.copilot), 'utf8');
+      errors.push(...validateCopilotAdapter(adapter));
+      for (const name of ['personality-reinject.mjs', 'doc-contracts.mjs']) {
+        const hookPath = join(resolvedRoot, '.agents', 'hooks', name);
+        if (existsSync(hookPath) && !readFileSync(hookPath, 'utf8').includes(COPILOT_DOUBLE_RUN_GUARD)) {
+          errors.push(`Shared hook ${name} must carry the Copilot double-run guard (${COPILOT_DOUBLE_RUN_GUARD}): Copilot also runs .claude/settings.json hooks.`);
+        }
+      }
     }
     for (const [label, source] of sources) {
       if (personalAbsolutePath(source)) {
@@ -1816,10 +1894,12 @@ export function compatibilityContractPaths(root = process.cwd()): string[] {
   return [
     '.agents/hooks/personality-reinject.mjs',
     '.opencode/plugins/personality-reinject.js',
+    '.agents/hooks/secret-block.mjs',
     '.pi/extensions/agentic-qa.js',
     '.agents/hooks.json',
     '.agents/hooks/secret-block.mjs',
     ANTIGRAVITY_SECRET_BLOCK,
+    '.github/hooks/agentic-qa.json',
     '.claude/settings.json',
     '.codex/hooks.json',
     '.mcp.json',
@@ -1827,5 +1907,6 @@ export function compatibilityContractPaths(root = process.cwd()): string[] {
     '.codex/config.toml',
     '.pi/mcp.json',
     '.agents/mcp_config.json',
+    '.github/mcp.json',
   ].map(path => relative(resolvedRoot, join(resolvedRoot, path)));
 }

@@ -58,7 +58,7 @@ harness; `cli/lib/agent-compatibility-contracts.ts` keeps them in sync. The emit
 identity once per prompt and injects one line:
 
 ```
-AGENT IDENTITY: worktree=<name|primary> session=<label> harness=<claude-code|codex|opencode|pi>
+AGENT IDENTITY: worktree=<name|primary> session=<label> harness=<claude-code|codex|opencode|pi|copilot>
 ```
 
 When the gate passes, a second line names `/agent-orchestration` and the worker's channel; when it

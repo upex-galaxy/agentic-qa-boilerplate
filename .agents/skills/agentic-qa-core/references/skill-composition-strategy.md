@@ -80,7 +80,7 @@ A skill carries three independent labels. Each answers one question, is declared
 Before a non-trivial task, the orchestrator (and each invoked skill) does this:
 
 1. Scan the skills actually installed, from two sources read together:
-   - the skill list the harness injects at session start (the `system-reminder` list in Claude Code, the equivalent list in Codex, OpenCode and Pi). It already carries the user-level skills and the project-level ones the harness discovers through `.agents/skills/` (Claude Code through the generated `.claude/skills` alias);
+   - the skill list the harness injects at session start (the `system-reminder` list in Claude Code, the equivalent list in Codex, OpenCode, Pi and Copilot CLI). It already carries the user-level skills and the project-level ones the harness discovers through `.agents/skills/` (Claude Code through the generated `.claude/skills` alias);
    - the project store on disk: every `.agents/skills/*/SKILL.md`, git-ignored community folders included (`ls .agents/skills/*/SKILL.md`, then the frontmatter `description` of any folder the session list did not show).
 
    `.agents/skills/REGISTRY.md` is not this scan. `scripts/build-skill-registry.ts` skips git-ignored folders on purpose, so the file is identical on every clone and a community (T3) skill never appears in it. The registry feeds the resolver's T1 compact rules (`skill-resolver.md`) and is not an inventory of this machine.

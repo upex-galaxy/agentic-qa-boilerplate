@@ -46,7 +46,7 @@
  *   bun setup --variables [--variables-mode local|remote|both] [--dry-run] [--yes]
  *
  * Non-interactive env vars:
- *   INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity   Comma-list of agents to configure
+ *   INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity,copilot   Comma-list of agents to configure
  *   INSTALL_SKIP_ENGRAM=1                 Treat Engram as skipped (legacy alias: INSTALL_SKIP_GENTLE_AI=1)
  *   INSTALL_SKIP_DEPS=1                   Skip the dependency check
  *   INSTALL_SKIP_PLAYWRIGHT=1             Skip the Chromium download
@@ -127,7 +127,7 @@ import { runSetupPreflight } from './preflight.ts';
 // Types
 // ============================================================================
 
-export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi' | 'antigravity';
+export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 
 type InstallStatus = 'installed' | 'skipped' | 'failed' | 'declined';
 
@@ -149,6 +149,7 @@ export interface AgentDetection {
   codexConfigured: boolean
   pi: boolean
   antigravity: boolean
+  copilot: boolean
 }
 
 interface OptionalBootstrapStatus {
@@ -247,6 +248,7 @@ const CLAUDE_MCP_PATH = join(REPO_ROOT, '.mcp.json');
 const OPENCODE_CONFIG_PATH = join(REPO_ROOT, 'opencode.jsonc');
 const PI_MCP_PATH = join(REPO_ROOT, '.pi', 'mcp.json');
 const ANTIGRAVITY_MCP_PATH = join(REPO_ROOT, '.agents', 'mcp_config.json');
+const COPILOT_MCP_PATH = join(REPO_ROOT, '.github', 'mcp.json');
 const CODEX_CONFIG_PATH = join(REPO_ROOT, '.codex', 'config.toml');
 const ENV_PATH = join(REPO_ROOT, '.env');
 const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
@@ -957,12 +959,14 @@ export async function detectAgents(options: {
 
   const piPath = join(home, '.pi', 'agent');
   const antigravityPath = join(home, '.gemini', 'antigravity-cli');
+  const copilotPath = join(home, '.copilot');
 
-  const [claudeDirectory, opencodeDirectory, piDirectory, antigravityDirectory] = await Promise.all([
+  const [claudeDirectory, opencodeDirectory, piDirectory, antigravityDirectory, copilotDirectory] = await Promise.all([
     stat(claudePath).then(s => s.isDirectory(), () => false),
     stat(opencodePath).then(s => s.isDirectory(), () => false),
     stat(piPath).then(s => s.isDirectory(), () => false),
     stat(antigravityPath).then(s => s.isDirectory(), () => false),
+    stat(copilotPath).then(s => s.isDirectory(), () => false),
   ]);
 
   return {
@@ -972,6 +976,7 @@ export async function detectAgents(options: {
     codexConfigured: existsSync(join(root, '.codex', 'config.toml')),
     pi: piDirectory || binaryExists('pi'),
     antigravity: antigravityDirectory || binaryExists('agy'),
+    copilot: copilotDirectory || binaryExists('copilot'),
   };
 }
 
@@ -980,7 +985,7 @@ export function parseAgentsEnv(raw = process.env.INSTALL_AGENTS): AgentId[] | nu
   const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
   const valid = new Set<AgentId>();
   for (const p of parts) {
-    if (p === 'claude-code' || p === 'opencode' || p === 'codex' || p === 'pi' || p === 'antigravity') { valid.add(p); }
+    if (p === 'claude-code' || p === 'opencode' || p === 'codex' || p === 'pi' || p === 'antigravity' || p === 'copilot') { valid.add(p); }
   }
   return [...valid];
 }
@@ -993,6 +998,7 @@ function detectedAgentIds(detected: AgentDetection): AgentId[] {
   if (detected.codexCli || detected.codexConfigured) { out.push('codex'); }
   if (detected.pi) { out.push('pi'); }
   if (detected.antigravity) { out.push('antigravity'); }
+  if (detected.copilot) { out.push('copilot'); }
   return out;
 }
 
@@ -1042,6 +1048,7 @@ async function askAgents(detected: AgentDetection, prior: AgentId[]): Promise<Ag
         { value: 'opencode', label: 'OpenCode', desc: desc(detected.opencode), checked: preset.includes('opencode') },
         { value: 'pi', label: 'Pi', desc: desc(detected.pi), checked: preset.includes('pi') },
         { value: 'antigravity', label: 'Antigravity', desc: desc(detected.antigravity), checked: preset.includes('antigravity') },
+        { value: 'copilot', label: 'GitHub Copilot CLI', desc: desc(detected.copilot), checked: preset.includes('copilot') },
       ],
       min: 1,
       minMsg: tr('Elige al menos uno: sin agente no hay a quién configurar.', 'Pick at least one: without an agent there is nothing to configure.'),
@@ -1114,9 +1121,9 @@ async function runPlaywrightStep(state: InstallState, forceKeys: Set<string>, la
  * `engram setup` argument list per agent. The agent slugs this installer
  * uses (claude-code / opencode / codex) are the slugs `engram setup` accepts.
  * Passing the agent explicitly skips its interactive menu. `engram setup` does
- * not name Pi or Antigravity, so those agents get a manual line printed instead.
+ * not name Pi, Antigravity or Copilot CLI, so those agents get a manual line printed instead.
  */
-export function engramSetupArgs(agent: Exclude<AgentId, 'pi' | 'antigravity'>): string[] {
+export function engramSetupArgs(agent: Exclude<AgentId, 'pi' | 'antigravity' | 'copilot'>): string[] {
   return agent === 'claude-code'
     ? ['setup', agent, '--protocol=slim']
     : ['setup', agent];
@@ -1144,6 +1151,16 @@ export const ENGRAM_ANTIGRAVITY_MANUAL = '{"mcpServers":{"engram":{"command":"en
 export function engramAntigravityNotice(agents: readonly AgentId[]): string | null {
   return agents.includes('antigravity')
     ? tr(`Antigravity: agrega Engram a mano en ~/.gemini/config/mcp_config.json, una vez por máquina: ${ENGRAM_ANTIGRAVITY_MANUAL}`, `Antigravity: add Engram by hand to ~/.gemini/config/mcp_config.json, once per machine: ${ENGRAM_ANTIGRAVITY_MANUAL}`)
+    : null;
+}
+
+/** Registers Engram at Copilot CLI's user level; the human edits it, because it is user config. */
+export const ENGRAM_COPILOT_MANUAL = '{"mcpServers":{"engram":{"type":"local","command":"engram","args":["mcp","--tools=agent"],"tools":["*"]}}}';
+
+/** The manual line for a Copilot CLI agent, or null without one. Printed on every run, like `engramPiNotice`. */
+export function engramCopilotNotice(agents: readonly AgentId[]): string | null {
+  return agents.includes('copilot')
+    ? tr(`Copilot CLI: agrega Engram a mano en ~/.copilot/mcp-config.json, una vez por máquina: ${ENGRAM_COPILOT_MANUAL}`, `Copilot CLI: add Engram by hand to ~/.copilot/mcp-config.json, once per machine: ${ENGRAM_COPILOT_MANUAL}`)
     : null;
 }
 
@@ -1218,7 +1235,7 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
     return;
   }
   if (!shouldRunStep(state, key, forceKeys) && !FORCE_ENGRAM) {
-    for (const notice of [engramPiNotice(agents), engramAntigravityNotice(agents)]) {
+    for (const notice of [engramPiNotice(agents), engramAntigravityNotice(agents), engramCopilotNotice(agents)]) {
       if (notice) { stepOut(step).info(notice); }
     }
     step.end('skipped', tr('ya conectado en una corrida anterior', 'already wired in an earlier run'));
@@ -1233,6 +1250,10 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
     }
     if (agent === 'antigravity') {
       out.info(engramAntigravityNotice([agent])!);
+      continue;
+    }
+    if (agent === 'copilot') {
+      out.info(engramCopilotNotice([agent])!);
       continue;
     }
     out.dim(`engram ${engramSetupArgs(agent).join(' ')}`);
@@ -1576,6 +1597,7 @@ export async function discoverRequiredEnvVars(
   const codexConfigPath = root === REPO_ROOT ? CODEX_CONFIG_PATH : join(root, '.codex', 'config.toml');
   const piMcpPath = root === REPO_ROOT ? PI_MCP_PATH : join(root, '.pi', 'mcp.json');
   const antigravityMcpPath = root === REPO_ROOT ? ANTIGRAVITY_MCP_PATH : join(root, '.agents', 'mcp_config.json');
+  const copilotMcpPath = root === REPO_ROOT ? COPILOT_MCP_PATH : join(root, '.github', 'mcp.json');
   if (agents.includes('claude-code') && existsSync(claudeMcpPath)) {
     const content = await readFile(claudeMcpPath, 'utf8');
     for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
@@ -1599,6 +1621,11 @@ export async function discoverRequiredEnvVars(
   }
   if (agents.includes('antigravity') && existsSync(antigravityMcpPath)) {
     const content = await readFile(antigravityMcpPath, 'utf8');
+    for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
+    collectFilterNames(content, seen);
+  }
+  if (agents.includes('copilot') && existsSync(copilotMcpPath)) {
+    const content = await readFile(copilotMcpPath, 'utf8');
     for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
     collectFilterNames(content, seen);
   }
@@ -2492,7 +2519,7 @@ function verifyExternalClis(state: InstallState): CliResult[] {
 export function migrateAgentIds(value: unknown): AgentId[] {
   if (!Array.isArray(value)) { return []; }
   return [...new Set(value.filter((agent): agent is AgentId =>
-    agent === 'claude-code' || agent === 'opencode' || agent === 'codex' || agent === 'pi' || agent === 'antigravity'))];
+    agent === 'claude-code' || agent === 'opencode' || agent === 'codex' || agent === 'pi' || agent === 'antigravity' || agent === 'copilot'))];
 }
 
 async function loadPriorState(): Promise<InstallState | null> {
@@ -3518,13 +3545,16 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   else if (!SKIP_JIRA && state.postInstall.jiraCheck !== 'completed') {
     next.push({ title: tr('Valida el manifiesto de Jira', 'Validate the Jira manifest'), cmd: 'bun run jira:check' });
   }
-  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : state.agents.includes('pi') ? 'pi' : 'agy';
+  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : state.agents.includes('pi') ? 'pi' : state.agents.includes('antigravity') ? 'agy' : 'copilot';
   next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún valor llega al shell del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no value reaches the agent\'s shell.'), cmd: opener });
   if (state.agents.includes('pi')) {
     next.push({ title: tr('Confía esta carpeta en Pi', 'Trust this folder in Pi'), text: tr('Sin esa confianza, Pi carga <code>AGENTS.md</code> y nada más: ni skills, ni MCP, ni el adaptador. Dentro de Pi: <code>/trust</code>.', 'Without it, Pi loads <code>AGENTS.md</code> and nothing else: no skills, no MCP, no adapter. Inside Pi: <code>/trust</code>.') });
   }
   if (state.agents.includes('antigravity')) {
     next.push({ title: tr('Confía esta carpeta en Antigravity', 'Trust this folder in Antigravity'), text: tr('Sin esa confianza, Antigravity no carga el MCP ni los hooks del proyecto. Te lo pregunta la primera vez que abres <code>agy</code> aquí.', 'Without it, Antigravity does not load the project MCP or hooks. It asks the first time you open <code>agy</code> here.') });
+  }
+  if (state.agents.includes('copilot')) {
+    next.push({ title: tr('Confía esta carpeta en Copilot CLI', 'Trust this folder in Copilot CLI'), text: tr('Sin esa confianza, Copilot no carga el MCP ni los hooks del proyecto. Copilot te lo pregunta la primera vez que lo abres aquí.', 'Without it, Copilot loads no project MCP or hooks. Copilot asks the first time you open it here.') });
   }
   next.push({ title: tr('Recorre el stack', 'Tour the stack'), text: tr('Explica el flujo de QA: sprint testing, documentación, automatización, regresión.', 'Explains the QA flow: sprint testing, documentation, automation, regression.'), cmd: '/agentic-qa-onboard' });
   next.push({ title: tr('Mapea tu proyecto', 'Map your project'), text: tr('Lee la app bajo prueba y genera el PRD, el SRS y el glosario.', 'Reads the app under test and generates the PRD, the SRS and the glossary.'), cmd: '/project-discovery' });
