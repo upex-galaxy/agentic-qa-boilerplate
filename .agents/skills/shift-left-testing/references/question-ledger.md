@@ -43,8 +43,11 @@ those to `escalate`.
 ## 2. Where the questions live: one living comment per Story
 
 Each Story carries at most one comment headed `## Open Questions`. It is written and rewritten only by
-`bun run jira:questions` (read `package.json` for the script); nobody edits it by hand, and the script
-refuses to overwrite a comment whose data block was edited. The comment shows each question with its stable
+`bun run jira:questions` (read `package.json` for the script); nobody edits it by hand. Every verb but
+`list` checks that the comment's visible text still matches what its data block renders: an edit to either
+(a PO typing an answer into the comment, a changed value in the data) makes it refuse with exit 4 and
+write nothing, and `list` shows the data with a warning. Restore the comment from its history, then record
+the change with the script (a PO's answer goes through `answer` or `approve`). The comment shows each question with its stable
 ID (`PO-NN` for the PO, `DEV-NN` for the Dev, never reused), its state, its proposal or answer, the basis,
 what it depends on and what it applies to, and ends with a machine-readable data block.
 
@@ -57,7 +60,7 @@ answer, and nothing is appended as a second dated section.
 | `add <KEY> --for po\|dev --question ... [--proposal] [--basis] [--blocking] [--depends-on] [--applies-to]` | record an escalated question |
 | `approve <KEY> <ID> --by <person> [--source <link>]` | the person accepted the proposal as the answer |
 | `answer <KEY> <ID> --text ... --by <person> [--source <link>]` | the person gave a different answer |
-| `resolve <KEY> <ID> --as followed\|decided --basis ... [--rejected ...]` | the agent resolved it from the record or a verified technical call; written as resolved by the agent, never as a person's sign-off |
+| `resolve <KEY> <ID> --as followed\|decided --basis ... [--rejected ...] [--answer ...]` | the agent resolved it from the record or a verified technical call; written as resolved by the agent, never as a person's sign-off |
 | `settle <KEY> <ID> --from <ID>` | another answer in the batch decided this one |
 | `revise <KEY> <ID> ...` | change an open question (wording, proposal, blocking, dependencies) |
 | `reopen <KEY> <ID> --reason ...` | send a closed question back to open, its answer kept as the proposal |
@@ -65,21 +68,24 @@ answer, and nothing is appended as a second dated section.
 
 Rules for the agent:
 
-- Record every admitted question: `add` then `resolve` for what it resolved, `add` alone for what it
-  escalates. The ledger is the audit trail of what the agent decided and on what basis.
+- Record every admitted question: `add` then `resolve` for what it resolved (`resolve` takes the answer
+  from the question's proposal, or from `--answer`), `add` alone for what it escalates. The ledger is the audit trail of what the agent decided and on what basis.
 - A question is `--blocking` when an AC cannot be written or tested without its answer.
 - `--by` names the person who gave the answer and `--source` links where they gave it (a comment, a
   meeting note). The account that ran the script is recorded on its own from the credentials.
 - Pass `--expect-updated <stamp>` from a fresh `list --json` on every write. Exit 3 means someone changed
   the comment in between: read it again and redo the change; never force it.
+- Exit codes: 0 done, 1 refused (a rule of the verb, or `gate` with a blocking question open), 2 usage,
+  3 changed since your read, 4 the comment was edited by hand or is unreadable.
 - Read the comment back after a write through the sync (`bun run jira:sync-issues get <KEY>
   --include-comments`), as Critical Rule #16 asks. The script also re-reads its own write.
 
 ## 3. The gate before Ready For Dev
 
 Before the `refined` transition (`./handoff-protocol.md` Step 5), run `bun run jira:questions gate <KEY>`.
-A FAIL leaves the Story in Shift-Left QA, with the open blocking questions listed in the handoff comment and
-the batch report. A Story with no ledger passes.
+A FAIL (exit 1) leaves the Story in Shift-Left QA, with the open blocking questions listed in the handoff
+comment and the batch report. Exit 4 also blocks the transition: the ledger cannot be trusted until it is
+restored. A Story with no ledger passes.
 
 ## 4. Precedent: a rule decided once is asked once
 

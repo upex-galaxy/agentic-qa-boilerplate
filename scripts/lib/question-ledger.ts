@@ -41,12 +41,16 @@ export function emptyLedger(): Ledger {
   return { version: 1, next: { po: 1, dev: 1 }, questions: [] };
 }
 
+export const EXIT_LEDGER_CORRUPT = 4;
+
 export class LedgerError extends Error {
   constructor(message: string, readonly exitCode = 1) {
     super(message);
     this.name = 'LedgerError';
   }
 }
+
+const corrupt = (message: string): LedgerError => new LedgerError(`${message}. Restore the comment from its history, then record the change with the script (an answer goes through answer or approve)`, EXIT_LEDGER_CORRUPT);
 
 function find(ledger: Ledger, id: string): Question {
   const q = ledger.questions.find(item => item.id === id.toUpperCase());
@@ -116,10 +120,11 @@ export function approveQuestion(ledger: Ledger, id: string, answeredBy: string, 
   return answerQuestion(ledger, id, q.proposal, answeredBy, source, actor, at);
 }
 
-export function resolveQuestion(ledger: Ledger, id: string, resolution: Resolution, basis: string, rejected: string | null, actor: Actor, at: string): Question {
+export function resolveQuestion(ledger: Ledger, id: string, resolution: Resolution, basis: string, rejected: string | null, actor: Actor, at: string, answer?: string): Question {
   const q = find(ledger, id);
   requireOpen(q, 'resolve');
-  if (!q.proposal) { throw new LedgerError(`${q.id} has no proposal; revise it with one before resolving`); }
+  if (answer?.trim()) { q.proposal = answer.trim(); }
+  if (!q.proposal) { throw new LedgerError(`${q.id} has no proposal; pass --answer or revise it with one before resolving`); }
   if (!basis.trim()) { throw new LedgerError('a resolution needs its basis (--basis)'); }
   if (resolution === 'decided' && !rejected?.trim()) { throw new LedgerError('a decided resolution needs the option it beat (--rejected)'); }
   Object.assign(q, { status: 'resolved', answer: q.proposal, answeredBy: `the agent (session of ${actor.name})`, basis: basis.trim(), resolution, rejected: rejected?.trim() || null });
@@ -174,10 +179,10 @@ export function gate(ledger: Ledger): { pass: boolean, blocking: Question[] } {
 export function parseLedger(raw: string): Ledger {
   let data: unknown;
   try { data = JSON.parse(raw); }
-  catch { throw new LedgerError('the ledger data block is not valid JSON; the comment was edited by hand'); }
+  catch { throw corrupt('the ledger data block is not valid JSON; the comment was edited by hand'); }
   const l = data as Ledger;
   if (l?.version !== 1 || !Array.isArray(l.questions) || typeof l.next?.po !== 'number' || typeof l.next?.dev !== 'number') {
-    throw new LedgerError('the ledger data block has an unknown shape; the comment was edited by hand');
+    throw corrupt('the ledger data block has an unknown shape; the comment was edited by hand');
   }
   return l;
 }
@@ -233,9 +238,19 @@ export function isLedgerComment(body: unknown): boolean {
   return first?.type === 'heading' && plainText(first).trim() === LEDGER_HEADING;
 }
 
-export function ledgerFromComment(body: unknown): Ledger {
+function visibleText(doc: AdfDoc): string {
+  const content = doc.content ?? [];
+  const end = content.findIndex(n => n.type === 'codeBlock');
+  return content.slice(0, end === -1 ? content.length : end).map(n => plainText(n).replace(/\s+/g, ' ').trim()).join('\n');
+}
+
+export function ledgerFromComment(body: unknown, options: { allowHandEdits?: boolean } = {}): Ledger {
   const doc = body as AdfDoc;
   const block = [...(doc.content ?? [])].reverse().find(n => n.type === 'codeBlock');
-  if (!block) { throw new LedgerError('the Open Questions comment has no ledger data block; it was edited by hand'); }
-  return parseLedger(plainText(block));
+  if (!block) { throw corrupt('the Open Questions comment has no ledger data block; it was edited by hand'); }
+  const ledger = parseLedger(plainText(block));
+  if (!options.allowHandEdits && visibleText(doc) !== visibleText(renderLedger(ledger))) {
+    throw corrupt('the Open Questions comment was edited by hand: its text no longer matches its data block, so nothing is read or written from it');
+  }
+  return ledger;
 }

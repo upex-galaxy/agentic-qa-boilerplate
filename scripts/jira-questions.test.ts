@@ -102,8 +102,38 @@ describe('jira:questions ledger', () => {
     const block = doc.content.find(n => n.type === 'codeBlock')!;
     block.content = [{ type: 'text', text: '{ broken' }];
     const io = fakeIO([{ id: 'c1', body: doc, updated: 't0' }]);
-    expect(await run(['add', 'BK-1', '--for', 'po', '--question', 'Currency?'], io)).toBe(1);
+    expect(await run(['add', 'BK-1', '--for', 'po', '--question', 'Currency?'], io)).toBe(4);
     expect(io.writes).toBe(0);
+  });
+
+  test('an edit to the visible text is refused with exit 4, and gate fails closed with 4, not 1', async () => {
+    const io = fakeIO();
+    await run(['add', 'BK-1', '--for', 'po', '--question', 'Currency?', '--proposal', 'USD', '--blocking'], io);
+    const doc = io.store[0].body as ReturnType<typeof renderLedger>;
+    const list = doc.content.find(n => n.type === 'bulletList')!;
+    list.content![0].content![0].content!.push({ type: 'text', text: ' PO: use EUR' });
+    const writes = io.writes;
+    expect(await run(['approve', 'BK-1', 'PO-01', '--by', 'Pat (PO)'], io)).toBe(4);
+    expect(await run(['gate', 'BK-1'], io)).toBe(4);
+    expect(io.writes).toBe(writes);
+    expect(await run(['list', 'BK-1'], io)).toBe(0);
+    expect(io.lines.some(l => l.includes('WARNING the comment was edited by hand'))).toBe(true);
+  });
+
+  test('an edit to the data block that keeps the JSON valid is refused too', async () => {
+    const io = fakeIO();
+    await run(['add', 'BK-1', '--for', 'po', '--question', 'Currency?', '--blocking'], io);
+    const doc = io.store[0].body as ReturnType<typeof renderLedger>;
+    const block = doc.content.find(n => n.type === 'codeBlock')!;
+    block.content = [{ type: 'text', text: block.content![0].text!.replace('"blocking": true', '"blocking": false') }];
+    expect(await run(['gate', 'BK-1'], io)).toBe(4);
+  });
+
+  test('resolve --answer records the answer without a prior proposal', async () => {
+    const io = fakeIO();
+    await run(['add', 'BK-1', '--for', 'po', '--question', 'Max length?'], io);
+    expect(await run(['resolve', 'BK-1', 'PO-01', '--as', 'followed', '--basis', 'Epic product rule', '--answer', '5000 characters'], io)).toBe(0);
+    expect(ledgerOf(io).questions[0].answer).toBe('5000 characters');
   });
 
   test('usage errors exit 2', async () => {

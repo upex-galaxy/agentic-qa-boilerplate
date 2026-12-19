@@ -8,7 +8,7 @@
  *                 [--blocking] [--depends-on ID,ID] [--applies-to AC-1,AC-2]
  *   answer  <KEY> <ID> --text <text> --by <person> [--source <url>]
  *   approve <KEY> <ID> --by <person> [--source <url>]      the proposal becomes the answer
- *   resolve <KEY> <ID> --as followed|decided --basis <text> [--rejected <text>]
+ *   resolve <KEY> <ID> --as followed|decided --basis <text> [--rejected <text>] [--answer <text>]
  *   settle  <KEY> <ID> --from <ID> [--note <text>]           another answer decided this one
  *   revise  <KEY> <ID> [--question] [--proposal] [--basis] [--blocking|--non-blocking]
  *                 [--depends-on] [--applies-to]
@@ -17,7 +17,9 @@
  *
  * Every write takes `--expect-updated <timestamp>` (from `list --json`): when the
  * comment changed since that read, nothing is written and the exit code is 3.
- * `--dry-run` prints the comment it would write. The recorder of each change is
+ * `--dry-run` prints the comment it would write. Exit 4 means the comment was
+ * edited by hand (its text or its data no longer match) or is unreadable: nothing
+ * is written, and `gate` fails closed. The recorder of each change is
  * the account the credentials belong to (`/rest/api/3/myself`), never typed.
  */
 
@@ -31,6 +33,7 @@ import {
   answerQuestion,
   approveQuestion,
   emptyLedger,
+  EXIT_LEDGER_CORRUPT,
   gate,
   isLedgerComment,
   LedgerError,
@@ -76,6 +79,7 @@ const OPTIONS = {
   'from': { type: 'string' },
   'note': { type: 'string' },
   'reason': { type: 'string' },
+  'answer': { type: 'string' },
   'help': { type: 'boolean', short: 'h' },
 } as const;
 
@@ -112,10 +116,19 @@ export async function run(argv: string[], io: LedgerIO): Promise<number> {
   try {
     const key = need(keyArg, 'STORY-KEY (positional)').toUpperCase();
     const existing = (await io.comments(key)).find(c => isLedgerComment(c.body)) ?? null;
-    const ledger: Ledger = existing ? ledgerFromComment(existing.body) : emptyLedger();
+    const ledger: Ledger = existing ? ledgerFromComment(existing.body, { allowHandEdits: verb === 'list' }) : emptyLedger();
 
     if (verb === 'list') {
-      if (v.json) { io.out(JSON.stringify({ key, commentId: existing?.id ?? null, updated: existing?.updated ?? null, ledger }, null, 2)); }
+      let handEdited = false;
+      if (existing) {
+        try { ledgerFromComment(existing.body); }
+        catch { handEdited = true; }
+      }
+      if (v.json) { io.out(JSON.stringify({ key, commentId: existing?.id ?? null, updated: existing?.updated ?? null, handEdited, ledger }, null, 2)); }
+      else if (handEdited) {
+        io.out(`${key}: WARNING the comment was edited by hand; its data block is shown, and every write and gate refuse it (exit ${EXIT_LEDGER_CORRUPT})`);
+        for (const q of ledger.questions) { io.out(summary(q)); }
+      }
       else if (ledger.questions.length === 0) { io.out(`${key}: no Open Questions comment yet`); }
       else { for (const q of ledger.questions) { io.out(summary(q)); } }
       return 0;
@@ -151,7 +164,7 @@ export async function run(argv: string[], io: LedgerIO): Promise<number> {
       case 'resolve': {
         const as = need(v.as, 'as');
         if (as !== 'followed' && as !== 'decided') { throw new LedgerError('--as is followed or decided', 2); }
-        changed = resolveQuestion(ledger, id, as, need(v.basis, 'basis'), v.rejected ?? null, actor, at);
+        changed = resolveQuestion(ledger, id, as, need(v.basis, 'basis'), v.rejected ?? null, actor, at, v.answer);
         break;
       }
       case 'settle':
