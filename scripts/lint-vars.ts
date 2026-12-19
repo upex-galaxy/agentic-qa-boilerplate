@@ -143,6 +143,9 @@ interface DeclaredVars {
   envCatalog: Map<string, Set<string>>
 }
 
+// A list read directly by skills; while null it would look like a scalar {{VAR}} leaf.
+const STRUCTURED_LIST_KEYS = new Set(['qa.critical_components']);
+
 function loadDeclaredVariables(yamlPath: string): DeclaredVars {
   if (!existsSync(yamlPath)) {
     console.error(`FATAL: ${yamlPath} does not exist. Run Session 1 first.`);
@@ -204,6 +207,7 @@ function loadDeclaredVariables(yamlPath: string): DeclaredVars {
     if (sectionVal && typeof sectionVal === 'object' && !Array.isArray(sectionVal)) {
       for (const [leafKey, leafVal] of Object.entries(sectionVal as Record<string, unknown>)) {
         if (leafVal !== null && typeof leafVal === 'object') { continue; }
+        if (STRUCTURED_LIST_KEYS.has(`${sectionName}.${leafKey}`)) { continue; }
         flat.add(leafKey.toUpperCase());
       }
     }
