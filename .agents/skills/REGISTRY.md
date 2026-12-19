@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-18T21:39:50.642Z`
+> Generated: `2026-12-19T00:36:12.668Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -8,7 +8,7 @@ This file is the per-session compact-rules cache for the Skill Resolver protocol
 The orchestrator copies one or more `## Skill: <slug>` blocks below into every subagent briefing under `## Project Standards (auto-resolved)`.
 Subagents trust those compact rules and only read the full SKILL.md when explicitly instructed.
 
-Skills indexed: 30
+Skills indexed: 31
 
 ---
 ## Skill: acli
@@ -374,6 +374,25 @@ Skills indexed: 30
 **Read full SKILL.md when**: building a briefing that must explain the methodology to a subagent, answering "why" questions about the ladder or the stages, or checking which invariant a proposed shortcut violates.
 
 > Source: `.agents/skills/iql-context/SKILL.md` · phase: `unknown` · kind: `context` · extraction strategy: A
+
+---
+
+## Skill: issue-attention
+
+**Purpose**: Issue attention on this repository's GitHub issues: tell the author the issue is being worked, link the PR, close it on merge, keep one s...
+
+**Compact Rules**:
+- Comment in English, mention the author as `@<login>`, keep it to one to three lines. The bodies are in `references/comment-templates.md`.
+- Redact every comment with `upstream-feedback.md` §3: no Jira keys, no hosts from `.agents/project.yaml`, nothing from `.env` or `.context/PBI/`, no customer data, no internal paths outside the repo, no session labels.
+- An issue carries exactly one `status:*` label. Every label change adds the new one and removes the old one in the same `gh issue edit`.
+- Post comments and labels without asking (owner decision above). Pushing and merging still follow `git_strategy` and `edd`; this skill never merges.
+- The PR body carries `Fixes #<n>`, one line per issue it closes.
+- A write is done only when `gh issue view` shows it (Critical Rule #16). The URL a command prints is a receipt, not proof.
+- While building or testing this skill, comment on and label no real issue. A dry run prints the commands instead.
+
+**Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
+
+> Source: `.agents/skills/issue-attention/SKILL.md` · phase: `unknown` · kind: `workflow` · extraction strategy: A
 
 ---
 
