@@ -42,6 +42,7 @@ qa:
   qa_artifact_label: QA-Artifact
   deferral:
     label: not-fully-tested
+  critical_components: null
   qa_epics:
     master_test_plan_epic:
       name: QA Master Test Plan
