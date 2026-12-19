@@ -515,10 +515,11 @@ bun run setup:doctor --json   # env_var_scopes[] y harness_level_mcps para un ag
         (<code>.pi/extensions/agentic-qa.js</code>) rechaza la lectura directa de
         <code>.env*</code> (no de <code>.env.example</code> ni de los schemas), de
         <code>.auth/**</code> y de <code>.claude/settings.local.json</code>, y los comandos tipo
-        <code>printenv</code>. Es un cinturón de seguridad: variantes por shell como
-        <code>cat .env</code> pasan, los hijos en segundo plano de <code>pi-subagents</code> no se
-        probaron, y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene.
-        Antigravity tampoco admite una lista de denegados en el repo (los permisos viven solo en
+        <code>printenv</code>. Es un cinturón de seguridad: también rechaza los comandos de shell
+        que leen un archivo secreto (<code>cat .env</code>), pero no los que llegan a él sin
+        escribir su nombre; los hijos en segundo plano de <code>pi-subagents</code> no se probaron,
+        y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene. Antigravity
+        tampoco admite una lista de denegados en el repo (los permisos viven solo en
         <code>~/.gemini/antigravity-cli/settings.json</code>): su hook <code>PreToolUse</code>
         (<code>.agents/hooks.json</code>) aplica el mismo rechazo, con el mismo límite de cinturón
         de seguridad. Copilot CLI tampoco tiene configuración de denegados: su hook
