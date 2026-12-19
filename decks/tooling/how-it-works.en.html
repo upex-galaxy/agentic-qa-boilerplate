@@ -858,7 +858,7 @@ h4,.h4{font-size:22px;line-height:1.3;font-weight:600;margin:0 0 8px}
     <div class="grid g2 mt-m" style="gap:28px;align-items:start">
       <div class="card card-accent">
         <p class="lbl">Local servers: one set, one format per host</p>
-        <p class="small mt-s">Only local (stdio) servers are committed in the repo. The canonical set is the one <span class="mono">.mcp.json</span> declares, and each one must also exist in <span class="mono">opencode.jsonc</span>, <span class="mono">.codex/config.toml</span>, <span class="mono">.pi/mcp.json</span> and <span class="mono">.agents/mcp_config.json</span> with the same <span class="mono">.env</span> dependencies. <span class="mono">bun run agents:compat:check</span> compares them normalized.</p>
+        <p class="small mt-s">Only local (stdio) servers are committed in the repo. The canonical set is the one <span class="mono">.mcp.json</span> declares, and each one must also exist in <span class="mono">opencode.jsonc</span>, <span class="mono">.codex/config.toml</span>, <span class="mono">.pi/mcp.json</span>, <span class="mono">.agents/mcp_config.json</span> and <span class="mono">.github/mcp.json</span> with the same <span class="mono">.env</span> dependencies. <span class="mono">bun run agents:compat:check</span> compares them normalized.</p>
       </div>
       <div class="card">
         <p class="lbl">Remote: at harness level</p>

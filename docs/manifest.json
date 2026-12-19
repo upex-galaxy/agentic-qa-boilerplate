@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T00:03:28.835Z",
+  "generatedAt": "2026-12-19T01:03:58.212Z",
   "children": [
     {
       "type": "folder",
@@ -156,7 +156,7 @@
               "type": "page",
               "path": "core/fundamentos/harness.html",
               "title": "Harness engineering",
-              "description": "Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex, Pi y Antigravity, y qué gates impiden que se desincronice.",
+              "description": "Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI, y qué gates impiden que se desincronice.",
               "order": 30
             },
             {

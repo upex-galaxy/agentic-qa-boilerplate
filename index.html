@@ -1484,9 +1484,9 @@
             <p class="eyebrow">03 · Compatibilidad</p>
             <h2>Un solo origen, todos los harnesses</h2>
             <p>
-              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop), Pi y Antigravity.
-              No hay una copia de las instrucciones ni una carpeta de skills por harness: hay una
-              sola fuente y adaptadores finos donde los hosts realmente difieren.
+              El repo corre igual en Claude Code, OpenCode, Codex (CLI y Desktop), Pi, Antigravity y
+              GitHub Copilot CLI. No hay una copia de las instrucciones ni una carpeta de skills por
+              harness: hay una sola fuente y adaptadores finos donde los hosts realmente difieren.
             </p>
           </div>
 
@@ -1497,7 +1497,7 @@
                 class="diagram d-harness"
                 viewBox="0 0 720 454"
                 role="img"
-                aria-label="Claude Code, OpenCode, Codex, Pi y Antigravity convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex, Pi y Antigravity la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
+                aria-label="Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI convergen en una sola fuente: AGENTS.md y .agents/skills/. OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI la leen nativo; Claude Code entra por un shim generado. Los adaptadores generados (hook, MCP y alias de skills) se verifican con bun run agents:compat:check."
               >
                 <defs>
                   <marker
@@ -1557,8 +1557,8 @@
             </div>
             <figcaption>
               Todas las flechas entran al mismo bloque. Lo único que cambia por host es el formato
-              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex, Pi y Antigravity
-              leen
+              de config de MCP y cómo llega a las instrucciones: OpenCode, Codex, Pi, Antigravity y
+              Copilot CLI leen
               <code>AGENTS.md</code> nativo, Claude Code lo alcanza por un shim de una línea. Todo
               lo generado se verifica en el pre-push.
             </figcaption>
