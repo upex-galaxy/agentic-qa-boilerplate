@@ -66,11 +66,8 @@ Description section template:
 ### Clarified Business Rules
 {Any rule extracted from Phase 2 Story Quality Analysis that the original Story did not state explicitly.}
 
-### Critical Questions for PO
-{Numbered list — copy verbatim from shift-left-refinement.md §Critical Questions for PO.}
-
-### Technical Questions for Dev
-{Numbered list — copy verbatim from §Technical Questions for Dev.}
+### Open Questions for PO / Dev
+Tracked in the `## Open Questions` comment on this Story: {n open, m blocking}.
 
 > Full refinement (Phases 1-5, coverage outlines, risk + data feasibility) lives in the ATP — the `{{jira.acceptance_test_plan}}` field (Step 2; `/sprint-testing` Stage 1 later materializes it as the Test Plan issue).
 ```
@@ -82,6 +79,8 @@ Description section template:
 ```
 
 Read the current description first (from the synced `.md`), then append. Overwriting would destroy the PO's original text.
+
+The PO and Dev questions themselves are not copied here. They live, with their IDs and state, in the Story's single `## Open Questions` comment that Phase 2 keeps through `bun run jira:questions` (`./question-ledger.md` §2). On a re-refinement, replace this section's line with the current counts instead of appending a second dated section.
 
 ### Step 2: populate the ATP (field-first, both modalities)
 
@@ -173,7 +172,9 @@ Both labels are appended and never replaced. If the Story already carries an old
 
 > **Guardrail**: the Story never advances beyond `{{jira.status.story.ready_for_dev}}`. Sprint commitment and dev start belong to the PO and the dev lead.
 
-Read the current status, then transition along the shortest valid path to `ready_for_dev`:
+Read the current status, then transition along the shortest valid path to `ready_for_dev`.
+
+Before the `refined` leg, run `bun run jira:questions gate {STORY_KEY}` (`./question-ledger.md` §3). A FAIL stops the Story at `{{jira.status.story.shift_left_qa}}` (apply `analyze` from backlog, not `refined`); the handoff comment and the batch report list the blocking questions still open. A Story with no ledger passes.
 
 | Current status | Transitions to apply | Resolved IDs |
 |----------------|----------------------|--------------|
@@ -189,9 +190,10 @@ Pseudocode:
 [ISSUE_TRACKER_TOOL] read status: {STORY_KEY}    # trivial status-only lookup — acli search OK
 if status == backlog:
     [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.analyze}}    # -> shift_left_qa
-    [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}   # -> ready_for_dev
+    gate = bun run jira:questions gate {STORY_KEY}                       # exit 1 = blocking question open
+    if gate passes: [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}   # -> ready_for_dev
 elif status == shift_left_qa:
-    [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}   # -> ready_for_dev
+    if gate passes: [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}   # -> ready_for_dev
 elif status == ready_for_dev:
     # noop — already at target
 elif status is past ready_for_dev (any later status in .agents/jira-workflows.json):

@@ -99,7 +99,7 @@ question is already answered. Sources, nearest first:
 | 1 | This run's own record | the session's `plan.md` and `progress.md` (`./session-management.md`); in a fleet, the brief, the shared brief and every conductor reply in the mailbox |
 | 2 | Owner decision files | `.session/decisions/*.json` in the primary checkout. Read the whole file whose topic matches, not only the id you expect |
 | 3 | Test-architecture records | `.context/ADR/` (`./adr-doctrine.md`): runner, fixtures, isolation, auth-in-tests, selector contract, flake policy |
-| 4 | The ticket and its neighbours | through the synced cache, never `acli view` for content: `bun run jira:sync-issues get <KEY> --include-comments`, then the Story's `comments.md`, `acceptance-criteria.md`, `acceptance-test-plan.md`, the Epic's `module-context.md`, and the sibling Stories. A PO or Dev answer to a Shift-Left question lives in a comment, and a ruling on a sibling usually governs the whole batch |
+| 4 | The ticket and its neighbours | through the synced cache, never `acli view` for content: `bun run jira:sync-issues get <KEY> --include-comments`, then the Story's `comments.md`, `acceptance-criteria.md`, `acceptance-test-plan.md`, the Epic's `module-context.md` (its `### Product rules` are PO precedents), the Story's `## Open Questions` comment, and the sibling Stories. A PO or Dev answer to a Shift-Left question lives in a comment, and a ruling on a sibling usually governs the whole batch |
 | 5 | AI rulings on the SUT's tickets | read with source 4; handled by §3.1 |
 | 6 | Engram | `mem_search` with two or three keywords from the shape of the question (search is lexical: `AGENTS.md` §12): cross-session conventions and gotchas |
 | 7 | The owning skill | its `SKILL.md` and the `references/` for the stage you are in |
@@ -245,7 +245,8 @@ write up what it decided.
 | Scope of the decision | Where it goes |
 |---|---|
 | this session only | the session's `progress.md` entry (`./session-management.md` §7) |
-| one ticket, needed by the team or another machine | the artifact the stage already writes for that ticket: the ATP, the ATR, the QA comment. Jira is the shared record; `.session/` alone is not |
+| one ticket, needed by the team or another machine | the artifact the stage already writes for that ticket: the ATP, the ATR, the QA comment, and at Shift-Left the Story's `## Open Questions` comment (`shift-left-testing/references/question-ledger.md`). Jira is the shared record; `.session/` alone is not |
+| a PO rule that governs several Stories of one module | the Epic's `## Module Context (QA)` section, under `### Product rules`, added without overwriting anyone's text (`shift-left-testing/references/question-ledger.md` §4). The sync brings it down to `module-context.md`, source 4 above. Never a committed `.context/` file: the business record lives in the tracker |
 | a fleet task | the worker's report to the conductor, which keeps the run's decision file |
 | an owner decision batch | `.session/decisions/<topic>-<date>.json`, the file §2 source 2 reads |
 | a test-architecture decision that passes the three gates of `./adr-doctrine.md` §1 | an ADR as well (`./adr-doctrine.md`): the log says a call was made, the ADR records the invariant |

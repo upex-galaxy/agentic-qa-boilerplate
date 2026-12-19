@@ -74,6 +74,7 @@
     "installer:manifest:check": "bun scripts/installer-manifest-check.ts",
     "issues:weekly-digest": "bun scripts/weekly-issue-digest.ts",
     "jira:check": "bun scripts/check-jira-setup.ts",
+    "jira:questions": "bun scripts/jira-questions.ts",
     "jira:baseline": "bun scripts/check-jira-baseline.ts",
     "jira:sync-fields": "bun scripts/sync-jira-fields.ts",
     "jira:sync-issues": "bun scripts/sync-jira-issues.ts",
