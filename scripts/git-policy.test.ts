@@ -58,6 +58,7 @@ import {
   EDD_CHECK,
   eddGateReady,
   effectiveForApply,
+  enforceAdminsFinding,
   EVIDENCE_ACTIONS_POLICY,
   evidenceGuard,
   evidenceWorkflowWarning,
@@ -2004,5 +2005,62 @@ describe('the Actions policy that lets evidence.yml run on pull_request_target: 
     const r = captured(() => verify(gs(), 'o/r', false, host));
     expect(r.out).not.toContain('✖ repo.pull_request_target');
     expect(r.out).toContain('▲ repo.pull_request_target');
+  });
+});
+
+describe('classic protection: enforce_admins is the admin bypass of a branch no ruleset governs', () => {
+  test('a declared bypass that classic protection enforces away is drift on <branch>.enforce_admins', () => {
+    expect(enforceAdminsFinding('main', true, { enforce_admins: { enabled: true } })).toEqual({ severity: 'drift', field: 'main.enforce_admins', declared: 'false (admin_bypass: true)', enforced: 'true' });
+    expect(enforceAdminsFinding('dev', false, { enforce_admins: { enabled: false } })?.field).toBe('dev.enforce_admins');
+  });
+
+  test('a matching value is no finding', () => {
+    expect(enforceAdminsFinding('main', true, { enforce_admins: { enabled: false } })).toBeNull();
+    expect(enforceAdminsFinding('main', false, { enforce_admins: { enabled: true } })).toBeNull();
+  });
+
+  test('an unread value is UNKNOWN, never drift', () => {
+    const f = enforceAdminsFinding('main', false, null);
+    expect(f?.severity).toBe('info');
+    expect(f?.unknown).toBe(true);
+  });
+
+  function classicHost(enforceAdmins: boolean, configured = true): PolicyHost {
+    const bodies: Record<string, unknown> = {
+      'repos/o/r': { allow_auto_merge: false, visibility: 'private', default_branch: 'main' },
+      'repos/o/r/branches/main/protection': { enforce_admins: { enabled: enforceAdmins } },
+    };
+    return {
+      read: path => (Object.hasOwn(bodies, path) ? bodies[path] : null),
+      classic: () => (configured ? 0 : 1),
+      send: () => ({ ok: true, error: '' }),
+      codeowners: false,
+      evidence: null,
+    };
+  }
+  function captured(fn: () => number): { code: number, out: string } {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
+    try { return { code: fn(), out: stripVTControlCharacters(lines.join('\n')) }; }
+    finally { spy.mockRestore(); }
+  }
+
+  test('verify on a classic-only repo lists an accepted enforce_admins divergence under ACCEPTED', () => {
+    const accepted: AcceptedDivergence = { field: 'main.enforce_admins', reason: 'promotion is a fast-forward mirror push' };
+    const gs = strategy({ admin_bypass: false, accepted_divergences: [accepted] });
+    const r = captured(() => verify(gs, 'o/r', false, classicHost(false)));
+    expect(r.out).toContain('ACCEPTED (1)');
+    expect(r.out).toContain('main.enforce_admins');
+    expect(r.out).not.toContain('STALE');
+  });
+
+  test('verify reports the same divergence as drift until it is accepted', () => {
+    const r = captured(() => verify(strategy({ admin_bypass: false }), 'o/r', false, classicHost(false)));
+    expect(r.out).toMatch(/DRIFT \(\d+\):[\s\S]*main\.enforce_admins/);
+  });
+
+  test('without classic protection there is no enforce_admins finding', () => {
+    const r = captured(() => verify(strategy({ admin_bypass: false }), 'o/r', false, classicHost(false, false)));
+    expect(r.out).not.toContain('enforce_admins');
   });
 });

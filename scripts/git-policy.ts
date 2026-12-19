@@ -1570,6 +1570,26 @@ interface HostReading {
   branch: string
   rulesetRules: Rule[]
   classicStatus: 'configured' | 'not-configured' | 'forbidden'
+  classicProtection: unknown | null
+}
+
+/** Classic `enforce_admins: false` is the admin bypass of a branch no ruleset governs. */
+export function enforceAdminsFinding(branch: string, declaredBypass: boolean, protection: unknown): Finding | null {
+  const enabled = (protection as { enforce_admins?: { enabled?: unknown } } | null)?.enforce_admins?.enabled;
+  const field = `${branch}.enforce_admins`;
+  const declared = `${String(!declaredBypass)} (admin_bypass: ${String(declaredBypass)})`;
+  if (typeof enabled !== 'boolean') {
+    return {
+      severity: 'info',
+      unknown: true,
+      field,
+      declared,
+      enforced: 'UNKNOWN — classic protection is configured but `enforce_admins` was not served',
+      note: 'Not counted as drift: absence of data is not data.',
+    };
+  }
+  if (enabled !== declaredBypass) { return null; }
+  return { severity: 'drift', field, declared, enforced: String(enabled) };
 }
 
 /**
@@ -1624,7 +1644,8 @@ function readHost(host: PolicyHost, slug: string, branch: string): HostReading {
   const rules = (host.read(`repos/${slug}/rules/branches/${branch}`) as Rule[] | null) ?? [];
   const code = host.classic(`repos/${slug}/branches/${branch}/protection`);
   const classicStatus = code === 0 ? 'configured' : code === 1 ? 'not-configured' : 'forbidden';
-  return { branch, rulesetRules: rules, classicStatus };
+  const classicProtection = classicStatus === 'configured' ? host.read(`repos/${slug}/branches/${branch}/protection`) : null;
+  return { branch, rulesetRules: rules, classicStatus, classicProtection };
 }
 
 export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: PolicyHost = liveHost()): number {
@@ -1685,6 +1706,8 @@ export function verify(gs: GitStrategy, slug: string, stamp: boolean, host: Poli
     }
     if (reading.classicStatus === 'configured') {
       console.log(`  ${pc.yellow('classic branch protection ALSO configured')} — two mechanisms union on this branch`);
+      const adminsFinding = enforceAdminsFinding(branch, bg.policy?.admin_bypass === true, reading.classicProtection);
+      if (adminsFinding !== null) { findings.push(adminsFinding); }
     }
 
     // --- direct push ---

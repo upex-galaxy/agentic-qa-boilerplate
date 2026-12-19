@@ -156,7 +156,7 @@ A rewrite to `evidence` needs the evidence gate, `bun run edd`: its script file 
 
 Organisation-level rulesets: org-level rulesets may be unavailable on the repo's plan (`GET /orgs/{org}/rulesets` answers `403` there), so the unit of configuration here is the repository. A team that later gets org rulesets should treat this tool as the per-repo layer beneath them.
 
-Classic branch protection: `verify` reads it, because a `404` on `branches/{b}/protection` means "not configured through that mechanism", never "unprotected". `apply` does not write it, because mixing both mechanisms on one branch produces a union nobody can reason about.
+Classic branch protection: `verify` reads it, because a `404` on `branches/{b}/protection` means "not configured through that mechanism", never "unprotected". `apply` does not write it, because mixing both mechanisms on one branch produces a union nobody can reason about. Where classic protection is configured, `verify` compares its `enforce_admins` with `policy.admin_bypass` as `<branch>.enforce_admins` (`enforce_admins: false` is the admin bypass), so a classic-only repo can accept that divergence like any other field.
 
 
 ## 4. The loosening guard
