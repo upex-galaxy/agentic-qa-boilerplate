@@ -1,4 +1,5 @@
 import { agentContextLines, rearmRoutes, routeLines, sessionLaunched } from '../../.agents/hooks/personality-reinject.mjs';
+import { opencodeSecretBlockReason } from '../../.agents/hooks/secret-block.mjs';
 
 // OpenCode has no command hook: the plugin imports the shared emitter and
 // pushes the same lines (`AGENT IDENTITY:`, `ORCA:` when the
@@ -38,6 +39,11 @@ import { agentContextLines, rearmRoutes, routeLines, sessionLaunched } from '../
 // folder the session opened). The identity line and the route state both
 // resolve from it.
 //
+// The secret block of Critical Rule #1 runs before every tool, on both
+// generations (`tool.execute.before` on OpenCode 1, `ctx.tool.hook('execute.before')`
+// on OpenCode 2): a throw refuses the call. It backs the `permission` block of
+// `opencode.jsonc`, whose wildcards cannot tell `cat .env` from `cat .env.example`.
+//
 // Plain object on purpose (no `Plugin.define` import): this repo does not
 // depend on the plugin SDK, and the loader reads the shape, not the helper.
 // See https://opencode.ai/v2/docs/build/plugins/migrate-v1.
@@ -69,6 +75,10 @@ export default {
   // OpenCode 2.
   async setup(ctx) {
     const repoRoot = checkoutOfLocation(ctx?.location);
+    await ctx.tool?.hook('execute.before', (event) => {
+      const reason = opencodeSecretBlockReason(event?.tool, event?.input);
+      if (reason) { throw new Error(reason); }
+    });
     await ctx.session.hook('prompt', (event) => {
       const sessionId = event?.sessionID ?? '';
       const prompt = typeof event?.prompt?.text === 'string' ? event.prompt.text : '';
@@ -94,6 +104,10 @@ export default {
     // The checkout whose AGENTS.md the session loaded; the emitter falls back to the cwd.
     const repoRoot = typeof ctx?.worktree === 'string' && ctx.worktree ? ctx.worktree : undefined;
     return {
+      'tool.execute.before': async (input, output) => {
+        const reason = opencodeSecretBlockReason(input?.tool, output?.args);
+        if (reason) { throw new Error(reason); }
+      },
       'chat.message': async (input, output) => {
         const sessionId = input?.sessionID ?? '';
         const prompt = promptOf(output?.parts);

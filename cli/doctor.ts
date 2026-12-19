@@ -45,6 +45,7 @@ import {
 } from './lib/agent-compatibility-contracts.ts';
 import {
   checkAgentCompatibility,
+  claudeMdShadows,
   describeAliasStatus,
   groupCompatibilityErrors,
   missingHarnessFiles,
@@ -261,7 +262,8 @@ export interface AgentCompatibilityDiagnostic {
   notes: string[]
   instructions: {
     agents_md: boolean
-    claude_shim: boolean
+    /** No root `CLAUDE.md` hides `AGENTS.md` (absent, or one that imports it). */
+    claude_md: boolean
     canonical_skills: boolean
     claude_alias: boolean
   }
@@ -567,7 +569,7 @@ export function diagnoseAgentCompatibility(
   const hasMcpError = (needle: string): boolean => mcpErrors.some(error => error.includes(needle));
   const codexConfigExists = existsSync(join(root, '.codex', 'config.toml'));
   const codexHooksExist = existsSync(join(root, '.codex', 'hooks.json'));
-  const claudeShimError = canonicalErrors.some(error => error.includes('CLAUDE.md'));
+  const claudeMdError = canonicalErrors.some(error => error.includes('CLAUDE.md'));
   const agentsError = canonicalErrors.some(error => error.includes('Canonical instructions'));
   const skillsError = canonicalErrors.some(error => error.includes('Canonical skills'));
 
@@ -581,7 +583,7 @@ export function diagnoseAgentCompatibility(
     notes: compatibility.notes,
     instructions: {
       agents_md: !agentsError,
-      claude_shim: !claudeShimError,
+      claude_md: !claudeMdError,
       canonical_skills: !skillsError,
       claude_alias: compatibility.alias.status === 'valid' || compatibility.alias.status === 'not-used',
     },
@@ -1577,6 +1579,18 @@ export async function runDoctor(): Promise<DoctorReport> {
     report.warnings.push({ type: 'shell_command', target: 'bun run agents:compat:check', hint: warning });
   }
 
+  // Claude Code reads AGENTS.md only while no CLAUDE.md or CLAUDE.local.md sits
+  // in the checkout or above it: a stray one silently drops the instructions.
+  if (agentCompatibility.harnesses.includes('claude')) {
+    for (const shadow of claudeMdShadows(REPO_ROOT)) {
+      report.warnings.push({
+        type: 'shell_command',
+        target: shadow,
+        hint: 'Claude Code reads this file INSTEAD of AGENTS.md (code.claude.com/docs/en/memory). Move or delete it, or import AGENTS.md from it with an `@AGENTS.md` line.',
+      });
+    }
+  }
+
   if (!agentCompatibility.file_correct) {
     report.pending_actions.push({
       type: 'shell_command',
@@ -1622,7 +1636,7 @@ function printHuman(report: DoctorReport): void {
     ['Harnesses in use', compat.harnesses.map(h => HARNESS_LABEL[h]).join(', ')],
     ['.mcp.json', fileRow(report.mcp_json_exists, 'claude')],
     ['opencode.jsonc', fileRow(report.opencode_jsonc_exists, 'opencode')],
-    [inUse('claude') ? 'AGENTS.md + CLAUDE.md shim' : 'AGENTS.md', compat.instructions.agents_md && compat.instructions.claude_shim ? tui.statusIcon('ok') : tui.statusIcon('fail')],
+    [inUse('claude') ? 'AGENTS.md (no CLAUDE.md hiding it)' : 'AGENTS.md', compat.instructions.agents_md && compat.instructions.claude_md ? tui.statusIcon('ok') : tui.statusIcon('fail')],
     [inUse('claude') ? 'Canonical .agents/skills + Claude alias' : 'Canonical .agents/skills', compat.instructions.canonical_skills && compat.instructions.claude_alias ? tui.statusIcon('ok') : tui.statusIcon('fail')],
     [`Hook adapters (${compat.harnesses.map(h => HARNESS_LABEL[h]).join('/')})`, compat.hooks.ok ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} ${hostList(compat.hooks)}`],
     [`MCP parity (${compat.mcp.expected_servers} servers x ${harnessCount})`, compat.mcp.parity ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} ${hostList(compat.mcp)}`],

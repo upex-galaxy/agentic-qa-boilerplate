@@ -737,8 +737,10 @@
             <div class="t">set de servidores MCP, un archivo por harness</div>
           </div>
           <div class="stat">
-            <div class="n">1</div>
-            <div class="t">línea en <code>CLAUDE.md</code>: <code>@AGENTS.md</code></div>
+            <div class="n">0</div>
+            <div class="t">
+              archivos <code>CLAUDE.md</code>: Claude Code lee <code>AGENTS.md</code>
+            </div>
           </div>
         </div>
       </div>
@@ -746,20 +748,20 @@
       <section id="decision">
         <div class="wrap">
           <div class="kicker">Instrucciones</div>
-          <h2>Ningún nombre de archivo lo descubren todos los harnesses</h2>
+          <h2>Un solo nombre de archivo lo descubren todos los harnesses</h2>
           <p class="lede">
-            Claude Code carga <code>CLAUDE.md</code>. OpenCode, Codex, Pi, Antigravity y Copilot CLI
-            cargan <code>AGENTS.md</code>. Mantener dos documentos completos y compararlos en CI no
-            elimina el drift: lo detecta tarde, después de que alguien ya trabajó con la copia
-            vieja.
+            Claude Code, OpenCode, Codex, Pi, Antigravity y Copilot CLI cargan
+            <code>AGENTS.md</code> de forma nativa (Claude Code desde la v2.1.277). Mantener dos
+            documentos completos y compararlos en CI no elimina el drift: lo detecta tarde, después
+            de que alguien ya trabajó con la copia vieja.
           </p>
           <p>
-            Por eso la relación se invirtió.
-            <b><code>AGENTS.md</code> es la única entrada al cuerpo de instrucciones</b> y
-            <code>CLAUDE.md</code> quedó en once bytes. Ese <code>@</code> es la sintaxis de import
-            documentada de Claude Code: trae el archivo al contexto de la sesión. Se eligió por
-            encima de un symlink justamente porque un checkout de Windows lo trata igual que uno de
-            macOS o Linux.
+            Por eso <b><code>AGENTS.md</code> es la única entrada al cuerpo de instrucciones</b> y
+            el repo no trae <code>CLAUDE.md</code>. Claude Code lee <code>AGENTS.md</code> solo
+            mientras no haya un <code>CLAUDE.md</code> ni un <code>CLAUDE.local.md</code> en el
+            checkout o en una carpeta de arriba: si aparece uno, Claude Code lo lee en su lugar. Por
+            eso <code>agents:compat:check</code> falla con un <code>CLAUDE.md</code> que no importe
+            <code>AGENTS.md</code>, y <code>setup:doctor</code> avisa de los demás.
           </p>
           <p>
             Ese cuerpo además está en capas. <code>AGENTS.md</code> carga en cada sesión y guarda
@@ -776,7 +778,7 @@
               <svg
                 viewBox="0 0 950 320"
                 role="img"
-                aria-label="Todos los harnesses convergen en AGENTS.md: OpenCode, Codex, Pi y Copilot CLI lo cargan nativamente, Claude Code llega a través de un shim generado de once bytes llamado CLAUDE.md"
+                aria-label="Todos los harnesses convergen en AGENTS.md: OpenCode, Codex, Pi y Copilot CLI lo cargan nativamente, Claude Code también, desde la v2.1.277"
               >
                 <defs>
                   <marker
@@ -865,7 +867,7 @@
                   font-size="10.5"
                   fill="#9aa6b2"
                 >
-                  busca CLAUDE.md
+                  lee AGENTS.md
                 </text>
                 <rect
                   x="200"
@@ -1033,7 +1035,7 @@
                   font-weight="700"
                   fill="#e6edf3"
                 >
-                  CLAUDE.md
+                  nativo
                 </text>
                 <text
                   x="95"
@@ -1043,7 +1045,7 @@
                   font-size="10"
                   fill="#6e7681"
                 >
-                  una línea · shim generado
+                  v2.1.277 o posterior
                 </text>
                 <polyline
                   points="95,190 95,224 260,224 260,242"
@@ -1174,20 +1176,18 @@
               <span><i class="dash"></i> artefacto generado</span>
             </div>
             <figcaption>
-              OpenCode, Codex, Pi, Antigravity y Copilot CLI llegan directo. Claude Code llega por
-              un salto de once bytes que nadie escribe a mano. Ese salto es toda la diferencia entre
-              los harnesses en la superficie de instrucciones.
+              Todos los harnesses llegan directo a <code>AGENTS.md</code>, Claude Code incluido. En
+              la superficie de instrucciones no queda ninguna diferencia entre ellos.
             </figcaption>
           </figure>
 
-          <pre class="code"><span class="c"># CLAUDE.md — el archivo entero, sin recortar</span>
-<b>@AGENTS.md</b></pre>
-
           <div class="note warn">
             <p>
-              Escribir prosa operativa dentro de <code>CLAUDE.md</code> es drift estructural:
-              <code>bun run agents:compat:check</code> falla si el archivo deja de ser exactamente
-              el shim.
+              No crees un <code>CLAUDE.md</code>: Claude Code lo leería en lugar de
+              <code>AGENTS.md</code>. Las reglas del proyecto van en
+              <code>.agents/instructions/agent-project.md</code>. El viejo shim de una línea
+              (<code>@AGENTS.md</code>) lo borran <code>bun sync</code> y
+              <code>bun run agents:compat</code>; un <code>CLAUDE.md</code> propio no se toca.
             </p>
           </div>
         </div>
@@ -1219,8 +1219,8 @@
                 <tr>
                   <td class="rowlabel">Instrucciones</td>
                   <td>
-                    <span class="chip gen">generado</span><br /><code>CLAUDE.md</code>
-                    <span class="cellsub">un import: <code>@AGENTS.md</code></span>
+                    <span class="chip nat">nativo</span><br /><code>AGENTS.md</code>
+                    <span class="cellsub">v2.1.277 o posterior</span>
                   </td>
                   <td><span class="chip nat">nativo</span><br /><code>AGENTS.md</code></td>
                   <td><span class="chip nat">nativo</span><br /><code>AGENTS.md</code></td>
@@ -1353,7 +1353,7 @@
             skills adentro (el índice es <code>.agents/skills/REGISTRY.md</code>). Todo lo demás que
             un harness necesita ver son punteros hacia ahí. Si un puntero se rompe, se regenera;
             nunca se parchea. De lo generado, solo <code>.claude/skills</code> queda fuera del
-            repositorio (está en <code>.gitignore</code>); <code>CLAUDE.md</code> sí se commitea.
+            repositorio (está en <code>.gitignore</code>).
           </p>
 
           <figure>
@@ -1670,11 +1670,6 @@
                   <td>
                     <code>.agents/skills/</code><span class="cellsub">symlink o junction</span>
                   </td>
-                  <td><code>bun run agents:compat</code></td>
-                </tr>
-                <tr>
-                  <td class="rowlabel"><code>CLAUDE.md</code></td>
-                  <td><code>AGENTS.md</code><span class="cellsub">un import de una línea</span></td>
                   <td><code>bun run agents:compat</code></td>
                 </tr>
               </tbody>
@@ -3019,7 +3014,8 @@ carga <b>project-context</b>, modo <span class="k">data</span>
                 único estado. El adaptador rechaza la lectura directa de <code>.env*</code> (no de
                 <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
                 <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>.
-                Variantes por shell como <code>cat .env</code> pasan, los hijos en segundo plano de
+                También rechaza los comandos de shell que leen un secreto (<code>cat .env</code>);
+                uno que llega al archivo sin escribir su nombre pasa, los hijos en segundo plano de
                 <code>pi-subagents</code> no se probaron, y solo existe donde el adaptador carga:
                 una sesión sin confianza, o una de print o RPC bajo <code>ask</code>, no lo tiene.
               </p>
@@ -3078,8 +3074,8 @@ carga <b>project-context</b>, modo <span class="k">data</span>
                 <code>PreToolUse</code> rechaza la lectura directa de <code>.env*</code> (no de
                 <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
                 <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>.
-                Variantes por shell como <code>cat .env</code> pasan, y un hook que falla o se pasa
-                de tiempo se ignora.
+                También rechaza los comandos de shell que leen un secreto (<code>cat .env</code>), y
+                un hook que falla o se pasa de tiempo se ignora.
               </p>
             </div>
             <div class="card">
@@ -3142,9 +3138,7 @@ carga <b>project-context</b>, modo <span class="k">data</span>
               <p>
                 Copilot también corre los hooks de <code>.claude/settings.json</code>: los emisores
                 se quedan callados cuando los llama ese registro dentro de un checkout con el
-                adaptador de Copilot. Y carga <code>AGENTS.md</code> y el shim
-                <code>CLAUDE.md</code>, así que el texto podría llegar dos veces; si deduplica, no
-                está verificado.
+                adaptador de Copilot.
               </p>
             </div>
             <div class="card">

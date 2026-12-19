@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { isInside } from './lib/agent-compatibility.ts';
+import { isInside, removeRetiredClaudeShim } from './lib/agent-compatibility.ts';
 import { dirtyTreeExemptions, foreignDirtyPaths, isWithinWriteSurface } from './lib/updater-core.ts';
 import {
   applyHarnessMigration,
@@ -142,30 +142,42 @@ describe('cross-harness migration plan', () => {
   });
 
   test('refuses when AGENTS.md and a prose CLAUDE.md coexist, and touches neither', () => {
-    // Guessing which file is canonical would silently drop somebody's rules; the
-    // compatibility check would reject the prose shim anyway.
+    // Guessing which file is canonical would silently drop somebody's rules, and
+    // while this CLAUDE.md exists Claude Code never reads AGENTS.md.
     const root = temporaryRoot();
     write(root, 'AGENTS.md', '# canonical\n');
-    write(root, 'CLAUDE.md', '@AGENTS.md\n\nAlso: Claude-only notes.\n');
+    write(root, 'CLAUDE.md', '# Claude-only notes\n');
 
     const plan = planHarnessMigration(root);
     expect(plan.instructions).toBe('conflicting-instructions');
     expect(plan.blockers[0]).toContain('only one may be canonical');
     expect(() => applyHarnessMigration(root, plan)).toThrow('Cross-harness migration refused');
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n\nAlso: Claude-only notes.\n');
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('# Claude-only notes\n');
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# canonical\n');
   });
 
-  test('normalizes a shim that only differs by whitespace', () => {
+  test('keeps a project CLAUDE.md that imports AGENTS.md: Claude Code still reads both', () => {
     const root = temporaryRoot();
     write(root, 'AGENTS.md', '# canonical\n');
-    write(root, 'CLAUDE.md', '@AGENTS.md');
+    write(root, 'CLAUDE.md', '@AGENTS.md\n\nAlso: Claude-only notes.\n');
 
     const plan = planHarnessMigration(root);
-    expect(plan.instructions).toBe('normalize-shim');
-    expect(plan.blockers).toEqual([]);
-    applyHarnessMigration(root, plan);
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
+    expect(plan).toMatchObject({ instructions: 'none', needed: false, blockers: [] });
+    expect(removeRetiredClaudeShim(root)).toBe(false);
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n\nAlso: Claude-only notes.\n');
+  });
+
+  test('plans nothing for the retired shim, exact or loose; the compat repair deletes it', () => {
+    for (const shim of ['@AGENTS.md\n', '@AGENTS.md', '  @AGENTS.md\r\n\n']) {
+      const root = temporaryRoot();
+      write(root, 'AGENTS.md', '# canonical\n');
+      write(root, 'CLAUDE.md', shim);
+
+      expect(planHarnessMigration(root)).toMatchObject({ instructions: 'none', needed: false, blockers: [] });
+      expect(removeRetiredClaudeShim(root)).toBe(true);
+      expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+      expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('# canonical\n');
+    }
   });
 
   test('refuses a symlink escaping the canonical skills store, and touches nothing', () => {
@@ -210,14 +222,14 @@ describe('cross-harness migration plan', () => {
 });
 
 describe('cross-harness migration apply', () => {
-  test('promotes project memory to AGENTS.md and leaves CLAUDE.md as the shim', () => {
+  test('promotes project memory to AGENTS.md and deletes CLAUDE.md', () => {
     const root = legacyConsumer();
     const result = applyHarnessMigration(root);
 
     expect(result.promotedInstructions).toBe(true);
     // The memory MOVED, byte for byte: this is the file the sync would have destroyed.
     expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe(PROJECT_MEMORY);
-    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n');
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
     // And the original is still recoverable.
     expect(readFileSync(join(root, MIGRATION_BACKUP_DIR, 'CLAUDE.md'), 'utf8')).toBe(PROJECT_MEMORY);
   });

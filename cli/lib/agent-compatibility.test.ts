@@ -24,9 +24,13 @@ import {
 } from '../../.agents/hooks/personality-reinject.mjs';
 import {
   CLAUDE_HOOK_COMMAND,
+  CLAUDE_SECRET_BLOCK_COMMAND,
+  CLAUDE_SECRET_BLOCK_MATCHER,
   CODEX_HOOK_COMMAND,
   CODEX_HOOK_COMMAND_WINDOWS,
   CODEX_PROJECT_DOC_MAX_BYTES,
+  CODEX_SECRET_BLOCK_COMMAND,
+  CODEX_SECRET_BLOCK_MATCHER,
   CODEX_STARTUP_TIMEOUT_SEC,
   declaredMcpIds,
   DOC_CONTRACTS_HOOK,
@@ -58,16 +62,20 @@ import {
 import {
   checkAgentCompatibility,
   CLAUDE_INSTRUCTIONS_SHIM,
+  claudeMdShadows,
   claudeSkillsAliasPlan,
   commandsShadowingSkills,
   COMPATIBILITY_GROUP_LABEL,
   COMPATIBILITY_GROUP_ORDER,
   describeAliasStatus,
   groupCompatibilityErrors,
+  importsAgentsMd,
   isInside,
+  isRetiredClaudeShim,
   missingHarnessFiles,
   normalizeNewlines,
   POSIX_CLAUDE_SKILLS_TARGET,
+  removeRetiredClaudeShim,
   removeShadowingCommands,
   repairAgentSurfaces,
   repairClaudeSkillsAlias,
@@ -513,11 +521,15 @@ inherit = "core"
 ${ids.map(id => CODEX_SERVERS[id]).join('\n')}`;
 }
 
-function hookSettings(command: string, windows?: string): string {
+function hookSettings(command: string, windows?: string, secret?: { matcher: string, command: string }): string {
   const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
   if (windows) { hook.commandWindows = windows; }
-  return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
+  const preToolUse = secret ? { PreToolUse: [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }] } : {};
+  return `${JSON.stringify({ hooks: { ...preToolUse, UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
 }
+
+const CLAUDE_SECRET_GROUP = { matcher: CLAUDE_SECRET_BLOCK_MATCHER, command: CLAUDE_SECRET_BLOCK_COMMAND };
+const CODEX_SECRET_GROUP = { matcher: CODEX_SECRET_BLOCK_MATCHER, command: CODEX_SECRET_BLOCK_COMMAND };
 
 /** Hook adapters + MCP configs (the same `ids` on every host), nothing else. */
 function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
@@ -534,8 +546,8 @@ function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
   if (HAS_PI_ADAPTER) { copyFromRepo(root, PI_ADAPTER); }
   else { write(root, PI_ADAPTER, PI_ADAPTER_FIXTURE); }
   write(root, '.pi/mcp.json', mcpJson(ids));
-  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND));
-  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS));
+  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND, undefined, CLAUDE_SECRET_GROUP));
+  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS, CODEX_SECRET_GROUP));
   write(root, '.mcp.json', mcpJson(ids));
   write(root, 'opencode.jsonc', opencodeJsonc(ids));
   write(root, '.codex/config.toml', codexToml(ids));
@@ -548,7 +560,6 @@ const SKILLS = ['project-context', 'sync-ai-context'];
 function repositoryFixture(): string {
   const root = contractFixture();
   write(root, 'AGENTS.md', '# AI memory\n');
-  write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
   for (const skill of SKILLS) {
     write(root, `.agents/skills/${skill}/SKILL.md`, `---\nname: ${skill}\n---\n`);
   }
@@ -1262,7 +1273,9 @@ describe.skipIf(!HAS_OPENCODE)('instruction router hooks', () => {
     const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
     if (windows) { hook.commandWindows = windows; }
     const sessionStart = rearmOn.map(matcher => ({ matcher, hooks: [hook] }));
-    return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
+    const secret = windows ? CODEX_SECRET_GROUP : CLAUDE_SECRET_GROUP;
+    const preToolUse = [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }];
+    return `${JSON.stringify({ hooks: { PreToolUse: preToolUse, UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
   }
 
   function routerFixture(): string {
@@ -1810,28 +1823,68 @@ describe('project-declared MCP set', () => {
 });
 
 describe('canonical sources', () => {
-  test('requires AGENTS.md, the skills store and a byte-exact CLAUDE.md shim', () => {
+  const SHIM_ERROR = 'CLAUDE.md is the retired `@AGENTS.md` shim: Claude Code reads AGENTS.md natively (v2.1.277+). Fix: run `bun run agents:compat`, which deletes it.';
+  const HIDES_ERROR = 'CLAUDE.md hides AGENTS.md: Claude Code reads a CLAUDE.md instead of AGENTS.md when one exists. Move its content into AGENTS.md (or `.agents/instructions/agent-project.md`) and delete CLAUDE.md.';
+
+  test('requires AGENTS.md and the skills store, and no CLAUDE.md', () => {
     const root = temporaryRoot();
     expect(validateCanonicalSources(root)).toEqual(['Canonical instructions missing: AGENTS.md']);
 
     write(root, 'AGENTS.md', '# memory\n');
     mkdirSync(join(root, '.agents/skills'), { recursive: true });
-    expect(validateCanonicalSources(root)).toEqual(['Claude instruction shim missing: CLAUDE.md']);
+    expect(validateCanonicalSources(root)).toEqual([]);
+  });
 
-    write(root, 'CLAUDE.md', '@AGENTS.md\n\nSome operational prose.\n');
-    expect(validateCanonicalSources(root)).toEqual(['CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.']);
+  test('flags the retired shim and a CLAUDE.md that hides AGENTS.md; keeps one that imports it', () => {
+    const root = temporaryRoot();
+    write(root, 'AGENTS.md', '# memory\n');
+    mkdirSync(join(root, '.agents/skills'), { recursive: true });
 
     write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
+    expect(validateCanonicalSources(root)).toEqual([SHIM_ERROR]);
+
+    write(root, 'CLAUDE.md', '# Claude-only rules\n');
+    expect(validateCanonicalSources(root)).toEqual([HIDES_ERROR]);
+
+    write(root, 'CLAUDE.md', '@AGENTS.md\n\nSome Claude-only notes.\n');
     expect(validateCanonicalSources(root)).toEqual([]);
+  });
+
+  test('a project without Claude Code is not checked for CLAUDE.md', () => {
+    const root = temporaryRoot();
+    write(root, 'AGENTS.md', '# memory\n');
+    mkdirSync(join(root, '.agents/skills'), { recursive: true });
+    write(root, 'CLAUDE.md', '# stray\n');
+    expect(validateCanonicalSources(root, ['codex'])).toEqual([]);
+  });
+
+  test('the repair deletes only the unmodified shim', () => {
+    const root = temporaryRoot();
+    write(root, 'CLAUDE.md', crlf(CLAUDE_INSTRUCTIONS_SHIM));
+    expect(removeRetiredClaudeShim(root)).toBe(true);
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+
+    write(root, 'CLAUDE.md', '@AGENTS.md\n# mine\n');
+    expect(removeRetiredClaudeShim(root)).toBe(false);
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n# mine\n');
+  });
+
+  test('finds the files above the checkout that make Claude Code skip AGENTS.md', () => {
+    const home = temporaryRoot();
+    const root = join(home, 'projects', 'repo');
+    mkdirSync(root, { recursive: true });
+    write(home, '.claude/CLAUDE.md', '# user level, does not count\n');
+    expect(claudeMdShadows(root, home)).toEqual([]);
+
+    write(home, 'projects/CLAUDE.md', '@AGENTS.md\n');
+    write(root, 'CLAUDE.local.md', '# mine\n');
+    expect(claudeMdShadows(root, home)).toEqual([join(root, 'CLAUDE.local.md'), join(home, 'projects', 'CLAUDE.md')]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// A CRLF checkout — what a downstream project gets under `core.autocrlf=true`
-// once `.gitattributes` is deleted. Every generated surface is written with
-// pure `\n`, so byte equality against the file git hands back is what breaks:
-// the shim comparison threw (killing `agents:compat:check`, `repo:check` and
-// the pre-push hook together). `crlf()` is what git's conversion does.
+// A CRLF checkout: what a downstream project gets under `core.autocrlf=true`
+// once `.gitattributes` is deleted. The retired-shim comparison must survive it.
 // ---------------------------------------------------------------------------
 
 function crlf(text: string): string {
@@ -1844,16 +1897,9 @@ describe('CRLF checkout', () => {
     expect(normalizeNewlines(CLAUDE_INSTRUCTIONS_SHIM)).toBe(CLAUDE_INSTRUCTIONS_SHIM);
   });
 
-  test('accepts a CRLF shim and still rejects a shim that grew prose', () => {
-    const root = temporaryRoot();
-    write(root, 'AGENTS.md', '# memory\n');
-    mkdirSync(join(root, '.agents/skills'), { recursive: true });
-
-    write(root, 'CLAUDE.md', crlf(CLAUDE_INSTRUCTIONS_SHIM));
-    expect(validateCanonicalSources(root)).toEqual([]);
-
-    write(root, 'CLAUDE.md', crlf('@AGENTS.md\n\nSome operational prose.\n'));
-    expect(validateCanonicalSources(root)).toEqual(['CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.']);
+  test('a CRLF shim is still the retired shim, and a CRLF import still imports', () => {
+    expect(isRetiredClaudeShim(crlf(CLAUDE_INSTRUCTIONS_SHIM))).toBe(true);
+    expect(importsAgentsMd(crlf('@AGENTS.md\n\nSome operational prose.\n'))).toBe(true);
   });
 });
 
@@ -2106,9 +2152,9 @@ describe('one-harness projects (ADR-0012)', () => {
     expect(checkAgentCompatibility(root, 'linux').errors).toContain('MCP config missing for codex: .codex/config.toml (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)');
   });
 
-  test.skipIf(!HAS_OPENCODE)('an OpenCode-only project needs no CLAUDE.md, no alias and no .mcp.json', () => {
+  test.skipIf(!HAS_OPENCODE)('an OpenCode-only project needs no alias and no .mcp.json', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json']) { rmSync(join(root, file)); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json']) { rmSync(join(root, file)); }
     write(root, '.agents/project.yaml', 'harnesses: [opencode]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['opencode'], alias: { status: 'not-used' } });
@@ -2117,7 +2163,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
   test('a Pi-only project needs only its own two files', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.github/mcp.json', COPILOT_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.github/mcp.json', COPILOT_ADAPTER]) { rmSync(join(root, file), { force: true }); }
     write(root, '.agents/project.yaml', 'harnesses: [pi]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['pi'], alias: { status: 'not-used' } });
@@ -2171,7 +2217,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
   test('an Antigravity-only project needs only its two files and the shared hooks', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
     write(root, '.agents/project.yaml', 'harnesses: [antigravity]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['antigravity'], alias: { status: 'not-used' } });
@@ -2264,7 +2310,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
   test('a Copilot-only project needs only its two files and the shared hooks', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
     write(root, '.agents/project.yaml', 'harnesses: [copilot]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['copilot'], alias: { status: 'not-used' } });
@@ -2456,7 +2502,7 @@ describe('compatibility report grouping', () => {
       'Command shadows skill x: .claude/commands/x.md; a command with a skill\'s name hides the skill\'s instructions',
       'Claude skills alias missing: .claude/skills',
       'codex hook command must be exactly: node x',
-      'CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.',
+      'CLAUDE.md hides AGENTS.md: Claude Code reads a CLAUDE.md instead of AGENTS.md when one exists.',
       'MCP tavily present in opencode only: declare it in .mcp.json or remove it from opencode.jsonc',
       'eslint.config.js does not wire KATA_IMPORT_ALIASES from eslint.config.base.js: the rule ships but enforces nothing. Add it to the import and to the antfu(...) call.',
     ]);

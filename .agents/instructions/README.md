@@ -1,6 +1,6 @@
 # Instruction sections (progressive disclosure)
 
-`AGENTS.md` is the always-on layer. Every host loads it each session (Claude Code through the `CLAUDE.md` import, OpenCode, Codex, Pi, Antigravity and Copilot CLI natively), so it holds only what must bind on every turn: the binding sentence of each critical rule, the behavioural layer, the orchestration core, the load protocol, the ROUTER and the memory triggers.
+`AGENTS.md` is the always-on layer. Every host loads it natively each session (Claude Code, OpenCode, Codex, Pi, Antigravity and Copilot CLI), so it holds only what must bind on every turn: the binding sentence of each critical rule, the behavioural layer, the orchestration core, the load protocol, the ROUTER and the memory triggers.
 
 Everything else lives here, one file per topic. A model reads a section when the ROUTER in `AGENTS.md` or the per-prompt hook's `ROUTE:` line names it for the request, and from then on it binds like `AGENTS.md`.
 

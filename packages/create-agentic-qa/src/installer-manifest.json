@@ -362,7 +362,7 @@
         },
         {
           "step": "Link the skills",
-          "what": "Repairs the agent contract: the .claude/skills alias onto .agents/skills/ and the CLAUDE.md shim.",
+          "what": "Repairs the agent contract: the .claude/skills alias onto .agents/skills/, and deletes the retired CLAUDE.md shim (Claude Code reads AGENTS.md natively).",
           "interactive": false
         }
       ]

@@ -144,10 +144,10 @@
       <p>
         La alternativa es tener un solo cuerpo de instrucciones y skills, y dejar en cada host un
         adaptador mínimo que solo resuelva lo que ese host hace distinto: el formato del archivo de
-        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que OpenCode, Codex, Pi,
-        Antigravity y Copilot CLI leen de forma nativa; Claude Code lee <code>CLAUDE.md</code>, así
-        que en este repo ese archivo contiene una sola línea, <code>@AGENTS.md</code>, que importa
-        el original.
+        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que todos los harness
+        leen de forma nativa, Claude Code incluido desde la v2.1.277, así que el repo no trae
+        <code>CLAUDE.md</code>: si hubiera uno en el checkout o en una carpeta de arriba, Claude
+        Code lo leería en lugar de <code>AGENTS.md</code>.
       </p>
       <p>
         Ese cuerpo está en capas. <code>AGENTS.md</code> carga en cada sesión y guarda solo lo que
@@ -299,7 +299,7 @@
                   rx="6"
                   style="fill: var(--surface-2); stroke: var(--border-strong)"
                 />
-                <text x="88" y="273" text-anchor="middle">CLAUDE.md → @AGENTS.md</text>
+                <text x="88" y="273" text-anchor="middle">AGENTS.md (nativo)</text>
                 <text x="88" y="292" text-anchor="middle" style="fill: var(--text-2)">
                   .claude/settings.json
                 </text>
@@ -471,8 +471,8 @@
             <tr>
               <td>Instrucciones</td>
               <td>
-                <code>CLAUDE.md</code> (generado, importa <code>AGENTS.md</code>), más las secciones
-                de <code>.agents/instructions/</code> a pedido
+                <code>AGENTS.md</code> (nativo, v2.1.277 o posterior), más las secciones de
+                <code>.agents/instructions/</code> a pedido
               </td>
               <td><code>AGENTS.md</code>, más las secciones a pedido</td>
               <td><code>AGENTS.md</code>, más las secciones a pedido</td>
@@ -591,10 +591,12 @@
         estado. El adaptador rechaza la lectura directa de <code>.env*</code> (no de
         <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
         <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>. Ese
-        bloqueo es un cinturón de seguridad, no un muro: variantes por shell como
-        <code>cat .env</code> pasan, los hijos en segundo plano de <code>pi-subagents</code> no se
-        probaron, y solo existe donde el adaptador carga: una sesión sin confianza, o una de print o
-        RPC bajo <code>ask</code>, no lo tiene.
+        bloqueo es un cinturón de seguridad, no un muro: los comandos de shell que leen un archivo
+        secreto (<code>cat .env</code>, <code>cp .env /tmp</code>, <code>base64 &lt; .env</code>)
+        también se rechazan, pero un comando que llega al archivo sin escribir su nombre pasa, los
+        hijos en segundo plano de <code>pi-subagents</code> no se probaron, y solo existe donde el
+        adaptador carga: una sesión sin confianza, o una de print o RPC bajo <code>ask</code>, no lo
+        tiene.
       </p>
       <p>
         Pi tampoco trae subagentes, tool de preguntas ni modo plan: el trabajo corre en línea o en
@@ -622,7 +624,10 @@
         el hook <code>PreToolUse</code> rechaza la lectura directa de <code>.env*</code> (no de
         <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
         <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>. Es un
-        cinturón de seguridad, no un muro: variantes por shell como <code>cat .env</code> pasan.
+        cinturón de seguridad, no un muro: los comandos de shell que leen un archivo secreto (<code
+          >cat .env</code
+        >, <code>cp .env /tmp</code>, <code>base64 &lt; .env</code>) también se rechazan, pero un
+        comando que llega al archivo sin escribir su nombre pasa.
       </p>
       <p>
         No tiene evento de compactación ni un hook de contratos de docs al editar; lo cubre el gate
@@ -654,9 +659,7 @@
       <p>
         Dos particularidades. Copilot también corre los hooks de <code>.claude/settings.json</code>,
         así que los emisores se quedan callados cuando los llama ese registro dentro de un checkout
-        con el adaptador de Copilot (la guarda contra la doble ejecución). Y carga tanto
-        <code>AGENTS.md</code> como el shim <code>CLAUDE.md</code>, por lo que el texto podría
-        llegar dos veces: si deduplica el texto idéntico, no está verificado. Un servidor de la raíz
+        con el adaptador de Copilot (la guarda contra la doble ejecución). Un servidor de la raíz
         <code>.mcp.json</code> con el mismo nombre puede tener prioridad; da igual, los dos usan el
         mismo loader.
       </p>
@@ -708,9 +711,9 @@
               <td><code>agents:compat:check</code></td>
               <td><code>scripts/agent-compatibility.ts</code></td>
               <td>
-                El shim de <code>CLAUDE.md</code>, el alias de skills, los comandos del proyecto que
-                tapan una skill, los adaptadores de hooks y la paridad de servidores MCP entre los
-                formatos de los harnesses en uso
+                Que ningún <code>CLAUDE.md</code> tape a <code>AGENTS.md</code>, el alias de skills,
+                los comandos del proyecto que tapan una skill, los adaptadores de hooks y la paridad
+                de servidores MCP entre los formatos de los harnesses en uso
               </td>
             </tr>
             <tr>
@@ -778,10 +781,12 @@
       <div class="callout warn" id="errores">
         <span class="callout-title">Errores comunes</span>
         <p>
-          <strong>Editar un archivo generado.</strong> <code>CLAUDE.md</code> y
-          <code>.agents/skills/REGISTRY.md</code> son salida de scripts. Escribir reglas en
-          <code>CLAUDE.md</code> rompe <code>agents:compat:check</code>. Edita la fuente y corre
-          <code>bun run agents:compat</code> o <code>bun run skills:registry</code>.
+          <strong>Editar un archivo generado o crear un <code>CLAUDE.md</code>.</strong>
+          <code>.agents/skills/REGISTRY.md</code> es salida de un script: edita la fuente y corre
+          <code>bun run skills:registry</code>. Un <code>CLAUDE.md</code> sin la línea
+          <code>@AGENTS.md</code> hace que Claude Code no lea <code>AGENTS.md</code>, y
+          <code>agents:compat:check</code> falla; las reglas del proyecto van en
+          <code>.agents/instructions/agent-project.md</code>.
         </p>
         <p>
           <strong>Confiar en que el MCP avisa si falta una variable.</strong> Si una variable de
@@ -820,7 +825,7 @@
         </li>
         <li>
           <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener"
-            >Claude Code: memoria y CLAUDE.md</a
+            >Claude Code: memoria, CLAUDE.md y AGENTS.md</a
           >: cómo carga instrucciones Claude Code, incluidos los imports <code>@path</code>.
         </li>
         <li>

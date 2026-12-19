@@ -21,8 +21,9 @@ export { secretBlockReason };
 //
 // The block below is a SEATBELT over Critical Rule #1, not a boundary: Pi has
 // no deny config and no approvals. It stops the direct reads, the commands
-// Claude Code's deny list names, and `grep` output from secret files. `cat .env`
-// and other shell variants pass, `pi-subagents` background children are
+// Claude Code's deny list names, shell commands that read a secret file
+// (`cat .env`), and `grep` output from secret files. A command that reaches
+// the file through a name it never spells passes, `pi-subagents` background children are
 // untested, and it exists only where this adapter loads: an untrusted session,
 // or a print or RPC session under `ask`, has no block at all.
 
