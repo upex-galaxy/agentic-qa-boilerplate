@@ -369,12 +369,14 @@ bun setup</code></pre>
           <code>confirm</code> y <code>allowed</code> no hace nada.
         </p>
         <p>
-          El instalador ya te hace tres preguntas: la estrategia de ramas, quién confirma un push y
-          cómo se fusiona un pull request (Enter deja la opción recomendada). Guarda las respuestas,
-          muestra lo que necesita tu repositorio en GitHub y revisa tus permisos, sin escribir nada
-          en GitHub. Para aplicarlo corre <code>bun run git:policy setup</code> en una terminal: si
-          administras el repositorio te muestra el cambio y te pregunta antes de escribir; si no, te
-          deja un mensaje listo para quien lo administre, con los comandos <code>gh api</code>.
+          El instalador ya te hace tres preguntas: la estrategia de ramas (con un dibujo animado de
+          las ramas, los commits y los pull requests al lado de cada opción), quién confirma un push
+          y cómo se fusiona un pull request (Enter deja la opción recomendada). Guarda las
+          respuestas, muestra lo que necesita tu repositorio en GitHub y revisa tus permisos, sin
+          escribir nada en GitHub. Para aplicarlo corre <code>bun run git:policy setup</code> en una
+          terminal: si administras el repositorio te muestra el cambio y te pregunta antes de
+          escribir; si no, te deja un mensaje listo para quien lo administre, con los comandos
+          <code>gh api</code>.
         </p>
         <p>
           Si nadie eligió todavía la estrategia del proyecto, antes aparece la pregunta del preset
