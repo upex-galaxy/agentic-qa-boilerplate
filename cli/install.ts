@@ -538,6 +538,18 @@ export const USER_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
   // Generic multi-session teaching workspace for any topic, started by hand with /teach.
   { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'teach' },
   { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'agent-orchestration' },
+  // Technical-writing standard for docs, RFCs, READMEs, PR descriptions and commit messages.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'technical-writing' },
+  // Self-contained didactic HTML page (diagrams, mockups, quizzes) to explain, teach or pitch an idea.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'illustrate' },
+  // Keeps secrets out of chat, files and AI context (1Password worked as the example manager).
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'secret-management' },
+  // Learns any CLI from the help of the installed version, one level at a time, before guessing flags.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'cli-expertise' },
+  // Investigates a question against primary sources and saves cited findings to a repo file.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'research' },
+  // Live, interruptible lesson on a local whiteboard (Cinema Mode); also the live choice in illustrate.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'showtime' },
 ];
 
 // Matches Claude Code ${VAR} and ${VAR:-default} placeholders in .mcp.json.
