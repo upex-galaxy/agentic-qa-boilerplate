@@ -105,6 +105,8 @@ export interface AskSpec {
   mineMeta?: string
   theirsMeta?: string
   cta?: string
+  /** select: draw a live preview beside the options (`git-strategy` = the branch graph of the highlighted strategy). */
+  preview?: 'git-strategy'
   /** Extra buttons that answer with a fixed value ("Lo haré después"). */
   secondary?: { value: string, label: string }[]
 }

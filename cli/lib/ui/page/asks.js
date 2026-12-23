@@ -12,20 +12,49 @@ window.ASK_KINDS = (() => {
   const CHECK = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5.2l2.2 2.2L8.5 2.6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   const kinds = {
-    select(ask, finish, { h, safe }) {
+    select(ask, finish, { h, safe, fill }) {
       const options = ask.spec.options || [];
       let sel = options.findIndex(o => o.value === ask.default);
       if (sel < 0) { sel = 0; }
       const submit = () => finish(options[sel].value);
-      const btns = options.map((o, i) => h('button', {
+      const graphs = ask.spec.preview === 'git-strategy' ? window.STRATEGY_GRAPHS : null;
+      const panel = graphs ? h('div', { class: 'gg-panel' }) : null;
+      const live = graphs ? h('div', { 'class': 'gg-sr', 'aria-live': 'polite' }) : null;
+      const show = () => {
+        if (!graphs) { return; }
+        const o = options[sel];
+        const drawn = graphs.render(o.value, o.label, { h, S: S(), fill });
+        panel.replaceChildren(...(drawn ? [drawn.el] : []));
+        live.textContent = drawn ? drawn.summary : '';
+      };
+      /* The WAI-ARIA radio pattern: one tab stop (the checked option), the arrow keys move and check. */
+      let btns = [];
+      const choose = (i, focus) => {
+        sel = i;
+        btns.forEach((b, j) => { b.setAttribute('aria-checked', String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+        if (focus) { btns[i].focus(); }
+        show();
+      };
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+      btns = options.map((o, i) => h('button', {
         'type': 'button',
         'class': 'opt radio',
         'role': 'radio',
         'aria-checked': String(i === sel),
-        'onclick': () => { sel = i; btns.forEach((b, j) => b.setAttribute('aria-checked', String(j === i))); },
+        'tabindex': i === sel ? '0' : '-1',
+        'onclick': () => choose(i),
         'ondblclick': () => submit(),
+        'onkeydown': (ev) => {
+          const to = ev.key === 'Home' ? 0 : ev.key === 'End' ? options.length - 1 : step[ev.key] ? (i + step[ev.key] + options.length) % options.length : -1;
+          if (to < 0) { return; }
+          ev.preventDefault();
+          choose(to, true);
+        },
       }, h('span', { class: 'on' }, h('span', { class: 'box' }), o.label, o.rec ? h('span', { class: 'rec' }, S().recommended) : null), o.desc ? h('span', { class: 'od', html: safe(o.desc) }) : null));
-      return { el: h('div', { class: 'opts', role: 'radiogroup' }, btns), submit };
+      const list = h('div', { class: graphs ? 'opts stacked' : 'opts', role: 'radiogroup' }, btns);
+      if (!graphs) { return { el: list, submit }; }
+      show();
+      return { el: h('div', { class: 'strat-wrap' }, h('div', { class: 'strat' }, list, panel), h('p', { class: 'hint gg-hint' }, S().gitPreviewHint), live), submit };
     },
 
     multi(ask, finish, { h, safe }) {

@@ -28,13 +28,7 @@
     }
     return el;
   };
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  /** Limited markup: escape everything, then re-enable <b>, <code>, `code` and double-bracket glossary buttons. */
-  const safe = s => esc(s ?? '')
-    .replace(/&lt;(\/?)(b|code)&gt;/g, '<$1$2>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\[\[([a-z0-9-]+)\|([^\]]+)\]\]/g, '<button type="button" class="term-btn" data-g="$1">$2</button>');
-  const plain = s => String(s ?? '').replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1').replace(/<\/?(?:b|code)>/g, '').replace(/`/g, '');
+  const { safe, plain } = window.UI_MARKUP;
   const fill = (t, vars) => String(t).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
   const ICON = {
@@ -225,9 +219,9 @@
   }
 
   function askCard(e) {
-    const card = h('div', { 'class': 'card ask', 'role': 'group', 'aria-label': e.title, 'data-ask': e.id });
-    card.append(h('div', { class: 'kicker' }, e.kicker || S.question));
-    card.append(h('h4', {}, e.title, e.g ? [' ', qmark(e.g)] : null));
+    const card = h('div', { 'class': 'card ask', 'role': 'group', 'aria-label': plain(e.title), 'data-ask': e.id });
+    card.append(h('div', { class: 'kicker' }, plain(e.kicker || S.question)));
+    card.append(h('h4', {}, h('span', { html: safe(e.title) }), e.g ? [' ', qmark(e.g)] : null));
     if (e.why) { card.append(h('p', { class: 'why', html: safe(e.why) })); }
     const widget = window.ASK_KINDS[e.kind];
     const finish = value => send(e.id, value, card);
@@ -243,14 +237,14 @@
     });
     if (!live) { card.querySelectorAll('button:not(.qmark):not(.term-btn), input').forEach((b) => { b.disabled = true; }); }
     add(card);
-    if (live) { setTimeout(() => card.querySelector('input:not([type=checkbox]), .opt, .btn.primary')?.focus({ preventScroll: true }), 50); }
+    if (live) { setTimeout(() => (card.querySelector('input:not([type=checkbox])') ?? card.querySelector('.opt[aria-checked="true"]') ?? card.querySelector('.opt, .btn.primary'))?.focus({ preventScroll: true }), 50); }
     R.asks.set(e.id, { card, answered: false, fail: false });
   }
 
   function failCard(e) {
     const card = h('div', { 'class': 'card fail', 'data-ask': e.id });
     card.append(h('div', { class: 'kicker' }, icon('bad', 'bad-ic'), S.failKicker));
-    card.append(h('h4', {}, e.title));
+    card.append(h('h4', { html: safe(e.title) }));
     card.append(h('div', { class: 'fail-grid' }, h('div', {}, h('h5', {}, S.failWhat), h('div', { html: safe(e.what) })), h('div', {}, h('h5', {}, S.failHow), h('ol', {}, (e.how || []).map(x => h('li', { html: safe(x) }))))));
     if (e.cmd) { card.append(copyLine(e.cmd)); }
     card.append(h('div', { class: 'controls' }, e.actions.map((a, i) => h('button', { type: 'button', class: `btn${i === 0 ? ' primary' : ''}`, onclick: () => send(e.id, a.value, card) }, a.label))));
@@ -309,9 +303,9 @@
       const n = phaseNumber(e.id);
       const eyebrow = n ? fill(S.eyebrowPhase, { n }) : '';
       const title = e.title || phaseTitle(e.id);
-      add(h('div', { class: 'phase-head', id: `head-${e.id}` }, h('span', { class: 'eyebrow' }, eyebrow), h('h3', {}, title), e.why ? h('p', { html: safe(e.why) }) : null));
+      add(h('div', { class: 'phase-head', id: `head-${e.id}` }, h('span', { class: 'eyebrow' }, eyebrow), h('h3', { html: safe(title) }), e.why ? h('p', { html: safe(e.why) }) : null));
       term('');
-      term(`◆ ${eyebrow} · ${title}`, 'a');
+      term(`◆ ${eyebrow} · ${plain(title)}`, 'a');
       refreshLanes();
     },
 
@@ -361,12 +355,12 @@
 
     'ask': (e) => {
       askCard(e);
-      term(`  ? ${e.title}  ${S.termAsk}`, 'a');
+      term(`  ? ${plain(e.title)}  ${S.termAsk}`, 'a');
     },
 
     'fail': (e) => {
       failCard(e);
-      term(`  ✖ ${e.title}`, 'r');
+      term(`  ✖ ${plain(e.title)}`, 'r');
     },
 
     'answered': (e) => {
@@ -376,9 +370,9 @@
         a.card.classList.add('answered');
         a.card.querySelector('.send-err')?.remove();
         a.card.querySelectorAll('button:not(.qmark):not(.term-btn):not(.link), input').forEach((b) => { b.disabled = true; });
-        a.card.append(h('div', { class: 'answer-line' }, h('span', {}, a.fail ? S.decisionLabel : S.answerLabel), h('b', {}, e.label)));
+        a.card.append(h('div', { class: 'answer-line' }, h('span', {}, a.fail ? S.decisionLabel : S.answerLabel), h('b', { html: safe(e.label) })));
       }
-      term(`    → ${e.label}`, 'b');
+      term(`    → ${plain(e.label)}`, 'b');
     },
 
     'restart': (e) => {
@@ -391,7 +385,7 @@
       const card = h('div', { class: 'card' });
       const tone = e.tone || 'good';
       card.append(h('div', { class: 'kicker', style: `color:var(--${tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'bad'})` }, tone === 'good' ? icon('ok') : tone === 'warn' ? icon('warn', 'warn-ic') : icon('bad', 'bad-ic'), S.eyebrowEnd));
-      if (e.title) { card.append(h('h4', {}, e.title)); }
+      if (e.title) { card.append(h('h4', { html: safe(e.title) })); }
       if (e.surfaces?.length) {
         card.append(h('div', { class: 'tbl-wrap' }, h('table', { class: 'rep' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, S.surfacesArea), h('th', {}, S.surfacesState))), h('tbody', {}, e.surfaces.map(s => h('tr', {}, h('td', {}, s.state === 'ok' ? icon('ok') : s.state === 'warn' ? icon('warn', 'warn-ic') : icon('bad', 'bad-ic')), h('td', {}, s.label), h('td', { html: safe(s.detail) })))))));
       }
@@ -407,7 +401,7 @@
       }
       if (e.prompt) { card.append(h('details', { class: 'prompt' }, h('summary', {}, S.promptToggle), h('pre', {}, e.prompt))); }
       add(card);
-      term(`  ◇ ${e.title || S.eyebrowEnd}`, 'g');
+      term(`  ◇ ${plain(e.title || S.eyebrowEnd)}`, 'g');
     },
 
     'run.end': (e) => {

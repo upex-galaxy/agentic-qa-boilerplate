@@ -1,4 +1,5 @@
 import type { Catalogs, WorkflowCatalog } from './sprint-source/config.ts';
+import type { StatusSuggestion } from './sprint-source/suggest-statuses.ts';
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
-import { boardStatusPlan, defaultBoardJql, fillBoardBlock, fillBoardIfValid, readSyncedCatalog } from './board-setup.ts';
+import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnLabel, columnsListing, defaultBoardJql, fillBoardBlock, fillBoardIfValid, readSyncedCatalog, splitSuggestions } from './board-setup.ts';
 import { resolveBoardConfig } from './sprint-source/config.ts';
 
 const REPO = join(import.meta.dir, '..', '..');
@@ -116,5 +117,71 @@ describe('fillBoardIfValid: setup never turns board:check red', () => {
     if (r.ok) { return; }
     expect(r.errors.join('\n')).toContain('board.jql');
     expect(r.errors.join('\n')).toContain('atlassian_url');
+  });
+});
+
+describe('sorting the board without asking (installer)', () => {
+  const sg = (domain: 'tickets' | 'bugs', slug: string, name: string, category: string | null, bucket: string): StatusSuggestion => ({ domain, slug, name, category, bucket } as StatusSuggestion);
+  const SUGGESTIONS: StatusSuggestion[] = [
+    sg('tickets', 'backlog', 'Backlog', 'new', 'not_ready'),
+    sg('tickets', 'in_progress', 'In Progress', 'indeterminate', 'not_ready'),
+    sg('tickets', 'ready_for_qa', 'Ready For QA', 'new', 'in_test'),
+    sg('tickets', 'qa_approved', 'QA Approved', 'done', 'tested'),
+    sg('tickets', 'blocked', 'BLOCKED', 'new', 'blocked'),
+    sg('tickets', 'waiting_for_customer', 'Waiting for Customer', 'indeterminate', 'not_ready'),
+    sg('bugs', 'open', 'Open', 'new', 'open'),
+    sg('bugs', 'closed', 'Closed', 'done', 'resolved'),
+  ];
+
+  test('names the heuristic recognises are sorted on their own; an unknown one is asked', () => {
+    const { auto, ambiguous } = splitSuggestions(SUGGESTIONS);
+    expect(ambiguous.map(x => x.slug)).toEqual(['waiting_for_customer']);
+    expect(auto).toHaveLength(SUGGESTIONS.length - 1);
+  });
+
+  test('a workflow of everyday statuses needs no question at all', () => {
+    expect(splitSuggestions(boardStatusPlan(TEMPLATE, WORKFLOWS).suggestions).ambiguous).toEqual([]);
+  });
+
+  test('the summary is one line of human column names, no YAML keys and no markup', () => {
+    const es = boardSummaryLine(SUGGESTIONS, 'es');
+    const en = boardSummaryLine(SUGGESTIONS, 'en');
+    expect(es).toBe('Historias: Por hacer 3 · En prueba 1 · Probados 1 · Bloqueados 1 | Bugs: Abiertos 1 · Resueltos 1');
+    expect(en).toBe('Stories: Not ready 3 · In test 1 · Tested 1 · Blocked 1 | Bugs: Open 1 · Resolved 1');
+    for (const line of [es, en]) {
+      expect(line).not.toMatch(/[<>\n]|not_ready|tickets\.|bugs\./);
+    }
+  });
+
+  test('the grouped listing names each column with its statuses, in board order', () => {
+    const lines = columnsListing(SUGGESTIONS, 'en');
+    expect(lines[0]).toBe('<b>Stories · Not ready</b>: Backlog, In Progress, Waiting for Customer');
+    expect(lines.at(-1)).toBe('<b>Bugs · Resolved</b>: Closed');
+    expect(lines.join('')).not.toMatch(/tickets\.|bugs\.|not_ready/);
+  });
+
+  test('a person\'s choice replaces only the status it names', () => {
+    const next = applyChoices(SUGGESTIONS, { 'tickets.waiting_for_customer': 'blocked' });
+    expect(next.find(x => x.slug === 'waiting_for_customer')?.bucket).toBe('blocked');
+    expect(next.find(x => x.slug === 'backlog')?.bucket).toBe('not_ready');
+    expect(SUGGESTIONS.find(x => x.slug === 'waiting_for_customer')?.bucket).toBe('not_ready');
+  });
+
+  test('every column has a Spanish and an English name', () => {
+    for (const domain of ['tickets', 'bugs'] as const) {
+      for (const col of BOARD_COLUMNS[domain]) {
+        expect(col.es.length).toBeGreaterThan(0);
+        expect(col.en.length).toBeGreaterThan(0);
+        expect(columnLabel(domain, col.bucket, 'es')).toBe(col.es);
+      }
+    }
+  });
+
+  test('sorted without a question, the filled block is one `board:check` accepts', () => {
+    const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
+    const { auto, ambiguous } = splitSuggestions(plan.suggestions);
+    expect(ambiguous).toEqual([]);
+    const result = fillBoardIfValid(IDENTIFIED, { suggestions: auto, jql: 'project = DEMO' }, CATALOGS);
+    expect(result.ok).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * @fileoverview Assembles the self-contained page from `page/` at run time:
- * `shell.html` + `engine.css` + `asks.js` + `app.js` + one JSON config block
+ * `shell.html` + `engine.css` + `markup.js` + `strategy-graphs.js` + `asks.js` + `app.js` + one JSON config block
  * (mode, token, language, the string table and the glossary, the brand, and the
  * embedded journal for a saved summary).
  *
@@ -58,7 +58,7 @@ export function renderPage(opts: PageOptions): string {
     brand: { name: BRAND.name },
     journal: opts.mode === 'saved' ? (opts.journal ?? []) : undefined,
   };
-  const js = [read('asks.js'), read('app.js')].join('\n;\n').replaceAll('</script', '<\\/script');
+  const js = [read('markup.js'), read('strategy-graphs.js'), read('asks.js'), read('app.js')].join('\n;\n').replaceAll('</script', '<\\/script');
   return read('shell.html')
     .replace('/*@@LANG@@*/', () => opts.lang)
     .replace('/*@@CSS@@*/', () => read('engine.css') + accentCss())
