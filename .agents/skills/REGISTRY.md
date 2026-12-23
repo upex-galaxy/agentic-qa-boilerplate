@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-23T20:53:15.924Z`
+> Generated: `2026-12-23T22:02:15.987Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -524,7 +524,7 @@ Skills indexed: 38
 
 ## Skill: mobile-testing
 
-**Purpose**: Native mobile testing with Appium 4 and WebdriverIO inside Playwright Test: device profiles, sessions, screens and ATCs on Android, iOS l...
+**Purpose**: Native mobile testing with Appium 4 and WebdriverIO inside Playwright Test: device profiles, sessions, Screens, ATCs, the doctor and the...
 
 **Compact Rules**:
 - Opt-in: this skill and `capabilities/mobile/` exist in a project only when `capabilities:` in `.agents/project.yaml` lists `mobile`. A web or API project installs no mobile tool.
@@ -533,7 +533,9 @@ Skills indexed: 38
 - Check prerequisites before any session starts (Android SDK and an emulator, or Xcode and a simulator, Java for Appium drivers). A missing tool is reported by the doctor and never fails it for a project that did not declare mobile.
 - Android support does not imply iOS: each advertised platform and version combination needs its own execution evidence. Sessions are closed after success, failure, timeout and cancellation.
 - Uploading a build to a device cloud or any external service needs a person's authorisation. Device profiles and build locations belong to the project, not to the synced core.
-- The Appium plus Playwright Test pairing was verified at mock level only (a fake WebDriver server, Bun and Node 26): session create, element find and click, session delete and a JUnit failure all worked. A real UiAutomator2 driver on an emulator is unproven until Wave 2C runs it on a CI runner.
+- The Appium plus Playwright Test pairing is verified at mock level only (a fake driver under Bun: retrying assertions, session cleanup, the run record). A real UiAutomator2 or XCUITest session on a device is unproven until `capability-mobile.yml` runs it on a runner; never report a device result that no run produced.
+- Locators are one kebab-case accessibility id per element, the same id as the web `data-testid`. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
+- Never put a credential, a signing key or a store token in `devices.yaml`, `apps.yaml` or a spec. A secret goes through `fillSecret` and an environment variable name.
 
 **Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
 
