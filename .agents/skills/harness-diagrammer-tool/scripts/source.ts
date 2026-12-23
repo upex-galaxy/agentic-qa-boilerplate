@@ -75,6 +75,13 @@ export class Source {
     return !!e && e.mode !== '120000' && !isSecretPath(path);
   }
 
+  linkTarget(path: string): string | null {
+    const e = this.entries.get(path);
+    if (!e || e.mode !== '120000') return null;
+    const r = git(this.root, ['cat-file', 'blob', e.blob]);
+    return r.ok ? r.out.toString('utf8') : null;
+  }
+
   text(path: string): string | null {
     if (this.cache.has(path)) return this.cache.get(path) ?? null;
     let value: string | null = null;

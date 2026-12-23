@@ -2,8 +2,8 @@ import type { Source } from './source.ts';
 
 export type Status = 'configured' | 'documented' | 'inferred' | 'observed';
 export type Scenario = 'pr' | 'push';
-export type Verb = 'reads' | 'writes' | 'invokes' | 'delegates' | 'returns' | 'triggers' | 'configures' | 'gates' | 'omits';
-export type Zone = 'instructions' | 'skills' | 'delegation' | 'feedback' | 'tools' | 'policy' | 'verdict';
+export type Verb = 'reads' | 'writes' | 'invokes' | 'delegates' | 'returns' | 'triggers' | 'configures' | 'gates' | 'requires';
+export type Zone = 'instructions' | 'skills' | 'delegation' | 'feedback' | 'tools' | 'policy' | 'verdict' | 'automation';
 
 export interface Evidence {
   path: string;
@@ -20,10 +20,14 @@ export interface GraphNode {
   purpose: string;
   status: Status;
   scenarios: Scenario[];
-  pos: { col: number; row: number };
   evidence: Evidence[];
   connection?: 'called' | 'disconnected';
   note?: string;
+  group?: string;
+  harness?: string;
+  event?: string;
+  matchers?: string[];
+  where?: string[];
 }
 
 export interface GraphEdge {
@@ -55,25 +59,24 @@ export interface Graph {
   rules: Record<string, string>;
 }
 
-export const PARSER_VERSION = 'harness-diagrammer/0.2.0';
+export const PARSER_VERSION = 'harness-diagrammer/0.3.0';
 export const ALL: Scenario[] = ['pr', 'push'];
 
 export const RULES: Record<string, string> = {
   'markdown-import': 'A Markdown line that imports another file with @path.',
   'frontmatter-key': 'A key in the YAML frontmatter of an agent or skill file.',
   'yaml-key': 'A key or entry in a tracked YAML manifest.',
-  'json-key': 'A key in a tracked JSON manifest.',
+  'json-key': 'A key in a tracked JSON or TOML manifest.',
   'workflow-on': 'An event under the on: key of a GitHub Actions workflow.',
   'workflow-name': 'The name: of a GitHub Actions workflow.',
   'workflow-step': 'A step line in a workflow that runs a named command or action.',
   'workflow-comment': 'A comment in a workflow that documents its role.',
   'hook-registration': 'A hook event registered in a harness settings file.',
   'hook-command': 'The command a registered hook runs.',
-  'script-header': 'The header comment of a script that states what it does.',
   'package-script': 'A script entry in package.json.',
   'prose-doc': 'A sentence in a tracked Markdown file that documents the link.',
   'source-constant': 'A constant in a tracked source file.',
-  'file-header': 'The first line of a tracked file that declares what it is.',
+  'file-header': 'The header of a tracked file, or its first line when it has no header.',
   'workflow-uses': 'A workflow step that uploads or downloads a named artifact.',
 };
 

@@ -6,8 +6,11 @@ import { dirname, join } from 'node:path';
 import { scan, verify } from './cli.ts';
 import { extract } from './extract.ts';
 import { validate } from './graph.ts';
+import { CARD, draw } from './layout.ts';
+import { mermaid } from './mermaid.ts';
 import { redact, Source } from './source.ts';
-import { visibleEdges, visibleNodes } from './view.ts';
+import { moments, story } from './story.ts';
+import { drawn, visibleEdges, visibleNodes } from './view.ts';
 
 const made: string[] = [];
 
@@ -143,21 +146,19 @@ describe('pull request versus push', () => {
     expect(visibleNodes(g, 'push').some(n => n.id === 'report:post-push')).toBe(true);
     const shared = visibleNodes(g, 'pr').filter(n => visibleNodes(g, 'push').some(p => p.id === n.id));
     expect(shared.length).toBeGreaterThan(10);
-    const slots = new Set(g.nodes.map(n => `${n.pos.col},${n.pos.row}`));
-    expect(slots.size).toBe(g.nodes.length);
   });
 
-  test('the page data keeps every item in one layout and tags scenario-only items', () => {
+  test('the page data keeps every item and tags the ones that belong to one flow', () => {
     const home = tmp('hd-home-');
     const page = readFileSync(join(scan({ repo: src.root, home }).dir, 'view.html'), 'utf8');
-    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '{}') as { nodes: { id: string; sc: string[]; pos: { col: number; row: number } }[]; edges: { sc: string[] }[] };
+    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '{}') as { nodes: { id: string; sc: string[] }[]; edges: { sc: string[] }[] };
     const gate = data.nodes.find(n => n.id === 'gate:merge');
     expect(gate?.sc).toEqual(['pr']);
     expect(data.nodes.length).toBe(g.nodes.length);
     expect(data.edges.length).toBe(g.edges.length);
     expect(page).toContain('prefers-reduced-motion');
     expect(page).toContain('Linear text equivalent');
-    expect(page).toContain('aria-label="Filter by zone"');
+    expect(page).toContain('aria-label="Parts of the harness"');
     expect(page).toContain('id="q"');
     expect(page).toContain('wheel');
     expect(page).toContain('pointerdown');
@@ -181,7 +182,7 @@ describe('gaps and tools', () => {
     const src = Source.open(repo);
     const g = extract(src);
     expect(validate(g, src)).toEqual([]);
-    expect(g.gaps.length).toBeGreaterThanOrEqual(3);
+    expect(g.gaps.map(x => x.id)).toEqual(['manifest-missing:.github/workflows', 'manifest-missing:.mcp.json']);
   });
 
   test('an MCP server nobody calls stays disconnected and has no arrow', () => {
@@ -294,17 +295,129 @@ describe('generalization', () => {
     expect(g.gaps.map(x => x.id)).not.toContain('manifest-missing:harness-pi');
   });
 
-  test('every node gets its own grid slot and the layout never changes with the flow', () => {
-    const slots = new Set(g.nodes.map(n => `${n.pos.col},${n.pos.row}`));
-    expect(slots.size).toBe(g.nodes.length);
-    const again = extract(Source.open(other));
-    expect(again.nodes.map(n => n.pos)).toEqual(g.nodes.map(n => n.pos));
+  test('skills, commands and subagents are found in any harness folder, and mirrors count once', () => {
+    const mirrored = extract(Source.open(fixture({
+      'AGENTS.md': '# Rules\n',
+      'skills/deploy/SKILL.md': '---\nname: deploy\ndescription: >\n  Ships the app\n  to production.\n---\n\nInvoke `/review` first. Never load `/danger`.\n',
+      '.claude/skills/review/SKILL.md': '---\nname: review\ndescription: Reviews a change.\n---\n',
+      '.windsurf/skills/review/SKILL.md': '---\nname: review\ndescription: Reviews a change.\n---\n',
+      '.claude/skills/danger/SKILL.md': '---\nname: danger\n---\n',
+      '.claude/commands/ship.md': '---\ndescription: Ship it.\n---\n',
+      '.github/agents/helper.agent.md': '---\ndescription: Helps.\n---\n',
+      'tests/fixtures/skills/fake/SKILL.md': '---\nname: fake\n---\n',
+    })));
+    expect(mirrored.nodes.filter(n => n.kind === 'skill').map(n => n.id)).toEqual(['skill:danger', 'skill:deploy', 'skill:review']);
+    expect(mirrored.nodes.find(n => n.id === 'skill:deploy')?.purpose).toBe('Ships the app to production.');
+    expect(mirrored.nodes.find(n => n.id === 'skill:review')?.note).toContain('.windsurf');
+    expect(mirrored.edges.map(e => e.id)).toEqual(['skill:deploy|invokes|skill:review']);
+    expect(mirrored.nodes.map(n => n.id)).toEqual(expect.arrayContaining(['command:ship', 'agent:helper']));
+  });
+
+  test('MCP servers are read from every harness manifest and merged into one card', () => {
+    const many = extract(Source.open(fixture({
+      '.codex/config.toml': '[mcp_servers.docs]\ncommand = "bun"\n',
+      'opencode.jsonc': '{\n  // servers\n  "mcp": {\n    "docs": { "type": "local" }\n  }\n}\n',
+      '.claude/agents/reader.md': '---\nname: reader\ntools:\n  - Read\n  - mcp__docs__search\n---\n',
+    })));
+    const docs = many.nodes.find(n => n.id === 'mcp:docs');
+    expect(docs?.purpose).toBe('Set up for Codex, OpenCode.');
+    expect(docs?.evidence.length).toBe(2);
+    expect(many.edges.map(e => e.id)).toEqual(['agent:reader|invokes|mcp:docs']);
+  });
+
+  test('git hooks are found in lefthook and in the pre-commit tool', () => {
+    const git = extract(Source.open(fixture({ 'lefthook.yml': 'pre-push:\n  commands:\n    t:\n      run: bun scripts/gate.ts\n', 'scripts/gate.ts': '// Runs the gate.\n', '.pre-commit-config.yaml': 'repos: []\n' })));
+    expect(git.nodes.filter(n => n.kind === 'hook').map(n => n.label).sort()).toEqual(['git pre-commit', 'git pre-push']);
+    expect(git.edges.some(e => e.to === 'script:scripts/gate.ts')).toBe(true);
   });
 
   test('excerpts embedded in the page are redacted', () => {
     const r = scan({ repo: other, home: tmp('hd-home-') });
     const page = readFileSync(join(r.dir, 'view.html'), 'utf8');
     expect(page).not.toContain('abcdefghijklmnop12345');
+  });
+});
+
+describe('the story the page tells', () => {
+  const g = extract(Source.open(fixture({
+    ...BASE,
+    '.husky/pre-push': 'bun run lint\n',
+    '.github/workflows/nightly.yml': 'name: Nightly\non:\n  schedule:\n    - cron: "0 2 * * *"\njobs: {}\n',
+    '.github/workflows/deploy.yml': 'name: Deploy\non:\n  push:\n    branches: [main]\njobs: {}\n',
+  })));
+
+  test('the route goes from the pull request to the merge, and from the push to a report', () => {
+    expect(story(g, 'pr').route.nodes).toEqual(['event:pull_request', 'ci:edd-run', 'ci:edd-judge', 'check:edd/evidence', 'gate:merge']);
+    expect(story(g, 'push').route.nodes.at(-1)).toBe('report:post-push');
+    expect(story(g, 'pr').answer).toContain('edd/evidence');
+    expect(story(g, 'pr').caveat).not.toBe('');
+  });
+
+  test('a workflow shows only in the flow that starts it', () => {
+    expect(g.nodes.find(n => n.id === 'ci:deploy')?.scenarios).toEqual(['push']);
+    expect(g.nodes.find(n => n.id === 'ci:nightly')?.zone).toBe('automation');
+    expect(g.nodes.find(n => n.id === 'ci:edd-judge')?.scenarios).toEqual(['pr', 'push']);
+    expect(mermaid(g, 'pr', false)).not.toContain('Deploy');
+  });
+
+  test('five stages in both flows, and every card named in them exists', () => {
+    for (const s of ['pr', 'push'] as const) {
+      const t = story(g, s);
+      expect(t.stages.map(x => x.id)).toEqual(['read', 'work', 'commit', 'ci', 'verdict']);
+      for (const id of t.stages.flatMap(x => x.items)) expect(visibleNodes(g, s).some(n => n.id === id)).toBe(true);
+    }
+    expect(story(g, 'pr').stages.find(x => x.id === 'commit')?.effect).toBe('stops');
+  });
+
+  test('a repo with no named required check never claims one', () => {
+    const plain = extract(Source.open(fixture({ '.github/workflows/ci.yml': 'name: CI\non: [pull_request]\njobs: {}\n' })));
+    expect(story(plain, 'pr').answer).toContain('does not say whether it must pass');
+    expect(story(plain, 'pr').route.nodes).toEqual([]);
+    expect(plain.gaps.map(x => x.id)).toContain('not-inspected:host-ruleset');
+    expect(story(extract(Source.open(fixture({ 'AGENTS.md': '# x\n' }))), 'pr').answer).toContain('Nothing tracked');
+  });
+
+  test('every hook lands in one moment, and only blocking moments claim to stop anything', () => {
+    const all = moments(g);
+    const placed = all.flatMap(m => m.rows.flatMap(r => r.hooks));
+    expect(new Set(placed)).toEqual(new Set(g.nodes.filter(n => n.event).map(n => n.id)));
+    expect(all.find(m => m.id === 'after-tool')?.effect).toBe('guides');
+    expect(all.find(m => m.id === 'push')?.effect).toBe('stops');
+  });
+
+  test('the contract lists the checks that depend on the change, in flow or block YAML', () => {
+    const c = extract(Source.open(fixture({ '.agents/project.yaml': 'evidence:\n  static:\n    - id: lint\n      cmd: bun lint\n      where: [ci]\n  agentic:\n    - id: shots\n      kind: screenshots\n      paths: ["app/**"]\n' })));
+    expect(c.edges.map(e => e.id)).toEqual(['policy:evidence-contract|requires|policy:check-lint', 'policy:evidence-contract|requires|policy:check-shots']);
+    expect(c.gaps.some(x => x.id.includes('project.yaml'))).toBe(false);
+  });
+});
+
+function drawingFaults(g: ReturnType<typeof extract>): string[] {
+  const faults: string[] = [];
+  for (const zone of ['verdict', 'automation'] as const) {
+    const { nodes, edges } = drawn(g, zone);
+    const d = draw(nodes, edges);
+    for (const s of ['pr', 'push'] as const) {
+      const on = (id: string) => zone === 'automation' || [...nodes, ...edges].find(x => x.id === id)?.scenarios.includes(s);
+      const boxes = d.boxes.filter(b => on(b.id));
+      for (const a of boxes) for (const b of boxes) if (a.id < b.id && Math.abs(a.x - b.x) < CARD.w && Math.abs(a.y - b.y) < CARD.h) faults.push(`${a.id} overlaps ${b.id}`);
+      for (const r of d.routes.filter(x => on(x.id))) {
+        const e = edges.find(x => x.id === r.id);
+        for (const end of [e?.from, e?.to]) if (!boxes.some(b => b.id === end)) faults.push(`${r.id} ends at a hidden card`);
+        for (let i = 1; i + 1 < r.points.length; i += 2) {
+          const [[x1, y], [x2]] = [r.points[i], r.points[i + 1]];
+          for (const b of boxes) if (Math.min(x1, x2) < b.x + CARD.w && Math.max(x1, x2) > b.x && y > b.y && y < b.y + CARD.h) faults.push(`${r.id} crosses ${b.id}`);
+        }
+      }
+    }
+  }
+  return faults;
+}
+
+describe('drawing', () => {
+  test('no card overlaps another, no line runs behind a card, and no line ends in the void', () => {
+    expect(drawingFaults(extract(Source.open(fixture(BASE))))).toEqual([]);
+    expect(drawingFaults(extract(Source.open(import.meta.dir)))).toEqual([]);
   });
 });
 

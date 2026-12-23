@@ -1,5 +1,5 @@
-import type { Graph, Scenario } from './graph.ts';
-import { evRef, SCENARIOS, visibleEdges, visibleNodes, ZONE_LABEL } from './view.ts';
+import type { Graph, GraphEdge, GraphNode, Scenario } from './graph.ts';
+import { drawn, evRef, SCENARIOS, visibleEdges, ZONE_LABEL } from './view.ts';
 import type { Zone } from './graph.ts';
 
 function q(s: string): string {
@@ -10,20 +10,26 @@ function cell(s: string): string {
   return s.replace(/\|/g, '\\|');
 }
 
+function ship(g: Graph, scenario: Scenario, includeInferred: boolean): { nodes: GraphNode[]; edges: GraphEdge[] } {
+  const ci = drawn(g, 'verdict');
+  const extra = visibleEdges(g, scenario, includeInferred).filter(e => e.status === 'inferred' && ci.nodes.some(n => n.id === e.to));
+  const ids = new Set([...ci.nodes.map(n => n.id), ...extra.map(e => e.from)]);
+  return { nodes: g.nodes.filter(n => ids.has(n.id) && n.scenarios.includes(scenario)), edges: [...ci.edges.filter(e => e.scenarios.includes(scenario)), ...extra] };
+}
+
 export function mermaid(g: Graph, scenario: Scenario, includeInferred: boolean): string {
   const index = new Map(g.nodes.map((n, i) => [n.id, `n${i}`]));
-  const nodes = visibleNodes(g, scenario);
+  const { nodes, edges } = ship(g, scenario, includeInferred);
   const out = ['flowchart LR'];
+  if (nodes.length === 0) out.push(`  none["No tracked workflow runs on a ${scenario === 'pr' ? 'pull request' : 'push'}"]`);
   const zones = [...new Set(nodes.map(n => n.zone))].sort() as Zone[];
   for (const z of zones) {
     out.push(`  subgraph z_${z}["${q(ZONE_LABEL[z])}"]`);
     for (const n of nodes.filter(x => x.zone === z)) {
-      const tag = n.connection === 'disconnected' ? ' (disconnected)' : '';
-      out.push(`    ${index.get(n.id)}["${q(n.label + tag)}"]`);
+      out.push(`    ${index.get(n.id)}["${q(n.label)}"]`);
     }
     out.push('  end');
   }
-  const edges = visibleEdges(g, scenario, includeInferred);
   const styles: string[] = [];
   edges.forEach((e, i) => {
     const arrow = e.status === 'configured' ? '-->' : '-.->';
@@ -31,11 +37,6 @@ export function mermaid(g: Graph, scenario: Scenario, includeInferred: boolean):
     if (e.status === 'inferred') styles.push(`  linkStyle ${i} stroke-dasharray: 2 4`);
   });
   out.push(...styles);
-  const dis = nodes.filter(n => n.connection === 'disconnected').map(n => index.get(n.id));
-  if (dis.length > 0) {
-    out.push('  classDef disconnected stroke-dasharray: 4 3');
-    out.push(`  class ${dis.join(',')} disconnected`);
-  }
   return `${out.join('\n')}\n`;
 }
 
@@ -60,9 +61,10 @@ export function diagramMarkdown(g: Graph, includeInferred: boolean): string {
 }
 
 export function illustrateFlow(g: Graph, scenario: Scenario, includeInferred: boolean): unknown {
+  const { nodes, edges } = ship(g, scenario, includeInferred);
   return {
     label: `Harness map of ${g.repo}: ${scenario === 'pr' ? 'pull request' : 'push'}`,
-    nodes: visibleNodes(g, scenario).map(n => ({ id: n.id, text: n.label, sub: n.zone, accent: n.zone === 'verdict' })),
-    edges: visibleEdges(g, scenario, includeInferred).map(e => [e.from, e.to]),
+    nodes: nodes.map(n => ({ id: n.id, text: n.label, sub: n.zone, accent: n.zone === 'verdict' })),
+    edges: edges.map(e => [e.from, e.to]),
   };
 }

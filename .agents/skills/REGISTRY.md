@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-23T05:14:17.807Z`
+> Generated: `2026-12-23T05:43:41.938Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -346,9 +346,10 @@ Skills indexed: 32
 - Run the scan through the bundled CLI only: `bun .agents/skills/harness-diagrammer-tool/scripts/cli.ts scan [--repo <dir>] [--rev <rev>] [--out <home>] [--include-inferred]`. It reads tracked blobs at a pinned commit through `git`, so the working tree, untracked files and `.env*` are never read.
 - Output goes to `~/.harness-map/<repo>/<revision>/` (`HARNESS_MAP_HOME` or `--out` moves the home). The CLI refuses a home inside the scanned checkout, because a scan must never change what it scans.
 - Show only arrows that resolve to pinned `path:lines` evidence. `cli.ts verify <graph.json> --repo <dir>` re-checks that. An arrow you cannot ground is a gap or an `inferred` link, never a visible claim.
-- Keep `inferred` links hidden unless the person asks. Never write `observed`: that status is reserved for run evidence, which v0.1 does not read.
+- Keep `inferred` links hidden unless the person asks. Never write `observed`: that status is reserved for run evidence, which the scan does not read.
 - Never add a repo-specific file name to the extractor. Discover it from the tree, and report a gap only for a harness the project declares and has no tracked file for.
 - Report a declared MCP server as disconnected unless a tracked skill or agent lists its tools. Declared is not called.
+- Say that a check blocks the merge only when a tracked file calls it required. GitHub holds the real setting, so keep the "not confirmed" note next to the claim.
 - Narrate from `graph.json` and `diagram.md` only. Quote `purpose`, `condition` and the evidence lines, and name every gap you leave out of the story.
 - Never copy GitDiagram prompts, artwork or code. This tool is an independent design that borrows only the idea of a reviewed graph with source links.
 
