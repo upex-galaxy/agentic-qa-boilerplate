@@ -5,7 +5,7 @@
 # `mobile`, or when a person dispatches the workflow on purpose. A web or API
 # project pays nothing.
 #
-#   Android  ubuntu-latest with KVM and an emulator   PRs that touch mobile paths, and dispatch
+#   Android  ubuntu-latest with KVM and an emulator   PRs and pushes to main that touch mobile paths, and dispatch
 #   iOS      macos-26 (arm64) with a simulator        dispatch only (about 10 times the minute price in a private repo)
 #
 # Without a build (`app_url` empty) the mock specs still run and the device
@@ -16,6 +16,12 @@ name: Capability Mobile
 run-name: ${{ github.actor }} triggered Capability Mobile (${{ github.event.inputs.platform || 'android' }})
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'capabilities/mobile/**'
+      - '.github/workflows/capability-mobile.yml'
   pull_request:
     paths:
       - 'capabilities/mobile/**'
