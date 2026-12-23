@@ -1,0 +1,22 @@
+[project]
+name = "dq-capability"
+version = "0.1.0"
+description = "Data quality under KATA: Great Expectations rules, a ledger of accepted defects, baselines and C0 outcomes"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "great-expectations==1.25.0",
+  "sqlalchemy>=2.0,<3.0",
+  "pyyaml>=6.0,<7.0",
+  "psycopg[binary]>=3.2,<4.0",
+]
+
+[dependency-groups]
+dev = [ "pytest>=8.0,<9.0" ]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [ "." ]
+testpaths = [ "core/tests" ]
+addopts = "-q -p no:cacheprovider"

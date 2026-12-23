@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-23T22:02:15.987Z`
+> Generated: `2026-12-23T22:13:50.774Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -210,15 +210,17 @@ Skills indexed: 38
 
 ## Skill: data-quality-testing
 
-**Purpose**: Data-quality rules run against a database with Great Expectations (Python, uv): suites, a ledger of accepted defects, baselines and C0 ou...
+**Purpose**: Data-quality rules that watch a database over time with Great Expectations (Python, uv): config-driven suites, a ledger of accepted defec...
 
 **Compact Rules**:
 - Opt-in: this skill and `capabilities/data-quality/` exist in a project only when `capabilities:` in `.agents/project.yaml` lists `data-quality`. Without it nothing here is delivered, watched or reported.
-- Results never carry data values. Run Great Expectations with `{"result_format": "SUMMARY", "partial_unexpected_count": 0}` (counts and percents only), or `BOOLEAN_ONLY`. `BASIC`, plain `SUMMARY` and `COMPLETE` return the offending values (measured on GX Core 1.25.0); `COMPLETE` is a per-suite opt-in guarded by a test that the rules select only ids, dates and numbers. The adapter also allowlists result keys before writing JUnit or the run record.
-- A DQ run ends in one of the C0 outcomes of `capabilities/_contract/`: PASS is `passed`, a failure within an accepted and unexpired limit is `known`, any other failure is `violation`, and a connection or tool failure is `tool-error` or `incomplete`. An unsupported rule is `unsupported` and never counts as passed.
-- A known defect needs a person: ticket, accepted count, `agreed_by`, `agreed_on` and an expiry of at most 90 days. Growth breaks the build and so does expiry; an entry that now passes is reported stale. The agent never writes `agreed_by`.
-- The connection URL is a variable name (`process.env` or the shell), never a value, and the live DB URL stays out of the EDD staging job: that job runs pull request code and its artifacts are public on a public repository.
-- Rules are measured before they are encoded: a new rule records the population size and the measured violation count at authoring time, and the agent never turns its own inference into a mandatory business rule.
+- The one question is "is anything new or growing?". A suite ends in `PASS` (every rule holds), `KNOWN` (fails only on accepted defects, at or under the accepted count, none expired), `FAIL` (a defect is new, grown, expired or its rule changed) or `ERROR` (it did not run). The run exits with the worst: 0, 0, 1, 2.
+- Results never carry data values. Run Great Expectations with `{"result_format": "SUMMARY", "partial_unexpected_count": 0}` (counts and percents only). `BASIC`, plain `SUMMARY` and `COMPLETE` return the offending values (measured on GX Core 1.25.0). The adapter also allowlists numeric result keys, and an exception message is never copied into a file. Queries name their columns: `SELECT *` is refused.
+- Outcomes follow C0 (`capabilities/_contract/`): PASS is `passed`, a failure inside an accepted and unexpired limit is `known`, any other failure is `violation`, and a connection or tool failure is `tool-error`. A rule the dialect cannot run is `unsupported`, never `passed`. A dead connection is an error, never a green suite.
+- A known defect needs a person: ticket, accepted count, `agreed_by`, `agreed_on` and an expiry at most 90 days after it. The accepted count only goes down, growth and expiry fail the suite, and an entry for a rule that now passes is reported `STALE`. The agent drafts an entry and never fills `agreed_by`.
+- Every rule has a stable id (`BOOKINGS-R1`), a purpose (`protects`), a `grounding` (source, measured count, date) and a bad fixture that proves it can fail. A rule is measured before it is written, and the agent never turns its own inference into a mandatory business rule.
+- The connection URL is a variable name (`STAGING_DQ_DATABASE_URL`), never a value, owned by a role with `SELECT` on named tables only. The live DB URL stays out of the EDD staging job: that job runs pull request code and its artifacts are public on a public repository.
+- Silence means "checked, nothing new", never "could not check": a run that errored, a baseline that cannot be read and a run that never arrived are faults, and the first run is a notice.
 
 **Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
 
