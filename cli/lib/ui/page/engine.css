@@ -1567,3 +1567,248 @@ details.prompt pre {
   gap: 6px;
   align-items: center;
 }
+
+/* ---- select with a live preview: the git strategies (asks.js `select`, strategy-graphs.js) ---- */
+.strat-wrap {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+}
+.strat {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.gg-panel {
+  order: -1;
+}
+@container (min-width: 700px) {
+  .strat {
+    grid-template-columns: minmax(210px, 0.8fr) minmax(0, 1.5fr);
+  }
+  .opts.stacked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gg-panel {
+    order: 0;
+    position: sticky;
+    top: 8px;
+  }
+}
+.gg-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-3);
+}
+.gg {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.gg-head b {
+  font-size: 13px;
+}
+.gg-frame {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--panel-2);
+  padding: 8px 8px 4px;
+}
+.gg-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--mono);
+}
+.tone-prod {
+  --t: var(--accent);
+}
+.tone-int {
+  --t: var(--info);
+}
+.tone-env {
+  --t: var(--warn);
+}
+.tone-rel {
+  --t: var(--violet);
+}
+.tone-work {
+  --t: var(--good);
+}
+.tone-hot {
+  --t: var(--bad);
+}
+.gg-lane-name {
+  font: 500 11px var(--mono);
+  fill: var(--fg-2);
+}
+.gg-line {
+  fill: none;
+  stroke: var(--t);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.gg-link {
+  fill: none;
+  stroke: var(--fg-3);
+  stroke-width: 1.8;
+  stroke-dasharray: 1;
+}
+.gg-link.kind-pr,
+.gg-link.kind-promote {
+  stroke: var(--fg-2);
+}
+.gg-link.future {
+  stroke-dasharray: 0.035 0.03;
+}
+.gg-commit circle {
+  fill: var(--t);
+  stroke: var(--panel-2);
+  stroke-width: 2;
+}
+.gg-commit.local circle {
+  fill: var(--panel-2);
+  stroke: var(--t);
+  stroke-dasharray: 3 2.2;
+}
+.gg-pr rect {
+  fill: var(--panel);
+  stroke: var(--fg-3);
+}
+.gg-pr.future rect {
+  stroke-dasharray: 3 2;
+}
+.gg-pr text {
+  font: 600 9.5px var(--mono);
+  fill: var(--fg-2);
+  text-anchor: middle;
+}
+.gg-tag {
+  fill: var(--accent);
+}
+.gg-tag-name {
+  font: 600 9.5px var(--mono);
+  fill: var(--fg);
+  text-anchor: middle;
+}
+.gg-push {
+  font: 600 9.5px var(--mono);
+  fill: var(--fg-2);
+  text-anchor: middle;
+}
+.gg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.gg-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.gg-key-i {
+  width: 22px;
+  height: 16px;
+}
+.gg-key-dot {
+  fill: var(--accent);
+}
+.gg-key-dot.local {
+  fill: var(--panel-2);
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 2;
+}
+.gg-flow-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-3);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.gg-flow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gg-flow li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  background: var(--panel);
+  padding: 2px 10px 2px 3px;
+  font-size: 12.5px;
+}
+.gg-flow .n {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font: 600 11px var(--mono);
+}
+.gg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.opt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Opt in to motion: with reduced motion the graph simply stands drawn (every state above is the final state). */
+@media (prefers-reduced-motion: no-preference) {
+  .gg-line,
+  .gg-link:not(.future) {
+    animation: gg-draw 0.55s ease-out var(--d, 0s) both;
+  }
+  .gg-link.future {
+    animation: gg-fade 0.4s ease-out var(--d, 0s) both;
+  }
+  .gg-commit,
+  .gg-pr {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gg-pop 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.2) var(--d, 0s) both;
+  }
+  .gg-flow li {
+    animation: gg-rise 0.35s ease-out var(--d, 0s) both;
+  }
+}
+@keyframes gg-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes gg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gg-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes gg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

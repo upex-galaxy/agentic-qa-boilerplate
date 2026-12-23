@@ -190,7 +190,7 @@ describe('checks for bun setup', () => {
   });
 
   test('analysis §8 #1 and #5: a missing acli or Engram warns at once instead of stopping the run later', async () => {
-    const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli', 'engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG });
+    const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli', 'engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG, platform: 'darwin' });
     expect(r.verdict).toBe('warn');
     expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
     expect(r.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'warn', neededBy: 'install' });
@@ -207,7 +207,7 @@ describe('checks for bun setup', () => {
 
     test.each(['null', 'Jira', 'JIRA', '\'Jira Cloud\'', 'Linear'])('issue_tracker %s keeps every Jira requirement on', async (value) => {
       probed.length = 0;
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli']), reach: reachRecord, env: ENV, disk: BIG });
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli']), reach: reachRecord, env: ENV, disk: BIG, platform: 'darwin' });
       expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
       expect(r.checks.find(c => c.id === 'net-atlassian')).toMatchObject({ state: 'ok', neededBy: 'jira' });
       expect(probed).toContain('https://acme.atlassian.net/status');
@@ -304,5 +304,48 @@ describe('the setup gate (analysis §8 #3 and #4)', () => {
     expect(await runSetupGate({ cwd: root, lang: 'en', write: (s) => { out += s; }, install: () => 1 })).toBe(2);
     expect(out).toContain('running bun install');
     expect(out).toContain('run again: bun setup');
+  });
+});
+
+/** Every install hint of the setup checklist, as the person reads it: messages and fixes, markup stripped. */
+async function hintsOn(platform: string, lang: 'en' | 'es'): Promise<string> {
+  const yaml = 'project:\n  project_name: null\nsecrets:\n  provider: 1password\n';
+  const missing = ['node', 'git', 'acli', 'engram', 'gh', 'op', 'go', 'brew', 'claude', 'codex', 'opencode', 'pi', 'agy', 'copilot'];
+  const r = await runSetupPreflight({ cwd: project({ yaml }), lang, run: machine(missing), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG, platform });
+  return r.checks.map(c => `${plainMsg(c.msg ?? '')} ${c.fix ?? ''}`).join('\n');
+}
+
+describe('install hints follow the OS (bun setup)', () => {
+  for (const lang of ['en', 'es'] as const) {
+    test(`Windows (${lang}) is never told to brew, apt, curl or sudo`, async () => {
+      const text = await hintsOn('win32', lang);
+      expect(text).not.toMatch(/\bbrew\b|\bapt\b|\bsudo\b|curl -fsSL https:\/\/bun/);
+      expect(text).toContain('winget install Git.Git');
+      expect(text).toContain('acli.exe');
+      expect(text).toContain('winget install AgileBits.1Password.CLI');
+      expect(text).toContain('https://github.com/Gentleman-Programming/engram/releases');
+    });
+
+    test(`macOS (${lang}) gets Homebrew and never winget`, async () => {
+      const text = await hintsOn('darwin', lang);
+      expect(text).not.toMatch(/\bwinget\b|Invoke-WebRequest|\bapt\b/);
+      expect(text).toContain('brew install gentleman-programming/tap/engram');
+      expect(text).toContain('brew install 1password-cli');
+    });
+
+    test(`Linux (${lang}) gets neither brew nor winget for tools Homebrew does not ship there`, async () => {
+      const text = await hintsOn('linux', lang);
+      expect(text).not.toMatch(/\bwinget\b|Invoke-WebRequest|brew (?:tap|install) (?:atlassian|1password|git|node|gh)/);
+      expect(text).toContain('sudo apt install git');
+      expect(text).toContain('acli_linux_');
+      expect(text).toContain('https://github.com/Gentleman-Programming/engram/releases');
+      expect(text).not.toContain('gentleman-programming/tap');
+    });
+  }
+
+  test('bun sync tells Windows how to install Bun, Node and Git natively', async () => {
+    const r = await runUpPreflight({ cwd: repo(), templateRepo: LOCAL, lockFile: 'x.json', lang: 'en', minFreeBytes: 1 });
+    const text = r.checks.map(c => plainMsg(c.msg ?? '')).join('\n');
+    expect(text).not.toMatch(/winget[^\n]*brew|brew[^\n]*winget/);
   });
 });

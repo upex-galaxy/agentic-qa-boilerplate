@@ -64,9 +64,12 @@
  *   INSTALL_SECRETS_VAULT=<vault>         the vault its references point at
  */
 
+import type { BoardBucket, BoardLang } from './lib/board-setup.ts';
 import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
+import type { HintTool } from './lib/os-hints.ts';
 import type { RtkDeps } from './lib/rtk-setup.ts';
+import type { TmsModality } from './lib/tms-modality.ts';
 import type { NextStep, Tile } from './lib/ui/events.ts';
 import type { InstallerUi } from './lib/ui/installer-run.ts';
 import type { AskInput, StepHandle } from './lib/ui/reporter.ts';
@@ -74,8 +77,8 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chmod, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
 
+import { basename, dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
   checkAgentCompatibility,
@@ -91,7 +94,7 @@ import {
   toSiteSlug,
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
-import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from './lib/board-setup.ts';
+import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnsListing, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs, splitSuggestions } from './lib/board-setup.ts';
 import { removeRetiredEnvLines, retiredEnvKeysIn } from './lib/env-schema.ts';
 import { CLI_LOGINS, HARNESS_LEVEL_MCPS } from './lib/harness-level-mcps.ts';
 import {
@@ -105,6 +108,7 @@ import {
 } from './lib/harness-selection.ts';
 import { createInstallerTerminal, PromptCancelled } from './lib/install-terminal.ts';
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
+import { hintText, installHint } from './lib/os-hints.ts';
 import { playwrightBrowsersInstalled } from './lib/playwright-cache.ts';
 import { offerRtk, rtkState } from './lib/rtk-setup.ts';
 import {
@@ -115,6 +119,7 @@ import {
   readSecretsConfig,
   SECRET_PROVIDERS,
 } from './lib/secret-providers.ts';
+import { applyTmsCli, preselectModality, readTmsCli, tmsSettings } from './lib/tms-modality.ts';
 import { missingClisFor, skipJiraPhase } from './lib/tracker-gating.ts';
 import * as tui from './lib/tui.ts';
 import { startInstallerUi } from './lib/ui/installer-run.ts';
@@ -293,14 +298,16 @@ const CANONICAL_MCPS = [
 // the user's OS and we refuse to guess. We only verify presence, surface the
 // purpose, and point users to the official docs. `install` is OPTIONAL and only
 // set for genuinely cross-platform commands.
-const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: string, purpose: string, required?: boolean, alternatives?: ReadonlyArray<string> }> = [
+export const EXTERNAL_CLIS: ReadonlyArray<{ name: string, tool?: HintTool, install?: string, docs: string, purpose: string, required?: boolean, alternatives?: ReadonlyArray<string> }> = [
   {
     name: 'bun',
+    tool: 'bun',
     docs: 'https://bun.com/',
     purpose: 'general-purpose runtime + package manager (this repo runs on bun)',
   },
   {
     name: 'gh',
+    tool: 'gh',
     docs: 'https://github.com/cli/cli#installation',
     purpose: 'GitHub CLI — repos, PRs, releases, gh api',
   },
@@ -311,7 +318,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // exactly that while running /git-flow-master. Declaring it is the point of
     // supporting several harnesses.
     name: 'rg',
-    install: 'brew install ripgrep   # or: apt install ripgrep · winget install BurntSushi.ripgrep.MSVC',
+    tool: 'rg',
     docs: 'https://github.com/BurntSushi/ripgrep#installation',
     purpose: 'ripgrep — fast repo search. Bundled with Claude Code; OpenCode and Codex use the system binary',
   },
@@ -319,6 +326,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // Promoted to the sole default tool for Jira/Confluence/TMS work
     // (Atlassian MCP is opt-in via .agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md).
     name: 'acli',
+    tool: 'acli',
     docs: 'https://developer.atlassian.com/cloud/acli/guides/install-acli/',
     purpose: 'Atlassian (Jira/Confluence) CLI — used by /acli skill',
     required: true,
@@ -334,7 +342,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
   },
   {
     name: 'jq',
-    install: 'brew install jq   # or: apt install jq · winget install jqlang.jq',
+    tool: 'jq',
     docs: 'https://jqlang.org/',
     purpose: 'JSON processor — required by /acli skill for parsing acli --json output',
   },
@@ -351,16 +359,9 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // project, a bare `varlock` does not). The binary stays optional: the MCP
     // `.env` loader runs `bunx -p varlock@<pin>`, which needs only bun.
     //
-    // Install paths, per varlock.dev and the 1.20.0 release assets:
-    //   macOS        brew install dmno-dev/tap/varlock
-    //   Linux/macOS  curl -sSfL https://varlock.dev/install.sh | sh -s
-    //   Windows      no PowerShell installer is published; Git Bash runs the
-    //                same install.sh (msys/mingw are recognised, installs
-    //                varlock.exe), and `npm i -g varlock` / `bun add -g varlock`
-    //                put a shim on PATH for PowerShell and cmd.
-    //                (documented, not measured on Windows)
+    // Install paths per OS live in `cli/lib/os-hints.ts` (varlock.dev/getting-started/installation).
     name: 'varlock',
-    install: 'brew install dmno-dev/tap/varlock   # macOS. Linux: curl -sSfL https://varlock.dev/install.sh | sh -s · Windows: npm i -g varlock',
+    tool: 'varlock',
     docs: 'https://varlock.dev/getting-started/installation',
     purpose: 'env schema validation + secret injection (optional standalone; the devDependency covers the gates)',
   },
@@ -372,7 +373,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // the default executor) and pasted launch lines. `setup:doctor` reports
     // the gate.
     name: 'orca',
-    install: 'brew install --cask stablyai/orca/orca   # macOS. Windows/Linux: download from https://www.onorca.dev/docs/install',
+    tool: 'orca',
     docs: 'https://www.onorca.dev/docs/cli/overview',
     purpose: 'required by /sprint-conductor; optional for /agent-orchestration (subagents stay the default executor)',
   },
@@ -383,11 +384,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // alternatives; `setup:doctor` checks the version and Pillow.
     name: 'python3',
     alternatives: process.platform === 'win32' ? ['py', 'python'] : ['python'],
-    install: process.platform === 'win32'
-      ? 'winget install Python.Python.3.12, then: py -m pip install pillow'
-      : process.platform === 'darwin'
-        ? 'brew install python pillow   # Homebrew Python refuses a bare pip install (PEP 668)'
-        : 'apt install python3 python3-pil   # or a venv: python3 -m venv .venv && .venv/bin/pip install pillow',
+    tool: 'python',
     docs: 'https://www.python.org/downloads/',
     purpose: 'evidence pages (/evidence-artifact): Python 3.9+ with Pillow; nothing else needs it',
   },
@@ -2445,7 +2442,7 @@ async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promi
         kind: 'select',
         kicker: 'Git',
         title: q.title,
-        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}) },
+        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}), ...(q.id === 'strategy' ? { preview: 'git-strategy' as const } : {}) },
         default: q.default,
       });
     }
@@ -2485,11 +2482,14 @@ interface CliResult {
   docs: string
 }
 
-function installHintForOS(cli: { name: string, install?: string }): string {
-  if (cli.install) { return cli.install; }
-  if (process.platform === 'win32') { return `winget install ${cli.name}`; }
-  if (process.platform === 'darwin') { return `brew install ${cli.name}`; }
-  return `apt install ${cli.name}`;
+/**
+ * How to install a missing CLI on THIS machine: the OS-native command from
+ * `cli/lib/os-hints.ts`, else the entry's own cross-platform command, else its
+ * official page. Never a package-manager line guessed from the tool's name.
+ */
+export function installHintForOS(cli: { name: string, tool?: HintTool, install?: string, docs: string }, platform: string = process.platform, has: (bin: string) => boolean = bin => which(bin) !== null): string {
+  if (cli.tool) { return hintText(installHint(cli.tool, { platform, has }), LANG === 'en' ? 'en' : 'es'); }
+  return cli.install ?? cli.docs;
 }
 
 function verifyExternalClis(state: InstallState): CliResult[] {
@@ -3245,6 +3245,9 @@ async function acliAuthStep(state: InstallState): Promise<void> {
   UI!.notice('warn', `${tr('acli sin sesión. A mano', 'acli has no session. By hand')}: <code>${MANUAL_ACLI_LOGIN}</code>`);
 }
 
+/** Where this run's field catalog came from: only the person's own Jira says whether the site has Xray. Null = not synced in this run. */
+let CATALOG_SOURCE: 'own' | 'upex' | 'skip' | null = null;
+
 async function jiraCatalogsStep(state: InstallState): Promise<void> {
   const done = state.postInstall.jiraSyncFields === 'completed' && state.postInstall.jiraSyncWorkflows === 'completed';
   if (done) { UI!.step({ phase: 'jira', title: tr('Catálogos de Jira', 'Jira catalogs') }).end('skipped', tr('ya sincronizados', 'already synced')); return; }
@@ -3288,6 +3291,7 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
       if (next === 'skip' || !(await askNewToken(100 + round))) { mode = 'skip'; break; }
     }
   }
+  CATALOG_SOURCE = mode;
   if (mode === 'skip') {
     state.postInstall.jiraSyncFields = 'skipped-no-auth';
     state.postInstall.jiraSyncWorkflows = 'skipped-no-auth';
@@ -3309,6 +3313,7 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
   // --force: a stale bootstrap copy is refreshed; the script's own populated-file
   // guard protects user edits in later sessions.
   const fields = await runJiraSync('jira:sync-fields', ['--force'], tr('Campos personalizados', 'Custom fields'));
+  if (fields !== 'completed') { CATALOG_SOURCE = 'skip'; }
   state.postInstall.jiraSyncFields = fields;
   saveState(state);
   if (fields === 'skipped-no-admin') {
@@ -3326,38 +3331,121 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
 }
 
 /**
- * The Sprint Board's status buckets, offered right after the catalogs are
- * synced: before that no workflow is known, and the Project phase (which runs
- * earlier) could never suggest one. One confirmation for every suggested
- * bucket, then the ticket query. Written only when `board:check` accepts the
- * result (`fillBoardIfValid`), so a missing key or host leaves the yaml alone.
+ * "Where do the test cases live?" asked once, right after the Jira catalogs. The
+ * answer is the one source of the TMS settings: `testing.tms_cli` in the yaml
+ * and `TMS_PROVIDER` / `AUTO_SYNC` in `.env` are all derived from it
+ * (`cli/lib/tms-modality.ts`), so they cannot contradict each other. Xray keys
+ * are asked only for "Jira + Xray".
  */
+async function tmsModalityStep(): Promise<void> {
+  const title = tr('Dónde viven los casos de prueba', 'Where the test cases live');
+  const text = existsSync(PROJECT_YAML_FILE) ? readFileSync(PROJECT_YAML_FILE, 'utf8') : '';
+  const currentTmsCli = readTmsCli(text);
+  const fields = loadSyncedCatalogs(REPO_ROOT).fields;
+  const pre = preselectModality({ fields, ownCatalog: CATALOG_SOURCE === 'own', currentTmsCli });
+  const found = pre.xrayDetected === true
+    ? tr('Encontramos los campos de Xray en tu Jira.', 'We found the Xray fields in your Jira.')
+    : pre.xrayDetected === false
+      ? tr('No encontramos campos de Xray en tu Jira.', 'We found no Xray fields in your Jira.')
+      : tr('No pudimos leer los campos de tu Jira, así que elige tú.', 'We could not read your Jira fields, so you choose.');
+  const modality = await ask<TmsModality>({
+    id: 'tms-modality',
+    kind: 'select',
+    kicker: tr('Casos de prueba', 'Test cases'),
+    title: tr('Cómo guardas los casos de prueba?', 'How do you store your test cases?'),
+    g: 'jira',
+    why: `${found} ${tr('Esto decide qué herramienta usan las skills para crear y leer casos, y qué claves hacen falta.', 'This decides which tool the skills use to create and read test cases, and which keys are needed.')}`,
+    spec: {
+      options: [
+        { value: 'jira-xray', label: 'Jira + Xray', desc: tr('Los casos son tickets <code>Test</code> de Xray y los resultados vuelven a Xray Cloud. Pide las claves de Xray.', 'Cases are Xray <code>Test</code> tickets and results go back to Xray Cloud. Asks for the Xray keys.'), rec: pre.modality === 'jira-xray' },
+        { value: 'jira-native', label: tr('Solo Jira (nativo)', 'Jira native only'), desc: tr('Los casos son tickets normales de Jira, sin Xray. No pide claves nuevas.', 'Cases are plain Jira tickets, with no Xray. No new keys needed.'), rec: pre.modality === 'jira-native' },
+        { value: 'none', label: tr('Sin TMS', 'No TMS'), desc: tr('No se guardan casos en ninguna herramienta: quedan en el repositorio.', 'No tool stores the cases: they stay in the repository.'), rec: pre.modality === 'none' },
+      ],
+      cta: tr('Elegir', 'Choose'),
+    },
+    default: pre.modality,
+  });
+
+  const step = UI!.step({ phase: 'jira', title });
+  await ensureEnvFileExists(stepOut(step));
+  let xrayKeys = false;
+  if (modality === 'jira-xray') {
+    const envValues = parseEnvFile(await readFile(ENV_PATH, 'utf8'));
+    const keys: Record<string, string> = {};
+    for (const name of ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET']) {
+      const existing = (envValues[name] ?? process.env[name] ?? '').trim();
+      if (existing) { keys[name] = existing; continue; }
+      const v = await askVar(name, { title: name === 'XRAY_CLIENT_ID' ? tr('Pega el Client ID de tu clave de API de Xray', 'Paste the Client ID of your Xray API key') : tr('Pega el Client Secret de tu clave de API de Xray', 'Paste the Client Secret of your Xray API key'), why: [whyLine(name), tr('Lo creas en Xray Cloud → Global Settings → API Keys.', 'Create it in Xray Cloud → Global Settings → API Keys.')].filter(Boolean).join(' ') });
+      if (v) { keys[name] = v; process.env[name] = v; }
+    }
+    xrayKeys = Boolean(keys.XRAY_CLIENT_ID) && Boolean(keys.XRAY_CLIENT_SECRET);
+    const fresh = Object.fromEntries(Object.entries(keys).filter(([k, v]) => (envValues[k] ?? '').trim() !== v));
+    if (Object.keys(fresh).length > 0) { await appendVarsToEnv(fresh); }
+  }
+  const settings = tmsSettings(modality, { xrayKeys });
+  const written = applyTmsCli(text, settings.tmsCli);
+  if (!written.ok) {
+    step.end('warn', `${tr('No se escribió <code>testing.tms_cli</code>', 'Could not write <code>testing.tms_cli</code>')}: ${written.error}`);
+    return;
+  }
+  if (written.text !== text) { writeFileSync(PROJECT_YAML_FILE, written.text, 'utf8'); }
+  await appendVarsToEnv({ TMS_PROVIDER: settings.provider, AUTO_SYNC: settings.autoSync });
+  reloadDotEnv();
+  const label = modality === 'jira-xray' ? 'Jira + Xray' : modality === 'jira-native' ? tr('Solo Jira (nativo)', 'Jira native only') : tr('Sin TMS', 'No TMS');
+  step.end(modality === 'jira-xray' && !xrayKeys ? 'warn' : 'ok', modality === 'jira-xray' && !xrayKeys
+    ? tr(`${label}. Faltan las claves de Xray: el envío de resultados queda apagado hasta que las pongas en <code>.env</code> y vuelvas a correr <code>bun setup</code>.`, `${label}. The Xray keys are missing: result write-back stays off until you set them in <code>.env</code> and run <code>bun setup</code> again.`)
+    : tr(`${label} · el yaml y <code>.env</code> quedan de acuerdo`, `${label} · the yaml and <code>.env</code> agree`));
+}
+
+/**
+ * The Sprint Board's status columns, sorted right after the catalogs are
+ * synced: before that no workflow is known, and the Project phase (which runs
+ * earlier) could never suggest one. Statuses the heuristic recognises are sorted
+ * without a question and reported in one line; the person is asked only for
+ * `board.jql` when it is missing and for each status only they can place.
+ * Written only when `board:check` accepts the result (`fillBoardIfValid`), so a
+ * missing key or host leaves the yaml alone.
+ */
+const MAX_STATUS_QUESTIONS = 6;
+
 async function boardStatusesStep(): Promise<void> {
-  const title = tr('Estados del Sprint Board', 'Sprint Board statuses');
+  const title = tr('Columnas del Sprint Board', 'Sprint Board columns');
+  const lang: BoardLang = LANG === 'en' ? 'en' : 'es';
   const catalogs = loadSyncedCatalogs(REPO_ROOT);
   const text = existsSync(PROJECT_YAML_FILE) ? readFileSync(PROJECT_YAML_FILE, 'utf8') : '';
   const plan = boardStatusPlan(text, catalogs.workflows);
   if (plan.suggestions.length === 0) {
-    UI!.step({ phase: 'jira', title }).end('skipped', plan.note ?? tr('cada estado ya está en una columna', 'every status already has a bucket'));
+    UI!.step({ phase: 'jira', title }).end('skipped', plan.note ?? tr('cada estado ya está en una columna', 'every status already has a column'));
     return;
   }
-  const byBucket = new Map<string, string[]>();
-  for (const sg of plan.suggestions) { byBucket.set(`${sg.domain}.${sg.bucket}`, [...(byBucket.get(`${sg.domain}.${sg.bucket}`) ?? []), sg.slug]); }
-  const listing = [...byBucket].map(([bucket, slugs]) => `<code>${bucket}</code>: ${slugs.join(', ')}`).join('<br>');
-  const go = await ask<boolean>({
-    id: 'board-statuses',
-    kind: 'confirm',
-    kicker: tr('Opcional', 'Optional'),
-    title: tr(`Ordenamos los ${plan.suggestions.length} estados de tu Jira en las columnas del Sprint Board?`, `Sort your Jira's ${plan.suggestions.length} statuses into the Sprint Board buckets?`),
-    g: 'jira',
-    why: tr(`Sugerido por la categoría y el nombre de cada estado. Las columnas que queden vacías se escriben como <code>[]</code>.<br>${listing}`, `Suggested from each status's category and name. Buckets left empty are written as <code>[]</code>.<br>${listing}`),
-    spec: { yes: tr('Sí, ordenarlos', 'Yes, sort them'), no: tr('Después', 'Later') },
-    default: false,
-  });
-  if (!go) {
-    UI!.step({ phase: 'jira', title }).end('skipped', tr('Después: <code>bun run agents:setup</code>', 'Later: <code>bun run agents:setup</code>'));
-    return;
+  const { auto, ambiguous } = splitSuggestions(plan.suggestions);
+  let suggestions = [...plan.suggestions];
+
+  if (ambiguous.length > 0) {
+    const asked = ambiguous.slice(0, MAX_STATUS_QUESTIONS);
+    const choices: Record<string, BoardBucket> = {};
+    const sorted = columnsListing(auto, lang).join('<br>');
+    for (const sg of asked) {
+      const columns = BOARD_COLUMNS[sg.domain];
+      choices[`${sg.domain}.${sg.slug}`] = await ask<BoardBucket>({
+        id: `board-status-${sg.domain}-${sg.slug}`,
+        kind: 'select',
+        kicker: tr('Sprint Board', 'Sprint Board'),
+        title: tr(`En qué columna va el estado «${sg.name}»?`, `Which column does the «${sg.name}» status belong in?`),
+        g: 'jira',
+        why: sorted
+          ? tr(`Ordenamos solos los demás estados. Este no lo reconocemos por su nombre.<br>${sorted}`, `We sorted the other statuses on our own. This one we do not recognise by name.<br>${sorted}`)
+          : tr('Este estado no lo reconocemos por su nombre.', 'We do not recognise this status by name.'),
+        spec: {
+          options: columns.map(col => ({ value: col.bucket, label: col[lang], rec: col.bucket === sg.bucket })),
+          cta: tr('Usar esta columna', 'Use this column'),
+        },
+        default: sg.bucket,
+      });
+    }
+    suggestions = applyChoices(suggestions, choices);
   }
+
   let jql: string | null = null;
   if (plan.needsJql) {
     let key = '';
@@ -3371,19 +3459,21 @@ async function boardStatusesStep(): Promise<void> {
       title: tr('Qué tickets muestra el Sprint Board?', 'Which tickets does the Sprint Board show?'),
       g: 'jira',
       why: tr('Una consulta JQL: por defecto, las historias del sprint abierto de tu proyecto.', 'A JQL query: by default, the stories of your project\'s open sprint.'),
-      spec: { fields: [{ id: 'jql', label: 'board.jql', short: 'JQL', placeholder: 'project = PROJ AND sprint in openSprints() AND issuetype = Story' }], cta: tr('Guardar', 'Save') },
+      spec: { fields: [{ id: 'jql', label: tr('Consulta JQL', 'JQL query'), short: 'JQL', placeholder: 'project = PROJ AND sprint in openSprints() AND issuetype = Story', value: fallback }], cta: tr('Guardar', 'Save') },
       default: [fallback],
     });
     jql = (values[0] ?? '').trim() || null;
   }
+
   const step = UI!.step({ phase: 'jira', title });
-  const result = fillBoardIfValid(text, { suggestions: plan.suggestions, jql }, catalogs);
+  const result = fillBoardIfValid(text, { suggestions, jql }, catalogs);
   if (!result.ok) {
     step.end('warn', `${tr('Sin escribir: <code>bun run board:check</code> lo rechazaría', 'Not written: <code>bun run board:check</code> would refuse it')} (${result.errors[0]}). ${tr('Completa eso y corre <code>bun run agents:setup</code>.', 'Fill that in, then run <code>bun run agents:setup</code>.')}`);
     return;
   }
   writeFileSync(PROJECT_YAML_FILE, result.text, 'utf8');
-  step.end('ok', tr(`${plan.suggestions.length} estados en sus columnas${jql ? ', board.jql escrito' : ''} · <code>bun run board:check</code>`, `${plan.suggestions.length} statuses bucketed${jql ? ', board.jql written' : ''} · <code>bun run board:check</code>`));
+  const left = ambiguous.length - Math.min(ambiguous.length, MAX_STATUS_QUESTIONS);
+  step.end('ok', `${boardSummaryLine(suggestions, lang)}${left > 0 ? tr(` · ${left} más quedaron como sugerimos`, ` · ${left} more kept as suggested`) : ''}${jql ? tr(' · consulta de tickets guardada', ' · ticket query saved') : ''}`);
 }
 
 async function jiraCheckStep(state: InstallState): Promise<void> {
@@ -3456,6 +3546,7 @@ async function jiraPhase(state: InstallState): Promise<void> {
   }
   await acliAuthStep(state);
   await jiraCatalogsStep(state);
+  await tmsModalityStep();
   await boardStatusesStep();
   // Safety net (anti STALE-PATH): every Jira catalog the skills reference exists.
   const written = await ensureJiraCatalogPlaceholders();
@@ -3561,7 +3652,8 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   next.push({ title: tr('Recorre el stack', 'Tour the stack'), text: tr('Explica el flujo de QA: sprint testing, documentación, automatización, regresión.', 'Explains the QA flow: sprint testing, documentation, automation, regression.'), cmd: '/agentic-qa-onboard' });
   next.push({ title: tr('Mapea tu proyecto', 'Map your project'), text: tr('Lee la app bajo prueba y genera el PRD, el SRS y el glosario.', 'Reads the app under test and generates the PRD, the SRS and the glossary.'), cmd: '/project-discovery' });
   if (state.engram.status !== 'installed' && !SKIP_ENGRAM) {
-    next.push({ title: tr('Cuando quieras, instala Engram', 'When you like, install Engram'), text: tr('Y vuelve a correr el instalador: solo hace lo que falta.', 'And run the installer again: it only does what is missing.'), cmd: 'brew install gentleman-programming/tap/engram && bun setup' });
+    const engramHint = installHint('engram', { has: bin => which(bin) !== null });
+    next.push({ title: tr('Cuando quieras, instala Engram', 'When you like, install Engram'), text: tr(`Y vuelve a correr el instalador (<code>bun setup</code>): solo hace lo que falta.${engramHint.cmd === null ? ' Descarga el binario de tu sistema.' : ''}`, `And run the installer again (<code>bun setup</code>): it only does what is missing.${engramHint.cmd === null ? ' Download the binary for your system.' : ''}`), cmd: engramHint.cmd ?? engramHint.docs });
   }
   if (state.github?.pushed) {
     next.push({ title: tr('Sube los secretos de GitHub Actions', 'Push the GitHub Actions secrets'), text: tr(`Los valores van por stdin, nunca se imprimen. O a mano en ${state.github.url}/settings/secrets/actions (${varsFor('github').map(s => s.name).join(', ')}).`, `Values go through stdin, never printed. Or by hand at ${state.github.url}/settings/secrets/actions (${varsFor('github').map(s => s.name).join(', ')}).`), cmd: 'bun setup --variables --variables-remote' });
@@ -3571,7 +3663,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   }
   const missingClis = missingClisFor(TRACKER, state.externalClis);
   if (missingClis.length > 0) {
-    next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map(n => `<code>${n}</code>: ${EXTERNAL_CLIS.find(c => c.name === n)?.docs ?? ''}`).join('<br>') });
+    next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map((n) => { const cli = EXTERNAL_CLIS.find(c => c.name === n); return cli === undefined ? `<code>${n}</code>` : `<code>${n}</code>: <code>${installHintForOS(cli)}</code> · ${cli.docs}`; }).join('<br>') });
   }
   const optional = optionalVarsByScope();
   if (optional) {

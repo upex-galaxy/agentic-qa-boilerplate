@@ -435,10 +435,16 @@
           "prompts": ["jira-catalogs", "wf-*"]
         },
         {
-          "step": "Sprint Board statuses",
-          "what": "Right after the catalogs: offers the suggested board.statuses buckets once, then board.jql (default from the project key); written only when bun run board:check would accept the block.",
+          "step": "Test case storage (TMS)",
+          "what": "Right after the catalogs: Jira + Xray, Jira native only or No TMS, preselected from the Xray fields of your own Jira. The one answer writes testing.tms_cli, TMS_PROVIDER and AUTO_SYNC together; the Xray keys are asked only for Jira + Xray.",
           "interactive": true,
-          "prompts": ["board-statuses", "board-jql"]
+          "prompts": ["tms-modality"]
+        },
+        {
+          "step": "Sprint Board columns",
+          "what": "Sorts the Jira statuses into the board columns without a question and reports them in one line; asks only for board.jql when it is missing and for a status it cannot place by name. Written only when bun run board:check would accept the block.",
+          "interactive": true,
+          "prompts": ["board-status-*", "board-jql"]
         },
         {
           "step": "Jira check",
@@ -530,7 +536,8 @@
     "token-retry-*",
     "wf-*",
     "jira-catalogs",
-    "board-statuses",
+    "tms-modality",
+    "board-status-*",
     "board-jql",
     "engram-incompatible",
     "engram-plugin"
@@ -592,22 +599,22 @@
   "willNotInstall": [
     {
       "name": "bun",
-      "reason": "Must be installed manually using your OS package manager.",
+      "reason": "Must be installed manually. macOS: curl -fsSL https://bun.sh/install | bash · Windows: powershell -c \"irm bun.sh/install.ps1 | iex\" · Linux: curl -fsSL https://bun.sh/install | bash",
       "installHint": "https://bun.com/"
     },
     {
       "name": "gh",
-      "reason": "Must be installed manually using your OS package manager.",
+      "reason": "Must be installed manually. macOS: brew install gh · Windows: winget install GitHub.cli · Linux: https://github.com/cli/cli/blob/trunk/docs/install_linux.md",
       "installHint": "https://github.com/cli/cli#installation"
     },
     {
       "name": "rg",
-      "reason": "Must be installed manually. Run: brew install ripgrep   # or: apt install ripgrep · winget install BurntSushi.ripgrep.MSVC",
+      "reason": "Must be installed manually. macOS: brew install ripgrep · Windows: winget install BurntSushi.ripgrep.MSVC · Linux: sudo apt install ripgrep",
       "installHint": "https://github.com/BurntSushi/ripgrep#installation"
     },
     {
       "name": "acli",
-      "reason": "Must be installed manually using your OS package manager.",
+      "reason": "Must be installed manually. macOS: brew tap atlassian/homebrew-acli && brew install acli · Windows: Invoke-WebRequest -Uri https://acli.atlassian.com/windows/latest/acli_windows_amd64/acli.exe -OutFile acli.exe (then put acli.exe in a folder on your PATH) · Linux: curl -LO \"https://acli.atlassian.com/linux/latest/acli_linux_amd64/acli\" && chmod +x acli && sudo install -o root -g root -m 0755 acli /usr/local/bin/acli",
       "installHint": "https://developer.atlassian.com/cloud/acli/guides/install-acli/"
     },
     {
@@ -617,7 +624,7 @@
     },
     {
       "name": "jq",
-      "reason": "Must be installed manually. Run: brew install jq   # or: apt install jq · winget install jqlang.jq",
+      "reason": "Must be installed manually. macOS: brew install jq · Windows: winget install jqlang.jq · Linux: sudo apt install jq",
       "installHint": "https://jqlang.org/"
     },
     {
@@ -627,17 +634,17 @@
     },
     {
       "name": "varlock",
-      "reason": "Must be installed manually. Run: brew install dmno-dev/tap/varlock   # macOS. Linux: curl -sSfL https://varlock.dev/install.sh | sh -s · Windows: npm i -g varlock",
+      "reason": "Must be installed manually. macOS: brew install dmno-dev/tap/varlock · Windows: npm i -g varlock · Linux: curl -sSfL https://varlock.dev/install.sh | sh -s",
       "installHint": "https://varlock.dev/getting-started/installation"
     },
     {
       "name": "orca",
-      "reason": "Must be installed manually. Run: brew install --cask stablyai/orca/orca   # macOS. Windows/Linux: download from https://www.onorca.dev/docs/install",
+      "reason": "Must be installed manually. macOS: brew install --cask stablyai/orca/orca · Windows: https://www.onorca.dev/docs/install · Linux: https://www.onorca.dev/docs/install",
       "installHint": "https://www.onorca.dev/docs/cli/overview"
     },
     {
       "name": "python3",
-      "reason": "Must be installed manually using your OS package manager.",
+      "reason": "Must be installed manually. macOS: brew install python pillow · Windows: winget install Python.Python.3.12, then: py -m pip install pillow · Linux: sudo apt install python3 python3-pil (or a venv: python3 -m venv .venv && .venv/bin/pip install pillow)",
       "installHint": "https://www.python.org/downloads/"
     }
   ]

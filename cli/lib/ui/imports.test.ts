@@ -64,7 +64,7 @@ describe('cli/lib/ui import graph', () => {
   }
 
   test('the page scripts are plain browser code: no import, no require, no remote fetch', () => {
-    for (const f of ['app.js', 'asks.js']) {
+    for (const f of ['app.js', 'asks.js', 'markup.js', 'strategy-graphs.js']) {
       const src = readFileSync(join(DIR, 'page', f), 'utf8');
       expect(src).not.toMatch(/^\s*import\s/m);
       expect(src).not.toMatch(/\brequire\(/);

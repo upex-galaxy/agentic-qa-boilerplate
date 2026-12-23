@@ -27,16 +27,19 @@
  * Shared file: byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate.
  */
 
-import type { Check, Lang } from './lib/ui/events.ts';
+import type { HintTool } from './lib/os-hints.ts';
 
+import type { Check, Lang } from './lib/ui/events.ts';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
+
 import { pathToFileURL } from 'node:url';
 
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
+import { hintText, installHint, upgradeHint } from './lib/os-hints.ts';
 import { playwrightBrowsersInstalled, playwrightCacheCandidates } from './lib/playwright-cache.ts';
 import { formatBytes, freeBytes, isLocalSource, parseVersion, reachable, readJson, runCmd, versionAtLeast, worktreeInfo } from './lib/probes.ts';
 import { BRAND } from './lib/ui/brand.ts';
@@ -83,11 +86,11 @@ const T = {
     tools: 'Herramientas',
     net: 'Red',
     machine: 'Esta máquina',
-    bunMsg: 'Instala Bun 1.4.3 o más nuevo: <code>curl -fsSL https://bun.sh/install | bash</code>.',
-    nodeMsg: 'Los hooks de tu agente corren con Node. Instala Node 22+ (nodejs.org o <code>brew install node</code>). La actualización sigue sin él.',
-    gitMissing: 'git no está instalado. El actualizador necesita git 2.25 o más nuevo.',
-    gitOld: (v: string): string => `Tu git es ${v}. El actualizador necesita 2.25+: <code>brew upgrade git</code> / <code>apt install git</code>.`,
-    ghMissing: 'El actualizador descarga el boilerplate con GitHub CLI. Instálalo (cli.github.com) y corre <code>gh auth login</code>.',
+    bunMsg: (cmd: string): string => `Instala Bun 1.4.3 o más nuevo: <code>${cmd}</code>.`,
+    nodeMsg: (cmd: string): string => `Los hooks de tu agente corren con Node. Instala Node 22+: <code>${cmd}</code>. La actualización sigue sin él.`,
+    gitMissing: (cmd: string): string => `git no está instalado. El actualizador necesita git 2.25 o más nuevo: <code>${cmd}</code>.`,
+    gitOld: (v: string, cmd: string): string => `Tu git es ${v}. El actualizador necesita 2.25+: <code>${cmd}</code>.`,
+    ghMissing: (cmd: string): string => `El actualizador descarga el boilerplate con GitHub CLI. Instálalo (<code>${cmd}</code>) y corre <code>gh auth login</code>.`,
     ghAuth: 'GitHub CLI no tiene sesión. Corre <code>gh auth login</code> y vuelve a comprobar.',
     ghLocal: 'fuente local, no hace falta',
     netMsg: 'GitHub no responde. Revisa tu conexión o tu VPN; no se cambió nada.',
@@ -106,11 +109,11 @@ const T = {
     tools: 'Tools',
     net: 'Network',
     machine: 'This machine',
-    bunMsg: 'Install Bun 1.4.3 or newer: <code>curl -fsSL https://bun.sh/install | bash</code>.',
-    nodeMsg: 'Your agent\'s hooks run on Node. Install Node 22+ (nodejs.org or <code>brew install node</code>). The update continues without it.',
-    gitMissing: 'git is not installed. The updater needs git 2.25 or newer.',
-    gitOld: (v: string): string => `Your git is ${v}. The updater needs 2.25+: <code>brew upgrade git</code> / <code>apt install git</code>.`,
-    ghMissing: 'The updater downloads the boilerplate with GitHub CLI. Install it (cli.github.com) and run <code>gh auth login</code>.',
+    bunMsg: (cmd: string): string => `Install Bun 1.4.3 or newer: <code>${cmd}</code>.`,
+    nodeMsg: (cmd: string): string => `Your agent's hooks run on Node. Install Node 22+: <code>${cmd}</code>. The update continues without it.`,
+    gitMissing: (cmd: string): string => `git is not installed. The updater needs git 2.25 or newer: <code>${cmd}</code>.`,
+    gitOld: (v: string, cmd: string): string => `Your git is ${v}. The updater needs 2.25+: <code>${cmd}</code>.`,
+    ghMissing: (cmd: string): string => `The updater downloads the boilerplate with GitHub CLI. Install it (<code>${cmd}</code>) and run <code>gh auth login</code>.`,
     ghAuth: 'GitHub CLI has no session. Run <code>gh auth login</code> and check again.',
     ghLocal: 'local source, not needed',
     netMsg: 'GitHub does not answer. Check your connection or VPN; nothing was changed.',
@@ -144,9 +147,10 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
 
   // Tools
   const bunV = process.versions.bun ?? '';
+  const how = (tool: HintTool): string => hintFor(tool, runCmd, process.platform, o.lang);
   checks.push(versionAtLeast(parseVersion(bunV), MIN_BUN)
     ? { id: 'bun', group: L.tools, label: 'Bun', value: bunV, state: 'ok', neededBy: 'fetch' }
-    : { id: 'bun', group: L.tools, label: 'Bun', value: bunV || '-', state: 'block', msg: L.bunMsg, neededBy: 'fetch' });
+    : { id: 'bun', group: L.tools, label: 'Bun', value: bunV || '-', state: 'block', msg: L.bunMsg(how('bun')), neededBy: 'fetch' });
 
   // Warn, not block, for `up`: the updater itself never runs node, and CI
   // images built on Bun alone have none (preflight.md asks block for setup).
@@ -154,15 +158,15 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
   const nodeV = parseVersion(node.stdout);
   checks.push(node.ok && versionAtLeast(nodeV, MIN_NODE)
     ? { id: 'node', group: L.tools, label: 'Node', value: node.stdout.replace(/^v/, ''), state: 'ok', neededBy: 'apply' }
-    : { id: 'node', group: L.tools, label: 'Node', value: node.ok ? node.stdout : '-', state: 'warn', msg: L.nodeMsg, neededBy: 'apply' });
+    : { id: 'node', group: L.tools, label: 'Node', value: node.ok ? node.stdout : '-', state: 'warn', msg: L.nodeMsg(how('node')), neededBy: 'apply' });
 
   const git = runCmd('git', ['--version'], { timeoutMs: 2000 });
   const gitV = parseVersion(git.stdout);
   if (!git.ok) {
-    checks.push({ id: 'git-version', group: L.tools, label: 'git', value: '-', state: 'block', msg: L.gitMissing, neededBy: 'fetch' });
+    checks.push({ id: 'git-version', group: L.tools, label: 'git', value: '-', state: 'block', msg: L.gitMissing(how('git')), neededBy: 'fetch' });
   }
   else if (!versionAtLeast(gitV, [2, 25, 0])) {
-    checks.push({ id: 'git-version', group: L.tools, label: 'git', value: gitV?.join('.') ?? git.stdout, state: 'block', msg: L.gitOld(gitV?.join('.') ?? git.stdout), neededBy: 'fetch', fix: 'brew upgrade git' });
+    checks.push({ id: 'git-version', group: L.tools, label: 'git', value: gitV?.join('.') ?? git.stdout, state: 'block', msg: L.gitOld(gitV?.join('.') ?? git.stdout, upgradeHint('git', { platform: process.platform }) ?? how('git')), neededBy: 'fetch', fix: upgradeHint('git', { platform: process.platform }) ?? how('git') });
   }
   else {
     checks.push({ id: 'git-version', group: L.tools, label: 'git', value: gitV!.join('.'), state: 'ok', neededBy: 'fetch' });
@@ -174,7 +178,7 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
   else {
     const gh = runCmd('gh', ['auth', 'status'], { timeoutMs: 4000 });
     if (gh.missing) {
-      checks.push({ id: 'gh-auth', group: L.tools, label: 'GitHub CLI', value: '-', state: 'block', msg: L.ghMissing, neededBy: 'fetch' });
+      checks.push({ id: 'gh-auth', group: L.tools, label: 'GitHub CLI', value: '-', state: 'block', msg: L.ghMissing(how('gh')), neededBy: 'fetch' });
     }
     else if (!gh.ok) {
       checks.push({ id: 'gh-auth', group: L.tools, label: 'GitHub CLI', value: '-', state: 'block', msg: L.ghAuth, neededBy: 'fetch', fix: 'gh auth login' });
@@ -263,9 +267,9 @@ const S = {
     agents: 'Agentes de IA',
     net: 'Red',
     machine: 'Esta máquina',
-    bunMsg: 'Instala Bun 1.4.3 o más nuevo: <code>curl -fsSL https://bun.sh/install | bash</code> (macOS/Linux).',
-    nodeMsg: 'Los hooks de tu agente corren con Node. Instala Node 22+ (nodejs.org o <code>brew install node</code>) y vuelve a comprobar.',
-    gitMissing: 'git no está instalado. Instálalo (git-scm.com) y vuelve a comprobar.',
+    bunMsg: (cmd: string): string => `Instala Bun 1.4.3 o más nuevo: <code>${cmd}</code>.`,
+    nodeMsg: (cmd: string): string => `Los hooks de tu agente corren con Node. Instala Node 22+: <code>${cmd}</code>, y vuelve a comprobar.`,
+    gitMissing: (cmd: string): string => `git no está instalado. Instálalo (<code>${cmd}</code>) y vuelve a comprobar.`,
     gitIdentity: 'git no sabe quién eres, y lo necesita para tu primer commit y para subir a GitHub: <code>git config --global user.name "Tu nombre"</code> y <code>git config --global user.email tu@correo</code>.',
     repoMissing: (scaffolder: string): string => `No hay un <code>package.json</code> aquí. Corre <code>bun setup</code> desde la raíz del proyecto, o crea uno con <code>npx ${scaffolder}</code>.`,
     repoUnknown: (name: string): string => `Este proyecto se llama "${name}" y no tiene la marca de un proyecto creado desde el boilerplate. Si lo creaste con el scaffolder, está bien: la instalación deja la marca al terminar.`,
@@ -275,19 +279,19 @@ const S = {
     agentMissing: 'no encontrado',
     agentOptional: 'No hace falta: elige solo los que usa tu equipo.',
     claudeOld: (v: string) => `Claude Code ${v} no lee AGENTS.md: este proyecto no trae CLAUDE.md, así que Claude Code arrancaría sin instrucciones. Actualiza a la v2.1.277 o posterior con <code>claude update</code>.`,
-    acliMissing: 'La fase de Jira necesita la CLI de Atlassian: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Instálala y vuelve a comprobar, o sigue y Jira se salta.',
+    acliMissing: (cmd: string): string => `La fase de Jira necesita la CLI de Atlassian: <code>${cmd}</code>. Instálala y vuelve a comprobar, o sigue y Jira se salta.`,
     acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira no se configura',
     acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: este proyecto no usa Jira`,
-    ghTrackerMissing: 'El tracker de este proyecto es GitHub (issues y un GitHub Project): la CLI de GitHub hace falta. Instálala (cli.github.com) y corre <code>gh auth login</code>.',
+    ghTrackerMissing: (cmd: string): string => `El tracker de este proyecto es GitHub (issues y un GitHub Project): la CLI de GitHub hace falta. Instálala (<code>${cmd}</code>) y corre <code>gh auth login</code>.`,
     ghTrackerAuth: 'El tracker de este proyecto es GitHub y la CLI de GitHub no tiene sesión: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `La cuenta activa (${account}) no tiene el permiso <code>project</code> que necesita el tablero de GitHub Projects. Agrégalo con <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
     ghScopeUnknown: 'No pudimos leer los permisos del token de GitHub (una variable de entorno o un token de acceso fino). El tablero necesita el permiso <code>project</code>: revísalo con <code>gh auth status</code>.',
-    engramMissing: 'Opcional. Sin él la IA no recuerda sesiones anteriores: <code>brew install gentleman-programming/tap/engram</code>. Puedes instalarlo después y volver a correr el instalador.',
-    engramOld: (v: string): string => `Tu Engram es ${v} y hace falta 3.0 o más nuevo: <code>brew upgrade engram</code>. Sin él se salta la memoria entre sesiones.`,
+    engramMissing: (cmd: string): string => `Opcional. Sin él la IA no recuerda sesiones anteriores: <code>${cmd}</code>. Puedes instalarlo después y volver a correr el instalador.`,
+    engramOld: (v: string, cmd: string): string => `Tu Engram es ${v} y hace falta 3.0 o más nuevo: <code>${cmd}</code>. Sin él se salta la memoria entre sesiones.`,
     engramSkipped: 'INSTALL_SKIP_ENGRAM=1: se salta',
-    ghMissing: 'Solo hace falta para crear el repositorio en GitHub. Instálalo (cli.github.com) o elige "solo local" más adelante.',
+    ghMissing: (cmd: string): string => `Solo hace falta para crear el repositorio en GitHub. Instálalo (<code>${cmd}</code>) o elige "solo local" más adelante.`,
     ghAuth: 'GitHub CLI no tiene sesión: <code>gh auth login</code>, o elige "solo local" más adelante.',
-    opMissing: 'Tu proyecto guarda los secretos en 1Password: instala la CLI de 1Password (<code>brew install 1password-cli</code>) e inicia sesión con <code>op signin</code>. La instalación sigue; los servidores MCP no leerán la bóveda hasta entonces.',
+    opMissing: (cmd: string): string => `Tu proyecto guarda los secretos en 1Password: instala la CLI de 1Password (<code>${cmd}</code>) e inicia sesión con <code>op signin</code>. La instalación sigue; los servidores MCP no leerán la bóveda hasta entonces.`,
     npmMsg: (need: boolean): string => need ? 'No llegamos al registro de npm, y las skills de la comunidad se descargan de ahí. Revisa tu conexión o tu proxy (<code>HTTPS_PROXY</code>) y vuelve a comprobar.' : 'No llegamos al registro de npm. Revisa tu conexión o tu proxy (<code>HTTPS_PROXY</code>).',
     githubMsg: (need: boolean): string => need ? 'GitHub no responde, y las skills de la comunidad se descargan de ahí. Revisa tu conexión o tu VPN y vuelve a comprobar.' : 'GitHub no responde: el paso de GitHub se va a saltar.',
     pwMsg: 'El servidor de descargas de Playwright no responde, y el navegador para los tests se descarga de ahí. Revisa tu conexión o tu proxy y vuelve a comprobar.',
@@ -310,9 +314,9 @@ const S = {
     agents: 'AI agents',
     net: 'Network',
     machine: 'This machine',
-    bunMsg: 'Install Bun 1.4.3 or newer: <code>curl -fsSL https://bun.sh/install | bash</code> (macOS/Linux).',
-    nodeMsg: 'Your agent\'s hooks run on Node. Install Node 22+ (nodejs.org or <code>brew install node</code>) and check again.',
-    gitMissing: 'git is not installed. Install it (git-scm.com) and check again.',
+    bunMsg: (cmd: string): string => `Install Bun 1.4.3 or newer: <code>${cmd}</code>.`,
+    nodeMsg: (cmd: string): string => `Your agent's hooks run on Node. Install Node 22+: <code>${cmd}</code>, and check again.`,
+    gitMissing: (cmd: string): string => `git is not installed. Install it (<code>${cmd}</code>) and check again.`,
     gitIdentity: 'git does not know who you are, and needs to for your first commit and the GitHub push: <code>git config --global user.name "Your name"</code> and <code>git config --global user.email you@example.com</code>.',
     repoMissing: (scaffolder: string): string => `There is no <code>package.json</code> here. Run <code>bun setup</code> from the project root, or create one with <code>npx ${scaffolder}</code>.`,
     repoUnknown: (name: string): string => `This project is called "${name}" and has no marker of a project made from the boilerplate. If the scaffolder created it, that is fine: the install leaves the marker when it finishes.`,
@@ -322,19 +326,19 @@ const S = {
     agentMissing: 'not found',
     agentOptional: 'Not needed: pick only the ones your team uses.',
     claudeOld: (v: string) => `Claude Code ${v} does not read AGENTS.md: this project ships no CLAUDE.md, so Claude Code would start with no instructions. Update to v2.1.277 or later with <code>claude update</code>.`,
-    acliMissing: 'The Jira phase needs the Atlassian CLI: <code>brew tap atlassian/homebrew-acli && brew install acli</code>. Install it and check again, or go on and Jira is skipped.',
+    acliMissing: (cmd: string): string => `The Jira phase needs the Atlassian CLI: <code>${cmd}</code>. Install it and check again, or go on and Jira is skipped.`,
     acliSkipped: 'INSTALL_SKIP_JIRA=1: Jira is not configured',
     acliNotUsed: (tracker: string): string => `issue_tracker: ${tracker}: this project does not use Jira`,
-    ghTrackerMissing: 'This project\'s tracker is GitHub (issues and a GitHub Project), so GitHub CLI is needed. Install it (cli.github.com) and run <code>gh auth login</code>.',
+    ghTrackerMissing: (cmd: string): string => `This project's tracker is GitHub (issues and a GitHub Project), so GitHub CLI is needed. Install it (<code>${cmd}</code>) and run <code>gh auth login</code>.`,
     ghTrackerAuth: 'This project\'s tracker is GitHub and GitHub CLI has no session: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `The active account (${account}) lacks the <code>project</code> scope the GitHub Projects board needs. Add it with <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
     ghScopeUnknown: 'The GitHub token\'s scopes could not be read (an environment token or a fine-grained token). The board needs the <code>project</code> scope: check it with <code>gh auth status</code>.',
-    engramMissing: 'Optional. Without it the AI does not remember earlier sessions: <code>brew install gentleman-programming/tap/engram</code>. You can install it later and run the installer again.',
-    engramOld: (v: string): string => `Your Engram is ${v} and 3.0 or newer is needed: <code>brew upgrade engram</code>. Without it cross-session memory is skipped.`,
+    engramMissing: (cmd: string): string => `Optional. Without it the AI does not remember earlier sessions: <code>${cmd}</code>. You can install it later and run the installer again.`,
+    engramOld: (v: string, cmd: string): string => `Your Engram is ${v} and 3.0 or newer is needed: <code>${cmd}</code>. Without it cross-session memory is skipped.`,
     engramSkipped: 'INSTALL_SKIP_ENGRAM=1: skipped',
-    ghMissing: 'Only needed to create the GitHub repository. Install it (cli.github.com) or choose "local only" later.',
+    ghMissing: (cmd: string): string => `Only needed to create the GitHub repository. Install it (<code>${cmd}</code>) or choose "local only" later.`,
     ghAuth: 'GitHub CLI has no session: <code>gh auth login</code>, or choose "local only" later.',
-    opMissing: 'Your project keeps secrets in 1Password: install the 1Password CLI (<code>brew install 1password-cli</code>) and sign in with <code>op signin</code>. The install goes on; the MCP servers will not read the vault until then.',
+    opMissing: (cmd: string): string => `Your project keeps secrets in 1Password: install the 1Password CLI (<code>${cmd}</code>) and sign in with <code>op signin</code>. The install goes on; the MCP servers will not read the vault until then.`,
     npmMsg: (need: boolean): string => need ? 'The npm registry is unreachable, and the community skills download from it. Check your connection or proxy (<code>HTTPS_PROXY</code>) and check again.' : 'The npm registry is unreachable. Check your connection or proxy (<code>HTTPS_PROXY</code>).',
     githubMsg: (need: boolean): string => need ? 'GitHub does not answer, and the community skills download from it. Check your connection or VPN and check again.' : 'GitHub does not answer: the GitHub step will be skipped.',
     pwMsg: 'The Playwright download host does not answer, and the test browser downloads from it. Check your connection or proxy and check again.',
@@ -408,6 +412,11 @@ export function pythonCheck(run: typeof runCmd, platform: string, lang: Lang): P
   return { ...row, value: '-', state: 'info', msg: L.pythonMissing(hint), fix };
 }
 
+/** The text that says how to install `tool` on `platform`: its command, or the official page when there is none. */
+function hintFor(tool: HintTool, run: typeof runCmd, platform: string, lang: Lang): string {
+  return hintText(installHint(tool, { platform, has: bin => onPath(run, bin) }), lang);
+}
+
 function onPath(run: typeof runCmd, bin: string): boolean {
   const r = run(process.platform === 'win32' ? 'where' : 'which', [bin], { timeoutMs: 2000 });
   return r.ok && r.stdout.length > 0;
@@ -440,19 +449,20 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
 
   // Tools
   const bunV = process.versions.bun ?? '';
+  const how = (tool: HintTool): string => hintFor(tool, run, platform, o.lang);
   checks.push(versionAtLeast(parseVersion(bunV), MIN_BUN)
     ? { id: 'bun', group: L.tools, label: 'Bun', value: bunV, state: 'ok', neededBy: 'install' }
-    : { id: 'bun', group: L.tools, label: 'Bun', value: bunV || '-', state: 'block', msg: L.bunMsg, neededBy: 'install' });
+    : { id: 'bun', group: L.tools, label: 'Bun', value: bunV || '-', state: 'block', msg: L.bunMsg(how('bun')), neededBy: 'install' });
 
   const node = run('node', ['--version'], { timeoutMs: 2000 });
   const nodeV = parseVersion(node.stdout);
   checks.push(node.ok && versionAtLeast(nodeV, MIN_NODE)
     ? { id: 'node', group: L.tools, label: 'Node', value: node.stdout.replace(/^v/, ''), state: 'ok', neededBy: 'team' }
-    : { id: 'node', group: L.tools, label: 'Node', value: node.ok ? node.stdout : '-', state: 'block', msg: L.nodeMsg, neededBy: 'team' });
+    : { id: 'node', group: L.tools, label: 'Node', value: node.ok ? node.stdout : '-', state: 'block', msg: L.nodeMsg(how('node')), neededBy: 'team' });
 
   const git = run('git', ['--version'], { timeoutMs: 2000 });
   if (!git.ok) {
-    checks.push({ id: 'git', group: L.tools, label: 'git', value: '-', state: 'block', msg: L.gitMissing, neededBy: 'install' });
+    checks.push({ id: 'git', group: L.tools, label: 'git', value: '-', state: 'block', msg: L.gitMissing(how('git')), neededBy: 'install' });
   }
   else {
     const email = run('git', ['config', 'user.email'], { cwd: o.cwd, timeoutMs: 2000 });
@@ -474,25 +484,26 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: v ? v.join('.') : 'ok', state: 'ok', neededBy: 'jira' });
   }
   else {
-    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: '-', state: 'warn', msg: L.acliMissing, neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
+    checks.push({ id: 'acli', group: L.tools, label: 'Atlassian CLI (acli)', value: '-', state: 'warn', msg: L.acliMissing(how('acli')), neededBy: 'jira', fix: how('acli') });
   }
 
+  const engramUpgrade = upgradeHint('engram', { platform, has: bin => onPath(run, bin) }) ?? how('engram');
   if (truthyEnv(env.INSTALL_SKIP_ENGRAM) || truthyEnv(env.INSTALL_SKIP_GENTLE_AI)) {
     checks.push({ id: 'engram', group: L.tools, label: 'Engram', value: L.engramSkipped, state: 'info', neededBy: 'install' });
   }
   else if (!onPath(run, 'engram')) {
-    checks.push({ id: 'engram', group: L.tools, label: 'Engram', value: '-', state: 'warn', msg: L.engramMissing, neededBy: 'install', fix: 'brew install gentleman-programming/tap/engram' });
+    checks.push({ id: 'engram', group: L.tools, label: 'Engram', value: '-', state: 'warn', msg: L.engramMissing(how('engram')), neededBy: 'install', fix: how('engram') });
   }
   else {
     const v = parseVersion(run('engram', ['version'], { timeoutMs: 2000 }).stdout);
     checks.push(versionAtLeast(v, [3, 0, 0])
       ? { id: 'engram', group: L.tools, label: 'Engram', value: v!.join('.'), state: 'ok', neededBy: 'install' }
-      : { id: 'engram', group: L.tools, label: 'Engram', value: v ? v.join('.') : '?', state: 'warn', msg: L.engramOld(v ? v.join('.') : '?'), neededBy: 'install', fix: 'brew upgrade engram' });
+      : { id: 'engram', group: L.tools, label: 'Engram', value: v ? v.join('.') : '?', state: 'warn', msg: L.engramOld(v ? v.join('.') : '?', engramUpgrade), neededBy: 'install', fix: engramUpgrade });
   }
 
   const onGithub = tracker === 'github';
   if (!onPath(run, 'gh')) {
-    checks.push({ id: 'gh', group: L.tools, label: 'GitHub CLI', value: '-', state: 'warn', msg: onGithub ? L.ghTrackerMissing : L.ghMissing, neededBy: 'github' });
+    checks.push({ id: 'gh', group: L.tools, label: 'GitHub CLI', value: '-', state: 'warn', msg: onGithub ? L.ghTrackerMissing(how('gh')) : L.ghMissing(how('gh')), neededBy: 'github' });
   }
   else {
     const auth = run('gh', ['auth', 'status'], { timeoutMs: 4000 });
@@ -524,7 +535,7 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     const ok = onPath(run, 'op') && run('op', ['whoami'], { timeoutMs: 3000 }).ok;
     checks.push(ok
       ? { id: 'op', group: L.tools, label: '1Password CLI', value: 'ok', state: 'ok', neededBy: 'creds' }
-      : { id: 'op', group: L.tools, label: '1Password CLI', value: '-', state: 'warn', msg: L.opMissing, neededBy: 'creds', fix: 'op signin' });
+      : { id: 'op', group: L.tools, label: '1Password CLI', value: '-', state: 'warn', msg: L.opMissing(how('op')), neededBy: 'creds', fix: 'op signin' });
   }
 
   if (BRAND.prereqs?.includes('python')) { checks.push(pythonCheck(run, platform, o.lang)); }
@@ -663,7 +674,7 @@ export async function runSetupGate(o: { cwd: string, lang: Lang, write?: (s: str
   const write = o.write ?? ((s: string) => { process.stdout.write(s); });
   const es = o.lang === 'es';
   if (!versionAtLeast(parseVersion(process.versions.bun ?? ''), MIN_BUN)) {
-    write(`✖ ${plainMsg(S[o.lang].bunMsg)}\n`);
+    write(`✖ ${plainMsg(S[o.lang].bunMsg(hintText(installHint('bun', { platform: process.platform }), o.lang)))}\n`);
     return 2;
   }
   if (depsPresent(o.cwd)) { return 0; }
