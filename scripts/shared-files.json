@@ -67,7 +67,7 @@
     "cli/lib/ui/updater-sink.ts": "4132405933f7f691dfbc25c5c0314f298df9c77ba9a57aaa005511fdb75ff9e0",
     "cli/lib/user-skills-update.test.ts": "e496250498cdfa247ad8ad3438dc24c04e9dc01349f22a7b73ebdbac768cda86",
     "cli/lib/user-skills-update.ts": "e72010130b75cee9b23d79526e169089e37e827850599e0456f2a1a84f1baf67",
-    "cli/preflight.test.ts": "65841e4bca6a2c890cef7676e8f53a4eda475d3c01418654bb3aa08d2d88c2dc",
+    "cli/preflight.test.ts": "b3c114db58cbdd2a13c947eea30200de34f70092aef1272e24ef9880a51b0b3d",
     "cli/preflight.ts": "01cf86021f7b4e6a5dab529a0d44c8cb166ff5655d00dfcac6d539761b7476eb",
     "scripts/edd.ts": "b92dc9d872c0233d63d4af5b5cade983e7e2026b069a8b6782ec997060c5edf0",
     "scripts/git-policy-plan.test.ts": "3a14a4bb839a846d40963935d427cc8abc1b6d2586288353d77ba8e49855e274",
