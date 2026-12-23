@@ -1,0 +1,19 @@
+{
+  "name": "kata-capability-mobile",
+  "type": "module",
+  "private": true,
+  "description": "Nested manifest of the opt-in mobile capability. It never declares @playwright/test: the root project owns the only copy.",
+  "scripts": {
+    "doctor": "bun core/cli.ts doctor",
+    "drivers:android": "appium driver install uiautomator2",
+    "drivers:ios": "appium driver install xcuitest",
+    "test:android": "bunx --bun playwright test -c playwright.mobile.config.ts --project=mobile-android",
+    "test:ios": "bunx --bun playwright test -c playwright.mobile.config.ts --project=mobile-ios"
+  },
+  "dependencies": {
+    "webdriverio": "^10.2.0"
+  },
+  "devDependencies": {
+    "appium": "^4.1.0"
+  }
+}

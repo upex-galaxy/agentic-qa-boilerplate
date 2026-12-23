@@ -1,0 +1,12 @@
+# Build source per platform. PROJECT-OWNED. A checksum pins the build under test;
+# never put a signing key or a store credential here.
+android:
+  path: ./builds/app-debug.apk
+  appId: com.example.app
+  version: 0.0.0
+  sha256: null
+ios:
+  path: ./builds/App.app
+  appId: com.example.app
+  version: 0.0.0
+  sha256: null
