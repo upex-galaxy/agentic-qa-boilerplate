@@ -145,6 +145,7 @@
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.65.1",
     "@types/bun": "^1.4.4",
+    "@types/k6": "2.4.1",
     "@types/node": "^24.19.2",
     "allure": "^3.33.0",
     "allure-js-commons": "^3.14.0",

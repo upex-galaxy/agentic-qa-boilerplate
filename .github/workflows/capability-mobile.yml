@@ -1,0 +1,213 @@
+# ============================================
+# Capability: mobile (Appium 4 + WebdriverIO inside Playwright Test)
+# ============================================
+# Opt-in. The jobs run only when `capabilities:` in `.agents/project.yaml` lists
+# `mobile`, or when a person dispatches the workflow on purpose. A web or API
+# project pays nothing.
+#
+#   Android  ubuntu-latest with KVM and an emulator   PRs and pushes to main that touch mobile paths, and dispatch
+#   iOS      macos-26 (arm64) with a simulator        dispatch only (about 10 times the minute price in a private repo)
+#
+# Without a build (`app_url` empty) the mock specs still run and the device
+# specs are reported as NOT RUN: a green run never means a device was tested.
+# Every run uploads `capability-run.json` and `junit.xml` (contract C0).
+
+name: Capability Mobile
+run-name: ${{ github.actor }} triggered Capability Mobile (${{ github.event.inputs.platform || 'android' }})
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'capabilities/mobile/**'
+      - '.github/workflows/capability-mobile.yml'
+  pull_request:
+    paths:
+      - 'capabilities/mobile/**'
+      - '.github/workflows/capability-mobile.yml'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to run
+        required: true
+        default: android
+        type: choice
+        options:
+          - android
+          - ios
+          - both
+      app_url:
+        description: 'Authorised https URL of the build under test (.apk or zipped simulator .app). Empty = mock specs only. Never a store or device-cloud upload.'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: capability-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  MOBILE_RUN_DIR: ${{ github.workspace }}/reports/mobile
+
+jobs:
+  Gate:
+    name: mobile declared
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Is mobile declared
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          declared=$(bun -e "import { explicitCapabilities } from './cli/lib/capability-selection.ts'; console.log(explicitCapabilities(process.cwd()).includes('mobile') ? 'yes' : 'no')")
+          if [ "$declared" = "yes" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "mobile is not in capabilities: nothing to run"
+          fi
+
+  Android:
+    name: android (emulator)
+    needs: Gate
+    if: ${{ needs.Gate.outputs.enabled == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.platform != 'ios') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Dependencies
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd capabilities/mobile
+          bunx --cwd capabilities/mobile appium driver install uiautomator2
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download build under test
+        if: ${{ github.event.inputs.app_url != '' }}
+        env:
+          APP_URL: ${{ github.event.inputs.app_url }}
+        run: |
+          mkdir -p builds
+          curl --fail --location --silent --show-error --output builds/app.apk "$APP_URL"
+          echo "MOBILE_APP=$GITHUB_WORKSPACE/builds/app.apk" >> "$GITHUB_ENV"
+
+      - name: Run mobile tests on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: |
+            bunx --cwd capabilities/mobile appium --log-level error &
+            sleep 10
+            bunx --bun playwright test -c capabilities/mobile/playwright.mobile.config.ts --project=mobile-android
+
+      - name: Upload run record
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-android-run
+          path: reports/mobile
+          if-no-files-found: warn
+          retention-days: 30
+
+  Ios:
+    name: ios (simulator)
+    needs: Gate
+    if: ${{ needs.Gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.platform != 'android' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install Dependencies
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd capabilities/mobile
+          bunx --cwd capabilities/mobile appium driver install xcuitest
+
+      - name: Boot a simulator
+        run: |
+          xcrun simctl list devices available
+          udid=$(xcrun simctl list devices available -j | bun -e "const d = JSON.parse(await Bun.stdin.text()).devices; console.log(Object.values(d).flat().find((x) => x.name.startsWith('iPhone'))?.udid ?? '')")
+          test -n "$udid"
+          xcrun simctl boot "$udid" || true
+          echo "simulator ready"
+
+      - name: Download build under test
+        if: ${{ github.event.inputs.app_url != '' }}
+        env:
+          APP_URL: ${{ github.event.inputs.app_url }}
+        run: |
+          mkdir -p builds
+          curl --fail --location --silent --show-error --output builds/App.zip "$APP_URL"
+          unzip -q builds/App.zip -d builds
+          echo "MOBILE_APP=$GITHUB_WORKSPACE/builds/App.app" >> "$GITHUB_ENV"
+
+      - name: Run mobile tests on the simulator
+        run: |
+          bunx --cwd capabilities/mobile appium --log-level error &
+          sleep 10
+          bunx --bun playwright test -c capabilities/mobile/playwright.mobile.config.ts --project=mobile-ios
+
+      - name: Upload run record
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-ios-run
+          path: reports/mobile
+          if-no-files-found: warn
+          retention-days: 30

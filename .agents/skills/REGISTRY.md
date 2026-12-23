@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-23T21:07:52.022Z`
+> Generated: `2026-12-23T22:13:50.774Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -526,7 +526,7 @@ Skills indexed: 38
 
 ## Skill: mobile-testing
 
-**Purpose**: Native mobile testing with Appium 4 and WebdriverIO inside Playwright Test: device profiles, sessions, screens and ATCs on Android, iOS l...
+**Purpose**: Native mobile testing with Appium 4 and WebdriverIO inside Playwright Test: device profiles, sessions, Screens, ATCs, the doctor and the...
 
 **Compact Rules**:
 - Opt-in: this skill and `capabilities/mobile/` exist in a project only when `capabilities:` in `.agents/project.yaml` lists `mobile`. A web or API project installs no mobile tool.
@@ -535,7 +535,9 @@ Skills indexed: 38
 - Check prerequisites before any session starts (Android SDK and an emulator, or Xcode and a simulator, Java for Appium drivers). A missing tool is reported by the doctor and never fails it for a project that did not declare mobile.
 - Android support does not imply iOS: each advertised platform and version combination needs its own execution evidence. Sessions are closed after success, failure, timeout and cancellation.
 - Uploading a build to a device cloud or any external service needs a person's authorisation. Device profiles and build locations belong to the project, not to the synced core.
-- The Appium plus Playwright Test pairing was verified at mock level only (a fake WebDriver server, Bun and Node 26): session create, element find and click, session delete and a JUnit failure all worked. A real UiAutomator2 driver on an emulator is unproven until Wave 2C runs it on a CI runner.
+- The Appium plus Playwright Test pairing is verified at mock level only (a fake driver under Bun: retrying assertions, session cleanup, the run record). A real UiAutomator2 or XCUITest session on a device is unproven until `capability-mobile.yml` runs it on a runner; never report a device result that no run produced.
+- Locators are one kebab-case accessibility id per element, the same id as the web `data-testid`. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
+- Never put a credential, a signing key or a store token in `devices.yaml`, `apps.yaml` or a spec. A secret goes through `fillSecret` and an environment variable name.
 
 **Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
 
@@ -564,15 +566,16 @@ Skills indexed: 38
 
 ## Skill: performance-testing
 
-**Purpose**: Performance and load testing with k6 (TypeScript scripts, thresholds, HTML dashboard) against authorised higher environments.
+**Purpose**: Performance and load testing with k6 (TypeScript scripts, six profiles, mandatory thresholds, HTML dashboard, optional Grafana) against a...
 
 **Compact Rules**:
 - Opt-in: this skill and `capabilities/performance/` exist in a project only when `capabilities:` in `.agents/project.yaml` lists `performance`.
 - Performance is non-functional and runs against higher environments the project authorises for load (a copy built for it, or staging when the host allows it), never production and never as part of a ticket's functional pass. A ticket's sprint-testing session does not run it; regression or release readiness decides when it runs.
-- Check that the host allows load before any run: some hosts forbid load tests without prior approval (Vercel does outside Enterprise). A target not listed in the capability's `targets.yaml` is refused, and a run needs its workload budget approved by a person.
-- A k6 script that throws inside an iteration still exits 0. Every script declares a threshold on a failure signal (checks, a custom `Rate`, or iteration errors), so a broken script is a `violation`, not a green run. Exit code 99 means a threshold was crossed (`violation`); other non-zero codes are `tool-error`.
-- The HTML dashboard is an artifact, not the verdict: k6 skips the HTML export on short runs (a 3 s run produced no file; an 8 s run with `K6_WEB_DASHBOARD_PERIOD=1s` did), so the JSON summary and the C0 JUnit gate, and the HTML is attached when it exists.
-- k6 is not Node: it cannot import Playwright components or `ApiBase`. TypeScript runs natively in k6 2.x (type imports are stripped); endpoints and test data reach it as a prepared JSON file.
+- Every run goes through `bun capabilities/performance/core/cli.ts run`, whose guard refuses before k6 starts: a target not listed in `project/targets.yaml`, a profile above the target's `max_profile`, any profile above `smoke` outside CI, production without an explicit opt-in, and a Vercel host until `authorised_by` records the approval (Vercel needs it for load tests outside Enterprise). Never load a host by calling k6 directly, never add a URL override, and never raise `max_profile` or fill `authorised_by` yourself: that is a person's decision.
+- A k6 script that throws inside an iteration still exits 0. Every script wraps its body in `iteration()` and the thresholds `iteration_errors rate==0`, `checks`, `http_req_failed` and `iterations count>0` are mandatory and cannot be removed, so a broken script is a `violation`, not a green run. Exit code 99 means a threshold was crossed (`violation`); a missing summary is `incomplete`; any other non-zero code is `tool-error`.
+- The HTML dashboard is an artifact, not the verdict: the JSON summary and the C0 JUnit gate, and the HTML is attached when it exists (k6 skips it on very short runs).
+- k6 is not Node: it cannot import Playwright components or `ApiBase`. TypeScript runs natively in k6 2.x (type imports are stripped, local imports need the full `.ts` file name); endpoints and test data reach it as a prepared JSON file (`PERF_INPUT`), and tokens are created once in `setup()`.
+- The boilerplate ships no universal latency target. An objective without a source is `source: assumed` and the report says so; the agent never invents an SLO or turns an assumed number into a gate for a deployed environment.
 - k6 reports are not mixed with other engines' numbers as if equal: each engine keeps its own metric definitions.
 
 **Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
