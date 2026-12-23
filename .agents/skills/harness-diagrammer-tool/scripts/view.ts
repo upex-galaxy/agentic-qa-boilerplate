@@ -2,8 +2,9 @@ import type { Graph, GraphEdge, GraphNode, Scenario, Zone } from './graph.ts';
 
 export const ZONE_LABEL: Record<Zone, string> = {
   instructions: 'Instructions',
+  skills: 'Skills',
   delegation: 'Delegation',
-  feedback: 'Edit feedback',
+  feedback: 'Hooks and extensions',
   tools: 'MCP tools',
   policy: 'Policy',
   verdict: 'Verdict (CI)',

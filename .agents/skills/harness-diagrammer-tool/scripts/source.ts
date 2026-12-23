@@ -11,14 +11,16 @@ const SECRET_PATHS: RegExp[] = [
 ];
 const SECRET_PATH_ALLOWED: RegExp[] = [/(^|\/)\.env[^/]*\.(example|schema)$/, /(^|\/)\.env\.example$/];
 const SECRET_VALUE = /\b(?:gh[pousr]_|github_pat_|xox[abposr]-|sk-|AKIA)[\w-]{12,}/g;
-const SECRET_ASSIGN = /\b([\w.-]*(?:token|secret|password|passwd|apikey|api_key)[\w.-]*)(\s*[:=]\s*)(["']?)[^\s"',]{6,}\3/gi;
+const SECRET_ASSIGN = /\b([\w.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|private[_-]?key|credential|bearer|auth)[\w.-]*)(["']?\s*[:=]\s*)(["']?)[^\s"',]{6,}\3/gi;
+const BASIC_AUTH = /(:\/\/[^\s:@/]+:)[^\s@/]+@/g;
+const BEARER = /\b(Bearer\s+)[\w.~+/=-]{8,}/gi;
 
 export function isSecretPath(path: string): boolean {
   return SECRET_PATHS.some(rx => rx.test(path)) && !SECRET_PATH_ALLOWED.some(rx => rx.test(path));
 }
 
 export function redact(text: string): string {
-  return text.replace(SECRET_VALUE, '<redacted>').replace(SECRET_ASSIGN, (_m, k: string, sep: string) => `${k}${sep}<redacted>`);
+  return text.replace(SECRET_VALUE, '<redacted>').replace(BASIC_AUTH, '$1<redacted>@').replace(BEARER, '$1<redacted>').replace(SECRET_ASSIGN, (_m, k: string, sep: string, q: string) => `${k}${sep}${q}<redacted>${q}`);
 }
 
 function git(root: string, args: string[]): { ok: boolean; out: Buffer } {

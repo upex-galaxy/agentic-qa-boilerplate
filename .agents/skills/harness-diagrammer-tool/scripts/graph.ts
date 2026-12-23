@@ -3,7 +3,7 @@ import type { Source } from './source.ts';
 export type Status = 'configured' | 'documented' | 'inferred' | 'observed';
 export type Scenario = 'pr' | 'push';
 export type Verb = 'reads' | 'writes' | 'invokes' | 'delegates' | 'returns' | 'triggers' | 'configures' | 'gates' | 'omits';
-export type Zone = 'instructions' | 'delegation' | 'feedback' | 'tools' | 'policy' | 'verdict';
+export type Zone = 'instructions' | 'skills' | 'delegation' | 'feedback' | 'tools' | 'policy' | 'verdict';
 
 export interface Evidence {
   path: string;
@@ -55,7 +55,7 @@ export interface Graph {
   rules: Record<string, string>;
 }
 
-export const PARSER_VERSION = 'harness-diagrammer/0.1.0';
+export const PARSER_VERSION = 'harness-diagrammer/0.2.0';
 export const ALL: Scenario[] = ['pr', 'push'];
 
 export const RULES: Record<string, string> = {
@@ -73,6 +73,8 @@ export const RULES: Record<string, string> = {
   'package-script': 'A script entry in package.json.',
   'prose-doc': 'A sentence in a tracked Markdown file that documents the link.',
   'source-constant': 'A constant in a tracked source file.',
+  'file-header': 'The first line of a tracked file that declares what it is.',
+  'workflow-uses': 'A workflow step that uploads or downloads a named artifact.',
 };
 
 export function evidenceFor(src: Source, e: Evidence): string[] | null {

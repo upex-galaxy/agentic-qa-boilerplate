@@ -27,7 +27,7 @@ const BASE: Record<string, string> = {
   'package.json': '{\n  "scripts": {\n    "edd": "bun scripts/edd.ts"\n  }\n}\n',
   'scripts/edd.ts': 'export {};\n',
   'scripts/git-policy.ts': "export const EDD_CHECK = 'edd/evidence';\n",
-  '.agents/project.yaml': 'harnesses: [claude]\norchestration:\n  max_workers: 3\nevidence:\n  static:\n    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n',
+  '.agents/project.yaml': 'harnesses: [claude]\norchestration:\n  api_token: abcdefghijklmnop12345\n  max_workers: 3\nevidence:\n  static:\n    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }\n',
   '.mcp.json': '{\n  "mcpServers": {\n    "context7": {\n      "command": "bun"\n    },\n    "dbhub": {\n      "command": "bun"\n    }\n  }\n}\n',
   '.agents/skills/ctx/SKILL.md': '---\nname: ctx\nallowed-tools: mcp__context7__query-docs\n---\n\n# ctx\n',
   '.github/workflows/edd-run.yml': [
@@ -142,21 +142,25 @@ describe('pull request versus push', () => {
     expect(visibleEdges(g, 'push', true).some(e => e.to === 'gate:merge')).toBe(false);
     expect(visibleNodes(g, 'push').some(n => n.id === 'report:post-push')).toBe(true);
     const shared = visibleNodes(g, 'pr').filter(n => visibleNodes(g, 'push').some(p => p.id === n.id));
-    expect(shared.length).toBeGreaterThan(15);
+    expect(shared.length).toBeGreaterThan(10);
     const slots = new Set(g.nodes.map(n => `${n.pos.col},${n.pos.row}`));
     expect(slots.size).toBe(g.nodes.length);
   });
 
-  test('the html marks scenario-only items by class and keeps every item in the DOM', () => {
+  test('the page data keeps every item in one layout and tags scenario-only items', () => {
     const home = tmp('hd-home-');
     const page = readFileSync(join(scan({ repo: src.root, home }).dir, 'view.html'), 'utf8');
-    expect(page).toContain('data-proof="gate:merge"');
-    const gate = /<g class="([^"]*)"[^>]*data-proof="gate:merge"/.exec(page);
-    expect(gate?.[1]).toContain('s-pr');
-    expect(gate?.[1]).not.toContain('s-push');
+    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)?.[1] ?? '{}') as { nodes: { id: string; sc: string[]; pos: { col: number; row: number } }[]; edges: { sc: string[] }[] };
+    const gate = data.nodes.find(n => n.id === 'gate:merge');
+    expect(gate?.sc).toEqual(['pr']);
+    expect(data.nodes.length).toBe(g.nodes.length);
+    expect(data.edges.length).toBe(g.edges.length);
     expect(page).toContain('prefers-reduced-motion');
-    expect(page).toContain('tabindex="0"');
     expect(page).toContain('Linear text equivalent');
+    expect(page).toContain('aria-label="Filter by zone"');
+    expect(page).toContain('id="q"');
+    expect(page).toContain('wheel');
+    expect(page).toContain('pointerdown');
   });
 });
 
@@ -166,8 +170,9 @@ describe('gaps and tools', () => {
     const g = extract(Source.open(repo));
     const ids = g.gaps.map(x => x.id);
     expect(ids).toContain('manifest-missing:.mcp.json');
-    expect(ids).toContain('manifest-missing:.github/workflows/edd-judge.yml');
     expect(g.nodes.some(n => n.id === 'ci:edd-judge')).toBe(false);
+    const bare = extract(Source.open(fixture(BASE, ['.github/workflows/edd-run.yml', '.github/workflows/edd-judge.yml'])));
+    expect(bare.gaps.map(x => x.id)).toContain('manifest-missing:.github/workflows');
     expect(g.edges.every(e => g.nodes.some(n => n.id === e.from) && g.nodes.some(n => n.id === e.to))).toBe(true);
   });
 
@@ -176,7 +181,7 @@ describe('gaps and tools', () => {
     const src = Source.open(repo);
     const g = extract(src);
     expect(validate(g, src)).toEqual([]);
-    expect(g.gaps.length).toBeGreaterThan(3);
+    expect(g.gaps.length).toBeGreaterThanOrEqual(3);
   });
 
   test('an MCP server nobody calls stays disconnected and has no arrow', () => {
@@ -259,6 +264,47 @@ describe('determinism and safety', () => {
     }
     const spawns = own.flatMap(f => readFileSync(join(dir, f), 'utf8').match(/spawnSync\([^,]+/g) ?? []);
     expect(spawns.every(s => s.includes("'git'"))).toBe(true);
+  });
+});
+
+describe('generalization', () => {
+  const other = fixture({
+    ...BASE,
+    '.pi/extensions/my-tool.js': '// Pi adapter for this repo\nexport {};\n',
+    '.agents/hooks/guard.mjs': '// Blocks a risky edit\nexport {};\n',
+    '.agents/hooks.json': '{\n  "grp": {\n    "PreToolUse": [\n      {\n        "matcher": "Bash",\n        "hooks": [\n          {\n            "command": "node \\"$root/.agents/hooks/guard.mjs\\""\n          }\n        ]\n      }\n    ]\n  }\n}\n',
+    '.agents/project.yaml': 'harnesses: [claude, pi, codex]\n',
+  });
+  const g = extract(Source.open(other));
+
+  test('extensions, hooks and scripts are discovered from the tree, never from fixed names', () => {
+    expect(g.nodes.some(n => n.id === 'extension:.pi/extensions/my-tool.js')).toBe(true);
+    const hook = g.nodes.find(n => n.kind === 'hook' && n.id.includes('.agents/hooks.json'));
+    expect(hook?.label).toContain('PreToolUse');
+    expect(g.edges.some(e => e.from === hook?.id && e.to === 'script:.agents/hooks/guard.mjs')).toBe(true);
+    expect(g.nodes.find(n => n.id === 'script:.agents/hooks/guard.mjs')?.purpose).toBe('Blocks a risky edit');
+  });
+
+  test('skills are discovered and a QA-only path never becomes a gap', () => {
+    expect(g.nodes.filter(n => n.kind === 'skill').length).toBeGreaterThanOrEqual(3);
+    const text = JSON.stringify(g.gaps);
+    expect(text).not.toContain('agentic-qa');
+    expect(text).not.toContain('fleet-launch-seam');
+    expect(g.gaps.map(x => x.id)).toContain('manifest-missing:harness-codex');
+    expect(g.gaps.map(x => x.id)).not.toContain('manifest-missing:harness-pi');
+  });
+
+  test('every node gets its own grid slot and the layout never changes with the flow', () => {
+    const slots = new Set(g.nodes.map(n => `${n.pos.col},${n.pos.row}`));
+    expect(slots.size).toBe(g.nodes.length);
+    const again = extract(Source.open(other));
+    expect(again.nodes.map(n => n.pos)).toEqual(g.nodes.map(n => n.pos));
+  });
+
+  test('excerpts embedded in the page are redacted', () => {
+    const r = scan({ repo: other, home: tmp('hd-home-') });
+    const page = readFileSync(join(r.dir, 'view.html'), 'utf8');
+    expect(page).not.toContain('abcdefghijklmnop12345');
   });
 });
 

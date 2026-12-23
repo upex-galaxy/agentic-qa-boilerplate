@@ -10,7 +10,7 @@ metadata:
 
 # Harness diagrammer
 
-This skill turns the tracked files of a repo, at one commit, into a graph of its agent harness and renders it for teaching. The first view follows one QA pull request and its evidence: which instructions an agent loads, who it delegates to, what runs after an edit, which MCP servers are declared, what the evidence contract requires, and who posts the verdict. A reader sees why a PR waits, then opens the file and line behind any arrow.
+This skill turns the tracked files of a repo, at one commit, into a graph of its agent harness and renders it for teaching. It discovers instructions, agents, skills, hooks, extensions, MCP servers, scripts and workflows from the git tree, so any agentic repo scans without edits. The first view follows one QA pull request and its evidence: which instructions an agent loads, who it delegates to, what runs after an edit, which MCP servers are declared, what the evidence contract requires, and who posts the verdict. A reader sees why a PR waits, then opens the file and line behind any arrow.
 
 The extractor is deterministic and needs no model. You add the narration afterwards, from the graph, never the other way around.
 
@@ -20,6 +20,7 @@ The extractor is deterministic and needs no model. You add the narration afterwa
 - Output goes to `~/.harness-map/<repo>/<revision>/` (`HARNESS_MAP_HOME` or `--out` moves the home). The CLI refuses a home inside the scanned checkout, because a scan must never change what it scans.
 - Show only arrows that resolve to pinned `path:lines` evidence. `cli.ts verify <graph.json> --repo <dir>` re-checks that. An arrow you cannot ground is a gap or an `inferred` link, never a visible claim.
 - Keep `inferred` links hidden unless the person asks. Never write `observed`: that status is reserved for run evidence, which v0.1 does not read.
+- Never add a repo-specific file name to the extractor. Discover it from the tree, and report a gap only for a harness the project declares and has no tracked file for.
 - Report a declared MCP server as disconnected unless a tracked skill or agent lists its tools. Declared is not called.
 - Narrate from `graph.json` and `diagram.md` only. Quote `purpose`, `condition` and the evidence lines, and name every gap you leave out of the story.
 - Never copy GitDiagram prompts, artwork or code. This tool is an independent design that borrows only the idea of a reviewed graph with source links.
@@ -31,7 +32,7 @@ The extractor is deterministic and needs no model. You add the narration afterwa
 | `graph.json` | canonical graph, byte-identical for one commit |
 | `graph.pr.mmd`, `graph.push.mmd` | Mermaid for each flow |
 | `diagram.md` | both Mermaid blocks plus the source table, nodes and gaps |
-| `view.html` | offline page with a PR or push toggle, clickable source proof, keyboard and reduced-motion support |
+| `view.html` | offline explorer: pan and zoom canvas, search, zone and kind filters, PR or push toggle, an inspector with the pinned source excerpt and its evidence lines highlighted, light and dark themes, keyboard and reduced-motion support |
 | `illustrate-flow.<flow>.json` | `flow()` input for the optional `illustrate` skill |
 
 The graph format is in `references/graph-schema.md`. Traps are in `references/gotchas.md`.

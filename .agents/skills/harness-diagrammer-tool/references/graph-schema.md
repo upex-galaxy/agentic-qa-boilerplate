@@ -6,9 +6,9 @@
 
 | Field | Meaning |
 |---|---|
-| `id` | scoped id such as `ci:edd-run` or `mcp:dbhub` |
+| `id` | scoped id such as `ci:<workflow file>`, `skill:<name>`, `hook:<file>#<event>:<matcher>` or `mcp:<server>` |
 | `kind` | instruction, agent, skill, reference, worker, config, hook, script, artifact, mcp-server, event, ci-job, check, decision, policy |
-| `zone` | instructions, delegation, feedback, tools, policy or verdict |
+| `zone` | instructions, skills, delegation, feedback (hooks and extensions), tools, policy or verdict |
 | `status` | configured, documented, inferred or observed |
 | `scenarios` | `pr`, `push` or both; the layout slot is the same in both |
 | `pos` | grid column and row shared by every view |
