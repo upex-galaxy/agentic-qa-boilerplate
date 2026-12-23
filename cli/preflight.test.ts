@@ -207,7 +207,7 @@ describe('checks for bun setup', () => {
 
     test.each(['null', 'Jira', 'JIRA', '\'Jira Cloud\'', 'Linear'])('issue_tracker %s keeps every Jira requirement on', async (value) => {
       probed.length = 0;
-      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli']), reach: reachRecord, env: ENV, disk: BIG });
+      const r = await runSetupPreflight({ cwd: project({ yaml: trackerYaml(value) }), lang: 'en', run: machine(['acli']), reach: reachRecord, env: ENV, disk: BIG, platform: 'darwin' });
       expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
       expect(r.checks.find(c => c.id === 'net-atlassian')).toMatchObject({ state: 'ok', neededBy: 'jira' });
       expect(probed).toContain('https://acme.atlassian.net/status');
