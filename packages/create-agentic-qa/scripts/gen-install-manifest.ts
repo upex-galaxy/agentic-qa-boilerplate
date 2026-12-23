@@ -47,9 +47,12 @@
  *   until the static text matches the code.
  */
 
+import type { HintTool } from '../../../cli/lib/os-hints.ts';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
 import { resolve } from 'node:path';
+import { hintText, installHint } from '../../../cli/lib/os-hints.ts';
 
 // ============================================================================
 // Paths
@@ -156,7 +159,8 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
   jira: [
     { step: 'acli session', what: 'Signs the Atlassian CLI in with the .env email and token; a rejected token is asked again.', probes: ['acliAuthStep('], prompts: ['token-retry-*'] },
     { step: 'Jira catalogs', what: 'Custom fields, workflows and link types, from your own Jira (workflow pickers through jira:sync-workflows --plan-json / --answers) or from the UPEX reference catalog; writes .agents/jira-*.json.', probes: ['jiraCatalogsStep(', '\'jira:sync-fields\'', '\'jira:sync-workflows\'', '\'jira:sync-link-types\'', '\'--plan-json\'', '\'--answers\''], prompts: ['jira-catalogs', 'wf-*'] },
-    { step: 'Sprint Board statuses', what: 'Right after the catalogs: offers the suggested board.statuses buckets once, then board.jql (default from the project key); written only when bun run board:check would accept the block.', probes: ['boardStatusesStep('], prompts: ['board-statuses', 'board-jql'] },
+    { step: 'Test case storage (TMS)', what: 'Right after the catalogs: Jira + Xray, Jira native only or No TMS, preselected from the Xray fields of your own Jira. The one answer writes testing.tms_cli, TMS_PROVIDER and AUTO_SYNC together; the Xray keys are asked only for Jira + Xray.', probes: ['tmsModalityStep('], prompts: ['tms-modality'] },
+    { step: 'Sprint Board columns', what: 'Sorts the Jira statuses into the board columns without a question and reports them in one line; asks only for board.jql when it is missing and for a status it cannot place by name. Written only when bun run board:check would accept the block.', probes: ['boardStatusesStep('], prompts: ['board-status-*', 'board-jql'] },
     { step: 'Jira check', what: 'bun run jira:check validates the Jira setup manifest against the synced catalogs.', probes: ['jiraCheckStep(', '\'jira:check\''] },
   ],
   github: [
@@ -362,9 +366,20 @@ function extractMcpSecrets(src: string): Record<string, string[]> {
 
 interface ExternalCli {
   name: string
+  tool?: string
   install?: string
   docs: string
   purpose: string
+}
+
+/** The one line a person reads for a CLI the installer never installs: the command of each OS, or the cross-platform one. */
+function manualInstallReason(cli: ExternalCli): string {
+  if (cli.tool) {
+    const per = (['darwin', 'win32', 'linux'] as const).map(p => [p, hintText(installHint(cli.tool as HintTool, { platform: p, arch: 'x64' }))] as const);
+    const label = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' } as const;
+    return `Must be installed manually. ${per.map(([p, text]) => `${label[p]}: ${text}`).join(' · ')}`;
+  }
+  return cli.install ? `Must be installed manually. Run: ${cli.install}` : 'Must be installed manually using your OS package manager.';
 }
 
 /**
@@ -420,9 +435,10 @@ function extractExternalClis(src: string): ExternalCli[] {
         const name = getField('name');
         const docs = getField('docs');
         const install = getField('install');
+        const tool = getField('tool');
         const purpose = getField('purpose');
         if (name && docs && purpose) {
-          clis.push({ name, docs, purpose, ...(install ? { install } : {}) });
+          clis.push({ name, docs, purpose, ...(install ? { install } : {}), ...(tool ? { tool } : {}) });
         }
         objStart = -1;
       }
@@ -718,12 +734,10 @@ export function buildManifest(sources: Sources): object {
     purpose: purposeOr(name, `MCP server: ${name}`),
   }));
 
-  // willNotInstall — derived from EXTERNAL_CLIS
+  // willNotInstall — derived from EXTERNAL_CLIS (the per-OS commands come from cli/lib/os-hints.ts)
   const willNotInstall = externalClis.map(cli => ({
     name: cli.name,
-    reason: cli.install
-      ? `Must be installed manually. Run: ${cli.install}`
-      : 'Must be installed manually using your OS package manager.',
+    reason: manualInstallReason(cli),
     installHint: cli.docs,
   }));
 

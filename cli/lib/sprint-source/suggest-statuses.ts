@@ -50,6 +50,22 @@ export function suggestBugBucket(slug: string, category: string | null): BugBuck
   return AWAITING_RETEST.test(slug) ? 'fixed' : 'open';
 }
 
+/** Names a person would file without a second thought: where each domain's everyday statuses go. */
+const KNOWN_TICKET = /(?:^|_)(?:backlog|to_?do|open|new|created|draft|reopened|ready_for_(?:dev|development)|selected|in_(?:progress|dev|development|review)|code_review|review|refin\w*|groom\w*|triage|analysis|design|development|shift_left\w*)(?:$|_)/;
+const KNOWN_BUG_OPEN = /(?:^|_)(?:open|new|reopened|backlog|to_?do|confirmed|assigned|triage|deferred|in_(?:progress|dev|development|review)|review)(?:$|_)/;
+
+/**
+ * Whether the suggested bucket rests on a name the heuristic recognises (a
+ * `done` category, a blocked, QA, retest or everyday workflow word). A status
+ * outside that, such as `waiting_for_customer`, still gets a suggestion, but
+ * only a person can say where it belongs on the board.
+ */
+export function isConfidentSuggestion(sg: Pick<StatusSuggestion, 'domain' | 'slug' | 'category'>): boolean {
+  if (sg.category === 'done') { return true; }
+  if (sg.domain === 'tickets') { return /block/.test(sg.slug) || IN_TEST.test(sg.slug) || KNOWN_TICKET.test(sg.slug); }
+  return AWAITING_RETEST.test(sg.slug) || KNOWN_BUG_OPEN.test(sg.slug);
+}
+
 /** Every workflow status of each domain's work types that no bucket lists yet, with a suggested bucket. */
 export function suggestStatusBuckets(catalog: WorkflowCatalog, current: CurrentBuckets): StatusSuggestion[] {
   const out: StatusSuggestion[] = [];

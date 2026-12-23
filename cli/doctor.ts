@@ -70,7 +70,9 @@ import {
 import { harnessLevelMcpReport } from './lib/harness-level-mcps.ts';
 import { declaredHarnesses, HARNESS_LABEL } from './lib/harness-selection.ts';
 import { ISSUE_TRACKERS, issueTrackerOf } from './lib/issue-tracker.ts';
+import { hintText, installHint } from './lib/os-hints.ts';
 import { playwrightBrowsersInstalled } from './lib/playwright-cache.ts';
+import { readTmsCli, tmsContradictions } from './lib/tms-modality.ts';
 import { defaultRunner, devLinkedDestinations, normalizeSource, parseListJson, skillsDirs } from './lib/user-skills-update.ts';
 import { gateIsOn, varsFor } from './lib/variables-manifest.ts';
 import { checkoutRoots } from './lib/worktree.ts';
@@ -1021,7 +1023,7 @@ export function jqInstalled(spawn: typeof spawnSync = spawnSync): boolean {
 
 export function jqWarning(installed: boolean, platform: string): PendingAction | null {
   if (installed) { return null; }
-  const target = platform === 'win32' ? 'winget install jqlang.jq' : platform === 'darwin' ? 'brew install jq' : 'sudo apt install jq';
+  const target = hintText(installHint('jq', { platform, has: bin => spawnSync(platform === 'win32' ? 'where' : 'which', [bin], { stdio: 'ignore' }).status === 0 }));
   return { type: 'shell_command', target, hint: 'Only for the JSON pipelines of the /acli skill (acli ... --json | jq); missing jq never blocks.' };
 }
 
@@ -1528,6 +1530,13 @@ export async function runDoctor(): Promise<DoctorReport> {
 
   const jqMissing = jqWarning(report.jq_installed, process.platform);
   if (jqMissing !== null) { report.warnings.push(jqMissing); }
+
+  // The TMS modality is ONE answer: `testing.tms_cli` in the yaml and TMS_PROVIDER / AUTO_SYNC in `.env` must agree.
+  if (existsSync(projectYamlPath)) {
+    for (const problem of tmsContradictions(readTmsCli(readFileSync(projectYamlPath, 'utf8')), { ...envValues, TMS_PROVIDER: envValues.TMS_PROVIDER ?? process.env.TMS_PROVIDER, AUTO_SYNC: envValues.AUTO_SYNC ?? process.env.AUTO_SYNC })) {
+      report.warnings.push({ type: 'shell_command', target: 'bun setup', hint: `${problem}. Run bun setup to answer the TMS question once; it writes both.` });
+    }
+  }
 
   // .mcp.json / opencode.jsonc presence, only for a harness in use: a project
   // that dropped one deleted its config on purpose (ADR-0012).

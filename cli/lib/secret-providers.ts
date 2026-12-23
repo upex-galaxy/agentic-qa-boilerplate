@@ -43,6 +43,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
+import { hintText, installHint } from './os-hints.ts';
 import { valueSourceOf, VAR_MANIFEST } from './variables-manifest.ts';
 
 // ----------------------------------------------------------------------------
@@ -228,7 +229,7 @@ const ONEPASSWORD: ProviderAdapter = {
   setupSteps: (config) => {
     const { vault, auth } = config.onepassword;
     return [
-      '1. Install the 1Password desktop app and its CLI `op` (https://developer.1password.com/docs/cli/get-started/; macOS: brew install 1password-cli).',
+      `1. Install the 1Password desktop app and its CLI \`op\` (${hintText(installHint('op'))}).`,
       '2. In the app: Settings > Developer > "Integrate with 1Password CLI" (unlock with biometrics; no token on disk).',
       `3. Vault "${vault}": one Password item per variable, titled with the variable NAME. Team = a shared vault; personal plan = your own vault (works locally, CI cannot read it).`,
       `4. In ${PROVIDER_SCHEMA_FILE}, uncomment the line of every item the vault holds, and leave those keys empty (or absent) in .env.`,

@@ -19,6 +19,7 @@ const CHECK_INPUTS = [
   'package.json',
   '.agents/project.yaml',
   'cli/install.ts',
+  'cli/lib/os-hints.ts',
   'cli/lib/ui/installer-run.ts',
   'cli/preflight.ts',
   'packages/create-agentic-qa/package.json',

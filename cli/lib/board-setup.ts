@@ -13,7 +13,7 @@
  */
 
 import type { Catalogs, FieldCatalog, LinkTypeCatalog, WorkflowCatalog } from './sprint-source/config.ts';
-import type { StatusSuggestion } from './sprint-source/suggest-statuses.ts';
+import type { StatusDomain, StatusSuggestion } from './sprint-source/suggest-statuses.ts';
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 
 import { FIELDS_CATALOG, LINK_TYPES_CATALOG, resolveBoardConfig, WORKFLOWS_CATALOG } from './sprint-source/config.ts';
-import { applyStatusSuggestions, currentBuckets, suggestStatusBuckets } from './sprint-source/suggest-statuses.ts';
+import { applyStatusSuggestions, currentBuckets, isConfidentSuggestion, suggestStatusBuckets } from './sprint-source/suggest-statuses.ts';
 
 /**
  * A catalog file, or null when it is missing, does not parse, or is the empty
@@ -155,4 +155,89 @@ export function fillBoardIfValid(text: string, opts: { suggestions: readonly Sta
   const result = resolveBoardConfig(root, catalogs);
   if (result.state === 'ok') { return filled; }
   return { ok: false, errors: result.state === 'invalid' ? result.errors : [result.reason] };
+}
+
+// ============================================================================
+// Setup copy: what the person sees. Never a raw YAML key, never markup that a
+// page might escape (`<br>` is allowed by the page, but the lists here do not
+// depend on it for meaning).
+// ============================================================================
+
+export type BoardLang = 'es' | 'en';
+
+export type BoardBucket = StatusSuggestion['bucket'];
+
+/** The columns of each domain in board order, with their human names. */
+export const BOARD_COLUMNS: Record<StatusDomain, ReadonlyArray<{ bucket: BoardBucket, es: string, en: string }>> = {
+  tickets: [
+    { bucket: 'not_ready', es: 'Por hacer', en: 'Not ready' },
+    { bucket: 'in_test', es: 'En prueba', en: 'In test' },
+    { bucket: 'tested', es: 'Probados', en: 'Tested' },
+    { bucket: 'blocked', es: 'Bloqueados', en: 'Blocked' },
+    { bucket: 'dropped', es: 'Descartados', en: 'Dropped' },
+  ],
+  bugs: [
+    { bucket: 'open', es: 'Abiertos', en: 'Open' },
+    { bucket: 'fixed', es: 'Corregidos, a reprobar', en: 'Fixed, to retest' },
+    { bucket: 'resolved', es: 'Resueltos', en: 'Resolved' },
+    { bucket: 'discarded', es: 'Descartados', en: 'Discarded' },
+  ],
+};
+
+const DOMAIN_TITLE: Record<StatusDomain, Record<BoardLang, string>> = {
+  tickets: { es: 'Historias', en: 'Stories' },
+  bugs: { es: 'Bugs', en: 'Bugs' },
+};
+
+export function columnLabel(domain: StatusDomain, bucket: BoardBucket, lang: BoardLang): string {
+  return BOARD_COLUMNS[domain].find(c => c.bucket === bucket)?.[lang] ?? bucket;
+}
+
+export interface BoardSplit {
+  /** Sorted without asking: the heuristic recognises the status. */
+  auto: StatusSuggestion[]
+  /** Only a person can say where these belong. */
+  ambiguous: StatusSuggestion[]
+}
+
+export function splitSuggestions(suggestions: readonly StatusSuggestion[]): BoardSplit {
+  const auto: StatusSuggestion[] = [];
+  const ambiguous: StatusSuggestion[] = [];
+  for (const sg of suggestions) { (isConfidentSuggestion(sg) ? auto : ambiguous).push(sg); }
+  return { auto, ambiguous };
+}
+
+/** The suggestions grouped into the board's columns, in board order; empty columns are left out. */
+export function groupByColumn(suggestions: readonly StatusSuggestion[], lang: BoardLang): Array<{ domain: StatusDomain, bucket: BoardBucket, label: string, names: string[] }> {
+  const out: Array<{ domain: StatusDomain, bucket: BoardBucket, label: string, names: string[] }> = [];
+  for (const domain of ['tickets', 'bugs'] as const) {
+    for (const col of BOARD_COLUMNS[domain]) {
+      const names = suggestions.filter(sg => sg.domain === domain && sg.bucket === col.bucket).map(sg => sg.name);
+      if (names.length > 0) { out.push({ domain, bucket: col.bucket, label: col[lang], names }); }
+    }
+  }
+  return out;
+}
+
+/** One line: `Historias: Por hacer 6 · En prueba 2 | Bugs: Abiertos 3`. */
+export function boardSummaryLine(suggestions: readonly StatusSuggestion[], lang: BoardLang): string {
+  const parts: string[] = [];
+  for (const domain of ['tickets', 'bugs'] as const) {
+    const cols = groupByColumn(suggestions.filter(sg => sg.domain === domain), lang);
+    if (cols.length > 0) { parts.push(`${DOMAIN_TITLE[domain][lang]}: ${cols.map(c => `${c.label} ${c.names.length}`).join(' · ')}`); }
+  }
+  return parts.join(' | ');
+}
+
+/** The grouped columns as lines of limited markup, for a question's explanation. */
+export function columnsListing(suggestions: readonly StatusSuggestion[], lang: BoardLang): string[] {
+  return groupByColumn(suggestions, lang).map(c => `<b>${DOMAIN_TITLE[c.domain][lang]} · ${c.label}</b>: ${c.names.join(', ')}`);
+}
+
+/** Apply a person's choices (`<domain>.<slug>` -> bucket) over the suggestions. */
+export function applyChoices(suggestions: readonly StatusSuggestion[], choices: Readonly<Record<string, BoardBucket>>): StatusSuggestion[] {
+  return suggestions.map((sg) => {
+    const bucket = choices[`${sg.domain}.${sg.slug}`];
+    return bucket === undefined ? sg : { ...sg, bucket };
+  });
 }

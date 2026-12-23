@@ -47,6 +47,8 @@ export type WorkflowCatalog = Record<string, {
 export type FieldCatalog = Record<string, {
   id?: string
   name?: string
+  /** The Jira plugin that owns a plugin-managed field (`com.xpandit.plugins.xray` for Xray). */
+  provider?: string
   options?: Record<string, string>
 }>;
 
