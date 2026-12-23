@@ -26,6 +26,6 @@ The record carries `authorisation` when the target names a person, and `limitati
 
 ## CI
 
-The `capability-performance` workflow installs k6 with `grafana/setup-k6-action` (pinned to 2.4.0), runs `bun test capabilities/performance` (the self-test with real k6), starts an nginx container as the system under test and runs the chosen profile against `ephemeral`. A pull request runs `smoke`; a person dispatches any other profile and a `time_scale`. Artifacts are uploaded and a table lands in the job summary.
+The `capability-performance` workflow installs k6 with `grafana/setup-k6-action` (pinned to 2.4.0), runs `bun test capabilities/performance` (the self-test with real k6), starts an nginx container as the system under test and runs the chosen profile against `ephemeral`. A push that touches the capability runs `smoke` (a pull request from this repository shows that run); a person dispatches any other profile and a `time_scale`. Artifacts are uploaded and a table lands in the job summary.
 
 To gate through EDD, a project adds a `test-run` check to the `evidence:` contract whose command writes `{out}/junit.xml` (`bun capabilities/performance/core/cli.ts run ... --out {out}`), against an environment the project authorised.

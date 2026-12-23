@@ -5,13 +5,17 @@
 # JUnit) against a container started for the run, and let a person dispatch any
 # profile against that same container. It never touches a deployed environment:
 # the only target is `ephemeral` (localhost) from capabilities/performance/project/targets.yaml.
-# Inert in a project that does not carry the capability folder.
+# Inert in a project that does not carry the capability folder (a step checks first).
 
 name: Capability Performance
 run-name: ${{ github.actor }} triggered Capability Performance (${{ github.event.inputs.profile || 'smoke' }})
 
 on:
-  pull_request:
+  push:
+    # Every branch, so a pull request from this repository shows the run on its
+    # commit (the pattern of unit-tests.yml); the paths keep it off unrelated pushes.
+    branches:
+      - '**'
     paths:
       - 'capabilities/performance/**'
       - 'capabilities/_contract/**'
@@ -49,7 +53,6 @@ env:
 jobs:
   Performance:
     name: performance
-    if: ${{ hashFiles('capabilities/performance/core/cli.ts') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -57,25 +60,41 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v7
 
+      - name: Capability present?
+        id: present
+        run: |
+          if [ -f capabilities/performance/core/cli.ts ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "capabilities/performance is not in this checkout: nothing to run"
+          fi
+        # hashFiles is not available in a job-level `if`, so the check is a step
+        # whose output gates every later step.
+
       - name: Setup Bun
+        if: ${{ steps.present.outputs.yes == 'true' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
       - name: Install Dependencies
+        if: ${{ steps.present.outputs.yes == 'true' }}
         run: bun install
 
       - name: Setup k6
+        if: ${{ steps.present.outputs.yes == 'true' }}
         uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
         with:
           k6-version: '2.4.0'
 
       - name: Self-test with real k6
+        if: ${{ steps.present.outputs.yes == 'true' }}
         run: bun test capabilities/performance
         # The self-test skips without k6; here it runs the guard, a green run,
         # a thrown iteration, a crossed objective and a broken script.
 
       - name: Start the system under test
+        if: ${{ steps.present.outputs.yes == 'true' }}
         run: |
           docker run -d --name sut -p 8080:80 nginx:1.27-alpine
           for i in $(seq 1 30); do
@@ -87,6 +106,7 @@ jobs:
           exit 1
 
       - name: Run the profile
+        if: ${{ steps.present.outputs.yes == 'true' }}
         env:
           PROFILE: ${{ github.event.inputs.profile || 'smoke' }}
           TIME_SCALE: ${{ github.event.inputs.time_scale || '1' }}
@@ -98,7 +118,7 @@ jobs:
             --out reports/performance/ci
 
       - name: Summary
-        if: ${{ always() }}
+        if: ${{ always() && steps.present.outputs.yes == 'true' }}
         run: |
           if [ -f reports/performance/ci/capability-run.json ]; then
             {
@@ -113,7 +133,7 @@ jobs:
           fi
 
       - name: Upload artifacts
-        if: ${{ always() }}
+        if: ${{ always() && steps.present.outputs.yes == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: performance-${{ github.event.inputs.profile || 'smoke' }}
