@@ -12,6 +12,8 @@ The veto runs before the risk score. A veto that fires ends the triage with its 
 
 ## 2. REQUIRE (force Full)
 
+These conditions are also the critical-Story criteria that the PO refinement path uses in the development repository, published in the shared file `../../acli/references/critical-story-criteria.md` (byte-identical in both boilerplates, `bun run shared:check --sibling`). A change to a condition here goes into that file in the same batch.
+
 | Condition | Examples |
 |---|---|
 | Money / billing | invoices, payments, pricing, fees, commissions, refunds, currency conversion |

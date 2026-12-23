@@ -439,7 +439,7 @@ work_types:
       analyze:
         from: backlog
         to: shift_left_qa
-        description: QA pulls a backlog item for early shift-left review
+        description: PO hands a refined Story to shift-left review (story refinement); QA never fires it
 
       refined:
         from: shift_left_qa

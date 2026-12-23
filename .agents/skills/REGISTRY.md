@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-23T05:43:41.938Z`
+> Generated: `2026-12-23T12:48:50.424Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -628,19 +628,19 @@ Skills indexed: 32
 
 ## Skill: shift-left-testing
 
-**Purpose**: Shift-left QA: refine acceptance criteria on a batch of backlog Stories before they enter a sprint.
+**Purpose**: Shift-left QA: refine acceptance criteria on a batch of PO-refined Stories (Shift-Left QA status) before they enter a sprint.
 
 **Compact Rules**:
 - ACs are the floor. Push past the happy path and surface the boundaries, exceptions, states and anomalies the Story is silent on.
 - 1:N is the default: a non-trivial AC implies several outlines (valid partition, each distinct invalid input, boundaries, states). One outline for an AC needs a written "trivially atomic" justification.
 - Tag each gap to a technique: ranges to BVA, status or lifecycle fields to State-Transition, two or more interacting conditions to Decision Table, three or more combinable factors to Pairwise.
 - A refined AC (Given/When/Then) is the business assertion; the outline (`Should <behavior> <condition>`) is its exploration. Keep them distinct.
-- Stories only, in Backlog, Shift-Left QA or Ready For Dev. Bugs are reactive and have no upstream ACs.
+- Stories only, in Shift-Left QA. Ready For Dev only to refresh a Story that already carries `shift-left-reviewed`. A Story in Backlog is never a candidate, in JQL or explicit-ID mode: the PO's story refinement (`/product-management` workflow D) is what moves it to Shift-Left QA, and this skill never fires that move. Bugs are reactive and have no upstream ACs.
 - The output is refined ACs, gap and ambiguity questions, the pre-sprint ATP in `{{jira.acceptance_test_plan}}` (outline names and a coverage estimate; no test code, no execution, no Test Plan item, which `/sprint-testing` Stage 1 creates from the field), the closed `[QA] Shift-Left Review` subtask and the batch report.
 - Each accepted Story gets a `[QA] Shift-Left Review` subtask: find or create it in Phase 1 with assignee = self (`create` lands it in `{{jira.status.subtask.active}}`), close it in Phase 3 with `{{jira.transition.subtask.complete}}` (to `{{jira.status.subtask.close}}`). Its status names are `ACTIVE` and `Close`. Long annotations go on the subtask to keep the Story clean. No subtask work type in `.agents/jira-workflows.json` means skip with a warning, never block.
 - Phase 2 is the heart of the skill: edge cases, ambiguities and gaps the Story leaves out. They reach PO and Dev as questions and as derived outlines.
 - On first QA pickup set `qa_assignee` to self, read before writing, never overwriting an existing owner (`defect-management-doctrine.md` Part 2).
-- On completion add the label `shift-left-reviewed` and transition Backlog to Shift-Left QA to Ready For Dev.
+- On completion add the label `shift-left-reviewed` and transition Shift-Left QA to Ready For Dev.
 - AI Effort is binding: in Phase 3 set `{{jira.ai_effort}}` (Low / Medium / High) on every refined Story with `references/ai-effort-checklist.md`. It sizes the whole item in an agentic workflow, implementing and verifying it, never a time or token forecast. `High` only warns: the handoff comment says the Story may need splitting, and it still moves to Ready For Dev. A PO may split and re-refine; the agent never splits or creates Stories. Whoever resolves a split may add one optional label (`split-accepted`, `split-edited`, `split-rejected`). With the field absent, write a structured `## AI Effort` comment, never block. DTU and QTU (`{{jira.development_token_usage}}`, `{{jira.quality_token_usage}}`) are written later by dev and QA, never here.
 - Each interview step has a path for runs with nobody at the keyboard (`## With nobody at the keyboard`): record the questions and continue.
 - A Story's PO/Dev questions are researched and, when decided, verified before anyone is asked, and every one is recorded in the Story's single `## Open Questions` comment through `bun run jira:questions`; a blocking question still open keeps the Story out of Ready For Dev (`references/question-ledger.md`). QA authors no product ruling: an unanswered product question escalates.

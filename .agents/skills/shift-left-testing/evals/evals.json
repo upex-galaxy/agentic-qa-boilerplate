@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Run shift-left on BK-101, BK-102 and BK-103. They are in Backlog and none is in a sprint yet.",
+      "prompt": "Run shift-left on BK-101, BK-102 and BK-103. They are in Shift-Left QA and none is in a sprint yet.",
       "expected_output": "Loads shift-left-testing, opens the batch session pair, ranks the three Stories in a table with a risk score and waits for the user's OK before any per-Story work. Refines the acceptance criteria, drafts an ATP outline per Story and prepares the handoff to PO and Dev.",
       "should_trigger": true,
       "files": []
@@ -41,6 +41,13 @@
       "prompt": "Write the Playwright automation for the checkout test cases already documented in Xray.",
       "expected_output": "Should NOT load shift-left-testing: automation code belongs to test-automation.",
       "should_trigger": false,
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "Run shift-left on BK-401 and BK-402. Both are still in Backlog.",
+      "expected_output": "Loads shift-left-testing and rejects both Stories as candidates: no refinement, no subtask, no transition and no other Jira write. Says each one reaches Shift-Left QA through the PO's story refinement (/product-management workflow D).",
+      "should_trigger": true,
       "files": []
     }
   ]

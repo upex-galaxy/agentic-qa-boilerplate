@@ -244,7 +244,7 @@ The authority is `.agents/jira-workflows.json`. The names below are copied from 
 Backlog → Shift-Left QA → Ready For Dev → In Progress → In Review → Ready For QA → In Test → QA Approved → Ready For Release → Deployed to Production
 ```
 
-`/shift-left-testing` drives the upstream transitions (Backlog → Shift-Left QA → Ready For Dev) and `/sprint-testing` the downstream ones (Ready For QA → In Test → QA Approved). PO and Dev lead drive the middle leg (Ready For Dev → In Progress → In Review). A defect found in test sends the story `In Test → BLOCKED` (transition `defect reported`); `ABORTED` is the other terminal.
+The PO moves a refined Story Backlog → Shift-Left QA, `/shift-left-testing` takes it Shift-Left QA → Ready For Dev and `/sprint-testing` the downstream ones (Ready For QA → In Test → QA Approved). PO and Dev lead drive the middle leg (Ready For Dev → In Progress → In Review). A defect found in test sends the story `In Test → BLOCKED` (transition `defect reported`); `ABORTED` is the other terminal.
 
 Bugs found during QA go `Open → In Progress → In Review → Ready For QA → Closed`, and the `ReTest Passed` transition closes one after the fix is verified. Non-fix terminals: `Deferred`, `Duplicated`, `Enhancement`, `Cannot Reproduce`, `REJECTED`, `ABORTED`.
 

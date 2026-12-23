@@ -1,6 +1,6 @@
 ---
 name: shift-left-testing
-description: "Shift-left QA: refine acceptance criteria on a batch of backlog Stories before they enter a sprint. Use when shift-lefting or grooming the backlog; running pre-sprint AC refinement on listed Story IDs; drafting an ATP outline for Stories not yet in a sprint. Not for in-sprint QA (sprint-testing)."
+description: "Shift-left QA: refine acceptance criteria on a batch of PO-refined Stories (Shift-Left QA status) before they enter a sprint. Use when shift-lefting or grooming the backlog; running pre-sprint AC refinement on listed Story IDs; drafting an ATP outline for Stories not yet in a sprint. Not for in-sprint QA (sprint-testing)."
 license: MIT
 compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, issue-tracker, tms]
@@ -19,7 +19,7 @@ Read in order, and stop early when the batch is small enough that later inputs a
 3. `.context/PBI/qa-artifacts/master-test-plan.md`: whether the Story falls inside an area that is already prioritized.
 4. The Story's ACs and its `**Source spec:**` reference, read with `bun run jira:sync-issues get <STORY_KEY> --include-comments`, then the synced `acceptance-criteria.md` and description. `acli view` returns null for custom fields, so it is not used here. Every refined AC traces back to this input.
 5. `.context/PBI/epics/EPIC-<KEY>-<slug>/stories/STORY-<KEY>-<slug>/` when a prior `/sprint-testing` cycle created it. Honor its session notes.
-6. `.agents/jira-workflows.json`: the Story workflow (`backlog -> shift_left_qa -> ready_for_dev`), the source of the `{{jira.transition.story.*}}` slugs, and the resolver for the `[QA] Shift-Left Review` subtask. Confirm a subtask work type and its transitions exist before Phase 1 creates one; with none, skip the subtask steps with a warning and carry on.
+6. `.agents/jira-workflows.json`: the Story workflow (`shift_left_qa -> ready_for_dev` is the only leg this skill fires), the source of the `{{jira.transition.story.*}}` slugs, and the resolver for the `[QA] Shift-Left Review` subtask. Confirm a subtask work type and its transitions exist before Phase 1 creates one; with none, skip the subtask steps with a warning and carry on.
 7. `.agents/jira-required.yaml`: the slug catalog (`{{jira.acceptance_test_plan}}`, `{{jira.ai_effort}}`, the other Jira field slugs).
 
 ---
@@ -30,7 +30,7 @@ Do not invoke `/sdd-*` skills from this workflow. SDD is an optional ceremony th
 
 # Shift-left testing: pre-sprint AC refinement on a backlog batch
 
-Run the pre-sprint shift-left loop on a set of backlog Stories so defects are prevented in the requirements instead of detected after implementation. Three phases, always in this order: Phase 1 Selection, Phase 2 Refinement, Phase 3 Handoff. When a Story later reaches `Ready For QA`, `/sprint-testing` takes over.
+Run the pre-sprint shift-left loop on a set of Stories the PO has moved to Shift-Left QA so defects are prevented in the requirements instead of detected after implementation. Three phases, always in this order: Phase 1 Selection, Phase 2 Refinement, Phase 3 Handoff. When a Story later reaches `Ready For QA`, `/sprint-testing` takes over.
 
 The skill is batch-by-design. One session refines N Stories so the PO and the Dev lead can run a single grooming pass with the team. There is no single-issue mode: for one urgent refinement, pass a list of length 1 and the cadence stays the same.
 
@@ -41,7 +41,7 @@ The skill is batch-by-design. One session refines N Stories so the PO and the De
 | Aspect | `/sprint-testing` | `/shift-left-testing` |
 |-----|-------------------|----------------------|
 | Cadence | In-sprint, ticket by ticket | Pre-sprint, batch grooming of N Stories |
-| Entry status | `{{jira.status.story.ready_for_qa}}` | `{{jira.status.story.backlog}}` / `shift_left_qa` / `ready_for_dev` |
+| Entry status | `{{jira.status.story.ready_for_qa}}` | `{{jira.status.story.shift_left_qa}}` (`ready_for_dev` only to refresh a Story already refined) |
 | Exit status | `{{jira.status.story.qa_approved}}` (full execution) | `{{jira.status.story.ready_for_dev}}` (refined, AI Effort set) |
 | Audience | Dev and tester | PO / BA and tester (Dev lead optional) |
 | Output | ATP, ATR, bugs, evidence | Refined ACs, risk map, pre-sprint ATP in the Story field (outlines only), AI Effort, subtask, batch report |
@@ -59,7 +59,7 @@ The reuse is deliberate. Most of the refinement logic already lives in `sprint-t
 Requires `agentic-qa-core`. Loads on demand:
 
 - `agentic-qa-core/references/test-design-doctrine.md`: before refining ACs or sizing outline coverage. A refinement that misses risk beyond the AC and 1:N coverage is incomplete.
-- `agentic-qa-core/references/defect-management-doctrine.md`: for the QA-Assignee hook (Part 2). This skill is the earliest QA pickup of a backlog Story, so set `qa_assignee` to the authenticated session user, read before writing, and overwrite an existing owner only on an explicit, justified handover. No Bug, Defect or Improvement is filed here.
+- `agentic-qa-core/references/defect-management-doctrine.md`: for the QA-Assignee hook (Part 2). This skill is the earliest QA pickup of a Story, so set `qa_assignee` to the authenticated session user, read before writing, and overwrite an existing owner only on an explicit, justified handover. No Bug, Defect or Improvement is filed here.
 - `briefing-template.md`, `dispatch-patterns.md`, `orchestration-doctrine.md`, `session-management.md`, `preflight-gate.md` (all under `agentic-qa-core/references/`): cited where used.
 - User-level skills, called with the Skill tool where a step says so: `grilling`, `domain-modeling`, `to-questionnaire`.
 - When one of these is not installed (a person may have declined it), do that step inline from what this file says, note `<skill> not installed` in the batch report, and continue. Never block on it.
@@ -75,12 +75,12 @@ Test-design doctrine, binding (canon: `agentic-qa-core/references/test-design-do
 
 Shift-left rules:
 
-- Stories only, in Backlog, Shift-Left QA or Ready For Dev. Bugs are reactive and have no upstream ACs.
+- Stories only, in Shift-Left QA. Ready For Dev only to refresh a Story that already carries `shift-left-reviewed`. A Story in Backlog is never a candidate, in JQL or explicit-ID mode: the PO's story refinement (`/product-management` workflow D) is what moves it to Shift-Left QA, and this skill never fires that move. Bugs are reactive and have no upstream ACs.
 - The output is refined ACs, gap and ambiguity questions, the pre-sprint ATP in `{{jira.acceptance_test_plan}}` (outline names and a coverage estimate; no test code, no execution, no Test Plan item, which `/sprint-testing` Stage 1 creates from the field), the closed `[QA] Shift-Left Review` subtask and the batch report.
 - Each accepted Story gets a `[QA] Shift-Left Review` subtask: find or create it in Phase 1 with assignee = self (`create` lands it in `{{jira.status.subtask.active}}`), close it in Phase 3 with `{{jira.transition.subtask.complete}}` (to `{{jira.status.subtask.close}}`). Its status names are `ACTIVE` and `Close`. Long annotations go on the subtask to keep the Story clean. No subtask work type in `.agents/jira-workflows.json` means skip with a warning, never block.
 - Phase 2 is the heart of the skill: edge cases, ambiguities and gaps the Story leaves out. They reach PO and Dev as questions and as derived outlines.
 - On first QA pickup set `qa_assignee` to self, read before writing, never overwriting an existing owner (`defect-management-doctrine.md` Part 2).
-- On completion add the label `shift-left-reviewed` and transition Backlog to Shift-Left QA to Ready For Dev.
+- On completion add the label `shift-left-reviewed` and transition Shift-Left QA to Ready For Dev.
 - AI Effort is binding: in Phase 3 set `{{jira.ai_effort}}` (Low / Medium / High) on every refined Story with `references/ai-effort-checklist.md`. It sizes the whole item in an agentic workflow, implementing and verifying it, never a time or token forecast. `High` only warns: the handoff comment says the Story may need splitting, and it still moves to Ready For Dev. A PO may split and re-refine; the agent never splits or creates Stories. Whoever resolves a split may add one optional label (`split-accepted`, `split-edited`, `split-rejected`). With the field absent, write a structured `## AI Effort` comment, never block. DTU and QTU (`{{jira.development_token_usage}}`, `{{jira.quality_token_usage}}`) are written later by dev and QA, never here.
 - Each interview step has a path for runs with nobody at the keyboard (`## With nobody at the keyboard`): record the questions and continue.
 - A Story's PO/Dev questions are researched and, when decided, verified before anyone is asked, and every one is recorded in the Story's single `## Open Questions` comment through `bun run jira:questions`; a blocking question still open keeps the Story out of Ready For Dev (`references/question-ledger.md`). QA authors no product ruling: an unanswered product question escalates.
@@ -101,7 +101,7 @@ The scope is per batch: `<scope>` = `<YYYY-MM-DD>-<descriptor>` (for example `20
 | 2 Refinement | Sequential, one subagent per Story | Load `acceptance-test-planning.md` Phases 1-3 plus outline-only Phase 4, write `shift-left-refinement.md`, append the PO/Dev questions, return a summary block |
 | 2 Question research | Single per Story, after the Refinement subagent | Research the admitted questions delegated (`agentic-qa-core/references/question-research.md`), return `open-questions.json` |
 | 2 Verifier | Single per DECIDED answer that touches an AC, rule, scope or contract | Try to refute it (`agentic-qa-core/references/adversarial-verification.md` §6), return `holds`, `refutes` or `doubt` |
-| 3 Handoff | Sequential, per Story | Update the Jira description and `{{jira.acceptance_test_plan}}` (no Test Plan item), post the comment, set labels, close the subtask, set `{{jira.ai_effort}}`, transition `backlog -> shift_left_qa -> ready_for_dev`. Return the transition log and trace check |
+| 3 Handoff | Sequential, per Story | Update the Jira description and `{{jira.acceptance_test_plan}}` (no Test Plan item), post the comment, set labels, close the subtask, set `{{jira.ai_effort}}`, transition `shift_left_qa -> ready_for_dev`. Return the transition log and trace check |
 | 3 Batch report | Single | Aggregate the summaries into `.session/shift-left-testing/<batch-id>/batch-report.md` and post it to the parent epic when the Stories share one |
 
 Phase 2 looks parallelizable but is sequential on purpose: the orchestrator presents each Story's summary before the next dispatch, which keeps the person in the loop, lets them veto a Story mid-batch and fits the team-grooming cadence.
@@ -169,8 +169,8 @@ Env reachability, test-user creds, DBHub, OpenAPI / API token, Playwright and `r
    A placeholder notice, a missing skill or a missing plan means stop and hand off to `project-discovery` (or the matching `project-context` modes `data`, `e2e`, `api`, `test-plan`). Without business context the PO/Dev questions are low value and the batch report bloats.
 
 0.4 Resolve the candidate list, either way:
-   - Explicit IDs (`UPEX-100,101,102,103` or any list of Story keys): use verbatim, no JQL.
-   - Backlog JQL when the user says "groom the backlog" with no IDs: through `[ISSUE_TRACKER_TOOL]`, `project = {{PROJECT_KEY}}`, `issueType = Story`, `status in ({{jira.status.story.backlog}}, {{jira.status.story.shift_left_qa}}, {{jira.status.story.ready_for_dev}})`, plus `sprint in openSprints()` for "next sprint candidates", sorted by Priority DESC then Created DESC.
+   - Explicit IDs (`UPEX-100,101,102,103` or any list of Story keys): no JQL, and the status filter of Phase 1 still applies.
+   - Backlog JQL when the user says "groom the backlog" with no IDs: through `[ISSUE_TRACKER_TOOL]`, `project = {{PROJECT_KEY}}`, `issueType = Story`, `status = {{jira.status.story.shift_left_qa}} OR (status = {{jira.status.story.ready_for_dev}} AND labels = "shift-left-reviewed")`, plus `sprint in openSprints()` for "next sprint candidates", sorted by Priority DESC then Created DESC.
 
    Confirm the size with the user before Phase 1. Split a batch larger than 12 Stories into sessions with distinct `<descriptor>` values: past that, attention collapses and the batch report loses signal.
 
@@ -197,7 +197,7 @@ Env reachability, test-user creds, DBHub, OpenAPI / API token, Playwright and `r
 Phase 1 decides which Stories enter the refinement loop and how deep.
 
 1. Read each candidate with `bun run jira:sync-issues get <STORY_KEY> --include-comments` (batch: `bun run jira:sync-issues jql "<backlog JQL>"`) and the synced `.md`: title, description, ACs, priority, type, labels, sprint, parent epic, comments. `acli search` is fine for the key, summary and status list only.
-2. Type filter, hard: reject anything that is not a Story, and show the rejected list with a one-line reason each.
+2. Type and status filters, hard: reject anything that is not a Story, then apply `references/backlog-selection.md` §Step 1b (only Shift-Left QA, or a refresh of Ready For Dev). Show every rejected item with a one-line reason.
 3. Label filter: a Story with `shift-left-reviewed` and a dated label `shift-left-{YYYY-MM-DD}` under 30 days old counts as already refined. List it apart under "Already Shift-Left Reviewed (skip or refresh?)" and let the user decide per Story. Freshness comes from the dated label, not the issue's `updated` timestamp, which any comment or rank change resets (`references/backlog-selection.md` §Step 2).
 4. Triage each accepted candidate with the veto and risk score (rubric in `references/backlog-selection.md`):
    - Veto, skip: pure CSS, docs, static copy or tech-debt with no behavior change. Log the reason.
@@ -324,19 +324,16 @@ Phase 0.2 already loaded `/acli`. The pseudocode uses `[ISSUE_TRACKER_TOOL]` onl
        issue: {STORY_KEY}
        labels: +shift-left-reviewed, +shift-left-{{YYYY-MM-DD}}
 
-5. Set QA Assignee, then transition (the Story is in backlog / shift_left_qa / ready_for_dev):
-     # First QA pickup, the same moment the QA pulls the Story into refinement
-     # (backlog -> shift_left_qa): set qa_assignee to the authenticated session user,
+5. Set QA Assignee, then transition (the Story is in shift_left_qa / ready_for_dev):
+     # First QA pickup of a Story waiting in shift_left_qa: set qa_assignee to the authenticated session user,
      # read before writing, ONLY when empty; overwrite an existing QA owner only on an
      # explicit, justified handover (defect-management-doctrine.md Part 2). acli
      # `workitem edit` CANNOT set customfields: use REST PUT /rest/api/3/issue/{KEY} with
      # { fields: { {{jira.qa_assignee}}: { accountId } } } (doctrine Part 6).
      [ISSUE_TRACKER_TOOL] Set qa_assignee = <authenticated session user>   # skip if already owned
-     # If in backlog:
-     [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.analyze}}      # backlog -> shift_left_qa
-     bun run jira:questions gate {STORY_KEY}     # FAIL: stop at shift_left_qa, list the open blocking questions
+     bun run jira:questions gate {STORY_KEY}     # FAIL: stay at shift_left_qa, list the open blocking questions
      [ISSUE_TRACKER_TOOL] Transition: {{jira.transition.story.refined}}     # shift_left_qa -> ready_for_dev
-     # If already in shift_left_qa, advance only the missing leg.
+     # Already in ready_for_dev (refresh): no transition.
      # Stop at ready_for_dev: sprint commitment and dev start belong to PO and Dev.
 
 6. Close the tracking subtask (skip with a warning if Phase 1 skipped it). Long annotations

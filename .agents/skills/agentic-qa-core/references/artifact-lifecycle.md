@@ -34,7 +34,7 @@ the skill. Everything after that is the harness's job.
 
 | Artifact | Work type | Created by | Created in | Moved by → target (transition slug) | Terminal |
 |---|---|---|---|---|---|
-| **Story** | `story` | PO (external) | `backlog` | `/shift-left-testing` handoff: `analyze` → `shift_left_qa`, then `refined` → `ready_for_dev` · `/sprint-testing` Execution: `start_testing` → `in_test` · Reporting PASSED: `qa_sign_off` → `qa_approved` · Reporting FAILED (formal gate): `defect_reported` → `blocked` | `deployed_to_production` (released by the team, never by the harness) |
+| **Story** | `story` | PO (external) | `backlog` | PO story refinement: `analyze` → `shift_left_qa` · `/shift-left-testing` handoff: `refined` → `ready_for_dev` · `/sprint-testing` Execution: `start_testing` → `in_test` · Reporting PASSED: `qa_sign_off` → `qa_approved` · Reporting FAILED (formal gate): `defect_reported` → `blocked` | `deployed_to_production` (released by the team, never by the harness) |
 | **Bug / Defect / Improvement** | `bug` / `defect` / `improvement` | `/sprint-testing` Reporting (filed) | `open` | dev owns `start_fixing` → `in_progress` … `fixed_and_deployed` → `ready_for_qa` · `/sprint-testing` retest PASSED: `retest_passed` → `closed` · regression after close: `back` → `ready_for_qa`, or `re_open` → `open` | `closed` |
 | **Product Epic** | `epic` | PO (external) | `backlog` | the harness never moves a product epic: `plan` / `ready_to_work` / `complete` belong to the PO | `done` |
 | **QA process epics** (QA Defect Management · QA Test Repository · QA Master Test Plan · QA Test Artifacts) | `epic` | project setup (`qa.qa_epics.*`) | `backlog` | never moved: permanent buckets, not work, so nobody "completes" one | n/a (stays wherever setup left it) |

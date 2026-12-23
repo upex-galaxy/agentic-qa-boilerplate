@@ -1,6 +1,7 @@
 {
   "description": "Files byte-identical in agentic-qa-boilerplate and agentic-dev-boilerplate (installer-ui owner answer Q8). Checked by `bun run shared:check`; re-hash with `--write`; header of scripts/shared-check.ts says how a change travels.",
   "files": {
+    ".agents/skills/acli/references/critical-story-criteria.md": "36c6157a71c5096b424ecfccfab5d72b6344b099881fd9e2da43de89dd0ba19d",
     ".agents/skills/edd/SKILL.md": "6f17d8f0eef96724ca566e89e899ca5eb54028aadb76551dfce8cdb98b6fcfd0",
     ".agents/skills/edd/evals/evals.json": "2cd6867dc1ec2703d8dbdf20dbd4b01773a19e56da415b6aa970f264200dc2b1",
     ".agents/skills/edd/references/contract.md": "82328b7c0767dfa0e4de823ee2db0e45fe79bd637df4649588ef6cc5e8128456",

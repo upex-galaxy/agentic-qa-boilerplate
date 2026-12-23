@@ -2,7 +2,7 @@
 
 > **Subagent context**: this file is part of the "Context docs" briefing component for the Phase 1 Selection subagent (see `shift-left-testing/SKILL.md` §Subagent Dispatch Strategy). It owns the candidate resolution and the triage rubric. Refinement itself lives in `refinement-playbook.md`.
 
-The goal is to decide which Backlog Stories deserve a Shift-Left refinement pass and at what depth, so QA time goes where a missing or vague AC costs the most. The output is a ranked, user-facing candidate table that the orchestrator presents before Phase 2 dispatches refinement subagents.
+The goal is to decide which Stories waiting in Shift-Left QA deserve a Shift-Left refinement pass and at what depth, so QA time goes where a missing or vague AC costs the most. The output is a ranked, user-facing candidate table that the orchestrator presents before Phase 2 dispatches refinement subagents.
 
 This reference is for pre-sprint batch grooming. In-sprint triage lives in `sprint-testing/references/acceptance-test-planning.md` §Phase 0, and bugs are out of scope for this skill.
 
@@ -25,10 +25,9 @@ This reference is for pre-sprint batch grooming. In-sprint triage lives in `spri
 ```jql
 project = {{PROJECT_KEY}}
 AND issueType = Story
-AND status in (
-  "{{jira.status.story.backlog}}",
-  "{{jira.status.story.shift_left_qa}}",
-  "{{jira.status.story.ready_for_dev}}"
+AND (
+  status = "{{jira.status.story.shift_left_qa}}"
+  OR (status = "{{jira.status.story.ready_for_dev}}" AND labels = "shift-left-reviewed")
 )
 ORDER BY priority DESC, created DESC
 ```
@@ -52,7 +51,7 @@ For each fetched candidate:
 
 | Issue type | Action |
 |------------|--------|
-| Story | -> Step 2 |
+| Story | -> Step 1b |
 | Bug, Spike, Sub-task, Tech-debt, Task, Epic | REJECT. Surface with a one-line reason, because a silent drop hides a mislabeled item. |
 
 Reason surfaced to the user:
@@ -63,6 +62,22 @@ Rejected (non-Story):
   - UPEX-127 [Spike] — Spikes have no implementable ACs; refine the follow-up Story instead.
   - UPEX-141 [Tech-debt] — No user-facing AC; convert to a Story first if needed.
 ```
+
+---
+
+## Step 1b: status filter (hard)
+
+Applies to both modes. An explicit ID does not override it.
+
+| Story status | Action |
+|--------------|--------|
+| `{{jira.status.story.shift_left_qa}}` | Candidate -> Step 2 |
+| `{{jira.status.story.ready_for_dev}}` with `shift-left-reviewed` | Refresh of a Story QA already refined -> Step 2 |
+| `{{jira.status.story.ready_for_dev}}` without that label | REJECT: QA never refined it, so there is nothing to refresh |
+| `{{jira.status.story.backlog}}` | REJECT: not a shift-left candidate. No refinement, no subtask, no Jira write |
+| any later status | REJECT in JQL mode. A Story named by ID is surfaced and, on the user's OK, refined with no transition (`handoff-protocol.md` §Step 5) |
+
+A Story in Backlog, including one that was there before this rule, reaches `{{jira.status.story.shift_left_qa}}` through the PO's story refinement (`/product-management` workflow D, in the development repository). Say so next to each rejected key, so the user can hand it to the PO.
 
 ---
 
@@ -143,6 +158,12 @@ The Selection subagent returns this table verbatim. The orchestrator pastes it i
 |---|----|------|--------|
 | 1 | UPEX-115 | Bug | Shift-Left skill scope = Stories only |
 
+## Not candidates by status ({n})
+
+| # | Story | Status | Next step |
+|---|-------|--------|-----------|
+| 1 | UPEX-120 | Backlog | PO refines it (`/product-management` workflow D), which moves it to Shift-Left QA |
+
 ## Skipped — LOW risk ({n})
 
 | # | Story | Title | Score | Reason |
@@ -186,7 +207,7 @@ The user replies with OKs or overrides. The orchestrator persists the final acce
 ## Checklist before handing the table to the user
 
 - [ ] Candidates resolved (explicit IDs or JQL)
-- [ ] Type filter applied; rejected set logged with reasons
+- [ ] Type and status filters applied; rejected sets logged with reasons (no Backlog Story in the accepted set)
 - [ ] Label freshness checked; recently-refined and stale-refined surfaced separately
 - [ ] Veto applied per surviving candidate (table source of truth)
 - [ ] Risk score computed per non-veto candidate

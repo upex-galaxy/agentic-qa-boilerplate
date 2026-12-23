@@ -265,7 +265,7 @@ The maps are HTML: a human opens them in a browser or in `bun run docs` (folder 
 
 | Stage | Activity | Skill |
 |-------|----------|-------|
-| **Shift-Left** | Pre-sprint: AC refinement on backlog Stories, gap-spotting, pre-sprint ATP (outline maturity, authored into the `{{jira.acceptance_test_plan}}` field; the Test Plan item is created by `/sprint-testing` Planning), batch grooming | `/shift-left-testing` |
+| **Shift-Left** | Pre-sprint: AC refinement on Stories waiting in Shift-Left QA, gap-spotting, pre-sprint ATP (outline maturity, authored into the `{{jira.acceptance_test_plan}}` field; the Test Plan item is created by `/sprint-testing` Planning), batch grooming | `/shift-left-testing` |
 | **Planning** | In-sprint: AC validation, ATS, full ATP; short-circuits the early planning phases when a recent Shift-Left pass exists (window in `/sprint-testing`) | `/sprint-testing` |
 | **Execution** | Exploratory + smoke + trifuerza | `/sprint-testing` |
 | **Reporting** | ATR, QA comment, bug reports | `/sprint-testing` |

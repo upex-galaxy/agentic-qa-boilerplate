@@ -85,7 +85,7 @@ If `.context/PBI/epics/EPIC-<EPIC_KEY>-<slug>/stories/STORY-<STORY_KEY>-<slug>/`
 
 ```markdown
 # {{PROJECT_KEY}}-{n}: {Title}
-**Ticket:** {{PROJECT_KEY}}-{n} | **Module (= Epic):** {EPIC_KEY} {epic title} | **Status:** {Backlog | Shift-Left QA | Ready For Dev} | **Sprint:** {n/a — pre-sprint}
+**Ticket:** {{PROJECT_KEY}}-{n} | **Module (= Epic):** {EPIC_KEY} {epic title} | **Status:** {Shift-Left QA | Ready For Dev} | **Sprint:** {n/a — pre-sprint}
 
 ## Acceptance Criteria (original)
 - AC1: ...
