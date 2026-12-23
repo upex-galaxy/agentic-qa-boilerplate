@@ -6,7 +6,9 @@
  * (see "Re-arm sources" below); OpenCode imports the same exports from its
  * plugin adapter (`.opencode/plugins/personality-reinject.js`), which routes
  * from `chat.message` (OpenCode 1) or the session `prompt` hook (OpenCode 2).
- * Pi imports them from its extension (`.pi/extensions/agentic-qa.js`). The emitter
+ * Pi imports them from its extension (`.pi/extensions/agentic-qa.js`). Antigravity
+ * runs this file as a command hook (`.agents/hooks.json`, `--harness antigravity
+ * --event <Event>`) and reads `injectSteps` from stdout. The emitter
  * carries four payloads, in this order (the AGENTS.md §2 output contract is
  * not one of them: the harness loads it once per session):
  *
@@ -402,7 +404,7 @@ export function sessionLabel({ sessionName = '', nameSource = 'none', sessionId 
 export function resolveAgentIdentity(options = {}) {
   const { env = process.env, hookInput = {}, home = homedir() } = options;
   const harness = text(options.harness) || detectHarness({ env, hookInput });
-  let sessionId = text(options.sessionId) || text(hookInput.session_id) || text(hookInput.sessionID);
+  let sessionId = text(options.sessionId) || text(hookInput.session_id) || text(hookInput.sessionId) || text(hookInput.sessionID);
   let sessionName = '';
   let nameSource = 'none';
 
@@ -1326,6 +1328,197 @@ export function renderHookOutput(options = {}) {
   return `${JSON.stringify({ hookSpecificOutput })}\n`;
 }
 
+/** The value after `--<name>` in an argv, or '' when absent. */
+export function flagValue(argv, name) {
+  const at = argv.indexOf(`--${name}`);
+  return at !== -1 && typeof argv[at + 1] === 'string' && !argv[at + 1].startsWith('--') ? argv[at + 1] : '';
+}
+
+/** Antigravity's `args` is an object or a JSON string; a call whose shape is unknown reads as empty. */
+function antigravityToolArgs(value) {
+  if (typeof value === 'string') {
+    try { return antigravityToolArgs(JSON.parse(value)); }
+    catch { return { command: value }; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+/**
+ * An Antigravity tool call as `sectionsReadBy` reads it. The tool names
+ * (`view_file`, `run_command`) and their argument keys are UNVERIFIED
+ * (antigravity.google/docs, 2026-12-18), so a string argument whose key says
+ * `command` is a shell line and one that says `path` or `file` is a file view.
+ */
+function antigravityEmitterToolCall(toolCall) {
+  const args = antigravityToolArgs(toolCall?.args);
+  const entries = Object.entries(args).filter(([, value]) => typeof value === 'string');
+  const command = entries.find(([key]) => /command|cmdline|script/i.test(key));
+  if (command) { return { toolName: 'Bash', toolInput: { command: command[1] } }; }
+  const file = entries.find(([key]) => /path|file/i.test(key));
+  return { toolName: 'Read', toolInput: { file_path: file ? file[1] : '' } };
+}
+
+/** What Antigravity runs as a hook output: steps injected into the conversation (`antigravity.google/docs`, 2026-12-18). */
+function antigravitySteps(lines) {
+  return `${JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: lines.join('\n'), metadata: {} } }] })}\n`;
+}
+
+function antigravityTurnPath(root, sessionId) {
+  return routeStatePath(root, `${sessionId}.turn`);
+}
+
+function readAntigravityTurn(root, sessionId) {
+  return readJson(antigravityTurnPath(root, sessionId))?.input ?? '';
+}
+
+function writeAntigravityTurn(root, sessionId, input) {
+  const path = antigravityTurnPath(root, sessionId);
+  try {
+    if (input === '') { rmSync(path, { force: true }); return; }
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify({ input })}\n`);
+  }
+  catch { /* a read-only temp dir costs the same-turn guard, never the prompt */ }
+}
+
+/**
+ * Drop from the pending set the sections this tool call is about to read, and
+ * say nothing: Antigravity cannot inject context from a tool event, and the
+ * `PostInvocation` reminder must not name a file the model already opened.
+ */
+export function noteRouteReads(options = {}) {
+  const state = options.routeState === undefined
+    ? fileRouteState(routerRoot(options), options.sessionId ?? '')
+    : options.routeState;
+  if (!state) { return; }
+  const record = normalizeRouteRecord(state.read());
+  if (record.pending.length === 0) { return; }
+  const read = new Set(sectionsReadBy(options.toolName, options.toolInput));
+  const pending = record.pending.filter(path => !read.has(path));
+  if (pending.length !== record.pending.length) { state.write({ ...record, pending }); }
+}
+
+/**
+ * Antigravity hook stdout (antigravity.google/docs, 2026-12-18; not run live):
+ * `injectSteps` on `SessionStart`, `PreInvocation` and `PostInvocation` only.
+ * It has no prompt-submit event, so the per-prompt channel is `PreInvocation`
+ * with `lastUserInput`. Whether that fires once per user turn or once per model
+ * call is UNVERIFIED: the routes are idempotent either way, because the session
+ * record never routes a file twice and a call with the same `lastUserInput` as
+ * the previous one prints nothing and leaves the record untouched. With no
+ * conversation id nothing can be deduplicated, so `PreInvocation` prints nothing.
+ */
+export function renderAntigravityOutput(options = {}) {
+  const { env = process.env, hookInput = {}, home = homedir(), event = '' } = options;
+  const sessionId = text(hookInput.conversationId);
+  const directory = text(hookInput.cwd) || (Array.isArray(hookInput.workspacePaths) ? text(hookInput.workspacePaths[0]) : '');
+  const base = { ...options, env, hookInput: { ...hookInput, cwd: directory }, home, harness: 'antigravity', sessionId };
+  if (event === 'SessionStart') {
+    rearmRoutes(base);
+    if (sessionId) { writeAntigravityTurn(routerRoot(base), sessionId, ''); }
+    return antigravitySteps(agentContextLines(base));
+  }
+  if (event === 'PreInvocation') {
+    const prompt = text(hookInput.lastUserInput);
+    if (!sessionId || !prompt) { return ''; }
+    const root = routerRoot(base);
+    const digest = createHash('sha1').update(prompt).digest('hex');
+    if (readAntigravityTurn(root, sessionId) === digest) { return ''; }
+    writeAntigravityTurn(root, sessionId, digest);
+    const lines = agentContextLines({ ...base, prompt });
+    const routes = lines.filter(line => line.startsWith(ROUTE_PREFIX) || line.startsWith(ROUTE_OPTIONAL_PREFIX));
+    return routes.length > 0 ? antigravitySteps([lines[0], ...routes]) : '';
+  }
+  if (event === 'PostInvocation') {
+    const reminder = pendingRouteReminder(base);
+    return reminder ? antigravitySteps([reminder]) : '';
+  }
+  if (event === 'PreToolUse') {
+    noteRouteReads({ ...base, ...antigravityEmitterToolCall(hookInput.toolCall) });
+  }
+  return '';
+}
+
+/** The Copilot adapter's repo-relative path: its presence marks a checkout that wires Copilot hooks. */
+export const COPILOT_ADAPTER_FILE = '.github/hooks/agentic-qa.json';
+
+/**
+ * Copilot CLI also runs the hooks of `.claude/settings.json`, with no
+ * `--harness` flag. Measured on Copilot CLI 1.0.129: that run gets Copilot's
+ * own camelCase payload (`sessionId`, `prompt`), which Claude Code never sends,
+ * so it is Copilot whatever the inherited environment says. A snake_case
+ * payload is Copilot only without Claude's markers or Codex's `turn_id`. The
+ * Copilot adapter already speaks for that session (and shares its route
+ * record), so this second run prints nothing.
+ */
+export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2), env = process.env, hookInput = {}, cwd = process.cwd() } = {}) {
+  if (flagValue(argv, 'harness')) { return false; }
+  const snakeCase = text(hookInput.session_id) !== '' || text(hookInput.hook_event_name) !== '';
+  const camelCase = !snakeCase && text(hookInput.sessionId) !== '';
+  if (!snakeCase && !camelCase) { return false; }
+  if (snakeCase && text(hookInput.turn_id)) { return false; }
+  if (snakeCase && (text(env.CLAUDE_PROJECT_DIR) || text(env.CLAUDE_CODE_SESSION_ID) || text(env.CLAUDE_PID))) { return false; }
+  const start = text(hookInput.cwd) || cwd;
+  const root = checkoutRootOf(start);
+  return root !== '' && existsSync(join(root, COPILOT_ADAPTER_FILE));
+}
+
+/** Copilot's `toolArgs` is an object or a JSON string. */
+function copilotToolArgs(value) {
+  if (typeof value !== 'string') { return value && typeof value === 'object' ? value : {}; }
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : { command: value };
+  }
+  catch { return { command: value }; }
+}
+
+/** Copilot's tool names and arguments as `sectionsReadBy` reads them. Copilot's built-in tool names are UNVERIFIED, so both file-view and shell spellings are accepted. */
+function copilotEmitterToolCall(toolName, toolArgs) {
+  const args = copilotToolArgs(toolArgs);
+  const name = text(toolName).toLowerCase();
+  if (['view', 'read', 'read_file', 'open'].includes(name)) { return { toolName: 'Read', toolInput: { file_path: text(args.path) || text(args.file_path) } }; }
+  if (['bash', 'shell', 'powershell', 'run', 'execute'].includes(name)) { return { toolName: 'Bash', toolInput: { command: text(args.command) } }; }
+  return { toolName: text(toolName), toolInput: args };
+}
+
+/**
+ * Copilot CLI hook stdout: top-level JSON, never `hookSpecificOutput`
+ * (docs.github.com, 2026-12-18). `additionalContext` is honoured on
+ * `sessionStart` and `postToolUse`; the per-prompt channel is
+ * `userPromptTransformed` with `modifiedTransformedPrompt`, because
+ * `userPromptSubmitted` cannot inject.
+ */
+export function renderCopilotOutput(options = {}) {
+  const { env = process.env, hookInput = {}, home = homedir(), event = '' } = options;
+  const sessionId = text(hookInput.sessionId);
+  const base = { ...options, env, hookInput, home, harness: 'copilot', sessionId };
+  const json = value => `${JSON.stringify(value)}\n`;
+  if (event === 'sessionStart') {
+    if (text(hookInput.source) === 'new') { rearmRoutes(base); }
+    const lines = agentContextLines(base);
+    if (text(hookInput.source) === 'startup') {
+      const notice = updateNoticeLine(routerRoot(base), options.updateNotice);
+      if (notice) { lines.push(notice); }
+    }
+    return json({ additionalContext: lines.join('\n') });
+  }
+  if (event === 'userPromptTransformed') {
+    const lines = agentContextLines({ ...base, prompt: text(hookInput.prompt) });
+    if (lines.length === 0) { return ''; }
+    return json({ modifiedTransformedPrompt: `${text(hookInput.transformedPrompt) || text(hookInput.prompt)}\n\n${lines.join('\n')}` });
+  }
+  if (event === 'postToolUse') {
+    const reminder = pendingRouteReminder({ ...base, ...copilotEmitterToolCall(hookInput.toolName, hookInput.toolArgs) });
+    return reminder ? json({ additionalContext: reminder }) : '';
+  }
+  if (event === 'preCompact') {
+    rearmRoutes(base);
+    return '';
+  }
+  return '';
+}
+
 export function emitHookOutput(stream = process.stdout, options = {}) {
   const hookInput = options.hookInput ?? readHookInput();
   stream.write(renderHookOutput({ ...options, hookInput }));
@@ -1333,5 +1526,16 @@ export function emitHookOutput(stream = process.stdout, options = {}) {
 
 const entrypoint = process.argv[1];
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
-  emitHookOutput();
+  const argv = process.argv.slice(2);
+  const hookInput = readHookInput();
+  const harness = flagValue(argv, 'harness');
+  if (harness === 'antigravity') {
+    process.stdout.write(renderAntigravityOutput({ hookInput, event: flagValue(argv, 'event') }));
+  }
+  else if (harness === 'copilot') {
+    process.stdout.write(renderCopilotOutput({ hookInput, event: flagValue(argv, 'event') }));
+  }
+  else if (!isCopilotRunningClaudeRegistration({ argv, hookInput })) {
+    emitHookOutput(process.stdout, { hookInput });
+  }
 }

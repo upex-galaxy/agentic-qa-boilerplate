@@ -2,7 +2,7 @@
 name: bug-screenshot-annotation
 description: "Annotates a bug screenshot with circles, arrows, callouts and a corner badge, rendered locally. Use when a visual or positional bug (overlap, misalignment, wrong date or offset on an axis) needs a paragraph to explain in a raw screenshot; or when asked to annotate a bug screenshot or mark up evidence. Not for filing the bug (sprint-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

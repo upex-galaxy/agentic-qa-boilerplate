@@ -83,7 +83,7 @@ testing:
     # Read directly by skills (not a {{VAR}} token).
     pair_mode: null
 
-# Host harnesses this project uses (ADR-0012), any of: claude, opencode, codex, pi.
+# Host harnesses this project uses (ADR-0012), any of: claude, opencode, codex, pi, antigravity, copilot.
 # Every compatibility gate (agents:compat:check, setup:doctor, the installer, `bun sync`)
 # checks only these; the files of a harness left out may be deleted. null = detect from
 # the files present (a harness is in use while ANY of its files exists). `bun setup`
@@ -111,6 +111,24 @@ qa:
   # Doctrine: .agents/skills/sprint-testing/references/shift-right-deferral.md
   deferral:
     label: not-fully-tested # no spaces (Jira label); added next to the Story's labels and read back
+  # Critical components: the parts of the product whose failure hurts most. A ticket that
+  # touches one is tested in full (REQUIRE row of agentic-qa-core/references/triage-veto.md),
+  # never SKIP or LOW. The list only raises testing; null or absent = no change at all.
+  # Proposed by `project-discovery` at onboarding and by `project-context` mode `test-plan`
+  # each time the Master Test Plan regenerates; applied at once and reported as unsigned until
+  # a person sets `signed_by` / `signed_on`. Only a person removes an entry.
+  # Read directly by skills (not {{VAR}} tokens) -> skipped by vars:check.
+  # Doctrine (shape, matching rule, signing): .agents/skills/agentic-qa-core/references/critical-components.md
+  # Example:
+  #   critical_components:
+  #     - name: Payments
+  #       match: [Billing, src/payments/**]   # tracker components, Epic names, code path globs
+  #       reason: Charges the card; a failure bills twice or not at all
+  #       proposed_by: project-context test-plan
+  #       proposed_on: YYYY-MM-DD
+  #       signed_by: null
+  #       signed_on: null
+  critical_components: null
   # QA process epics — buckets that hold QA artifacts so they never pollute product epics/roadmap.
   # FOUR QA-process epics form the QA-governance cluster: Test Plans parent to `master_test_plan_epic`;
   # Test (TC) issues parent to `test_repository_epic`; Test Executions/Preconditions/Test Sets parent to

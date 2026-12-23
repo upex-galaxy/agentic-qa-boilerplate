@@ -2,7 +2,7 @@
 
 This mode generates or updates the Master Test Plan: a business-derived test roadmap that answers one question, what to test in this application and why it matters.
 
-**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Jira (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). Jira is the source of truth; `bun run jira:sync-issues` caches the section at `.context/PBI/qa-artifacts/master-test-plan.md` (gitignored, never hand-edited). This mode writes the Epic and no local file. Decision record: `.context/ADR/ADR-0007-mtp-in-jira.md`.
+**Where it lives**: the `## Master Test Plan` section of the `QA Master Test Plan` Epic description in Jira (`qa.qa_epics.master_test_plan_epic` in `.agents/project.yaml`). Jira is the source of truth; `bun run jira:sync-issues` caches the section at `.context/PBI/qa-artifacts/master-test-plan.md` (gitignored, never hand-edited). The plan itself goes to the Epic and to no local file. Decision record: `.context/ADR/ADR-0007-mtp-in-jira.md`. The one local write is the critical-components proposal of Phase 5, into `qa.critical_components` of `.agents/project.yaml`.
 
 **Target**: $ARGUMENTS (project path, module filter, or leave blank for full system)
 
@@ -117,6 +117,12 @@ For every CRITICAL and HIGH item, trace which downstream flows break if it fails
 ### Phase 4: silent-killer detection
 
 Identify automatic processes (crons, webhooks, DB triggers) with no UI feedback path. Score their likelihood separately: even low-frequency silent failures are CRITICAL because they rot unnoticed.
+
+### Phase 5: critical components proposal
+
+Every run of this mode, CREATE and UPDATE alike, proposes the `qa.critical_components` list of `.agents/project.yaml` from what Phases 2 and 4 found: the components behind the CRITICAL flows and the silent killers. A ticket that touches a listed component is always tested in full (`../../agentic-qa-core/references/triage-veto.md` §2), so the list keeps triage in step with what this plan says hurts most.
+
+Follow `../../agentic-qa-core/references/critical-components.md` §4: merge into the current list (add entries and `match` terms, refresh reasons, never remove), write it into `.agents/project.yaml` at once with `proposed_by: project-context test-plan`, and read it back. This write does not wait for the UPDATE diff approval: an added entry only raises testing, and it is reported as unsigned until a person signs it. A component this plan no longer ranks high stays on the list; name it in the report as a removal for a person to decide.
 
 ---
 
@@ -282,6 +288,6 @@ Projects that ran this mode before the MTP moved to Jira have a committed `.cont
 ## After generation
 
 - In UPDATE mode, show the diff summary and get the approval described under "Mode detection" before writing the Epic.
-- Report: counts of CRITICAL flows, HIGH flows, silent killers, integration failure points and open discovery gaps; the MTP Epic key (created | updated) with description size {ADF JSON chars} / 30,000; sibling links ensured (note any missing sibling); sections moved to FTPs this run, with their target FTP; whether the cache `.context/PBI/qa-artifacts/master-test-plan.md` was read back.
+- Report: counts of CRITICAL flows, HIGH flows, silent killers, integration failure points and open discovery gaps; the critical components added or edited this run, every entry still unsigned and any removal proposed (`../../agentic-qa-core/references/critical-components.md` §5); the MTP Epic key (created | updated) with description size {ADF JSON chars} / 30,000; sibling links ensured (note any missing sibling); sections moved to FTPs this run, with their target FTP; whether the cache `.context/PBI/qa-artifacts/master-test-plan.md` was read back.
 - If §1.2 warned, remind the user to run `project-context` mode `e2e` and re-run mode `test-plan`.
 - If a project-owned context skill sits over the master test plan (the project names the aspect), offer to run `project-context` mode `context-skill <aspect>` in UPDATE now. The methodology index itself (`iql-context`) is shipped upstream and is not updated from a map: a local rule goes to its `references/project-overrides.md`.

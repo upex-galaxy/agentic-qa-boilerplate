@@ -76,7 +76,6 @@ const PURPOSES: Record<string, string> = {
   'context7': 'Library documentation MCP — fetches official current docs for any library.',
   'dbhub': 'DBHub MCP — direct DB queries and schema introspection for test data validation.',
   'openapi': 'OpenAPI MCP — explore API endpoints and contract testing from the agent.',
-  'slack-aurora': 'Slack bot MCP — read channels, post and react from the agent (optional; token in .env).',
 
   // Community project-level skills (PROJECT_LEVEL_SKILLS)
   'playwright-cli': 'Browser automation CLI — screenshots, traces, video, session management, request mocking.',
@@ -131,7 +130,7 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
     { step: 'Clean project.yaml', what: 'A project copied with "Use this template" gets a clean .agents/project.yaml from the schema before anything writes to it.', probes: ['reseedCopiedTemplate('] },
   ],
   team: [
-    { step: 'AI agents', what: 'Which agents the project supports (Claude Code, OpenCode, Codex, Pi), recorded in .agents/project.yaml `harnesses:`; the files of an agent you drop can be removed.', probes: ['askAgents(', 'recordHarnessSelection('], prompts: ['agents', 'drop-*'] },
+    { step: 'AI agents', what: 'Which agents the project supports (Claude Code, OpenCode, Codex, Pi, Antigravity), recorded in .agents/project.yaml `harnesses:`; the files of an agent you drop can be removed.', probes: ['askAgents(', 'recordHarnessSelection('], prompts: ['agents', 'drop-*'] },
     { step: 'Engram', what: 'Detects Engram 3.0+ and, for Claude Code, offers its plugin (session hooks, installed once per machine).', probes: ['detectEngram('], prompts: ['engram-incompatible', 'engram-plugin'] },
     { step: 'RTK', what: 'Claude Code only, interactive runs only: offers RTK, an output compressor that saves tokens, installed once per machine at user level; skipped when it is already installed with its hook or was declined before.', probes: ['askRtk('], prompts: ['rtk-install'] },
     { step: 'User-level skills', what: 'Which user-level community skills to install, one by one; a declined skill is left out of later runs.', probes: ['askUserLevelSkills('], prompts: ['user-skills'] },
@@ -142,7 +141,7 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
     { step: 'Engram wiring', what: 'engram setup for each selected agent, plus the Claude Code plugin when accepted.', probes: ['runEngramStep('] },
     { step: 'RTK install', what: 'Installs RTK and its Claude Code user-level hook when accepted in Team; never installs in a non-interactive run, where it prints the manual prompt instead.', probes: ['runRtkStep('] },
     { step: 'Community skills', what: 'bunx skills add: project-level skills into .agents/skills/, the chosen user-level skills globally.', probes: ['runCommunityStep('] },
-    { step: 'Link the skills', what: 'Repairs the agent contract: the .claude/skills alias onto .agents/skills/ and the CLAUDE.md shim.', probes: ['compatibilityStep('] },
+    { step: 'Link the skills', what: 'Repairs the agent contract: the .claude/skills alias onto .agents/skills/, and deletes the retired CLAUDE.md shim (Claude Code reads AGENTS.md natively).', probes: ['compatibilityStep('] },
   ],
   project: [
     { step: 'Project identity', what: 'Project name, key, web domain, local and staging URLs and the default environment, written to .agents/project.yaml by agents-setup --non-interactive (bun run agents:setup changes them later).', probes: ['projectPhase(', 'agents-setup.ts'], prompts: ['project-identity', 'project-envs', 'project-default-env'] },
@@ -226,11 +225,11 @@ function prerequisites(mcpsWithKeys: string[]): PrerequisiteSpec[] {
       preflight: ['git'],
     },
     {
-      name: 'an AI agent (Claude Code, OpenCode, Codex or Pi)',
+      name: 'an AI agent (Claude Code, OpenCode, Codex, Pi or Antigravity)',
       required: true,
       purpose: 'bun setup configures only the agents you pick, and does not start when none is installed.',
       installHint: 'https://github.com/upex-galaxy/agentic-qa-boilerplate#readme',
-      binaryNames: ['claude', 'opencode', 'codex', 'pi'],
+      binaryNames: ['claude', 'opencode', 'codex', 'pi', 'agy', 'copilot'],
       preflight: ['harness'],
     },
     {

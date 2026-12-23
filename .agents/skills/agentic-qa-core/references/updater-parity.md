@@ -61,7 +61,7 @@ Informational rows, never blocking:
 The watchlist is never overwritten, and drift surfaces in the prompt. The list is `PROTECTED_WATCHLIST` in `cli/update-boilerplate.ts`:
 
 - the memory file;
-- the MCP registries (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`);
+- the MCP registries (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`, `.github/mcp.json`);
 - `.claude/settings.json`;
 - the husky hooks (project gates);
 - the report and Playwright configs;
@@ -91,7 +91,7 @@ The `.test.*` sibling of any watched or protected file is held back with it (not
 
 Both merges read the file with `parseJsonKeepingDuplicates`. A key a git auto-merge repeated (two `PostToolUse` lists) is folded into one list instead of losing the first to `JSON.parse`, and the fold is reported. One backup per run covers both writes, and one informational row names what was added, declined, skipped or folded.
 
-`.codex/hooks.json`, the OpenCode plugin and the Pi adapter (`.pi/extensions/agentic-qa.js`) need no merge: they are framework files the sync rewrites.
+`.codex/hooks.json`, the OpenCode plugin, the Pi adapter (`.pi/extensions/agentic-qa.js`), the Antigravity adapter (`.agents/hooks.json`) and the Copilot adapter (`.github/hooks/agentic-qa.json`) need no merge: they are framework files the sync rewrites.
 
 `opencode.jsonc` is never written. The upstream deny rules its `permission` block lacks become one `merge` row (MCP surface, folded onto the file's drift row) whose note is the JSONC block to paste. The note carries any upstream exception that follows a missing deny, so the last-match order holds. A pattern the project lists with any action is its decision and is never reported.
 

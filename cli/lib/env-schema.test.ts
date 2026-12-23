@@ -51,6 +51,7 @@ function spec(overrides: Partial<VarSpec> & { name: string }): VarSpec {
     secret: false,
     scope: 'core',
     usedBy: 'a consumer',
+    why: { en: 'a reason', es: 'una razón' },
     required: false,
     critical: false,
     obtainHint: 'somewhere',

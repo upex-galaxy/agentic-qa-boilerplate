@@ -16,7 +16,7 @@ disguise before launching.
 | Missing | Git state | How it fails without it | How it is restored |
 |---|---|---|---|
 | `.env` | ignored | silent on every host (Critical Rule #10): every MCP server that needs `.env` values starts through the `.env` loader, which reads THIS worktree's `.env`; without it the server starts with empty values and dies on its first authenticated call (401/403). Any script needing credentials fails on missing variables | copied from the primary checkout, mode `0600` (§3) |
-| the `.claude/skills` alias to `.agents/skills` | ignored | loud, on Claude Code only: `Skill` answers `Unknown skill`. OpenCode, Codex and Pi read `.agents/skills/` natively | `bun run agents:compat` inside the worktree |
+| the `.claude/skills` alias to `.agents/skills` | ignored | loud, on Claude Code only: `Skill` answers `Unknown skill`. OpenCode, Codex, Pi, Antigravity and Copilot CLI read `.agents/skills/` natively | `bun run agents:compat` inside the worktree |
 | the T3 community skills `cli/install.ts` installs | ignored | loud, at load time: the skill is not there | copied from the primary checkout, or the installer re-run |
 | `node_modules/` | ignored | loud with the wrong message: `Cannot find module`, which reads as a broken import | `bun install --frozen-lockfile` |
 | `.context/PBI/` (the tracker cache) | ignored | silent: the worker cannot see the synced story and works from the ticket title alone | `bun run context:hydrate`, or a scoped per-issue sync named in the brief |
@@ -36,7 +36,7 @@ No launch path loads `.env` into the worker's shell: a pasted line starts the ha
 and the supervised launch has no command line at all. Both paths get credentials the same way:
 
 - Every MCP server, on every harness: the `.env` loader declared in `.mcp.json`, `opencode.jsonc`,
-  `.codex/config.toml` and `.pi/mcp.json` (`varlock run ... --filter <its vars> -- <server>`,
+  `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` (`varlock run ... --filter <its vars> -- <server>`,
   ADR-0011) reads the worktree's own `.env` and `.env.local` when the harness spawns the server.
 - Every other process loads its own config, and no secret is exported into the worker's shell. Bun
   scripts (`bun run jira:*`, `bun run api:login`, `bun xray`, the acli helper scripts) read `.env`

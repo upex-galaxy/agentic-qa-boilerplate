@@ -324,6 +324,30 @@
     {
       "prompt": "does this also work on pi",
       "expect": ["harnesses"]
+    },
+    {
+      "prompt": "Antigravity does not load the project MCP servers",
+      "expect": ["harnesses"]
+    },
+    {
+      "prompt": "agy no corre el hook de PreInvocation en esta carpeta",
+      "expect": ["harnesses"]
+    },
+    {
+      "prompt": "the antigravity adapter lives in .agents/hooks.json, does it need a trust step",
+      "expect": ["harnesses"]
+    },
+    {
+      "prompt": "Copilot CLI does not load the project MCP servers",
+      "expect": ["harnesses"]
+    },
+    {
+      "prompt": "copilot ejecuta dos veces el hook de personalidad",
+      "expect": ["harnesses"]
+    },
+    {
+      "prompt": "the copilot hook adapter lives in .github/hooks, does it need a trust step",
+      "expect": ["harnesses"]
     }
   ],
   "meaningOnlyNote": "the regex hook cannot match these prompts: they carry no token the language-neutral triggers share with English. The agent routes them by reading the ROUTER (LOAD PROTOCOL), per owner decision 5. The scorer reads only `prompts`, so this key is ignored by the gate.",

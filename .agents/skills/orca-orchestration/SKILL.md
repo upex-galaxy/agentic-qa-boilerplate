@@ -2,7 +2,7 @@
 name: orca-orchestration
 description: "Renamed: this skill is now the user-level skill agent-orchestration. Load agent-orchestration instead whenever this name is asked for; this file only points there."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

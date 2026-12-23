@@ -146,7 +146,7 @@ tests/data/{DataFactory,types}.ts + fixtures/example.json      ← strip hotel/b
 tests/setup/{global,api-auth,ui-auth}.setup.ts
 api/schemas/{auth,example}.types.ts + index.ts                 ← example.types.ts DELETE
 config/variables.ts · config/validateTestEnv.ts · playwright.config.ts
-.agents/project.yaml · .env(.example) · .mcp.json · opencode.jsonc · .codex/config.toml · .pi/mcp.json · dbhub.toml · allurerc.mjs
+.agents/project.yaml · .env(.example) · .mcp.json · opencode.jsonc · .codex/config.toml · .pi/mcp.json · .agents/mcp_config.json · .github/mcp.json · dbhub.toml · allurerc.mjs
 .github/workflows/*.yml · kata-manifest.json
 ```
 
@@ -214,9 +214,9 @@ Ask only what the context cannot reveal, as short specific questions in one batc
 
 **Database + MCP**
 - Does the target have a DB to validate against? `DBHUB_TYPE/HOST/PORT/DATABASE/USER/PASSWORD` per env (drives `dbhub.toml` + `.env`; without these every `[DB_TOOL]` MCP call 401s).
-- For each env, what should `environments.<env>.db_mcp` / `api_mcp` resolve to? Default: the existing single `dbhub` / `openapi` servers. Advanced: per-env named servers must be added to every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`).
+- For each env, what should `environments.<env>.db_mcp` / `api_mcp` resolve to? Default: the existing single `dbhub` / `openapi` servers. Advanced: per-env named servers must be added to every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`, `.github/mcp.json`).
 - Which harness-level servers are connected on this machine (a claude.ai connector or a user-scope server)? Recommend, never commit: Exa and Tavily for web search (Exa first; near-mandatory for spikes and fix lookups), Context7 for official docs, Postman only if the team already keeps collections there. `bun run setup:doctor` reports which ones a user-level config declares.
-- Which of Claude Code, OpenCode, Codex and Pi will this project use (`harnesses:` in `.agents/project.yaml`)? Every MCP edit preserves semantic parity across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` for the harnesses in use, in each harness's native environment syntax. Missing values stay a hard stop under `AGENTS.md` Rule #10.
+- Which of Claude Code, OpenCode, Codex, Pi and Antigravity will this project use (`harnesses:` in `.agents/project.yaml`)? Every MCP edit preserves semantic parity across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` for the harnesses in use, in each harness's native environment syntax. Missing values stay a hard stop under `AGENTS.md` Rule #10.
 
 **CI + reporting + docs**
 - TMS modality + `AUTO_SYNC`: Xray / Jira-native / none, and which GitHub Secrets you can set (these live outside the repo).
@@ -314,7 +314,7 @@ bun run test:env:check    # validateTestEnv: TEST_ENV is a declared env (+ TMS p
 bun run vars:schema:check # env schema pair is current, every secret-looking key is @sensitive, loads through varlock
 ```
 
-Restart the agent session after any `.env` change an MCP server reads. A harness spawns its MCP servers at startup, and each one that needs `.env` values reads them through the `.env` loader declared in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` at that moment. A `DBHUB_*`, `API_BASE_URL` or `OPENAPI_SPEC_PATH` written mid-session reaches no running server: `[DB_TOOL]` and `[API_TOOL]` keep their empty values and fail with a 401 or a connection error, not a config error (Critical Rule #10). Tell the user to restart before Phase 4 needs the `openapi` server.
+Restart the agent session after any `.env` change an MCP server reads. A harness spawns its MCP servers at startup, and each one that needs `.env` values reads them through the `.env` loader declared in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` at that moment. A `DBHUB_*`, `API_BASE_URL` or `OPENAPI_SPEC_PATH` written mid-session reaches no running server: `[DB_TOOL]` and `[API_TOOL]` keep their empty values and fail with a 401 or a connection error, not a config error (Critical Rule #10). Tell the user to restart before Phase 4 needs the `openapi` server.
 
 ---
 
@@ -470,7 +470,7 @@ Offer to push the CI secrets from `.env` automatically. This is opt-in: ask firs
 
 ### 7.3 MCP registry: sync across harnesses (highest-risk surface)
 
-`.mcp.json` (Claude Code), `opencode.jsonc` (OpenCode), `.codex/config.toml` (Codex CLI/Desktop) and `.pi/mcp.json` (Pi, each server `exposure: "deferred"`) ship the same server set. `.mcp.json` is canonical and `bun run agents:compat:check` proves the parity. Every semantic change lands in every file in use, in native syntax. Per `AGENTS.md` Rule #10, a missing or empty MCP variable is a hard session stop, not a soft CI failure.
+`.mcp.json` (Claude Code), `opencode.jsonc` (OpenCode), `.codex/config.toml` (Codex CLI/Desktop) `.pi/mcp.json` (Pi, each server `exposure: "deferred"`), `.agents/mcp_config.json` (Antigravity, no `type` key) and `.github/mcp.json` (Copilot CLI, each server `"tools": ["*"]`) ship the same server set. `.mcp.json` is canonical and `bun run agents:compat:check` proves the parity. Every semantic change lands in every file in use, in native syntax. Per `AGENTS.md` Rule #10, a missing or empty MCP variable is a hard session stop, not a soft CI failure.
 
 The project MCP files carry local stdio servers only. A remote (HTTP) server never goes in them: web search (Exa first, Tavily second), Context7's hosted connector, Postman and Atlassian run at harness level, connected once per machine and resolved by capability (`agentic-qa-core/references/mcp-capabilities.md`; the servers moved out are listed in `cli/lib/harness-level-mcps.ts`). Recommend the user connects Exa, Tavily and Context7 (near-mandatory for spikes and official-doc checks) and Postman only as an option; the default API path stays the `openapi` server for schemas plus `curl` for execution.
 
@@ -541,17 +541,17 @@ Run every detection signal and print a per-subsystem GENERIC / ADAPTED table. On
 | Session reuse | second `test:smoke` does not execute api-setup/ui-setup (and ≥1 test actually ran) |
 | Business context | `bun run context:map <slug>` prints no placeholder notice for any shipped context map skill (`CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`), and `.context/PBI/qa-artifacts/master-test-plan.md` exists after `bun run context:hydrate` |
 | CI workflows | workflow `options:` == env union; secret names match scheme; smoke filter == config grep tag |
-| MCP parity | `db_mcp`/`api_mcp` resolve to server names present in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json`; `bun run agents:compat:check` exits 0; `API_BASE_URL`/`OPENAPI_SPEC_PATH` set in `.env` (or `openapi` disabled in every harness file); `bun run harness:env:check` exits 0 |
+| MCP parity | `db_mcp`/`api_mcp` resolve to server names present in `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json`; `bun run agents:compat:check` exits 0; `API_BASE_URL`/`OPENAPI_SPEC_PATH` set in `.env` (or `openapi` disabled in every harness file); `bun run harness:env:check` exits 0 |
 | Env schema | `bun run vars:schema:check` exits 0 **AND** every variable the project added or renamed is declared in `.env.schema` |
 | dbhub | `DBHUB_*` populated in `.env` if `db_type` set (else `dbhub` MCP disabled in every harness config in use) |
 | allurerc | `allurerc.mjs` `name` != `Agentic QA Boilerplate` |
-| agent-project.md | resolved auth strategy / first entity / OpenAPI source present in `.agents/instructions/agent-project.md` (not generic template wording); `AGENTS.md` carries no project facts; `CLAUDE.md` remains exactly `@AGENTS.md` |
+| agent-project.md | resolved auth strategy / first entity / OpenAPI source present in `.agents/instructions/agent-project.md` (not generic template wording); `AGENTS.md` carries no project facts; no `CLAUDE.md` exists |
 | Project docs | `grep -rnE 'upexgalaxy\|dojo\.' README.md CONTEXT.md INSTALLER.md` returns only lines the project kept on purpose (§9.3) |
 | Full gate | `bun run repo:check` exits 0 |
 
 ### 9.2 Update agent-project.md
 
-Edit `.agents/instructions/agent-project.md` in place, one heading per topic: record the resolved auth strategy, the first entity wired, the OpenAPI source, and any open Discovery Gaps. `AGENTS.md` is not edited: it is the boilerplate-owned always-on layer, synced by `bun sync` and held to a size budget by `bun run instructions:check`, while `agent-project.md` is the project-owned overlay the router loads on demand. Operational prose does not go in `CLAUDE.md`; it stays exactly `@AGENTS.md` plus one newline. Placement follows `framework-development/references/instructions-doctrine.md` §4 and the step closes with `bun run instructions:check`. Any other instruction change (a section, the ROUTER, a synced section's `triggers:`) goes through `/framework-development` mode `instructions`.
+Edit `.agents/instructions/agent-project.md` in place, one heading per topic: record the resolved auth strategy, the first entity wired, the OpenAPI source, and any open Discovery Gaps. `AGENTS.md` is not edited: it is the boilerplate-owned always-on layer, synced by `bun sync` and held to a size budget by `bun run instructions:check`, while `agent-project.md` is the project-owned overlay the router loads on demand. Operational prose never goes in a `CLAUDE.md`: the repo has none, because Claude Code reads `AGENTS.md` natively. Placement follows `framework-development/references/instructions-doctrine.md` §4 and the step closes with `bun run instructions:check`. Any other instruction change (a section, the ROUTER, a synced section's `triggers:`) goes through `/framework-development` mode `instructions`.
 
 The branching strategy is not recorded in `agent-project.md` either: it lives in the `git_strategy:` block of `.agents/project.yaml`, which the project owns and `bun sync` never overwrites. When `git_strategy.meta.strategy_source` still reads `inherited`, offer `/git-flow-master` Strategy Setup as the next step instead of writing a strategy here.
 
@@ -585,10 +585,10 @@ Done when every box is true (each maps to a Phase 9 signal):
 - [ ] No `Example*` component, `module-example/` spec, or hotel/booking data remains
 - [ ] No component imports `@openapi`; only `api/schemas/` facades do
 - [ ] `.agents/project.yaml` fully populated; `envDataMap` URLs == `project.yaml` env URLs
-- [ ] MCP servers consistent across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` (local stdio only); the session restarted after any MCP value changed; `allurerc.mjs` renamed
+- [ ] MCP servers consistent across `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` (local stdio only); the session restarted after any MCP value changed; `allurerc.mjs` renamed
 - [ ] Every variable the project added or renamed declared in `.env.schema`; `vars:schema:check` exits 0
 - [ ] CI workflow env options + secret names + smoke tag reconciled; GitHub Secrets list emitted
-- [ ] `.agents/instructions/agent-project.md` updated, `AGENTS.md` and the `CLAUDE.md` shim unchanged; branching strategy left to `git_strategy:` in `.agents/project.yaml`
+- [ ] `.agents/instructions/agent-project.md` updated, `AGENTS.md` unchanged and no `CLAUDE.md` created; branching strategy left to `git_strategy:` in `.agents/project.yaml`
 - [ ] Project-owned docs scrubbed (§9.3) or the pass explicitly deferred; `docs/core/**` untouched
 - [ ] `.context/reports/test-framework-adaptation-plan.md` marked `COMPLETED`
 
@@ -631,9 +631,9 @@ Done when every box is true (each maps to a Phase 9 signal):
 - `api-login.ts` does not auto-refresh: it mints per run (writes `.auth/api-state.json` for Playwright and `.auth/tokens.env` + `.auth/tokens.json` for the agentic curl maneuver), so do not document a refresh that does not exist. A wrong token shape in `scripts/api-login.project.ts` leaves `.auth/tokens.env` empty and every curl 401s. The CLI around it, `scripts/lib/api-login-core.ts` (synced) and `scripts/api-login.ts` (delivered once, never overwritten; adopt the split by hand if the repo pre-dates it), is never adapted.
 - Golden KATA rule: components import from `@schemas/*`, never `@openapi`. Keep `@openapi` scoped to facades.
 - Steps (Layer 3.5) carry no `@atc` and no fixed assertions; they chain ATCs only.
-- MCP edits preserve parity across every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`). Miss one and that harness loses the server or receives empty env, which is the Rule #10 hard stop.
+- MCP edits preserve parity across every harness file in use (`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`, `.github/mcp.json`). Miss one and that harness loses the server or receives empty env, which is the Rule #10 hard stop.
 - Smoke tag is `@critical`, not `@smoke`. The config grep and the workflows agree on `@critical`; a `@smoke` test selects zero.
-- `CLAUDE.md` is a regular one-line import shim, not a symlink or instruction body.
+- No `CLAUDE.md` exists: Claude Code reads `AGENTS.md` natively, and a `CLAUDE.md` would hide it.
 - The plan lives in `.context/reports/`, not `.context/PBI/` (Jira-owned cache).
 - Session reuse: the second smoke run should be noticeably faster. If not, `auth.setup` is re-running.
 - No OpenAPI spec: hand-write facades AND disable the `openapi` MCP server in every harness file in use.

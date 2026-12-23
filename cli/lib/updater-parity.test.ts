@@ -1206,6 +1206,28 @@ describe('never a destructive default for project-only content', () => {
     expect(findings.map(f => f.path)).not.toContain('.pi/mcp.json');
   });
 
+  test('an Antigravity MCP error is attributed to .agents/mcp_config.json, a hook-adapter fix is delivered by the apply, the registry is not', () => {
+    const findings = collectParityFindings({
+      ...base(temporaryRoot(), temporaryRoot()),
+      compatErrors: ['MCP dbhub missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json'],
+    });
+    expect(findings.map(f => f.path)).toContain('.agents/mcp_config.json');
+    expect(findings.find(f => f.path === '.agents/mcp_config.json')).toMatchObject({ surface: 'mcp' });
+    expect(resolvedByApply({ suggested: 'take upstream', path: '(compat)', evidence: 'Antigravity adapter must register PreInvocation in .agents/hooks.json', blocking: true })).toBe(true);
+    expect(resolvedByApply({ suggested: 'take upstream', path: '.agents/mcp_config.json', evidence: 'MCP config missing for antigravity', blocking: true })).toBe(false);
+  });
+
+  test('a Copilot MCP error is attributed to .github/mcp.json, a hook-adapter fix is delivered by the apply, the registry is not', () => {
+    const findings = collectParityFindings({
+      ...base(temporaryRoot(), temporaryRoot()),
+      compatErrors: ['MCP dbhub missing from copilot: declared in .mcp.json, absent from .github/mcp.json'],
+    });
+    expect(findings.map(f => f.path)).toContain('.github/mcp.json');
+    expect(findings.find(f => f.path === '.github/mcp.json')).toMatchObject({ surface: 'mcp' });
+    expect(resolvedByApply({ suggested: 'take upstream', path: '(compat)', evidence: 'Copilot adapter must register preToolUse in .github/hooks/agentic-qa.json', blocking: true })).toBe(true);
+    expect(resolvedByApply({ suggested: 'take upstream', path: '.github/mcp.json', evidence: 'MCP config missing for copilot', blocking: true })).toBe(false);
+  });
+
   test('an MCP host with project-only servers suggests merge and names the other registries in use; missing-only still takes upstream', () => {
     const root = temporaryRoot();
     mkdirSync(join(root, '.agents'), { recursive: true });

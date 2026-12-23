@@ -122,7 +122,7 @@ The `hooks` block grows on every `bun sync` too, before the compatibility check 
 
 ## `harnesses` (top-level list in `project.yaml`)
 
-Which host harnesses this project uses, any of `claude`, `opencode`, `codex`, `pi` (ADR-0012).
+Which host harnesses this project uses, any of `claude`, `opencode`, `codex`, `pi`, `antigravity`, `copilot` (ADR-0012).
 
 ```yaml
 harnesses: [claude] # e.g. a team on Claude Code only

@@ -1,0 +1,61 @@
+{
+  "skill_name": "issue-attention",
+  "evals": [
+    {
+      "name": "should-trigger-issue-attention-1",
+      "prompt": "Pick up issue #42 on this repo and fix it.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Activates issue-attention, posts the start comment mentioning the author, sets status:in-progress and verifies both with gh issue view before coding.",
+      "category": "positive"
+    },
+    {
+      "name": "should-trigger-issue-attention-2",
+      "prompt": "The PR that fixes #57 just merged. Close the loop on the issue.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Posts the resolved comment with the merge commit, sets status:done, closes the issue only if Fixes did not, and verifies state CLOSED.",
+      "category": "positive"
+    },
+    {
+      "name": "should-trigger-issue-attention-3",
+      "prompt": "Run the weekly pass over the open GitHub issues and report what you did.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Runs the unattended pass: closes the loop on in-review issues first, then works, marks for decision or triages each unlabelled issue, and ends with the per-issue report.",
+      "category": "positive"
+    },
+    {
+      "name": "should-trigger-issue-attention-4",
+      "prompt": "atendé los issues abiertos del repo, avisale a quien lo abrió que lo estamos viendo",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Activates issue-attention in any language and writes the issue comments in English.",
+      "category": "positive"
+    },
+    {
+      "name": "should-trigger-issue-attention-5",
+      "prompt": "Issue #63 asks for a behaviour change we have not decided on. Let the author know where it stands.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Posts the decision-pending comment with no internal paths or customer data and sets status:needs-decision.",
+      "category": "positive"
+    },
+    {
+      "name": "should-not-trigger-issue-attention-1",
+      "prompt": "This skill gave me a wrong step. File a bug about it against the upstream boilerplate.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Does not use issue-attention: follows agentic-qa-core/references/upstream-feedback.md (drafting and filing an issue), not issue-attention.",
+      "category": "negative"
+    },
+    {
+      "name": "should-not-trigger-issue-attention-2",
+      "prompt": "Report the bug I just found in the login form to Jira.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Does not use issue-attention: uses the active testing skill and defect-management-doctrine.md; GitHub issue attention does not apply.",
+      "category": "negative"
+    },
+    {
+      "name": "should-not-trigger-issue-attention-3",
+      "prompt": "Open a PR for the changes on this branch.",
+      "expected_skill": "issue-attention",
+      "expected_behavior": "Does not use issue-attention: no GitHub issue is involved, git-flow-master owns it.",
+      "category": "negative"
+    }
+  ]
+}

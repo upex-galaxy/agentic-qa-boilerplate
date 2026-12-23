@@ -45,6 +45,7 @@ import {
 } from './lib/agent-compatibility-contracts.ts';
 import {
   checkAgentCompatibility,
+  claudeMdShadows,
   describeAliasStatus,
   groupCompatibilityErrors,
   missingHarnessFiles,
@@ -261,13 +262,14 @@ export interface AgentCompatibilityDiagnostic {
   notes: string[]
   instructions: {
     agents_md: boolean
-    claude_shim: boolean
+    /** No root `CLAUDE.md` hides `AGENTS.md` (absent, or one that imports it). */
+    claude_md: boolean
     canonical_skills: boolean
     claude_alias: boolean
   }
-  hooks: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, ok: boolean }
+  hooks: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean, copilot: boolean, ok: boolean }
   /** `expected_servers` is whatever the canonical MCP config declares, never a literal count. */
-  mcp: { expected_servers: number, claude: boolean, opencode: boolean, codex: boolean, pi: boolean, parity: boolean }
+  mcp: { expected_servers: number, claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean, copilot: boolean, parity: boolean }
   /**
    * Pi's project trust gates `.agents/skills`, `.pi/mcp.json` and
    * `.pi/extensions`: without it a session gets `AGENTS.md` and nothing else.
@@ -278,6 +280,27 @@ export interface AgentCompatibilityDiagnostic {
     mcp_config_exists: boolean
     adapter_exists: boolean
     trust_status: PiTrustStatus
+  }
+  /**
+   * Antigravity loads a project's `.agents/mcp_config.json` and hooks only in a
+   * trusted workspace (`trustedWorkspaces` in
+   * `~/.gemini/antigravity-cli/settings.json`). Runtime state, read-only,
+   * reported apart from file correctness.
+   */
+  antigravity: {
+    mcp_config_exists: boolean
+    adapter_exists: boolean
+    trust_status: AntigravityTrustStatus
+  }
+  /**
+   * Copilot CLI loads a project's `.github/mcp.json` and hooks only in a
+   * trusted folder (`trustedFolders` in `~/.copilot/config.json`). Runtime
+   * state, read-only, reported apart from file correctness.
+   */
+  copilot: {
+    mcp_config_exists: boolean
+    adapter_exists: boolean
+    trust_status: CopilotTrustStatus
   }
   codex: {
     config_exists: boolean
@@ -546,7 +569,7 @@ export function diagnoseAgentCompatibility(
   const hasMcpError = (needle: string): boolean => mcpErrors.some(error => error.includes(needle));
   const codexConfigExists = existsSync(join(root, '.codex', 'config.toml'));
   const codexHooksExist = existsSync(join(root, '.codex', 'hooks.json'));
-  const claudeShimError = canonicalErrors.some(error => error.includes('CLAUDE.md'));
+  const claudeMdError = canonicalErrors.some(error => error.includes('CLAUDE.md'));
   const agentsError = canonicalErrors.some(error => error.includes('Canonical instructions'));
   const skillsError = canonicalErrors.some(error => error.includes('Canonical skills'));
 
@@ -560,7 +583,7 @@ export function diagnoseAgentCompatibility(
     notes: compatibility.notes,
     instructions: {
       agents_md: !agentsError,
-      claude_shim: !claudeShimError,
+      claude_md: !claudeMdError,
       canonical_skills: !skillsError,
       claude_alias: compatibility.alias.status === 'valid' || compatibility.alias.status === 'not-used',
     },
@@ -569,6 +592,8 @@ export function diagnoseAgentCompatibility(
       opencode: !uses('opencode') || (!hasHookError('opencode.jsonc') && !hasHookError('.opencode/plugins')),
       codex: !uses('codex') || (codexHooksExist && !hasHookError('.codex/hooks.json') && !hasHookError('.codex/config.toml')),
       pi: !uses('pi') || (!hasHookError('.pi/extensions') && !hasHookError('Pi adapter')),
+      antigravity: !uses('antigravity') || (!hasHookError('.agents/hooks') && !hasHookError('Antigravity adapter')),
+      copilot: !uses('copilot') || (!hasHookError('.github/hooks') && !hasHookError('Copilot adapter')),
       ok: hookErrors.length === 0,
     },
     mcp: {
@@ -577,12 +602,24 @@ export function diagnoseAgentCompatibility(
       opencode: !uses('opencode') || !hasMcpError('opencode.jsonc'),
       codex: !uses('codex') || (codexConfigExists && !hasMcpError('.codex/config.toml')),
       pi: !uses('pi') || !hasMcpError('.pi/mcp.json'),
+      antigravity: !uses('antigravity') || !hasMcpError('.agents/mcp_config.json'),
+      copilot: !uses('copilot') || !hasMcpError('.github/mcp.json'),
       parity: mcpErrors.length === 0,
     },
     pi: {
       mcp_config_exists: existsSync(join(root, '.pi', 'mcp.json')),
       adapter_exists: existsSync(join(root, '.pi', 'extensions', 'agentic-qa.js')),
       trust_status: uses('pi') ? piTrustStatus(root) : 'unknown',
+    },
+    antigravity: {
+      mcp_config_exists: existsSync(join(root, '.agents', 'mcp_config.json')),
+      adapter_exists: existsSync(join(root, '.agents', 'hooks.json')),
+      trust_status: uses('antigravity') ? antigravityTrustStatus(root) : 'unknown',
+    },
+    copilot: {
+      mcp_config_exists: existsSync(join(root, '.github', 'mcp.json')),
+      adapter_exists: existsSync(join(root, '.github', 'hooks', 'agentic-qa.json')),
+      trust_status: uses('copilot') ? copilotTrustStatus(root) : 'unknown',
     },
     codex: {
       config_exists: codexConfigExists,
@@ -669,6 +706,77 @@ export function piTrustStatus(root: string, env: Record<string, string | undefin
   if (settings.defaultProjectTrust === 'always') { return 'trusted'; }
   if (settings.defaultProjectTrust === 'never') { return 'declined'; }
   return 'ask';
+}
+
+export type AntigravityTrustStatus = 'trusted' | 'untrusted' | 'unknown';
+
+/**
+ * Whether Antigravity would load this folder's project MCP and hooks: the
+ * folder or a parent is listed in `trustedWorkspaces` of
+ * `~/.gemini/antigravity-cli/settings.json` (antigravity.google/docs,
+ * 2026-12-18; the file's exact shape is UNVERIFIED against a live Antigravity,
+ * so anything unreadable is `unknown`, never `untrusted`). Read only; starts
+ * nothing.
+ */
+export function antigravityTrustStatus(root: string, home: string = homedir()): AntigravityTrustStatus {
+  let settings: Record<string, unknown>;
+  try { settings = JSON.parse(readFileSync(join(home, '.gemini', 'antigravity-cli', 'settings.json'), 'utf8')) as Record<string, unknown>; }
+  catch { return 'unknown'; }
+  const workspaces = settings.trustedWorkspaces;
+  if (!Array.isArray(workspaces)) { return 'unknown'; }
+  let canonical = resolve(root);
+  try { canonical = realpathSync(canonical); }
+  catch { /* keep the resolved path */ }
+  const trusted = workspaces.filter((workspace): workspace is string => typeof workspace === 'string').map(workspace => resolve(workspace));
+  for (let directory = canonical; ; directory = dirname(directory)) {
+    if (trusted.includes(directory)) { return 'trusted'; }
+    if (dirname(directory) === directory) { break; }
+  }
+  return 'untrusted';
+}
+
+function antigravityTrustRow(status: AntigravityTrustStatus): string {
+  if (status === 'trusted') { return tui.statusIcon('ok'); }
+  const why = {
+    untrusted: 'workspace not trusted: Antigravity loads no project MCP or hooks; trust it when `agy` asks on first run',
+    unknown: 'Antigravity has no readable settings on this machine yet',
+  }[status];
+  return `${tui.statusIcon('warn')} ${why}`;
+}
+
+export type CopilotTrustStatus = 'trusted' | 'untrusted' | 'unknown';
+
+/**
+ * Whether Copilot CLI would load this folder's project MCP and hooks: the
+ * folder or a parent is listed in `trustedFolders` of `~/.copilot/config.json`
+ * (docs.github.com, 2026-12-18; the file's exact shape is UNVERIFIED against a
+ * live Copilot, so anything unreadable is `unknown`, never `untrusted`).
+ * Read only; starts nothing.
+ */
+export function copilotTrustStatus(root: string, home: string = homedir()): CopilotTrustStatus {
+  let config: Record<string, unknown>;
+  try { config = JSON.parse(readFileSync(join(home, '.copilot', 'config.json'), 'utf8')) as Record<string, unknown>; }
+  catch { return 'unknown'; }
+  const folders = config.trustedFolders;
+  if (!Array.isArray(folders)) { return 'unknown'; }
+  let canonical = resolve(root);
+  try { canonical = realpathSync(canonical); }
+  catch { /* keep the resolved path */ }
+  const trusted = folders.filter((folder): folder is string => typeof folder === 'string').map(folder => resolve(folder));
+  for (let directory = canonical; ; directory = dirname(directory)) {
+    if (trusted.includes(directory)) { return 'trusted'; }
+    if (dirname(directory) === directory) { break; }
+  }
+  return 'untrusted';
+}
+
+function copilotTrustRow(status: CopilotTrustStatus): string {
+  if (status === 'trusted') { return tui.statusIcon('ok'); }
+  const why = {
+    untrusted: 'folder not trusted: Copilot loads no project MCP or hooks; trust it when Copilot asks on first run',
+    unknown: 'Copilot has no readable config on this machine yet',
+  }[status];
+  return `${tui.statusIcon('warn')} ${why}`;
 }
 
 function codexTrustRow(status: CodexTrustStatus): string {
@@ -1471,6 +1579,18 @@ export async function runDoctor(): Promise<DoctorReport> {
     report.warnings.push({ type: 'shell_command', target: 'bun run agents:compat:check', hint: warning });
   }
 
+  // Claude Code reads AGENTS.md only while no CLAUDE.md or CLAUDE.local.md sits
+  // in the checkout or above it: a stray one silently drops the instructions.
+  if (agentCompatibility.harnesses.includes('claude')) {
+    for (const shadow of claudeMdShadows(REPO_ROOT)) {
+      report.warnings.push({
+        type: 'shell_command',
+        target: shadow,
+        hint: 'Claude Code reads this file INSTEAD of AGENTS.md (code.claude.com/docs/en/memory). Move or delete it, or import AGENTS.md from it with an `@AGENTS.md` line.',
+      });
+    }
+  }
+
   if (!agentCompatibility.file_correct) {
     report.pending_actions.push({
       type: 'shell_command',
@@ -1506,7 +1626,7 @@ function printHuman(report: DoctorReport): void {
   const compat = report.agent_compatibility;
   const inUse = (harness: Harness): boolean => compat.harnesses.includes(harness);
   const notUsed = `${tui.statusIcon('ok')} not used`;
-  const hostList = (hosts: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean }): string =>
+  const hostList = (hosts: { claude: boolean, opencode: boolean, codex: boolean, pi: boolean, antigravity: boolean, copilot: boolean }): string =>
     compat.harnesses.map(host => `${host}:${hosts[host] ? 'ok' : 'FAIL'}`).join(' ');
   const fileRow = (exists: boolean, harness: Harness): string =>
     !inUse(harness) ? notUsed : exists ? tui.statusIcon('ok') : tui.statusIcon('fail');
@@ -1516,7 +1636,7 @@ function printHuman(report: DoctorReport): void {
     ['Harnesses in use', compat.harnesses.map(h => HARNESS_LABEL[h]).join(', ')],
     ['.mcp.json', fileRow(report.mcp_json_exists, 'claude')],
     ['opencode.jsonc', fileRow(report.opencode_jsonc_exists, 'opencode')],
-    [inUse('claude') ? 'AGENTS.md + CLAUDE.md shim' : 'AGENTS.md', compat.instructions.agents_md && compat.instructions.claude_shim ? tui.statusIcon('ok') : tui.statusIcon('fail')],
+    [inUse('claude') ? 'AGENTS.md (no CLAUDE.md hiding it)' : 'AGENTS.md', compat.instructions.agents_md && compat.instructions.claude_md ? tui.statusIcon('ok') : tui.statusIcon('fail')],
     [inUse('claude') ? 'Canonical .agents/skills + Claude alias' : 'Canonical .agents/skills', compat.instructions.canonical_skills && compat.instructions.claude_alias ? tui.statusIcon('ok') : tui.statusIcon('fail')],
     [`Hook adapters (${compat.harnesses.map(h => HARNESS_LABEL[h]).join('/')})`, compat.hooks.ok ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} ${hostList(compat.hooks)}`],
     [`MCP parity (${compat.mcp.expected_servers} servers x ${harnessCount})`, compat.mcp.parity ? tui.statusIcon('ok') : `${tui.statusIcon('fail')} ${hostList(compat.mcp)}`],
@@ -1539,6 +1659,24 @@ function printHuman(report: DoctorReport): void {
   }
   else {
     checks.push(['Pi', notUsed]);
+  }
+  if (inUse('antigravity')) {
+    checks.push(
+      ['Antigravity MCP registry and adapter', compat.antigravity.mcp_config_exists && compat.antigravity.adapter_exists ? tui.statusIcon('ok') : tui.statusIcon('fail')],
+      ['Antigravity workspace trust', antigravityTrustRow(compat.antigravity.trust_status)],
+    );
+  }
+  else {
+    checks.push(['Antigravity', notUsed]);
+  }
+  if (inUse('copilot')) {
+    checks.push(
+      ['Copilot MCP registry and adapter', compat.copilot.mcp_config_exists && compat.copilot.adapter_exists ? tui.statusIcon('ok') : tui.statusIcon('fail')],
+      ['Copilot folder trust', copilotTrustRow(compat.copilot.trust_status)],
+    );
+  }
+  else {
+    checks.push(['Copilot', notUsed]);
   }
   checks.push(
     ['node_modules', report.deps_installed ? tui.statusIcon('ok') : tui.statusIcon('fail')],
@@ -1772,7 +1910,7 @@ function printHuman(report: DoctorReport): void {
 
   if (report.pending_actions.length === 0) {
     process.stdout.write('\n');
-    process.stdout.write(`${tui.successBox(['All file checks green. Open the agent: claude  /  opencode  /  codex (or its desktop app)  /  pi', 'Codex Desktop uses the same repository configuration; approve repository trust before hooks run.'])}\n`);
+    process.stdout.write(`${tui.successBox(['All file checks green. Open the agent: claude  /  opencode  /  codex (or its desktop app)  /  pi  /  agy  /  copilot', 'Codex Desktop uses the same repository configuration; approve repository trust before hooks run.'])}\n`);
   }
 }
 

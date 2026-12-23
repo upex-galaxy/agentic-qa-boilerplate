@@ -46,7 +46,7 @@
  *   bun setup --variables [--variables-mode local|remote|both] [--dry-run] [--yes]
  *
  * Non-interactive env vars:
- *   INSTALL_AGENTS=claude-code,opencode,codex,pi   Comma-list of agents to configure
+ *   INSTALL_AGENTS=claude-code,opencode,codex,pi,antigravity,copilot   Comma-list of agents to configure
  *   INSTALL_SKIP_ENGRAM=1                 Treat Engram as skipped (legacy alias: INSTALL_SKIP_GENTLE_AI=1)
  *   INSTALL_SKIP_DEPS=1                   Skip the dependency check
  *   INSTALL_SKIP_PLAYWRIGHT=1             Skip the Chromium download
@@ -80,6 +80,7 @@ import { parse as parseYaml } from 'yaml';
 import {
   checkAgentCompatibility,
   missingHarnessFiles,
+  removeRetiredClaudeShim,
   removeShadowingCommands,
   repairClaudeSkillsAlias,
   SHADOWING_COMMANDS_BACKUP_DIR,
@@ -120,14 +121,14 @@ import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
 import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { runVariablesFlow } from './lib/variables-flow.ts';
-import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
+import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor, whyWeAsk } from './lib/variables-manifest.ts';
 import { runSetupPreflight } from './preflight.ts';
 
 // ============================================================================
 // Types
 // ============================================================================
 
-export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi';
+export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 
 type InstallStatus = 'installed' | 'skipped' | 'failed' | 'declined';
 
@@ -148,6 +149,8 @@ export interface AgentDetection {
   codexCli: boolean
   codexConfigured: boolean
   pi: boolean
+  antigravity: boolean
+  copilot: boolean
 }
 
 interface OptionalBootstrapStatus {
@@ -245,6 +248,8 @@ const STATE_PATH = join(REPO_ROOT, '.template', 'installer.state.json');
 const CLAUDE_MCP_PATH = join(REPO_ROOT, '.mcp.json');
 const OPENCODE_CONFIG_PATH = join(REPO_ROOT, 'opencode.jsonc');
 const PI_MCP_PATH = join(REPO_ROOT, '.pi', 'mcp.json');
+const ANTIGRAVITY_MCP_PATH = join(REPO_ROOT, '.agents', 'mcp_config.json');
+const COPILOT_MCP_PATH = join(REPO_ROOT, '.github', 'mcp.json');
 const CODEX_CONFIG_PATH = join(REPO_ROOT, '.codex', 'config.toml');
 const ENV_PATH = join(REPO_ROOT, '.env');
 const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
@@ -280,7 +285,6 @@ const ENGRAM_COMPONENT = 'engram';
 // cli/lib/harness-level-mcps.ts).
 const CANONICAL_MCPS = [
   'context7',
-  'slack-aurora',
   'dbhub',
   'openapi',
 ] as const;
@@ -557,18 +561,14 @@ const SECRET_NAME_HINTS = ['TOKEN', 'KEY', 'SECRET', 'PASSWORD'];
 // must edit `dbhub.toml` manually based on the target project's database
 // (sqlserver/postgres/mysql/sqlite/mariadb). Marked as `placeholder` always.
 export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
-  'context7': [],
-  // The Slack bot MCP. SLACK_MCP_REACTION_TOOL is a channel allowlist, not a
-  // secret, but the configs reference it, so it is declared here too; empty is
-  // a valid value (reactions off).
-  'slack-aurora': ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'],
+  context7: [],
   // All six that `dbhub.toml` interpolates. PORT and TYPE were missing until
   // 2026-09-20: the configs referenced them, this hand-written map did not, so
   // the installer never prompted for them and a fresh project hit a dbhub that
   // would not connect. Found by the generator's scan-vs-declared cross-check,
   // which is the whole reason that cross-check exists.
-  'dbhub': ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'],
-  'openapi': ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
+  dbhub: ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'],
+  openapi: ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
 };
 
 // Vars discovered from committed MCP configs that the installer should NOT
@@ -578,6 +578,19 @@ export const MCP_SERVER_SECRETS: Record<string, readonly string[]> = {
 // `bun run setup:doctor` with their scope. Derived from the manifest so a new
 // project var never needs a hand-list entry to be deferred.
 const INSTALLER_DEFERRED_VARS = new Set<string>(VAR_MANIFEST.filter(s => s.scope !== 'core').map(s => s.name));
+
+const SHIPPED_MCP_VARS = new Set<string>(Object.values(MCP_SERVER_SECRETS).flat());
+const MANIFEST_VAR_NAMES = new Set<string>(VAR_MANIFEST.map(s => s.name));
+
+/**
+ * A variable that a project's MCP config names but that neither this boilerplate's
+ * shipped servers nor the variables manifest know: it belongs to a server the
+ * project added (an adopted repo's own Supabase, for example). The installer
+ * never asks for it; it only reports the name.
+ */
+export function isUndistributedMcpVar(name: string): boolean {
+  return !SHIPPED_MCP_VARS.has(name) && !MANIFEST_VAR_NAMES.has(name);
+}
 
 // The OFFERED set (manifest `critical: true`) is owned by the day-0 credentials
 // step. configureMcps skips any of these it encounters so the user is asked
@@ -946,11 +959,15 @@ export async function detectAgents(options: {
   const opencodePath = join(home, '.config', 'opencode');
 
   const piPath = join(home, '.pi', 'agent');
+  const antigravityPath = join(home, '.gemini', 'antigravity-cli');
+  const copilotPath = join(home, '.copilot');
 
-  const [claudeDirectory, opencodeDirectory, piDirectory] = await Promise.all([
+  const [claudeDirectory, opencodeDirectory, piDirectory, antigravityDirectory, copilotDirectory] = await Promise.all([
     stat(claudePath).then(s => s.isDirectory(), () => false),
     stat(opencodePath).then(s => s.isDirectory(), () => false),
     stat(piPath).then(s => s.isDirectory(), () => false),
+    stat(antigravityPath).then(s => s.isDirectory(), () => false),
+    stat(copilotPath).then(s => s.isDirectory(), () => false),
   ]);
 
   return {
@@ -959,6 +976,8 @@ export async function detectAgents(options: {
     codexCli: binaryExists('codex'),
     codexConfigured: existsSync(join(root, '.codex', 'config.toml')),
     pi: piDirectory || binaryExists('pi'),
+    antigravity: antigravityDirectory || binaryExists('agy'),
+    copilot: copilotDirectory || binaryExists('copilot'),
   };
 }
 
@@ -967,7 +986,7 @@ export function parseAgentsEnv(raw = process.env.INSTALL_AGENTS): AgentId[] | nu
   const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
   const valid = new Set<AgentId>();
   for (const p of parts) {
-    if (p === 'claude-code' || p === 'opencode' || p === 'codex' || p === 'pi') { valid.add(p); }
+    if (p === 'claude-code' || p === 'opencode' || p === 'codex' || p === 'pi' || p === 'antigravity' || p === 'copilot') { valid.add(p); }
   }
   return [...valid];
 }
@@ -979,6 +998,8 @@ function detectedAgentIds(detected: AgentDetection): AgentId[] {
   if (detected.opencode) { out.push('opencode'); }
   if (detected.codexCli || detected.codexConfigured) { out.push('codex'); }
   if (detected.pi) { out.push('pi'); }
+  if (detected.antigravity) { out.push('antigravity'); }
+  if (detected.copilot) { out.push('copilot'); }
   return out;
 }
 
@@ -1027,6 +1048,8 @@ async function askAgents(detected: AgentDetection, prior: AgentId[]): Promise<Ag
         { value: 'codex', label: 'Codex', desc: codexDesc, checked: preset.includes('codex') },
         { value: 'opencode', label: 'OpenCode', desc: desc(detected.opencode), checked: preset.includes('opencode') },
         { value: 'pi', label: 'Pi', desc: desc(detected.pi), checked: preset.includes('pi') },
+        { value: 'antigravity', label: 'Antigravity', desc: desc(detected.antigravity), checked: preset.includes('antigravity') },
+        { value: 'copilot', label: 'GitHub Copilot CLI', desc: desc(detected.copilot), checked: preset.includes('copilot') },
       ],
       min: 1,
       minMsg: tr('Elige al menos uno: sin agente no hay a quién configurar.', 'Pick at least one: without an agent there is nothing to configure.'),
@@ -1099,9 +1122,9 @@ async function runPlaywrightStep(state: InstallState, forceKeys: Set<string>, la
  * `engram setup` argument list per agent. The agent slugs this installer
  * uses (claude-code / opencode / codex) are the slugs `engram setup` accepts.
  * Passing the agent explicitly skips its interactive menu. `engram setup` does
- * not name Pi, so a Pi agent gets `ENGRAM_PI_MANUAL` printed instead.
+ * not name Pi, Antigravity or Copilot CLI, so those agents get a manual line printed instead.
  */
-export function engramSetupArgs(agent: Exclude<AgentId, 'pi'>): string[] {
+export function engramSetupArgs(agent: Exclude<AgentId, 'pi' | 'antigravity' | 'copilot'>): string[] {
   return agent === 'claude-code'
     ? ['setup', agent, '--protocol=slim']
     : ['setup', agent];
@@ -1119,6 +1142,26 @@ export const ENGRAM_PI_MANUAL = 'pi mcp add engram --exposure deferred -- engram
 export function engramPiNotice(agents: readonly AgentId[]): string | null {
   return agents.includes('pi')
     ? tr(`Pi: conecta Engram a mano, una vez por máquina: ${ENGRAM_PI_MANUAL}`, `Pi: connect Engram by hand, once per machine: ${ENGRAM_PI_MANUAL}`)
+    : null;
+}
+
+/** Registers Engram at Antigravity's user level; the human edits it, because it is user config. */
+export const ENGRAM_ANTIGRAVITY_MANUAL = '{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}';
+
+/** The manual line for an Antigravity agent, or null without one. Printed on every run, like `engramPiNotice`. */
+export function engramAntigravityNotice(agents: readonly AgentId[]): string | null {
+  return agents.includes('antigravity')
+    ? tr(`Antigravity: agrega Engram a mano en ~/.gemini/config/mcp_config.json, una vez por máquina: ${ENGRAM_ANTIGRAVITY_MANUAL}`, `Antigravity: add Engram by hand to ~/.gemini/config/mcp_config.json, once per machine: ${ENGRAM_ANTIGRAVITY_MANUAL}`)
+    : null;
+}
+
+/** Registers Engram at Copilot CLI's user level; the human edits it, because it is user config. */
+export const ENGRAM_COPILOT_MANUAL = '{"mcpServers":{"engram":{"type":"local","command":"engram","args":["mcp","--tools=agent"],"tools":["*"]}}}';
+
+/** The manual line for a Copilot CLI agent, or null without one. Printed on every run, like `engramPiNotice`. */
+export function engramCopilotNotice(agents: readonly AgentId[]): string | null {
+  return agents.includes('copilot')
+    ? tr(`Copilot CLI: agrega Engram a mano en ~/.copilot/mcp-config.json, una vez por máquina: ${ENGRAM_COPILOT_MANUAL}`, `Copilot CLI: add Engram by hand to ~/.copilot/mcp-config.json, once per machine: ${ENGRAM_COPILOT_MANUAL}`)
     : null;
 }
 
@@ -1193,8 +1236,9 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
     return;
   }
   if (!shouldRunStep(state, key, forceKeys) && !FORCE_ENGRAM) {
-    const piNotice = engramPiNotice(agents);
-    if (piNotice) { stepOut(step).info(piNotice); }
+    for (const notice of [engramPiNotice(agents), engramAntigravityNotice(agents), engramCopilotNotice(agents)]) {
+      if (notice) { stepOut(step).info(notice); }
+    }
     step.end('skipped', tr('ya conectado en una corrida anterior', 'already wired in an earlier run'));
     return;
   }
@@ -1203,6 +1247,14 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
   for (const agent of agents) {
     if (agent === 'pi') {
       out.info(engramPiNotice([agent])!);
+      continue;
+    }
+    if (agent === 'antigravity') {
+      out.info(engramAntigravityNotice([agent])!);
+      continue;
+    }
+    if (agent === 'copilot') {
+      out.info(engramCopilotNotice([agent])!);
       continue;
     }
     out.dim(`engram ${engramSetupArgs(agent).join(' ')}`);
@@ -1545,6 +1597,8 @@ export async function discoverRequiredEnvVars(
   const openCodeConfigPath = root === REPO_ROOT ? OPENCODE_CONFIG_PATH : join(root, 'opencode.jsonc');
   const codexConfigPath = root === REPO_ROOT ? CODEX_CONFIG_PATH : join(root, '.codex', 'config.toml');
   const piMcpPath = root === REPO_ROOT ? PI_MCP_PATH : join(root, '.pi', 'mcp.json');
+  const antigravityMcpPath = root === REPO_ROOT ? ANTIGRAVITY_MCP_PATH : join(root, '.agents', 'mcp_config.json');
+  const copilotMcpPath = root === REPO_ROOT ? COPILOT_MCP_PATH : join(root, '.github', 'mcp.json');
   if (agents.includes('claude-code') && existsSync(claudeMcpPath)) {
     const content = await readFile(claudeMcpPath, 'utf8');
     for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
@@ -1563,6 +1617,16 @@ export async function discoverRequiredEnvVars(
   }
   if (agents.includes('pi') && existsSync(piMcpPath)) {
     const content = await readFile(piMcpPath, 'utf8');
+    for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
+    collectFilterNames(content, seen);
+  }
+  if (agents.includes('antigravity') && existsSync(antigravityMcpPath)) {
+    const content = await readFile(antigravityMcpPath, 'utf8');
+    for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
+    collectFilterNames(content, seen);
+  }
+  if (agents.includes('copilot') && existsSync(copilotMcpPath)) {
+    const content = await readFile(copilotMcpPath, 'utf8');
     for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
     collectFilterNames(content, seen);
   }
@@ -1697,7 +1761,8 @@ export async function appendVarsToEnv(vars: Record<string, string>): Promise<voi
  * installer's own runs ask through the page instead (`askVar`).
  */
 export async function promptForVar(name: string): Promise<string> {
-  const message = `${name} (Enter to skip — fill later in .env):`;
+  const why = whyLine(name);
+  const message = `${name}${why ? ` — ${why}` : ''} (Enter to skip — fill later in .env):`;
   const entered = isSecretName(name)
     ? await tui.password({ message, mask: '*' })
     : await tui.text({ message });
@@ -1705,16 +1770,24 @@ export async function promptForVar(name: string): Promise<string> {
   return String(entered ?? '').trim();
 }
 
+/** The manifest's one-line "why we ask" for a variable, in the run's language; undefined for a name it does not know. */
+export function whyLine(name: string): string | undefined {
+  const es = whyWeAsk(name, 'es');
+  const en = whyWeAsk(name, 'en');
+  return es === null || en === null ? undefined : tr(es, en);
+}
+
 /** One variable through the run: masked when the manifest marks it secret. Empty = skipped. */
 async function askVar(name: string, opts: { title?: string, why?: string, kicker?: string } = {}): Promise<string> {
   const later = tr('Lo haré después', 'I will do it later');
+  const reason = opts.why ?? whyLine(name);
   if (isSecretName(name)) {
     const v = await ask<string>({
       id: `var-${name}`,
       kind: 'secret',
       kicker: opts.kicker ?? tr('Secreto', 'Secret'),
       title: opts.title ?? name,
-      ...(opts.why ? { why: opts.why } : {}),
+      ...(reason ? { why: reason } : {}),
       spec: { varName: name, label: tr('Valor', 'Value'), cta: tr('Guardar', 'Save'), secondary: [{ value: '__later__', label: later }] },
       default: '__later__',
     });
@@ -1725,7 +1798,7 @@ async function askVar(name: string, opts: { title?: string, why?: string, kicker
     kind: 'text',
     kicker: opts.kicker ?? '.env',
     title: opts.title ?? name,
-    ...(opts.why ? { why: opts.why } : {}),
+    ...(reason ? { why: reason } : {}),
     spec: { fields: [{ id: name, label: name, hint: tr('Vacío = lo completas después en .env.', 'Empty = fill it later in .env.') }], cta: tr('Guardar', 'Save') },
     default: [''],
   });
@@ -1876,9 +1949,11 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const stillPending: string[] = [];
   const toAsk: string[] = [];
   const inShell: string[] = [];
+  const projectOwned: string[] = [];
 
   for (const name of required) {
     if ((envValues[name] ?? '').trim().length > 0) { continue; }
+    if (isUndistributedMcpVar(name)) { projectOwned.push(name); stillPending.push(name); continue; }
     const fromProcessEnv = process.env[name];
     if (fromProcessEnv && fromProcessEnv.trim().length > 0) { inShell.push(name); continue; }
     // OFFERED credentials are owned by the day-0 step, which asks the whole set
@@ -1930,6 +2005,9 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const deferred = stillPending.filter(n => INSTALLER_DEFERRED_VARS.has(n));
   if (deferred.length > 0) {
     out.dim(tr(`Para después (dependen de tu backend, base de datos o herramientas): ${deferred.join(', ')}. \`bun run setup:doctor\` las lista con su alcance.`, `For later (they depend on your backend, database or tools): ${deferred.join(', ')}. \`bun run setup:doctor\` lists them with their scope.`));
+  }
+  if (projectOwned.length > 0) {
+    out.dim(tr(`Variables de servidores MCP que este boilerplate no distribuye (los agregó el proyecto), no se preguntan: ${projectOwned.join(', ')}. Escríbelas en .env si las necesitas.`, `Variables of MCP servers this boilerplate does not ship (the project added them) are not asked: ${projectOwned.join(', ')}. Write them in .env if you need them.`));
   }
   state.pendingEnvVars = stillPending;
 
@@ -1998,7 +2076,7 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
       title: tr('Cuál es tu sitio de Atlassian y con qué correo entras?', 'What is your Atlassian site and which email do you sign in with?'),
       g: 'jira',
       why: tr('El sitio queda en <code>.agents/project.yaml</code> (no es secreto). El correo va a <code>.env</code>. Vacío = lo completas después y la fase de Jira se salta.', 'The site goes to <code>.agents/project.yaml</code> (it is not a secret). The email goes to <code>.env</code>. Empty = you fill it later and the Jira phase is skipped.'),
-      spec: { fields: plain.map(spec => ({ id: spec.name, ...fieldOf(spec.name) })), cta: tr('Guardar', 'Save') },
+      spec: { fields: plain.map(spec => ({ id: spec.name, ...fieldOf(spec.name), ...(whyLine(spec.name) ? { hint: whyLine(spec.name) } : {}) })), cta: tr('Guardar', 'Save') },
       default: plain.map(() => ''),
     });
     plain.forEach((spec, i) => {
@@ -2020,8 +2098,8 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
     const value = await askVar(spec.name, {
       title: isToken ? tr('Pega tu token de API de Atlassian', 'Paste your Atlassian API token') : spec.name,
       why: isToken
-        ? tr('Lo creas en <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Crear token de API. Copia el valor completo: Atlassian lo muestra una sola vez.', 'Create it at <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Create API token. Copy the whole value: Atlassian shows it only once.')
-        : spec.obtainHint,
+        ? `${whyLine(spec.name) ?? ''} ${tr('Lo creas en <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Crear token de API. Copia el valor completo: Atlassian lo muestra una sola vez.', 'Create it at <code>id.atlassian.com/manage-profile/security/api-tokens</code> → Create API token. Copy the whole value: Atlassian shows it only once.')}`.trim()
+        : [whyLine(spec.name), spec.obtainHint].filter(Boolean).join(' '),
     });
     if (value.length > 0) {
       newValues[spec.name] = value;
@@ -2442,7 +2520,7 @@ function verifyExternalClis(state: InstallState): CliResult[] {
 export function migrateAgentIds(value: unknown): AgentId[] {
   if (!Array.isArray(value)) { return []; }
   return [...new Set(value.filter((agent): agent is AgentId =>
-    agent === 'claude-code' || agent === 'opencode' || agent === 'codex' || agent === 'pi'))];
+    agent === 'claude-code' || agent === 'opencode' || agent === 'codex' || agent === 'pi' || agent === 'antigravity' || agent === 'copilot'))];
 }
 
 async function loadPriorState(): Promise<InstallState | null> {
@@ -2562,6 +2640,7 @@ export function repairRepositoryCompatibility(
   root = REPO_ROOT,
   platform: NodeJS.Platform = process.platform,
 ): { alias: ReturnType<typeof repairClaudeSkillsAlias> | null, shadowingCommandsMoved: string[] } {
+  removeRetiredClaudeShim(root);
   const alias = declaredHarnesses(root).harnesses.includes('claude') ? repairClaudeSkillsAlias(root, platform) : null;
   const shadowingCommandsMoved = removeShadowingCommands(root);
   const check = checkAgentCompatibility(root, platform);
@@ -3468,10 +3547,16 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   else if (!SKIP_JIRA && state.postInstall.jiraCheck !== 'completed') {
     next.push({ title: tr('Valida el manifiesto de Jira', 'Validate the Jira manifest'), cmd: 'bun run jira:check' });
   }
-  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : 'pi';
+  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : state.agents.includes('pi') ? 'pi' : state.agents.includes('antigravity') ? 'agy' : 'copilot';
   next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún valor llega al shell del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no value reaches the agent\'s shell.'), cmd: opener });
   if (state.agents.includes('pi')) {
     next.push({ title: tr('Confía esta carpeta en Pi', 'Trust this folder in Pi'), text: tr('Sin esa confianza, Pi carga <code>AGENTS.md</code> y nada más: ni skills, ni MCP, ni el adaptador. Dentro de Pi: <code>/trust</code>.', 'Without it, Pi loads <code>AGENTS.md</code> and nothing else: no skills, no MCP, no adapter. Inside Pi: <code>/trust</code>.') });
+  }
+  if (state.agents.includes('antigravity')) {
+    next.push({ title: tr('Confía esta carpeta en Antigravity', 'Trust this folder in Antigravity'), text: tr('Sin esa confianza, Antigravity no carga el MCP ni los hooks del proyecto. Te lo pregunta la primera vez que abres <code>agy</code> aquí.', 'Without it, Antigravity does not load the project MCP or hooks. It asks the first time you open <code>agy</code> here.') });
+  }
+  if (state.agents.includes('copilot')) {
+    next.push({ title: tr('Confía esta carpeta en Copilot CLI', 'Trust this folder in Copilot CLI'), text: tr('Sin esa confianza, Copilot no carga el MCP ni los hooks del proyecto. Copilot te lo pregunta la primera vez que lo abres aquí.', 'Without it, Copilot loads no project MCP or hooks. Copilot asks the first time you open it here.') });
   }
   next.push({ title: tr('Recorre el stack', 'Tour the stack'), text: tr('Explica el flujo de QA: sprint testing, documentación, automatización, regresión.', 'Explains the QA flow: sprint testing, documentation, automation, regression.'), cmd: '/agentic-qa-onboard' });
   next.push({ title: tr('Mapea tu proyecto', 'Map your project'), text: tr('Lee la app bajo prueba y genera el PRD, el SRS y el glosario.', 'Reads the app under test and generates the PRD, the SRS and the glossary.'), cmd: '/project-discovery' });

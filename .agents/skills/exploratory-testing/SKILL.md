@@ -2,7 +2,7 @@
 name: exploratory-testing
 description: "Exploratory testing of a flow, a module or the whole app without a ticket, hunting bugs and test candidates across UI, API and DB. Use when asked to explore a module or flow, run a sweep or health-check round, go after the coverage gaps, or find validated scenarios for test-documentation. Not for a named ticket (sprint-testing)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, testing-api, issue-tracker, tms]
 metadata:
   kind: workflow

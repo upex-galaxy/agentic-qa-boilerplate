@@ -24,9 +24,13 @@ import {
 } from '../../.agents/hooks/personality-reinject.mjs';
 import {
   CLAUDE_HOOK_COMMAND,
+  CLAUDE_SECRET_BLOCK_COMMAND,
+  CLAUDE_SECRET_BLOCK_MATCHER,
   CODEX_HOOK_COMMAND,
   CODEX_HOOK_COMMAND_WINDOWS,
   CODEX_PROJECT_DOC_MAX_BYTES,
+  CODEX_SECRET_BLOCK_COMMAND,
+  CODEX_SECRET_BLOCK_MATCHER,
   CODEX_STARTUP_TIMEOUT_SEC,
   declaredMcpIds,
   DOC_CONTRACTS_HOOK,
@@ -40,8 +44,11 @@ import {
   MCP_ENV_LOADER_COMMAND,
   MCP_ENV_LOADER_HEAD,
   mcpEnvLoaderArgs,
+  readHostMcpConfig,
   stripJsonComments,
   unwrapEnvLoader,
+  validateAntigravityAdapter,
+  validateCopilotAdapter,
   validateDocContractHooks,
   validateEslintBlockWiring,
   validateHookCompatibility,
@@ -55,16 +62,20 @@ import {
 import {
   checkAgentCompatibility,
   CLAUDE_INSTRUCTIONS_SHIM,
+  claudeMdShadows,
   claudeSkillsAliasPlan,
   commandsShadowingSkills,
   COMPATIBILITY_GROUP_LABEL,
   COMPATIBILITY_GROUP_ORDER,
   describeAliasStatus,
   groupCompatibilityErrors,
+  importsAgentsMd,
   isInside,
+  isRetiredClaudeShim,
   missingHarnessFiles,
   normalizeNewlines,
   POSIX_CLAUDE_SKILLS_TARGET,
+  removeRetiredClaudeShim,
   removeShadowingCommands,
   repairAgentSurfaces,
   repairClaudeSkillsAlias,
@@ -94,7 +105,7 @@ const HAS_PI_MCP = existsSync(join(REPO_ROOT, '.pi/mcp.json'));
 /** The smallest adapter the Pi contracts (`validatePiAdapter`, the router hooks) accept. */
 const PI_ADAPTER_FIXTURE = [
   'import { agentContextLines, pendingRouteReminder, proposeSessionTitle, rearmRoutes } from \'../../.agents/hooks/personality-reinject.mjs\';',
-  'export function secretBlockReason() { return \'\'; }',
+  'import { secretBlockReason } from \'../../.agents/hooks/secret-block.mjs\';',
   'export default function adapter(pi) {',
   '  pi.on(\'input\', () => {});',
   '  pi.on(\'before_agent_start\', () => { pi.setSessionName(proposeSessionTitle({})); return agentContextLines({}); });',
@@ -104,6 +115,48 @@ const PI_ADAPTER_FIXTURE = [
   '}',
   '',
 ].join('\n');
+const ANTIGRAVITY_ADAPTER = '.agents/hooks.json';
+const HAS_ANTIGRAVITY_ADAPTER = existsSync(join(REPO_ROOT, ANTIGRAVITY_ADAPTER));
+const HAS_ANTIGRAVITY_MCP = existsSync(join(REPO_ROOT, '.agents/mcp_config.json'));
+type AntigravityGroup = Record<string, Array<Record<string, unknown>>>;
+/** The smallest adapter `validateAntigravityAdapter` accepts: every event routed through a shared hook. */
+function antigravityAdapterFixture(mutate: (group: AntigravityGroup) => void = () => {}): string {
+  const handler = (file: string, flags = ''): Record<string, unknown> => ({
+    type: 'command',
+    command: `root="$(git rev-parse --show-toplevel)" && node "$root/.agents/hooks/${file}"${flags}`,
+    timeout: 5,
+  });
+  const emitter = (event: string): Record<string, unknown> => handler('personality-reinject.mjs', ` --harness antigravity --event ${event}`);
+  const group: AntigravityGroup = {
+    SessionStart: [emitter('SessionStart')],
+    PreInvocation: [emitter('PreInvocation')],
+    PostInvocation: [emitter('PostInvocation')],
+    PreToolUse: [{ matcher: '', hooks: [handler('secret-block-antigravity.mjs'), emitter('PreToolUse')] }],
+  };
+  mutate(group);
+  return `${JSON.stringify({ 'agentic-qa': group }, null, 2)}\n`;
+}
+const COPILOT_ADAPTER = '.github/hooks/agentic-qa.json';
+const HAS_COPILOT_ADAPTER = existsSync(join(REPO_ROOT, COPILOT_ADAPTER));
+const HAS_COPILOT_MCP = existsSync(join(REPO_ROOT, '.github/mcp.json'));
+/** The smallest adapter `validateCopilotAdapter` accepts: every event routed through a shared emitter. */
+function copilotAdapterFixture(mutate: (hooks: Record<string, Array<Record<string, unknown>>>) => void = () => {}): string {
+  const entry = (file: string, flags: string): Record<string, unknown> => ({
+    type: 'command',
+    bash: `root="$(git rev-parse --show-toplevel)" && node "$root/.agents/hooks/${file}" ${flags}`,
+    powershell: `$root = git rev-parse --show-toplevel; node (Join-Path $root '.agents/hooks/${file}') ${flags}`,
+    timeoutSec: 5,
+  });
+  const hooks: Record<string, Array<Record<string, unknown>>> = {
+    sessionStart: [entry('personality-reinject.mjs', '--harness copilot --event sessionStart')],
+    userPromptTransformed: [entry('personality-reinject.mjs', '--harness copilot --event userPromptTransformed')],
+    postToolUse: [entry('personality-reinject.mjs', '--harness copilot --event postToolUse'), entry('doc-contracts.mjs', '--harness copilot')],
+    preCompact: [entry('personality-reinject.mjs', '--harness copilot --event preCompact')],
+    preToolUse: [entry('secret-block.mjs', '--harness copilot')],
+  };
+  mutate(hooks);
+  return `${JSON.stringify({ version: 1, hooks }, null, 2)}\n`;
+}
 const HAS_OPENCODE = existsSync(join(REPO_ROOT, OPENCODE_PLUGIN));
 // eslint-disable-next-line ts/no-explicit-any -- a plain-JS adapter with no type declarations
 const opencodePlugin: any = HAS_OPENCODE ? (await import(join(REPO_ROOT, OPENCODE_PLUGIN))).default : null;
@@ -248,9 +301,9 @@ function codexPayload(sessionId: string, prompt: string): string {
 // ---------------------------------------------------------------------------
 
 /** The set this boilerplate ships (and the strict per-host shapes cover). */
-const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi'];
+const BOILERPLATE_IDS = ['context7', 'dbhub', 'openapi'];
 /**
- * A downstream set: no `dbhub`, no `slack-aurora`, plus servers the contract
+ * A downstream set: no `dbhub`, plus servers the contract
  * has no shape for (`tavily` and `postman` left the shipped set with ADR-0005,
  * `playwright` left it when browser automation became `playwright-cli` only;
  * they are now what a project that keeps them looks like; `supabase` never had
@@ -259,7 +312,6 @@ const BOILERPLATE_IDS = ['context7', 'slack-aurora', 'dbhub', 'openapi'];
 const PROJECT_IDS = ['context7', 'tavily', 'playwright', 'openapi', 'postman', 'supabase'];
 
 /** Each stdio server that needs `.env` values starts through the `.env` loader (MCP_ENV_LOADER_*). */
-const SLACK_VARS = ['SLACK_MCP_XOXP_TOKEN', 'SLACK_MCP_REACTION_TOOL'];
 const DBHUB_VARS = ['DBHUB_TYPE', 'DBHUB_HOST', 'DBHUB_PORT', 'DBHUB_DATABASE', 'DBHUB_USER', 'DBHUB_PASSWORD'];
 const OPENAPI_VARS = ['API_BASE_URL', 'OPENAPI_SPEC_PATH'];
 const SUPABASE_VARS = ['SUPABASE_ACCESS_TOKEN'];
@@ -276,18 +328,18 @@ function loaderLiteral(names: string[]): string {
  * forwards its names through `env_vars`, which a desktop launch leaves empty.
  */
 function withoutLoader(text: string): string {
-  return [SLACK_VARS, DBHUB_VARS, OPENAPI_VARS, SUPABASE_VARS]
+  return [DBHUB_VARS, OPENAPI_VARS, SUPABASE_VARS]
     .reduce((acc, names) => acc.replaceAll(`args = [${loaderLiteral(names)}, `, `env_vars = ${JSON.stringify(names)}\nargs = ["x", `), text);
 }
 
 const MCP_SERVERS: Record<string, unknown> = {
-  'context7': { command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] },
-  'tavily': {
+  context7: { command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] },
+  tavily: {
     type: 'http',
     url: 'https://mcp.tavily.com/mcp/',
     headers: { Authorization: 'Bearer ${TAVILY_API_KEY}' },
   },
-  'playwright': {
+  playwright: {
     command: 'bunx',
     args: [
       '@playwright/mcp@0.0.79',
@@ -301,25 +353,20 @@ const MCP_SERVERS: Record<string, unknown> = {
       '1920x1080',
     ],
   },
-  'slack-aurora': {
-    command: 'bun',
-    args: [...loader(SLACK_VARS), 'bun', 'x', '-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
-    env: { SLACK_MCP_ADD_MESSAGE_TOOL: 'true' },
-  },
-  'dbhub': {
+  dbhub: {
     command: 'bun',
     args: [...loader(DBHUB_VARS), 'bun', 'x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
   },
-  'openapi': {
+  openapi: {
     command: 'bun',
     args: [...loader(OPENAPI_VARS), 'bun', 'x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
   },
-  'postman': {
+  postman: {
     type: 'http',
     url: 'https://mcp.postman.com/mcp',
     headers: { Authorization: 'Bearer ${POSTMAN_API_KEY}' },
   },
-  'supabase': {
+  supabase: {
     command: 'bun',
     args: [...loader(SUPABASE_VARS), 'bunx', '-y', '@supabase/mcp-server-supabase@latest', '--read-only'],
     env: { LOG_LEVEL: 'error' },
@@ -328,12 +375,12 @@ const MCP_SERVERS: Record<string, unknown> = {
 
 // Comments and trailing commas on purpose: this is what Prettier writes.
 const OPENCODE_SERVERS: Record<string, string> = {
-  'context7': `    "context7": {
+  context7: `    "context7": {
       "type": "local",
       "command": ["bun", "x", "-y", "@upstash/context7-mcp@4.0.3"],
       "enabled": true,
     },`,
-  'tavily': `    "tavily": {
+  tavily: `    "tavily": {
       "type": "remote",
       "url": "https://mcp.tavily.com/mcp/",
       "enabled": true,
@@ -341,7 +388,7 @@ const OPENCODE_SERVERS: Record<string, string> = {
         "Authorization": "Bearer {env:TAVILY_API_KEY}",
       },
     },`,
-  'playwright': `    "playwright": {
+  playwright: `    "playwright": {
       "type": "local",
       "command": [
         "bunx",
@@ -357,26 +404,18 @@ const OPENCODE_SERVERS: Record<string, string> = {
       ],
       "enabled": true,
     },`,
-  'slack-aurora': `    "slack-aurora": {
-      "type": "local",
-      "command": ["bun", ${loaderLiteral(SLACK_VARS)}, "-y", "slack-mcp-server@latest", "--transport", "stdio"],
-      "enabled": true,
-      "environment": {
-        "SLACK_MCP_ADD_MESSAGE_TOOL": "true",
-      },
-    },`,
-  'dbhub': `    "dbhub": {
+  dbhub: `    "dbhub": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"],
       "enabled": true,
     },`,
-  'openapi': `    // schema-read-only: no token here
+  openapi: `    // schema-read-only: no token here
     "openapi": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"],
       "enabled": true,
     },`,
-  'postman': `    "postman": {
+  postman: `    "postman": {
       "type": "remote",
       "url": "https://mcp.postman.com/mcp",
       "enabled": true,
@@ -384,7 +423,7 @@ const OPENCODE_SERVERS: Record<string, string> = {
         "Authorization": "Bearer {env:POSTMAN_API_KEY}",
       },
     },`,
-  'supabase': `    "supabase": {
+  supabase: `    "supabase": {
       "type": "local",
       "command": ["bun", ${loaderLiteral(SUPABASE_VARS)}, "-y", "@supabase/mcp-server-supabase@latest", "--read-only"],
       "enabled": true,
@@ -395,49 +434,40 @@ const OPENCODE_SERVERS: Record<string, string> = {
 };
 
 const CODEX_SERVERS: Record<string, string> = {
-  'context7': `[mcp_servers.context7]
+  context7: `[mcp_servers.context7]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = ["x", "-y", "@upstash/context7-mcp@4.0.3"]
 `,
-  'tavily': `[mcp_servers.tavily]
+  tavily: `[mcp_servers.tavily]
 url = "https://mcp.tavily.com/mcp/"
 bearer_token_env_var = "TAVILY_API_KEY"
 enabled = true
 `,
-  'playwright': `[mcp_servers.playwright]
+  playwright: `[mcp_servers.playwright]
 command = "bunx"
 enabled = true
 args = ["@playwright/mcp@0.0.79", "--caps", "vision,pdf,testing,tracing,tabs", "--timeout-action", "10000", "--timeout-navigation", "30000", "--viewport-size", "1920x1080"]
 `,
-  'slack-aurora': `[mcp_servers.slack-aurora]
-command = "bun"
-enabled = true
-startup_timeout_sec = 30
-args = [${loaderLiteral(SLACK_VARS)}, "-y", "slack-mcp-server@latest", "--transport", "stdio"]
-
-[mcp_servers.slack-aurora.env]
-SLACK_MCP_ADD_MESSAGE_TOOL = "true"
-`,
-  'dbhub': `[mcp_servers.dbhub]
+  dbhub: `[mcp_servers.dbhub]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = [${loaderLiteral(DBHUB_VARS)}, "-y", "@bytebase/dbhub@2.1.0", "--config", "dbhub.toml"]
 `,
-  'openapi': `[mcp_servers.openapi]
+  openapi: `[mcp_servers.openapi]
 command = "bun"
 enabled = true
 startup_timeout_sec = 30
 args = [${loaderLiteral(OPENAPI_VARS)}, "-y", "@ivotoby/openapi-mcp-server@1.16.1", "--tools", "dynamic"]
 `,
-  'postman': `[mcp_servers.postman]
+  postman: `[mcp_servers.postman]
 url = "https://mcp.postman.com/mcp"
 bearer_token_env_var = "POSTMAN_API_KEY"
 enabled = true
 `,
-  'supabase': `[mcp_servers.supabase]
+  supabase: `[mcp_servers.supabase]
 command = "bun"
 enabled = true
 args = [${loaderLiteral(SUPABASE_VARS)}, "-y", "@supabase/mcp-server-supabase@latest", "--read-only"]
@@ -449,6 +479,26 @@ LOG_LEVEL = "error"
 
 function mcpJson(ids: string[]): string {
   const mcpServers = Object.fromEntries(ids.map(id => [id, MCP_SERVERS[id]]));
+  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+}
+
+/** Antigravity's shape of the same servers: a remote one is `serverUrl`, never `url` (antigravity.google/docs, 2026-12-18). */
+function antigravityMcpJson(ids: string[], mutate: (servers: Record<string, Record<string, unknown>>) => void = () => {}): string {
+  const mcpServers = Object.fromEntries(ids.map((id) => {
+    const { url, ...rest } = MCP_SERVERS[id] as Record<string, unknown>;
+    return [id, url === undefined ? rest : { ...rest, serverUrl: url }];
+  })) as Record<string, Record<string, unknown>>;
+  mutate(mcpServers);
+  return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
+}
+
+/** Copilot CLI's shape of the same servers: a `type` and `tools` on each (docs.github.com, 2026-12-18). */
+function copilotMcpJson(ids: string[], mutate: (servers: Record<string, Record<string, unknown>>) => void = () => {}): string {
+  const mcpServers = Object.fromEntries(ids.map((id) => {
+    const server = MCP_SERVERS[id] as Record<string, unknown>;
+    return [id, { type: 'url' in server ? 'http' : 'local', ...server, tools: ['*'] }];
+  })) as Record<string, Record<string, unknown>>;
+  mutate(mcpServers);
   return `${JSON.stringify({ mcpServers }, null, 2)}\n`;
 }
 
@@ -471,22 +521,33 @@ inherit = "core"
 ${ids.map(id => CODEX_SERVERS[id]).join('\n')}`;
 }
 
-function hookSettings(command: string, windows?: string): string {
+function hookSettings(command: string, windows?: string, secret?: { matcher: string, command: string }): string {
   const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
   if (windows) { hook.commandWindows = windows; }
-  return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
+  const preToolUse = secret ? { PreToolUse: [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }] } : {};
+  return `${JSON.stringify({ hooks: { ...preToolUse, UserPromptSubmit: [{ hooks: [hook] }] } }, null, 2)}\n`;
 }
+
+const CLAUDE_SECRET_GROUP = { matcher: CLAUDE_SECRET_BLOCK_MATCHER, command: CLAUDE_SECRET_BLOCK_COMMAND };
+const CODEX_SECRET_GROUP = { matcher: CODEX_SECRET_BLOCK_MATCHER, command: CODEX_SECRET_BLOCK_COMMAND };
 
 /** Hook adapters + MCP configs (the same `ids` on every host), nothing else. */
 function contractFixture(prefix?: string, ids = BOILERPLATE_IDS): string {
   const root = temporaryRoot(prefix);
   copyFromRepo(root, '.agents/hooks/personality-reinject.mjs');
+  copyFromRepo(root, '.agents/hooks/secret-block.mjs');
+  copyFromRepo(root, '.agents/hooks/secret-block-antigravity.mjs');
+  write(root, ANTIGRAVITY_ADAPTER, antigravityAdapterFixture());
+  write(root, '.agents/mcp_config.json', antigravityMcpJson(ids));
+  copyFromRepo(root, '.agents/hooks/secret-block.mjs');
+  write(root, COPILOT_ADAPTER, copilotAdapterFixture());
+  write(root, '.github/mcp.json', copilotMcpJson(ids));
   if (HAS_OPENCODE) { copyFromRepo(root, OPENCODE_PLUGIN); }
   if (HAS_PI_ADAPTER) { copyFromRepo(root, PI_ADAPTER); }
   else { write(root, PI_ADAPTER, PI_ADAPTER_FIXTURE); }
   write(root, '.pi/mcp.json', mcpJson(ids));
-  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND));
-  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS));
+  write(root, '.claude/settings.json', hookSettings(CLAUDE_HOOK_COMMAND, undefined, CLAUDE_SECRET_GROUP));
+  write(root, '.codex/hooks.json', hookSettings(CODEX_HOOK_COMMAND, CODEX_HOOK_COMMAND_WINDOWS, CODEX_SECRET_GROUP));
   write(root, '.mcp.json', mcpJson(ids));
   write(root, 'opencode.jsonc', opencodeJsonc(ids));
   write(root, '.codex/config.toml', codexToml(ids));
@@ -499,7 +560,6 @@ const SKILLS = ['project-context', 'sync-ai-context'];
 function repositoryFixture(): string {
   const root = contractFixture();
   write(root, 'AGENTS.md', '# AI memory\n');
-  write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
   for (const skill of SKILLS) {
     write(root, `.agents/skills/${skill}/SKILL.md`, `---\nname: ${skill}\n---\n`);
   }
@@ -1213,7 +1273,9 @@ describe.skipIf(!HAS_OPENCODE)('instruction router hooks', () => {
     const hook: Record<string, unknown> = { type: 'command', command, timeout: 5 };
     if (windows) { hook.commandWindows = windows; }
     const sessionStart = rearmOn.map(matcher => ({ matcher, hooks: [hook] }));
-    return `${JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
+    const secret = windows ? CODEX_SECRET_GROUP : CLAUDE_SECRET_GROUP;
+    const preToolUse = [{ matcher: secret.matcher, hooks: [{ type: 'command', command: secret.command, timeout: 5 }] }];
+    return `${JSON.stringify({ hooks: { PreToolUse: preToolUse, UserPromptSubmit: [{ hooks: [hook] }], PostToolUse: [{ hooks: [hook] }], SessionStart: sessionStart } }, null, 2)}\n`;
   }
 
   function routerFixture(): string {
@@ -1761,28 +1823,68 @@ describe('project-declared MCP set', () => {
 });
 
 describe('canonical sources', () => {
-  test('requires AGENTS.md, the skills store and a byte-exact CLAUDE.md shim', () => {
+  const SHIM_ERROR = 'CLAUDE.md is the retired `@AGENTS.md` shim: Claude Code reads AGENTS.md natively (v2.1.277+). Fix: run `bun run agents:compat`, which deletes it.';
+  const HIDES_ERROR = 'CLAUDE.md hides AGENTS.md: Claude Code reads a CLAUDE.md instead of AGENTS.md when one exists. Move its content into AGENTS.md (or `.agents/instructions/agent-project.md`) and delete CLAUDE.md.';
+
+  test('requires AGENTS.md and the skills store, and no CLAUDE.md', () => {
     const root = temporaryRoot();
     expect(validateCanonicalSources(root)).toEqual(['Canonical instructions missing: AGENTS.md']);
 
     write(root, 'AGENTS.md', '# memory\n');
     mkdirSync(join(root, '.agents/skills'), { recursive: true });
-    expect(validateCanonicalSources(root)).toEqual(['Claude instruction shim missing: CLAUDE.md']);
+    expect(validateCanonicalSources(root)).toEqual([]);
+  });
 
-    write(root, 'CLAUDE.md', '@AGENTS.md\n\nSome operational prose.\n');
-    expect(validateCanonicalSources(root)).toEqual(['CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.']);
+  test('flags the retired shim and a CLAUDE.md that hides AGENTS.md; keeps one that imports it', () => {
+    const root = temporaryRoot();
+    write(root, 'AGENTS.md', '# memory\n');
+    mkdirSync(join(root, '.agents/skills'), { recursive: true });
 
     write(root, 'CLAUDE.md', CLAUDE_INSTRUCTIONS_SHIM);
+    expect(validateCanonicalSources(root)).toEqual([SHIM_ERROR]);
+
+    write(root, 'CLAUDE.md', '# Claude-only rules\n');
+    expect(validateCanonicalSources(root)).toEqual([HIDES_ERROR]);
+
+    write(root, 'CLAUDE.md', '@AGENTS.md\n\nSome Claude-only notes.\n');
     expect(validateCanonicalSources(root)).toEqual([]);
+  });
+
+  test('a project without Claude Code is not checked for CLAUDE.md', () => {
+    const root = temporaryRoot();
+    write(root, 'AGENTS.md', '# memory\n');
+    mkdirSync(join(root, '.agents/skills'), { recursive: true });
+    write(root, 'CLAUDE.md', '# stray\n');
+    expect(validateCanonicalSources(root, ['codex'])).toEqual([]);
+  });
+
+  test('the repair deletes only the unmodified shim', () => {
+    const root = temporaryRoot();
+    write(root, 'CLAUDE.md', crlf(CLAUDE_INSTRUCTIONS_SHIM));
+    expect(removeRetiredClaudeShim(root)).toBe(true);
+    expect(existsSync(join(root, 'CLAUDE.md'))).toBe(false);
+
+    write(root, 'CLAUDE.md', '@AGENTS.md\n# mine\n');
+    expect(removeRetiredClaudeShim(root)).toBe(false);
+    expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe('@AGENTS.md\n# mine\n');
+  });
+
+  test('finds the files above the checkout that make Claude Code skip AGENTS.md', () => {
+    const home = temporaryRoot();
+    const root = join(home, 'projects', 'repo');
+    mkdirSync(root, { recursive: true });
+    write(home, '.claude/CLAUDE.md', '# user level, does not count\n');
+    expect(claudeMdShadows(root, home)).toEqual([]);
+
+    write(home, 'projects/CLAUDE.md', '@AGENTS.md\n');
+    write(root, 'CLAUDE.local.md', '# mine\n');
+    expect(claudeMdShadows(root, home)).toEqual([join(root, 'CLAUDE.local.md'), join(home, 'projects', 'CLAUDE.md')]);
   });
 });
 
 // ---------------------------------------------------------------------------
-// A CRLF checkout — what a downstream project gets under `core.autocrlf=true`
-// once `.gitattributes` is deleted. Every generated surface is written with
-// pure `\n`, so byte equality against the file git hands back is what breaks:
-// the shim comparison threw (killing `agents:compat:check`, `repo:check` and
-// the pre-push hook together). `crlf()` is what git's conversion does.
+// A CRLF checkout: what a downstream project gets under `core.autocrlf=true`
+// once `.gitattributes` is deleted. The retired-shim comparison must survive it.
 // ---------------------------------------------------------------------------
 
 function crlf(text: string): string {
@@ -1795,16 +1897,9 @@ describe('CRLF checkout', () => {
     expect(normalizeNewlines(CLAUDE_INSTRUCTIONS_SHIM)).toBe(CLAUDE_INSTRUCTIONS_SHIM);
   });
 
-  test('accepts a CRLF shim and still rejects a shim that grew prose', () => {
-    const root = temporaryRoot();
-    write(root, 'AGENTS.md', '# memory\n');
-    mkdirSync(join(root, '.agents/skills'), { recursive: true });
-
-    write(root, 'CLAUDE.md', crlf(CLAUDE_INSTRUCTIONS_SHIM));
-    expect(validateCanonicalSources(root)).toEqual([]);
-
-    write(root, 'CLAUDE.md', crlf('@AGENTS.md\n\nSome operational prose.\n'));
-    expect(validateCanonicalSources(root)).toEqual(['CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.']);
+  test('a CRLF shim is still the retired shim, and a CRLF import still imports', () => {
+    expect(isRetiredClaudeShim(crlf(CLAUDE_INSTRUCTIONS_SHIM))).toBe(true);
+    expect(importsAgentsMd(crlf('@AGENTS.md\n\nSome operational prose.\n'))).toBe(true);
   });
 });
 
@@ -2037,7 +2132,7 @@ describe.skipIf(!HAS_OPENCODE)('checkAgentCompatibility', () => {
 });
 
 describe('one-harness projects (ADR-0012)', () => {
-  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER];
+  const OTHER_HARNESS_FILES = ['opencode.jsonc', OPENCODE_PLUGIN, '.codex/config.toml', '.codex/hooks.json', '.pi/mcp.json', PI_ADAPTER, '.agents/mcp_config.json', ANTIGRAVITY_ADAPTER, '.github/mcp.json', COPILOT_ADAPTER];
 
   test('a Claude-only project passes with one note per harness it dropped', () => {
     const root = repositoryFixture();
@@ -2046,7 +2141,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result).toMatchObject({ ok: true, errors: [], harnesses: ['claude'], alias: { status: 'valid' } });
-    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped']);
+    expect(result.notes).toEqual(['opencode: none of its files present, skipped', 'codex: none of its files present, skipped', 'pi: none of its files present, skipped', 'antigravity: none of its files present, skipped', 'copilot: none of its files present, skipped']);
   });
 
   test('one file of a harness still in use is drift, not a choice', () => {
@@ -2057,9 +2152,9 @@ describe('one-harness projects (ADR-0012)', () => {
     expect(checkAgentCompatibility(root, 'linux').errors).toContain('MCP config missing for codex: .codex/config.toml (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)');
   });
 
-  test.skipIf(!HAS_OPENCODE)('an OpenCode-only project needs no CLAUDE.md, no alias and no .mcp.json', () => {
+  test.skipIf(!HAS_OPENCODE)('an OpenCode-only project needs no alias and no .mcp.json', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json']) { rmSync(join(root, file)); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json']) { rmSync(join(root, file)); }
     write(root, '.agents/project.yaml', 'harnesses: [opencode]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['opencode'], alias: { status: 'not-used' } });
@@ -2068,7 +2163,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
   test('a Pi-only project needs only its own two files', () => {
     const root = repositoryFixture();
-    for (const file of ['CLAUDE.md', '.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN]) { rmSync(join(root, file), { force: true }); }
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.github/mcp.json', COPILOT_ADAPTER]) { rmSync(join(root, file), { force: true }); }
     write(root, '.agents/project.yaml', 'harnesses: [pi]\n');
 
     expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['pi'], alias: { status: 'not-used' } });
@@ -2120,6 +2215,205 @@ describe('one-harness projects (ADR-0012)', () => {
     expect([...findings.errors, ...findings.warnings].some(line => line.includes('runs a shell command'))).toBe(false);
   });
 
+  test('an Antigravity-only project needs only its two files and the shared hooks', () => {
+    const root = repositoryFixture();
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    write(root, '.agents/project.yaml', 'harnesses: [antigravity]\n');
+
+    expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['antigravity'], alias: { status: 'not-used' } });
+    expect(declaredMcpIds(root)).toEqual([...BOILERPLATE_IDS].sort());
+  });
+
+  test('an Antigravity project is held to the same MCP set, and the error names the host', () => {
+    const root = contractFixture();
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(BOILERPLATE_IDS.filter(id => id !== 'dbhub')));
+    expect(validateMcpParity(root)).toContain('MCP dbhub missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json');
+  });
+
+  test('an Antigravity server whose command drifts from .mcp.json fails parity', () => {
+    const root = contractFixture();
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.args = ['x', '-y', '@upstash/context7-mcp@0.0.1']; }));
+    expect(validateMcpParity(root).some(error => error.includes('antigravity') && error.includes('context7'))).toBe(true);
+  });
+
+  test('a remote Antigravity server is read from serverUrl as an http server', () => {
+    const ids = ['context7', 'tavily'];
+    const root = contractFixture(undefined, ids);
+    expect(validateMcpParity(root)).toEqual([]);
+    expect(readHostMcpConfig(root, 'antigravity')?.tavily).toMatchObject({ transport: 'http', url: (MCP_SERVERS.tavily as { url: string }).url });
+    write(root, '.agents/mcp_config.json', antigravityMcpJson(ids, (servers) => { delete servers.tavily; }));
+    expect(validateMcpParity(root)).toContain('MCP tavily missing from antigravity: declared in .mcp.json, absent from .agents/mcp_config.json');
+  });
+
+  test('an Antigravity project without Claude compares against the first declared harness', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [antigravity, codex]\n');
+    rmSync(join(root, '.mcp.json'));
+    write(root, '.codex/config.toml', codexToml(BOILERPLATE_IDS.filter(id => id !== 'context7')));
+
+    expect(validateMcpParity(root)).toEqual(['MCP context7 missing from codex: declared in .agents/mcp_config.json, absent from .codex/config.toml']);
+  });
+
+  test('missingHarnessFiles names the Antigravity files a sync can bring', () => {
+    expect(missingHarnessFiles([
+      'Hook compatibility file missing: .agents/hooks.json',
+      'MCP config missing for antigravity: .agents/mcp_config.json (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)',
+    ])).toEqual(['.agents/hooks.json', '.agents/mcp_config.json']);
+  });
+
+  test('the Antigravity adapter contract names what it depends on', () => {
+    expect(validateAntigravityAdapter(antigravityAdapterFixture())).toEqual([]);
+    expect(validateAntigravityAdapter('not json')).toEqual(['Antigravity adapter .agents/hooks.json is not valid JSON.']);
+    expect(validateAntigravityAdapter('{}')).toEqual(['Antigravity adapter must wrap its events in a named group: {"<group>": {"<Event>": ...}}.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PreInvocation; }))).toEqual(['Antigravity adapter must register PreInvocation.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PostInvocation; }))).toEqual(['Antigravity adapter must register PostInvocation.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.SessionStart; }))).toEqual(['Antigravity adapter must register SessionStart.']);
+    expect(validateAntigravityAdapter(antigravityAdapterFixture((group) => { delete group.PreToolUse; }))).toEqual(expect.arrayContaining(['Antigravity adapter must register PreToolUse.']));
+  });
+
+  test('an Antigravity command must route through a shared hook, name its event and carry no personal path', () => {
+    const own = antigravityAdapterFixture((group) => { group.SessionStart[0].command = 'echo hi'; });
+    expect(validateAntigravityAdapter(own)).toEqual([expect.stringContaining('SessionStart command must run a shared hook')]);
+
+    const bare = antigravityAdapterFixture((group) => { group.PreInvocation[0].command = 'node "$root/.agents/hooks/personality-reinject.mjs" --harness antigravity'; });
+    expect(validateAntigravityAdapter(bare)).toEqual([expect.stringContaining('PreInvocation command must pass --harness antigravity --event PreInvocation')]);
+
+    const personal = antigravityAdapterFixture((group) => { group.PostInvocation[0].command = 'node "/Users/someone/repo/.agents/hooks/personality-reinject.mjs" --harness antigravity --event PostInvocation'; });
+    expect(validateAntigravityAdapter(personal)).toEqual([expect.stringContaining('PostInvocation command contains an absolute personal path')]);
+  });
+
+  test('the secret block must stay in PreToolUse', () => {
+    const adapter = antigravityAdapterFixture((group) => { group.PreToolUse = [{ matcher: '', hooks: [{ type: 'command', command: 'node "$root/.agents/hooks/personality-reinject.mjs" --harness antigravity --event PreToolUse', timeout: 5 }] }]; });
+    expect(validateAntigravityAdapter(adapter)).toEqual(['Antigravity adapter must keep the secret block in PreToolUse: a repo cannot commit a deny list for Antigravity.']);
+  });
+
+  test('an Antigravity project fails when a secret-block hook is missing', () => {
+    const root = contractFixture();
+    rmSync(join(root, '.agents/hooks/secret-block-antigravity.mjs'));
+    expect(validateHookCompatibility(root, ['antigravity'])).toContain('Hook compatibility file missing: .agents/hooks/secret-block-antigravity.mjs');
+  });
+
+  test.skipIf(!HAS_ANTIGRAVITY_ADAPTER)('the real Antigravity adapter meets that contract', () => {
+    expect(validateAntigravityAdapter(readFileSync(join(REPO_ROOT, ANTIGRAVITY_ADAPTER), 'utf8'))).toEqual([]);
+  });
+
+  test.skipIf(!HAS_ANTIGRAVITY_MCP)('the real Antigravity registry holds parity with .mcp.json and names no `type`', () => {
+    const root = contractFixture();
+    copyFromRepo(root, '.agents/mcp_config.json');
+    expect(validateMcpParity(root)).toEqual([]);
+    const real = JSON.parse(readFileSync(join(REPO_ROOT, '.agents/mcp_config.json'), 'utf8')) as { mcpServers: Record<string, Record<string, unknown>> };
+    for (const server of Object.values(real.mcpServers)) {
+      expect(server.type).toBeUndefined();
+      expect(server.url).toBeUndefined();
+    }
+  });
+
+  test('a Copilot-only project needs only its two files and the shared hooks', () => {
+    const root = repositoryFixture();
+    for (const file of ['.mcp.json', '.claude/settings.json', '.codex/config.toml', '.codex/hooks.json', 'opencode.jsonc', OPENCODE_PLUGIN, '.pi/mcp.json', PI_ADAPTER]) { rmSync(join(root, file), { force: true }); }
+    write(root, '.agents/project.yaml', 'harnesses: [copilot]\n');
+
+    expect(checkAgentCompatibility(root, 'linux')).toMatchObject({ ok: true, errors: [], harnesses: ['copilot'], alias: { status: 'not-used' } });
+    expect(declaredMcpIds(root)).toEqual([...BOILERPLATE_IDS].sort());
+  });
+
+  test('a Copilot project is held to the same MCP set, and the error names the host', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS.filter(id => id !== 'dbhub')));
+    expect(validateMcpParity(root)).toContain('MCP dbhub missing from copilot: declared in .mcp.json, absent from .github/mcp.json');
+  });
+
+  test('a Copilot server whose command drifts from .mcp.json fails parity', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.args = ['x', '-y', '@upstash/context7-mcp@0.0.1']; }));
+    expect(validateMcpParity(root).some(error => error.includes('copilot') && error.includes('context7'))).toBe(true);
+  });
+
+  test('a shipped Copilot server without "tools" is refused, a project-owned one is left to the generic check', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { delete servers.context7.tools; }));
+    expect(validateMcpParity(root).some(error => error.includes('.github/mcp.json context7 must declare a tools list'))).toBe(true);
+
+    const downstream = contractFixture(undefined, ['context7', 'tavily']);
+    write(downstream, '.github/mcp.json', copilotMcpJson(['context7', 'tavily'], (servers) => { delete servers.tavily.tools; }));
+    expect(validateMcpParity(downstream).filter(error => error.includes('tools'))).toEqual([]);
+  });
+
+  test('Copilot own keys (type, tools) do not count as drift', () => {
+    const root = contractFixture();
+    write(root, '.github/mcp.json', copilotMcpJson(BOILERPLATE_IDS, (servers) => { servers.context7.tools = ['resolve-library-id']; servers.context7.type = 'stdio'; }));
+    expect(validateMcpParity(root)).toEqual([]);
+  });
+
+  test('a Copilot project without Claude compares against the first declared harness', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [copilot, codex]\n');
+    rmSync(join(root, '.mcp.json'));
+    write(root, '.codex/config.toml', codexToml(BOILERPLATE_IDS.filter(id => id !== 'context7')));
+
+    expect(validateMcpParity(root)).toEqual(['MCP context7 missing from codex: declared in .github/mcp.json, absent from .codex/config.toml']);
+  });
+
+  test('missingHarnessFiles names the Copilot files a sync can bring', () => {
+    expect(missingHarnessFiles([
+      'Hook compatibility file missing: .github/hooks/agentic-qa.json',
+      'MCP config missing for copilot: .github/mcp.json (a harness in use; declare `harnesses:` in .agents/project.yaml to drop it)',
+    ])).toEqual(['.github/hooks/agentic-qa.json', '.github/mcp.json']);
+  });
+
+  test('the Copilot adapter contract names what it depends on', () => {
+    expect(validateCopilotAdapter(copilotAdapterFixture())).toEqual([]);
+    expect(validateCopilotAdapter('not json')).toEqual(['Copilot adapter .github/hooks/agentic-qa.json is not valid JSON.']);
+    expect(validateCopilotAdapter('{}')).toHaveLength(6);
+    expect(validateCopilotAdapter(copilotAdapterFixture((hooks) => { delete hooks.preToolUse; }))).toEqual(['Copilot adapter must register preToolUse.']);
+    expect(validateCopilotAdapter(copilotAdapterFixture((hooks) => { delete hooks.userPromptTransformed; }))).toEqual(['Copilot adapter must register userPromptTransformed.']);
+  });
+
+  test('a Copilot command must route through a shared hook, name its harness and carry no personal path', () => {
+    const own = copilotAdapterFixture((hooks) => { hooks.sessionStart[0].bash = 'echo hi'; });
+    expect(validateCopilotAdapter(own)).toEqual([expect.stringContaining('sessionStart bash command must run a shared hook')]);
+
+    const bare = copilotAdapterFixture((hooks) => { hooks.sessionStart[0].powershell = 'node (Join-Path $root \'.agents/hooks/personality-reinject.mjs\')'; });
+    expect(validateCopilotAdapter(bare)).toEqual([expect.stringContaining('sessionStart powershell command must pass --harness copilot')]);
+
+    const personal = copilotAdapterFixture((hooks) => { hooks.preCompact[0].bash = 'node "/Users/someone/repo/.agents/hooks/personality-reinject.mjs" --harness copilot'; });
+    expect(validateCopilotAdapter(personal)).toEqual([expect.stringContaining('preCompact bash command contains an absolute personal path')]);
+  });
+
+  test('a wrong version is refused', () => {
+    const adapter = JSON.parse(copilotAdapterFixture()) as Record<string, unknown>;
+    adapter.version = 2;
+    expect(validateCopilotAdapter(JSON.stringify(adapter))).toEqual(['Copilot adapter must declare "version": 1.']);
+  });
+
+  test('a Copilot project fails when a shared hook lost the double-run guard', () => {
+    const root = contractFixture();
+    write(root, '.agents/project.yaml', 'harnesses: [copilot]\n');
+    write(root, '.agents/hooks/doc-contracts.mjs', '// no guard\n');
+    expect(validateHookCompatibility(root, ['copilot'])).toEqual([expect.stringContaining('doc-contracts.mjs must carry the Copilot double-run guard')]);
+  });
+
+  test('a Copilot project fails when secret-block.mjs is missing', () => {
+    const root = contractFixture();
+    rmSync(join(root, '.agents/hooks/secret-block.mjs'));
+    expect(validateHookCompatibility(root, ['copilot'])).toContain('Hook compatibility file missing: .agents/hooks/secret-block.mjs');
+  });
+
+  test.skipIf(!HAS_COPILOT_ADAPTER)('the real Copilot adapter meets that contract', () => {
+    expect(validateCopilotAdapter(readFileSync(join(REPO_ROOT, COPILOT_ADAPTER), 'utf8'))).toEqual([]);
+  });
+
+  test.skipIf(!HAS_COPILOT_MCP)('the real Copilot registry holds parity with .mcp.json and writes "tools" on every server', () => {
+    const root = contractFixture();
+    copyFromRepo(root, '.github/mcp.json');
+    expect(validateMcpParity(root)).toEqual([]);
+    const real = JSON.parse(readFileSync(join(REPO_ROOT, '.github/mcp.json'), 'utf8')) as { mcpServers: Record<string, { type?: string, tools?: string[] }> };
+    for (const server of Object.values(real.mcpServers)) {
+      expect(server.tools).toEqual(['*']);
+      expect(server.type).toBe('local');
+    }
+  });
+
   test('missingHarnessFiles names only what a sync can bring', () => {
     expect(missingHarnessFiles([
       'Hook compatibility file missing: .pi/extensions/agentic-qa.js',
@@ -2131,6 +2425,7 @@ describe('one-harness projects (ADR-0012)', () => {
   test('the Pi adapter contract names what it depends on', () => {
     expect(validatePiAdapter(PI_ADAPTER_FIXTURE)).toEqual([]);
     expect(validatePiAdapter('export default () => {};\n')).toHaveLength(6);
+    expect(validatePiAdapter(PI_ADAPTER_FIXTURE.replace('secret-block.mjs', 'elsewhere.mjs'))).toHaveLength(1);
   });
 
   test.skipIf(!HAS_PI_ADAPTER)('the real Pi adapter meets that contract', () => {
@@ -2145,7 +2440,7 @@ describe('one-harness projects (ADR-0012)', () => {
 
     const result = checkAgentCompatibility(root, 'linux');
     expect(result.ok).toBe(false);
-    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi']);
+    expect(result.harnesses).toEqual(['claude', 'opencode', 'codex', 'pi', 'antigravity', 'copilot']);
     expect(result.errors).toContain('Hook compatibility file missing: .codex/hooks.json');
     expect(result.errors).toContain('MCP config missing for codex: .codex/config.toml (the boilerplate checks every harness)');
   });
@@ -2207,7 +2502,7 @@ describe('compatibility report grouping', () => {
       'Command shadows skill x: .claude/commands/x.md; a command with a skill\'s name hides the skill\'s instructions',
       'Claude skills alias missing: .claude/skills',
       'codex hook command must be exactly: node x',
-      'CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.',
+      'CLAUDE.md hides AGENTS.md: Claude Code reads a CLAUDE.md instead of AGENTS.md when one exists.',
       'MCP tavily present in opencode only: declare it in .mcp.json or remove it from opencode.jsonc',
       'eslint.config.js does not wire KATA_IMPORT_ALIASES from eslint.config.base.js: the rule ships but enforces nothing. Add it to the import and to the antfu(...) call.',
     ]);

@@ -2,7 +2,7 @@
 name: evidence-artifact
 description: "Builds a ticket's test evidence into one private claude.ai page (an Artifact) from a JSON evidence pack. Use when recording proof during sprint-testing Stage 2; building and publishing the evidence page in Stage 3 or when filing a bug; retesting (same URL, new round); handing exploratory evidence to a person. Not for the bug issue itself (sprint-testing) or a lone annotated PNG (bug-screenshot-annotation)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 metadata:
   kind: workflow
 ---

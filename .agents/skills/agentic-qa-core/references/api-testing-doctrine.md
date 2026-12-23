@@ -141,7 +141,7 @@ The OpenAPI MCP (its `--tools` mode is pinned in `.mcp.json`) exposes `list-api-
 - Keep the token in `.auth/` (gitignored). Never hardcode or paste a raw token into a command, artifact, commit or chat.
 - Never write the token back into `.env` or inject it into an MCP.
 - Never obtain a token around the login: no service-role or admin key, no admin user-management API, no locally signed JWT, no token copied from a database session table. Seeding test data through the API is fine; the identity is not seeded (`browser-sessions.md` §4).
-- Never "fix" an expired JWT by editing `.mcp.json` (or `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`). The MCP holds no credential by design. `bun run api:login` refreshes a stale token into `.auth/tokens.env`, and nothing else does.
+- Never "fix" an expired JWT by editing `.mcp.json` (or `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.github/mcp.json`, `.agents/mcp_config.json`). The MCP holds no credential by design. `bun run api:login` refreshes a stale token into `.auth/tokens.env`, and nothing else does.
 - Check for dev/target schema drift before reporting a schema-vs-target mismatch as a bug.
 
 ---

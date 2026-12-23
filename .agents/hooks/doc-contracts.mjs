@@ -173,15 +173,58 @@ function readStdin() {
   catch { return {}; }
 }
 
+const COPILOT_ADAPTER_FILE = '.github/hooks/agentic-qa.json';
+
+function flagValue(argv, name) {
+  const at = argv.indexOf(`--${name}`);
+  return at !== -1 && typeof argv[at + 1] === 'string' && !argv[at + 1].startsWith('--') ? argv[at + 1] : '';
+}
+
+function textOf(value) {
+  return typeof value === 'string' ? value : '';
+}
+
+/** Copilot CLI also runs `.claude/settings.json` hooks with no `--harness`, and (measured on 1.0.129) with its own camelCase payload: the Copilot adapter already speaks, so this run prints nothing. Same rule as `personality-reinject.mjs`. */
+export function isCopilotRunningClaudeRegistration({ argv = process.argv.slice(2), env = process.env, input = {}, cwd = process.cwd() } = {}) {
+  if (flagValue(argv, 'harness')) { return false; }
+  const snakeCase = textOf(input.session_id) !== '' || textOf(input.hook_event_name) !== '';
+  const camelCase = !snakeCase && textOf(input.sessionId) !== '';
+  if (!snakeCase && !camelCase) { return false; }
+  if (snakeCase && textOf(input.turn_id)) { return false; }
+  if (snakeCase && (env.CLAUDE_PROJECT_DIR || env.CLAUDE_CODE_SESSION_ID || env.CLAUDE_PID)) { return false; }
+  let dir = resolve(textOf(input.cwd) || cwd);
+  for (let depth = 0; depth < 64; depth++) {
+    if (existsSync(join(dir, '.git'))) { return existsSync(join(dir, COPILOT_ADAPTER_FILE)); }
+    const parent = resolve(dir, '..');
+    if (parent === dir) { return false; }
+    dir = parent;
+  }
+  return false;
+}
+
+/** Copilot's `toolArgs` is an object, a JSON string, or the freeform patch text of `apply_patch`. */
+export function copilotToolInput(toolArgs) {
+  if (typeof toolArgs !== 'string') { return toolArgs && typeof toolArgs === 'object' ? toolArgs : {}; }
+  try { return JSON.parse(toolArgs) ?? {}; }
+  catch { return { patch: toolArgs }; }
+}
+
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('doc-contracts.mjs')) {
   const input = readStdin();
-  const rootFlag = process.argv.indexOf('--root');
-  const root = resolve(rootFlag !== -1 ? process.argv[rootFlag + 1] : (process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd()));
-  if (contractsEnforced(root)) {
-    const unique = new Map(docsLines(root, input.tool_input).map(l => [l.label, l]));
-    const lines = filterOncePerSession([...unique.values()], root, input.session_id);
-    if (lines.length > 0) {
-      process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: lines.map(l => l.text).join('\n') } })}\n`);
+  const argv = process.argv.slice(2);
+  const copilot = flagValue(argv, 'harness') === 'copilot';
+  if (copilot || !isCopilotRunningClaudeRegistration({ argv, input })) {
+    const rootFlag = argv.indexOf('--root');
+    const root = resolve(rootFlag !== -1 ? argv[rootFlag + 1] : (process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd()));
+    if (contractsEnforced(root)) {
+      const toolInput = copilot ? copilotToolInput(input.toolArgs) : input.tool_input;
+      const unique = new Map(docsLines(root, toolInput).map(l => [l.label, l]));
+      const lines = filterOncePerSession([...unique.values()], root, copilot ? input.sessionId : input.session_id);
+      if (lines.length > 0) {
+        const context = lines.map(l => l.text).join('\n');
+        const output = copilot ? { additionalContext: context } : { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } };
+        process.stdout.write(`${JSON.stringify(output)}\n`);
+      }
     }
   }
 }

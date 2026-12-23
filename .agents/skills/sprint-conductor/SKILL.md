@@ -2,7 +2,7 @@
 name: sprint-conductor
 description: "Conduct a sprint QA fleet on Orca from the Sprint Board, one sprint-testing worker per ticket. Use when booting the sprint conductor; watching the test environment for arrivals; closing a round; resuming after a reboot. Not for one ticket (sprint-testing) or other fleets (agent-orchestration)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 complementary_categories: [orchestration, issue-tracker, tms]
 metadata:
   kind: workflow

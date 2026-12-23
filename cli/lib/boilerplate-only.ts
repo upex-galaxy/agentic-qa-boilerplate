@@ -34,6 +34,8 @@ export const BOILERPLATE_TEST_PATHS: string[] = [
   'scripts/lib/fixtures/git-policy-plan',
   'scripts/lib/heavy-e2e.ts',
   'scripts/lib/ui-up-transcript.ts',
+  'scripts/mcp-manifest-check.ts',
+  'scripts/mcp-manifest.json',
   'scripts/ui-record-up.ts',
   'scripts/ui-replay.ts',
   'scripts/ui-setup-fixture.ts',

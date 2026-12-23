@@ -95,9 +95,9 @@
               </td>
               <td>
                 <code>SLACK_WEBHOOK_URL</code>, <code>PORTAL_*</code> y <code>R2_*</code> (portal
-                privado, solo en GitHub Actions); <code>SLACK_MCP_*</code> (el bot de Slack, solo si
-                el proyecto lo usa). La búsqueda web, Postman y los logins de <code>acli</code> o
-                <code>resend</code> no son variables de este archivo.
+                privado, solo en GitHub Actions). La búsqueda web, Postman, Atlassian (MCP remoto
+                con OAuth) y los logins de <code>acli</code> o <code>resend</code> no son variables
+                de este archivo.
               </td>
               <td>Una fila informativa. Nunca un bloqueo.</td>
             </tr>
@@ -207,7 +207,8 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
         escritorio o un worker lanzado de forma nativa no trae variables en su entorno. Por eso
         todos los harnesses leen igual: cada MCP que necesita valores de <code>.env</code> arranca
         con el mismo loader delante, en <code>.mcp.json</code>, <code>opencode.jsonc</code>,
-        <code>.codex/config.toml</code> y <code>.pi/mcp.json</code>.
+        <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>,
+        <code>.agents/mcp_config.json</code> y <code>.github/mcp.json</code>.
       </p>
       <pre
         data-lang="bash"
@@ -264,11 +265,11 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
         <code>bun run harness:env</code> dejó copias en el bloque <code>env</code> de
         <code>.claude/settings.local.json</code> o en <code>.auth/opencode/</code>, el comando de
         ahora las retira y <code>setup:doctor</code> las reporta. En Windows es igual: abres
-        <code>claude</code>, <code>opencode</code>, <code>codex</code> o <code>pi</code> (o su app
-        de escritorio) y cada MCP lee <code>.env</code> por su cuenta. Ningún secreto se exporta a
-        tu shell: los scripts de Bun (<code>bun run jira:*</code>, <code>bun run api:login</code>,
-        <code>bun xray</code>) leen <code>.env</code> con su propio autoload y <code>acli</code> usa
-        su login guardado.
+        <code>claude</code>, <code>opencode</code>, <code>codex</code>, <code>pi</code> o
+        <code>copilot</code> (o su app de escritorio) y cada MCP lee <code>.env</code> por su
+        cuenta. Ningún secreto se exporta a tu shell: los scripts de Bun (<code>bun run jira:*</code
+        >, <code>bun run api:login</code>, <code>bun xray</code>) leen <code>.env</code> con su
+        propio autoload y <code>acli</code> usa su login guardado.
       </p>
 
       <h2 id="punto-de-uso">Validar en el punto de uso</h2>
@@ -310,9 +311,10 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
       <p>
         El principio: un server remoto cuyo único contenido del lado del proyecto era una API key es
         asunto del harness, no del repo. Solo los servers locales (stdio) viven en
-        <code>.mcp.json</code>, <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y
-        <code>.pi/mcp.json</code>. El navegador no es un MCP: toda la automatización de navegador
-        pasa por <code>/playwright-cli</code>.
+        <code>.mcp.json</code>, <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
+        <code>.pi/mcp.json</code>, <code>.agents/mcp_config.json</code> y
+        <code>.github/mcp.json</code>. El navegador no es un MCP: toda la automatización de
+        navegador pasa por <code>/playwright-cli</code>.
       </p>
       <div class="table-wrap">
         <table>
@@ -327,8 +329,9 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
             <tr>
               <td>
                 Los servers locales: los que declara <code>.mcp.json</code> (con sus espejos en
-                <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y
-                <code>.pi/mcp.json</code>)
+                <code>opencode.jsonc</code>, <code>.codex/config.toml</code>,
+                <code>.pi/mcp.json</code>, <code>.agents/mcp_config.json</code> y
+                <code>.github/mcp.json</code>)
               </td>
               <td>
                 En el proyecto. Las variables que lee cada uno, y su alcance, están en
@@ -406,6 +409,24 @@ bun run vars:schema:check      # el core está al día, todo secreto es @sensiti
               <td>Pi</td>
               <td><code>~/.pi/agent/mcp.json</code></td>
               <td><code>pi mcp add</code>. Los conectores de claude.ai no existen en Pi.</td>
+            </tr>
+            <tr>
+              <td>Antigravity</td>
+              <td><code>~/.gemini/config/mcp_config.json</code></td>
+              <td>
+                <code>agy mcp add</code>, o editar el archivo (clave <code>mcpServers</code>; un
+                server remoto va en <code>serverUrl</code>). Los conectores de claude.ai no existen
+                en Antigravity.
+              </td>
+            </tr>
+            <tr>
+              <td>Copilot CLI</td>
+              <td><code>~/.copilot/mcp-config.json</code></td>
+              <td>
+                <code>copilot mcp add</code> (o <code>/mcp add</code> dentro de la sesión). Cada
+                servidor lleva <code>"tools": ["*"]</code>. Los conectores de claude.ai no existen
+                en Copilot CLI.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -494,9 +515,15 @@ bun run setup:doctor --json   # env_var_scopes[] y harness_level_mcps para un ag
         (<code>.pi/extensions/agentic-qa.js</code>) rechaza la lectura directa de
         <code>.env*</code> (no de <code>.env.example</code> ni de los schemas), de
         <code>.auth/**</code> y de <code>.claude/settings.local.json</code>, y los comandos tipo
-        <code>printenv</code>. Es un cinturón de seguridad: variantes por shell como
-        <code>cat .env</code> pasan, los hijos en segundo plano de <code>pi-subagents</code> no se
-        probaron, y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene. El
+        <code>printenv</code>. Es un cinturón de seguridad: también rechaza los comandos de shell
+        que leen un archivo secreto (<code>cat .env</code>), pero no los que llegan a él sin
+        escribir su nombre; los hijos en segundo plano de <code>pi-subagents</code> no se probaron,
+        y solo existe donde el adaptador carga: una sesión sin confianza no lo tiene. Antigravity
+        tampoco admite una lista de denegados en el repo (los permisos viven solo en
+        <code>~/.gemini/antigravity-cli/settings.json</code>): su hook <code>PreToolUse</code>
+        (<code>.agents/hooks.json</code>) aplica el mismo rechazo, con el mismo límite de cinturón
+        de seguridad. Copilot CLI tampoco tiene configuración de denegados: su hook
+        <code>preToolUse</code> (<code>.github/hooks/agentic-qa.json</code>) hace lo mismo. El
         detalle completo, con los comandos seguros y qué hacer si un valor se filtra, está en
         <code>.agents/skills/agentic-qa-core/references/secret-hygiene.md</code>.
       </p>

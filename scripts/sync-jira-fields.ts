@@ -162,12 +162,17 @@ interface JiraFieldSchema {
   system?: string
 }
 
-interface JiraField {
+export interface JiraField {
   id: string
   key?: string
   name: string
+  untranslatedName?: string
   custom: boolean
   schema?: JiraFieldSchema
+  scope?: {
+    type?: string
+    project?: { id?: string }
+  }
 }
 
 interface JiraFieldContext {
@@ -185,7 +190,7 @@ interface JiraFieldContextResponse {
   total?: number
 }
 
-interface JiraFieldOption {
+export interface JiraFieldOption {
   id: string
   value: string
   disabled?: boolean
@@ -203,7 +208,7 @@ interface JiraFieldOptionResponse {
  * Nested option shape for cascading-select (`option-with-child`) fields.
  * Each parent slug maps to its option id plus a flat map of child slug → child id.
  */
-interface NestedOptionEntry {
+export interface NestedOptionEntry {
   id: string
   children: Record<string, string>
 }
@@ -224,6 +229,7 @@ interface JiraFieldEntry {
   system?: true
   /** Plugin namespace for system-managed fields, e.g. `com.pyxis.greenhopper.jira`. */
   provider?: string
+  scope?: { type: string, project_id?: string }
 }
 
 type JiraFieldsOutput = Record<string, JiraFieldEntry>;
@@ -557,35 +563,73 @@ async function fetchFieldOptions(
   return all;
 }
 
-/**
- * Fetch child options of a single parent option in a cascading-select
- * (`option-with-child`) field. Endpoint mirrors `fetchFieldOptions` but
- * scopes the request to a specific parent option id.
- */
-async function fetchChildOptions(
-  config: Config,
-  fieldId: string,
-  contextId: string,
-  parentOptionId: string,
-): Promise<JiraFieldOption[]> {
-  const all: JiraFieldOption[] = [];
-  let startAt = 0;
-  const maxResults = 100;
-  let hasMore = true;
-  while (hasMore) {
-    const resp = await jiraFetch<JiraFieldOptionResponse>(
-      config,
-      `/rest/api/3/field/${fieldId}/context/${contextId}/option/${parentOptionId}/option?startAt=${startAt}&maxResults=${maxResults}`,
-    );
-    all.push(...(resp.values ?? []));
-    if (resp.isLast || !resp.values || resp.values.length < maxResults) {
-      hasMore = false;
-    }
-    else {
-      startAt += resp.values.length;
-    }
+export function canonicalFieldName(field: Pick<JiraField, 'name' | 'untranslatedName'>): string {
+  const untranslated = field.untranslatedName?.trim();
+  return untranslated || field.name;
+}
+
+export function shouldSkipProjectScopedField(
+  field: Pick<JiraField, 'scope'>,
+  baseSlug: string,
+  declaredSlugs: Set<string>,
+): boolean {
+  return field.scope?.type === 'PROJECT' && !declaredSlugs.has(baseSlug);
+}
+
+export function isNonFatalContextError(status: number | undefined): boolean {
+  return status === 400 || status === 403 || status === 404;
+}
+
+export function buildCascadingOptionMap(options: JiraFieldOption[]): {
+  nested: Record<string, NestedOptionEntry>
+  parentCount: number
+  childCount: number
+} {
+  const parents = options.filter(o => !o.optionId);
+  const childrenByParent = new Map<string, JiraFieldOption[]>();
+  for (const opt of options) {
+    if (!opt.optionId) { continue; }
+    const list = childrenByParent.get(opt.optionId) ?? [];
+    list.push(opt);
+    childrenByParent.set(opt.optionId, list);
   }
-  return all;
+
+  const nestedMap: Record<string, NestedOptionEntry> = {};
+  const seenParents = new Map<string, number>();
+  let childCount = 0;
+
+  for (const parent of parents) {
+    const baseParent = slugify(parent.value);
+    if (!baseParent) { continue; }
+    const seenCount = (seenParents.get(baseParent) ?? 0) + 1;
+    seenParents.set(baseParent, seenCount);
+    const parentKey = seenCount === 1 ? baseParent : `${baseParent}_${seenCount}`;
+
+    const children = childrenByParent.get(parent.id) ?? [];
+    const childMap: Record<string, string> = {};
+    const seenChildren = new Map<string, number>();
+    for (const child of children) {
+      const baseChild = slugify(child.value);
+      if (!baseChild) { continue; }
+      const seenChildCount = (seenChildren.get(baseChild) ?? 0) + 1;
+      seenChildren.set(baseChild, seenChildCount);
+      const childKey = seenChildCount === 1 ? baseChild : `${baseChild}_${seenChildCount}`;
+      childMap[childKey] = child.id;
+    }
+    const sortedChildren: Record<string, string> = {};
+    for (const k of Object.keys(childMap).sort()) {
+      sortedChildren[k] = childMap[k]!;
+    }
+    nestedMap[parentKey] = { id: parent.id, children: sortedChildren };
+    childCount += children.length;
+  }
+
+  const sortedNested: Record<string, NestedOptionEntry> = {};
+  for (const k of Object.keys(nestedMap).sort()) {
+    sortedNested[k] = nestedMap[k]!;
+  }
+
+  return { nested: sortedNested, parentCount: parents.length, childCount };
 }
 
 // ============================================================================
@@ -808,18 +852,24 @@ async function buildFieldsOutput(
   }> = [];
 
   let skippedPluginDebris = 0;
+  let skippedProjectScoped = 0;
   for (const field of fields) {
+    const fieldName = canonicalFieldName(field);
     // Skip `(migrated …)` plugin-debris fields. These are snapshots left behind
     // by a Jira plugin migration (e.g. the Jira Cloud Service Desk migrator)
     // and are not real methodology surface. Including them causes spurious
     // slug collisions with the live field of the same name once parenthetical
     // decorators are stripped from slugify (see `slugify()` header).
-    if (/\(\s*migrated\b[^)]*\)/i.test(field.name)) {
+    if (/\(\s*migrated\b[^)]*\)/i.test(fieldName)) {
       continue;
     }
-    const baseSlug = slugify(field.name);
+    const baseSlug = slugify(fieldName);
     if (!baseSlug) {
-      log.warn(`Field "${field.name}" (${field.id}) slugified to empty string — skipping.`);
+      log.warn(`Field "${fieldName}" (${field.id}) slugified to empty string — skipping.`);
+      continue;
+    }
+    if (shouldSkipProjectScopedField(field, baseSlug, declaredSlugs)) {
+      skippedProjectScoped++;
       continue;
     }
     // Compute ownership + type EARLY so the plugin-managed skip can short-circuit
@@ -892,6 +942,7 @@ async function buildFieldsOutput(
   const output: JiraFieldsOutput = {};
   const stats: Record<string, number> = {};
   let totalOptions = 0;
+  const forbiddenContextFields: string[] = [];
 
   for (const { field, slug, type, hasOptions, userManaged, provider } of slugged) {
     stats[type] = (stats[type] ?? 0) + 1;
@@ -899,7 +950,7 @@ async function buildFieldsOutput(
     const entry: JiraFieldEntry = {
       id: field.id,
       type,
-      name: field.name,
+      name: canonicalFieldName(field),
     };
 
     if (hasOptions) {
@@ -926,47 +977,14 @@ async function buildFieldsOutput(
               ?? contexts[0];
 
           if (type === 'option-with-child') {
-            // Cascading select: fetch parent options, then each parent's
-            // children. Persist as parentSlug → { id, children: { childSlug: id } }.
-            const parents = await fetchFieldOptions(config, field.id, ctx.id);
-            const nestedMap: Record<string, NestedOptionEntry> = {};
-            const seenParents = new Map<string, number>();
-            let childTotal = 0;
-            for (const parent of parents) {
-              const baseParent = slugify(parent.value);
-              if (!baseParent) { continue; }
-              const seenCount = (seenParents.get(baseParent) ?? 0) + 1;
-              seenParents.set(baseParent, seenCount);
-              const parentKey = seenCount === 1 ? baseParent : `${baseParent}_${seenCount}`;
-
-              const children = await fetchChildOptions(config, field.id, ctx.id, parent.id);
-              const childMap: Record<string, string> = {};
-              const seenChildren = new Map<string, number>();
-              for (const child of children) {
-                const baseChild = slugify(child.value);
-                if (!baseChild) { continue; }
-                const seenChildCount = (seenChildren.get(baseChild) ?? 0) + 1;
-                seenChildren.set(baseChild, seenChildCount);
-                const childKey = seenChildCount === 1 ? baseChild : `${baseChild}_${seenChildCount}`;
-                childMap[childKey] = child.id;
-              }
-              const sortedChildren: Record<string, string> = {};
-              for (const k of Object.keys(childMap).sort()) {
-                sortedChildren[k] = childMap[k]!;
-              }
-              nestedMap[parentKey] = { id: parent.id, children: sortedChildren };
-              childTotal += children.length;
-            }
-            const sortedNested: Record<string, NestedOptionEntry> = {};
-            for (const k of Object.keys(nestedMap).sort()) {
-              sortedNested[k] = nestedMap[k]!;
-            }
-            entry.options = sortedNested;
-            totalOptions += parents.length + childTotal;
+            const rawOptions = await fetchFieldOptions(config, field.id, ctx.id);
+            const { nested, parentCount, childCount } = buildCascadingOptionMap(rawOptions);
+            entry.options = nested;
+            totalOptions += parentCount + childCount;
             if (flags.verbose) {
-              log.dim(`  ${slug}: ${parents.length} parent option(s), ${childTotal} child option(s)`);
+              log.dim(`  ${slug}: ${parentCount} parent option(s), ${childCount} child option(s)`);
             }
-            if (parents.length === 0 && declaredSlugs.has(slug)) {
+            if (parentCount === 0 && declaredSlugs.has(slug)) {
               log.warn(`${slug} (${field.id}): declared in jira-required.yaml but cascading-select context has zero parent options.`);
             }
           }
@@ -998,8 +1016,14 @@ async function buildFieldsOutput(
       }
       catch (e) {
         const status = (e as { status?: number }).status;
-        if (status === 404 || status === 400) {
-          log.warn(`Could not fetch options for "${field.name}" (${field.id}): ${(e as Error).message.split('—')[0]?.trim() ?? 'unknown'}. Continuing.`);
+        if (isNonFatalContextError(status)) {
+          if (status === 403) {
+            forbiddenContextFields.push(slug);
+            log.warn(`403 Forbidden fetching contexts/options for "${entry.name}" (${field.id}) — requires global Jira ADMINISTER permission. Leaving options={}.`);
+          }
+          else {
+            log.warn(`Could not fetch options for "${entry.name}" (${field.id}): ${(e as Error).message.split('—')[0]?.trim() ?? 'unknown'}. Continuing.`);
+          }
           if (declaredSlugs.has(slug)) {
             log.warn(`${slug} (${field.id}): declared in jira-required.yaml but options fetch failed — options map will be empty.`);
           }
@@ -1026,6 +1050,13 @@ async function buildFieldsOutput(
       entry.provider = provider;
     }
 
+    if (field.scope?.type === 'PROJECT') {
+      entry.scope = {
+        type: field.scope.type,
+        ...(field.scope.project?.id ? { project_id: field.scope.project.id } : {}),
+      };
+    }
+
     output[slug] = entry;
   }
 
@@ -1037,6 +1068,12 @@ async function buildFieldsOutput(
 
   if (skippedPluginDebris > 0) {
     log.info(`Skipped ${skippedPluginDebris} plugin-managed field(s) not declared in jira-required.yaml (see ALWAYS_KEEP_PLUGIN_PROVIDERS for which plugin providers stay sync'd).`);
+  }
+  if (skippedProjectScoped > 0) {
+    log.info(`Skipped ${skippedProjectScoped} team-managed project-scoped field(s) not declared in jira-required.yaml.`);
+  }
+  if (forbiddenContextFields.length > 0) {
+    log.warn(`Field context/option endpoints returned 403 for ${forbiddenContextFields.length} field(s) (${forbiddenContextFields.join(', ')}) — global Jira ADMINISTER permission is required to populate option maps.`);
   }
   return { output: sortedOutput, stats, totalOptions, collisions: collisionGroups };
 }
@@ -1437,7 +1474,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e) => {
-  log.error((e as Error).message);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((e) => {
+    log.error((e as Error).message);
+    process.exit(1);
+  });
+}

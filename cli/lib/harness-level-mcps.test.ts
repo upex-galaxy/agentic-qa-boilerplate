@@ -77,11 +77,26 @@ describe('readUserLevelMcpServers', () => {
     expect(readUserLevelMcpServers(home, { ...ENV, PI_CODING_AGENT_DIR: elsewhere }).pi).toEqual(['mcp.tavily.com', 'tavily']);
   });
 
+  test('reads Antigravity from ~/.gemini/config/mcp_config.json, by id and by serverUrl host', () => {
+    const home = fakeHome();
+    mkdirSync(join(home, '.gemini', 'config'), { recursive: true });
+    writeFileSync(join(home, '.gemini', 'config', 'mcp_config.json'), JSON.stringify({ mcpServers: { exa: { serverUrl: 'https://mcp.exa.ai/mcp' }, local: { command: 'x' } } }));
+    expect(readUserLevelMcpServers(home, ENV).antigravity).toEqual(['exa', 'local', 'mcp.exa.ai']);
+    expect(userLevelConfigPaths(home, ENV).antigravity).toEqual([join(home, '.gemini', 'config', 'mcp_config.json')]);
+  });
+
+  test('reads Copilot CLI\'s user-level registry, ~/.copilot/mcp-config.json', () => {
+    const home = fakeHome();
+    mkdirSync(join(home, '.copilot'), { recursive: true });
+    writeFileSync(join(home, '.copilot', 'mcp-config.json'), JSON.stringify({ mcpServers: { exa: { type: 'http', url: 'https://mcp.exa.ai/mcp', tools: ['*'] } } }));
+    expect(readUserLevelMcpServers(home, ENV).copilot).toEqual(['exa', 'mcp.exa.ai']);
+  });
+
   test('an absent or unparseable file contributes nothing and never throws', () => {
     const home = fakeHome();
     writeFileSync(join(home, '.claude.json'), '{ not json');
     const servers = readUserLevelMcpServers(home, ENV);
-    expect(servers).toEqual({ claude: [], opencode: [], codex: [], pi: [], sources: [] });
+    expect(servers).toEqual({ claude: [], opencode: [], codex: [], pi: [], antigravity: [], copilot: [], sources: [] });
   });
 });
 
@@ -89,19 +104,21 @@ describe('classifyHarnessLevelMcp', () => {
   const tavily = HARNESS_LEVEL_MCPS.find(m => m.id === 'tavily')!;
 
   test('a hit by id or by url host is "provided elsewhere" naming the harness', () => {
-    const byId = classifyHarnessLevelMcp(tavily, { claude: ['tavily'], opencode: [], codex: [], pi: [] });
+    const byId = classifyHarnessLevelMcp(tavily, { claude: ['tavily'], opencode: [], codex: [], pi: [], antigravity: [], copilot: [] });
     expect(byId.state).toBe('provided elsewhere');
     expect(byId.hosts).toEqual(['claude']);
-    const byHost = classifyHarnessLevelMcp(tavily, { claude: [], opencode: [], codex: ['mcp.tavily.com', 'websearch'], pi: [] });
+    const byHost = classifyHarnessLevelMcp(tavily, { claude: [], opencode: [], codex: ['mcp.tavily.com', 'websearch'], pi: [], antigravity: [], copilot: [] });
     expect(byHost.hosts).toEqual(['codex']);
   });
 
   test('no hit is "not detectable", never "missing", and says how to connect it per host', () => {
-    const verdict = classifyHarnessLevelMcp(tavily, { claude: [], opencode: [], codex: [], pi: [] });
+    const verdict = classifyHarnessLevelMcp(tavily, { claude: [], opencode: [], codex: [], pi: [], antigravity: [], copilot: [] });
     expect(verdict.state).toBe('not detectable');
     expect(verdict.hosts).toEqual([]);
     expect(verdict.detail).toContain('claude.ai connector');
     expect(verdict.detail).toContain('~/.codex/config.toml');
+    expect(verdict.detail).toContain('~/.gemini/config/mcp_config.json');
+    expect(verdict.detail).toContain('~/.copilot/mcp-config.json');
     expect(verdict.detail).not.toContain('missing');
   });
 });

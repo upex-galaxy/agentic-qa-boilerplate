@@ -2,6 +2,7 @@
 
 > Cited by: the failure / blocker path of every workflow skill, and by `skill-refinement-protocol.md` §4 (a refinement whose target skill is synced from upstream).
 > The session drafts and the owner files. Filing is an outward-facing write on a public repository and the one moment a consumer's data can leak, so a session never files on its own.
+> This file covers creating an issue. Attending one (telling the author it is being worked, the status labels, the PR link, closing it on merge) is the `issue-attention` skill, which reuses the §3 redaction rules for every comment it posts.
 
 ---
 

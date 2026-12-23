@@ -1,0 +1,52 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "bun",
+      "args": ["x", "-y", "@upstash/context7-mcp@4.0.3"]
+    },
+    "dbhub": {
+      "command": "bun",
+      "args": [
+        "x",
+        "-p",
+        "varlock@1.20.0",
+        "varlock",
+        "run",
+        "--no-redact-stdout",
+        "--inject",
+        "vars",
+        "--filter",
+        "DBHUB_TYPE,DBHUB_HOST,DBHUB_PORT,DBHUB_DATABASE,DBHUB_USER,DBHUB_PASSWORD",
+        "--",
+        "bun",
+        "x",
+        "-y",
+        "@bytebase/dbhub@2.1.0",
+        "--config",
+        "dbhub.toml"
+      ]
+    },
+    "openapi": {
+      "command": "bun",
+      "args": [
+        "x",
+        "-p",
+        "varlock@1.20.0",
+        "varlock",
+        "run",
+        "--no-redact-stdout",
+        "--inject",
+        "vars",
+        "--filter",
+        "API_BASE_URL,OPENAPI_SPEC_PATH",
+        "--",
+        "bun",
+        "x",
+        "-y",
+        "@ivotoby/openapi-mcp-server@1.16.1",
+        "--tools",
+        "dynamic"
+      ]
+    }
+  }
+}

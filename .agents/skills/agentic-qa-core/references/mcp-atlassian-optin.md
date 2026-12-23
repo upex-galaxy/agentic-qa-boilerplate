@@ -29,7 +29,7 @@ config. `bun run setup:doctor` cannot see a stale value inside an MCP config.
 ## Enable it on every host, in one change
 
 The parity check (below) fails when a server exists in one host only, so the block goes into
-`.mcp.json`, `opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` together. Replace
+`.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` together. Replace
 `https://your-site.atlassian.net` with the output of `bun run --silent jira:url`.
 
 Every host starts the server through the same `.env` loader the shipped servers use
@@ -99,6 +99,10 @@ JIRA_URL = "https://your-site.atlassian.net"
 
 **Pi** (`.pi/mcp.json`). Same launch line, and the entry carries `exposure: "deferred"` like every other server in that file; copy the shape of a shipped entry there.
 
+**Antigravity** (`.agents/mcp_config.json`). Same launch line under `mcpServers`, with no `type` key; copy the shape of a shipped entry there.
+
+**Copilot CLI** (`.github/mcp.json`, inside `mcpServers`). Same launch line as Claude Code's, plus `"type": "local"` and `"tools": ["*"]`; copy the shape of a shipped entry there.
+
 Copy the `varlock@<pin>` from the shipped servers in the same file rather than from this page: it
 tracks the `varlock` devDependency. On Windows, where there is no `sh`, add `JIRA_USERNAME` /
 `JIRA_API_TOKEN` to the schema and `.env` under those names and filter on them with
@@ -114,7 +118,7 @@ Rule #10). Verify with `bun run agents:compat:check`.
 ## MCP parity contract
 
 `bun run agents:compat:check` (in `repo:check` and pre-push) normalises `.mcp.json`,
-`opencode.jsonc`, `.codex/config.toml` and `.pi/mcp.json` into one shape (transport, command, args, url, `.env`
+`opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` and `.github/mcp.json` into one shape (transport, command, args, url, `.env`
 dependencies, literal env, enabled) and compares them. The canonical server set is whatever
 `.mcp.json` declares; a server missing from another host, or present in one host only, fails
 naming the server and the host.

@@ -6,7 +6,7 @@
     <title>Harness engineering</title>
     <meta
       name="description"
-      content="Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex y Pi, y qué gates impiden que se desincronice."
+      content="Qué es un harness (instrucciones, hooks, skills, MCP, memoria y gates alrededor del modelo), cómo este repo mantiene un solo cuerpo de instrucciones para Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI, y qué gates impiden que se desincronice."
     />
     <meta name="docs-order" content="30" />
     <link rel="stylesheet" href="../../assets/docs.css" />
@@ -34,7 +34,8 @@
         <div class="meta-row">
           <span class="badge accent">Fundamentos</span><span class="badge">Claude Code</span
           ><span class="badge">OpenCode</span><span class="badge">Codex</span
-          ><span class="badge">Pi</span>
+          ><span class="badge">Pi</span><span class="badge">Antigravity</span
+          ><span class="badge">Copilot CLI</span>
         </div>
       </header>
 
@@ -56,9 +57,9 @@
       <p>
         Un modelo de lenguaje, solo, recibe texto y devuelve texto. Para que lea un repositorio,
         ejecute un comando o cree un issue en Jira necesita una capa que le entregue contexto, le dé
-        herramientas y ponga límites. Esa capa es el harness. Claude Code, OpenCode, Codex y Pi son
-        harnesses: programas que envuelven al modelo, arman lo que ve en cada turno y ejecutan lo
-        que pide.
+        herramientas y ponga límites. Esa capa es el harness. Claude Code, OpenCode, Codex, Pi,
+        Antigravity y GitHub Copilot CLI son harnesses: programas que envuelven al modelo, arman lo
+        que ve en cada turno y ejecutan lo que pide.
       </p>
       <p>
         Harness engineering es el trabajo de diseñar y mantener esa capa para un proyecto concreto.
@@ -130,22 +131,23 @@
 
       <h2 id="una-fuente">Una fuente, adaptadores finos</h2>
       <p>
-        Este repo funciona en Claude Code, OpenCode, Codex y Pi. Un proyecto puede declarar solo los
-        que usa en
+        Este repo funciona en Claude Code, OpenCode, Codex, Pi, Antigravity y GitHub Copilot CLI. Un
+        proyecto puede declarar solo los que usa en
         <code>harnesses:</code> (<code>.agents/project.yaml</code>): los gates revisan solo esos, y
         el boilerplate siempre revisa todos
         (<code>.context/ADR/ADR-0012-declared-harnesses.md</code>,
         <code>.agents/instructions/agent-harnesses.md</code>). La tentación obvia sería mantener una
         copia de todo por harness (un <code>CLAUDE.md</code> con las reglas, otras en la
-        configuración de OpenCode, otras para Codex y para Pi). Cada copia empezaría igual y a las
-        pocas semanas diría algo distinto.
+        configuración de OpenCode, otras para Codex, Pi, Antigravity y GitHub Copilot CLI). Cada
+        copia empezaría igual y a las pocas semanas diría algo distinto.
       </p>
       <p>
         La alternativa es tener un solo cuerpo de instrucciones y skills, y dejar en cada host un
         adaptador mínimo que solo resuelva lo que ese host hace distinto: el formato del archivo de
-        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que OpenCode, Codex y Pi
-        leen de forma nativa; Claude Code lee <code>CLAUDE.md</code>, así que en este repo ese
-        archivo contiene una sola línea, <code>@AGENTS.md</code>, que importa el original.
+        MCP y la API de hooks. <code>AGENTS.md</code> es un formato abierto que todos los harness
+        leen de forma nativa, Claude Code incluido desde la v2.1.277, así que el repo no trae
+        <code>CLAUDE.md</code>: si hubiera uno en el checkout o en una carpeta de arriba, Claude
+        Code lo leería en lugar de <code>AGENTS.md</code>.
       </p>
       <p>
         Ese cuerpo está en capas. <code>AGENTS.md</code> carga en cada sesión y guarda solo lo que
@@ -172,7 +174,8 @@
             <desc id="hx-desc">
               Arriba, la fuente única: AGENTS.md, .agents/skills y el emisor de hooks. En el medio,
               una franja de gates (skills:check, agents:compat:check, docs:check, vars). Abajo, un
-              adaptador fino por host que lleva esa fuente a Claude Code, OpenCode, Codex y Pi.
+              adaptador fino por host que lleva esa fuente a Claude Code, OpenCode, Codex, Pi,
+              Antigravity y GitHub Copilot CLI.
             </desc>
             <defs>
               <marker
@@ -245,7 +248,7 @@
               <line
                 x1="400"
                 y1="196"
-                x2="115"
+                x2="88"
                 y2="246"
                 stroke-width="1.5"
                 marker-end="url(#hx-arrow)"
@@ -254,7 +257,7 @@
               <line
                 x1="400"
                 y1="196"
-                x2="305"
+                x2="244"
                 y2="246"
                 stroke-width="1.5"
                 marker-end="url(#hx-arrow)"
@@ -263,7 +266,7 @@
               <line
                 x1="400"
                 y1="196"
-                x2="495"
+                x2="400"
                 y2="246"
                 stroke-width="1.5"
                 marker-end="url(#hx-arrow)"
@@ -272,60 +275,81 @@
               <line
                 x1="400"
                 y1="196"
-                x2="685"
+                x2="556"
                 y2="246"
                 stroke-width="1.5"
                 marker-end="url(#hx-arrow)"
                 style="stroke: var(--text-2)"
               />
-              <g font-size="12" font-family="var(--font-mono)">
+              <line
+                x1="400"
+                y1="196"
+                x2="712"
+                y2="246"
+                stroke-width="1.5"
+                marker-end="url(#hx-arrow)"
+                style="stroke: var(--text-2)"
+              />
+              <g font-size="10.5" font-family="var(--font-mono)">
                 <rect
-                  x="30"
+                  x="15"
                   y="250"
-                  width="170"
+                  width="146"
                   height="56"
                   rx="6"
                   style="fill: var(--surface-2); stroke: var(--border-strong)"
                 />
-                <text x="115" y="273" text-anchor="middle">CLAUDE.md → @AGENTS.md</text>
-                <text x="115" y="292" text-anchor="middle" style="fill: var(--text-2)">
+                <text x="88" y="273" text-anchor="middle">AGENTS.md (nativo)</text>
+                <text x="88" y="292" text-anchor="middle" style="fill: var(--text-2)">
                   .claude/settings.json
                 </text>
                 <rect
-                  x="220"
+                  x="171"
                   y="250"
-                  width="170"
+                  width="146"
                   height="56"
                   rx="6"
                   style="fill: var(--surface-2); stroke: var(--border-strong)"
                 />
-                <text x="305" y="273" text-anchor="middle">opencode.jsonc</text>
-                <text x="305" y="292" text-anchor="middle" style="fill: var(--text-2)">
+                <text x="244" y="273" text-anchor="middle">opencode.jsonc</text>
+                <text x="244" y="292" text-anchor="middle" style="fill: var(--text-2)">
                   .opencode/plugins/
                 </text>
                 <rect
-                  x="410"
+                  x="327"
                   y="250"
-                  width="170"
+                  width="146"
                   height="56"
                   rx="6"
                   style="fill: var(--surface-2); stroke: var(--border-strong)"
                 />
-                <text x="495" y="273" text-anchor="middle">.codex/config.toml</text>
-                <text x="495" y="292" text-anchor="middle" style="fill: var(--text-2)">
+                <text x="400" y="273" text-anchor="middle">.codex/config.toml</text>
+                <text x="400" y="292" text-anchor="middle" style="fill: var(--text-2)">
                   .codex/hooks.json
                 </text>
                 <rect
-                  x="600"
+                  x="483"
                   y="250"
-                  width="170"
+                  width="146"
                   height="56"
                   rx="6"
                   style="fill: var(--surface-2); stroke: var(--border-strong)"
                 />
-                <text x="685" y="273" text-anchor="middle">.pi/mcp.json</text>
-                <text x="685" y="292" text-anchor="middle" style="fill: var(--text-2)">
+                <text x="556" y="273" text-anchor="middle">.pi/mcp.json</text>
+                <text x="556" y="292" text-anchor="middle" style="fill: var(--text-2)">
                   .pi/extensions/
+                </text>
+                <rect
+                  x="639"
+                  y="250"
+                  width="146"
+                  height="56"
+                  rx="6"
+                  style="fill: var(--surface-2); stroke: var(--border-strong)"
+                />
+                <text x="712" y="273" text-anchor="middle">.github/mcp.json</text>
+                <text x="712" y="292" text-anchor="middle" style="fill: var(--text-2)">
+                  .github/hooks/
                 </text>
               </g>
               <text x="400" y="330" text-anchor="middle" font-size="12" style="fill: var(--text-2)">
@@ -333,49 +357,60 @@
               </text>
               <g font-size="15" font-weight="700">
                 <rect
-                  x="40"
+                  x="15"
                   y="344"
-                  width="150"
+                  width="146"
                   height="40"
                   rx="20"
                   fill="none"
                   stroke-width="2"
                   style="stroke: var(--accent)"
                 />
-                <text x="115" y="369" text-anchor="middle">Claude Code</text>
+                <text x="88" y="369" text-anchor="middle">Claude Code</text>
                 <rect
-                  x="230"
+                  x="171"
                   y="344"
-                  width="150"
+                  width="146"
                   height="40"
                   rx="20"
                   fill="none"
                   stroke-width="2"
                   style="stroke: var(--accent)"
                 />
-                <text x="305" y="369" text-anchor="middle">OpenCode</text>
+                <text x="244" y="369" text-anchor="middle">OpenCode</text>
                 <rect
-                  x="420"
+                  x="327"
                   y="344"
-                  width="150"
+                  width="146"
                   height="40"
                   rx="20"
                   fill="none"
                   stroke-width="2"
                   style="stroke: var(--accent)"
                 />
-                <text x="495" y="369" text-anchor="middle">Codex</text>
+                <text x="400" y="369" text-anchor="middle">Codex</text>
                 <rect
-                  x="610"
+                  x="483"
                   y="344"
-                  width="150"
+                  width="146"
                   height="40"
                   rx="20"
                   fill="none"
                   stroke-width="2"
                   style="stroke: var(--accent)"
                 />
-                <text x="685" y="369" text-anchor="middle">Pi</text>
+                <text x="556" y="369" text-anchor="middle">Pi</text>
+                <rect
+                  x="639"
+                  y="344"
+                  width="146"
+                  height="40"
+                  rx="20"
+                  fill="none"
+                  stroke-width="2"
+                  style="stroke: var(--accent)"
+                />
+                <text x="712" y="369" text-anchor="middle">Copilot CLI</text>
               </g>
             </g>
           </svg>
@@ -428,15 +463,18 @@
               <th>OpenCode</th>
               <th>Codex</th>
               <th>Pi</th>
+              <th>Antigravity</th>
+              <th>Copilot CLI</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>Instrucciones</td>
               <td>
-                <code>CLAUDE.md</code> (generado, importa <code>AGENTS.md</code>), más las secciones
-                de <code>.agents/instructions/</code> a pedido
+                <code>AGENTS.md</code> (nativo, v2.1.277 o posterior), más las secciones de
+                <code>.agents/instructions/</code> a pedido
               </td>
+              <td><code>AGENTS.md</code>, más las secciones a pedido</td>
               <td><code>AGENTS.md</code>, más las secciones a pedido</td>
               <td><code>AGENTS.md</code>, más las secciones a pedido</td>
               <td><code>AGENTS.md</code>, más las secciones a pedido</td>
@@ -447,6 +485,7 @@
               <td><code>.agents/skills/</code></td>
               <td><code>.agents/skills/</code></td>
               <td><code>.agents/skills/</code></td>
+              <td><code>.agents/skills/</code></td>
             </tr>
             <tr>
               <td>Hook</td>
@@ -454,6 +493,8 @@
               <td><code>.opencode/plugins/personality-reinject.js</code></td>
               <td><code>.codex/hooks.json</code></td>
               <td><code>.pi/extensions/agentic-qa.js</code></td>
+              <td><code>.agents/hooks.json</code></td>
+              <td><code>.github/hooks/agentic-qa.json</code></td>
             </tr>
             <tr>
               <td>MCP</td>
@@ -461,6 +502,8 @@
               <td><code>opencode.jsonc</code></td>
               <td><code>.codex/config.toml</code></td>
               <td><code>.pi/mcp.json</code></td>
+              <td><code>.agents/mcp_config.json</code></td>
+              <td><code>.github/mcp.json</code></td>
             </tr>
           </tbody>
         </table>
@@ -485,21 +528,29 @@
         haber leído lo ruteado, le recuerda una sola vez qué falta (<code>ROUTE-PENDING:</code>).
         OpenCode no tiene hooks de comando, así que su plugin importa las mismas funciones y las
         empuja al prompt de sistema, y rutea desde <code>chat.message</code> en OpenCode 1 o desde
-        el hook de sesión <code>prompt</code> en OpenCode 2. Pi usa una sola extensión de JavaScript
-        plano, <code>.pi/extensions/agentic-qa.js</code>, sobre el mismo emisor: da la identidad y
-        las líneas <code>ORCA</code> y <code>ROUTE</code>, re-arma las rutas al compactar, da
+        el hook de sesión <code>prompt</code> en OpenCode 2. Copilot CLI lo corre como hook de
+        comando desde <code>.github/hooks/agentic-qa.json</code>:
+        <code>userPromptSubmitted</code> no puede inyectar nada, así que las líneas
+        <code>ROUTE:</code> viajan en <code>userPromptTransformed</code>, y
+        <code>sessionStart</code> y <code>postToolUse</code> devuelven
+        <code>additionalContext</code>. Pi usa una sola extensión de JavaScript plano,
+        <code>.pi/extensions/agentic-qa.js</code>, sobre el mismo emisor: da la identidad y las
+        líneas <code>ORCA</code> y <code>ROUTE</code>, re-arma las rutas al compactar, da
         <code>ROUTE-PENDING:</code> y le pone nombre a la sesión a partir del token de flota, igual
-        que el hook de Claude Code.
+        que el hook de Claude Code. Antigravity corre el emisor y un bloqueo de secretos como hooks
+        de comando desde <code>.agents/hooks.json</code>: como no tiene un evento de envío de
+        prompt, las líneas <code>ROUTE:</code> viajan en <code>PreInvocation</code> y el emisor
+        nunca repite una en una conversación.
       </p>
       <p>
         Hay un segundo hook, aparte y mucho más chico: <code>.agents/hooks/doc-contracts.mjs</code>.
-        Claude Code y Codex lo corren después de cada edición de archivo (evento
+        Claude Code, Codex y Copilot CLI lo corren después de cada edición de archivo (evento
         <code>PostToolUse</code>). Si la edición cae dentro de una región marcada con
         <code>LINT.IfChange</code>, suma una línea <code>DOCS:</code> con las páginas que describen
         ese código, una vez por sesión. Es el aviso; el gate que lo hace cumplir corre en el
-        pre-push y en CI (ver la tabla de abajo). OpenCode y Pi no lo registran y dependen solo del
-        gate. Vale únicamente en el repo del boilerplate: en un proyecto queda en silencio
-        (ADR-0016).
+        pre-push y en CI (ver la tabla de abajo). OpenCode, Pi y Antigravity no lo registran y
+        dependen solo del gate. Vale únicamente en el repo del boilerplate: en un proyecto queda en
+        silencio (ADR-0016).
       </p>
 
       <h3 id="aliases">Una skill, un modo</h3>
@@ -507,9 +558,10 @@
         No hay archivos de comando. Una skill se invoca por su nombre más un modo: en Claude Code,
         <code>/project-context api</code> o <code>/test-automation explain &lt;target&gt;</code>; en
         OpenCode y Codex, nombrando la skill y el modo en prosa; en Pi,
-        <code>/skill:&lt;nombre&gt; &lt;modo&gt;</code>. El primer token de
-        <code>$ARGUMENTS</code> que coincide con un modo es el modo, y el resto se reenvía; si
-        ninguno coincide, la skill pregunta.
+        <code>/skill:&lt;nombre&gt; &lt;modo&gt;</code>; en Antigravity y Copilot CLI,
+        <code>/&lt;nombre&gt; &lt;modo&gt;</code>. El primer token de <code>$ARGUMENTS</code> que
+        coincide con un modo es el modo, y el resto se reenvía; si ninguno coincide, la skill
+        pregunta.
       </p>
       <p>
         Un comando del proyecto con el mismo nombre que una skill la taparía, así que
@@ -539,10 +591,12 @@
         estado. El adaptador rechaza la lectura directa de <code>.env*</code> (no de
         <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
         <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>. Ese
-        bloqueo es un cinturón de seguridad, no un muro: variantes por shell como
-        <code>cat .env</code> pasan, los hijos en segundo plano de <code>pi-subagents</code> no se
-        probaron, y solo existe donde el adaptador carga: una sesión sin confianza, o una de print o
-        RPC bajo <code>ask</code>, no lo tiene.
+        bloqueo es un cinturón de seguridad, no un muro: los comandos de shell que leen un archivo
+        secreto (<code>cat .env</code>, <code>cp .env /tmp</code>, <code>base64 &lt; .env</code>)
+        también se rechazan, pero un comando que llega al archivo sin escribir su nombre pasa, los
+        hijos en segundo plano de <code>pi-subagents</code> no se probaron, y solo existe donde el
+        adaptador carga: una sesión sin confianza, o una de print o RPC bajo <code>ask</code>, no lo
+        tiene.
       </p>
       <p>
         Pi tampoco trae subagentes, tool de preguntas ni modo plan: el trabajo corre en línea o en
@@ -550,6 +604,74 @@
         de docs al editar; lo cubre el gate del pre-push. Orca lo lanza con
         <code>worker-start --agent pi</code>: el worker arranca con el modelo de su propia
         configuración y el conductor escribe <code>/model</code>.
+      </p>
+
+      <h3 id="antigravity">Antigravity</h3>
+      <p>
+        Antigravity tiene dos archivos propios dentro de <code>.agents/</code>:
+        <code>.agents/mcp_config.json</code> (el registro de MCP, con la misma forma
+        <code>mcpServers</code> que <code>.mcp.json</code>, sin clave <code>type</code>; un servidor
+        remoto va en <code>serverUrl</code>) y <code>.agents/hooks.json</code> (un grupo de hooks de
+        comando, <code>agentic-qa</code>). La detección lee solo esos dos, nunca la carpeta entera.
+        No lee <code>CLAUDE.md</code> ni <code>.claude/</code>. Se abre pelado, <code>agy</code>,
+        nunca dentro de un loader.
+      </p>
+      <p>
+        La CLI pide confiar en el workspace antes de indexarlo, y la App bloquea el MCP y los hooks
+        del workspace hasta entonces; <code>bun run setup:doctor</code> lo reporta aparte de la
+        corrección de los archivos. Un repositorio no puede versionar una lista de denegados para
+        Antigravity (los permisos viven solo en el <code>settings.json</code> del usuario), así que
+        el hook <code>PreToolUse</code> rechaza la lectura directa de <code>.env*</code> (no de
+        <code>.env.example</code> ni de los schemas), de <code>.auth/**</code> y de
+        <code>.claude/settings.local.json</code>, y los comandos tipo <code>printenv</code>. Es un
+        cinturón de seguridad, no un muro: los comandos de shell que leen un archivo secreto (<code
+          >cat .env</code
+        >, <code>cp .env /tmp</code>, <code>base64 &lt; .env</code>) también se rechazan, pero un
+        comando que llega al archivo sin escribir su nombre pasa.
+      </p>
+      <p>
+        No tiene evento de compactación ni un hook de contratos de docs al editar; lo cubre el gate
+        del pre-push. Antigravity Remote no se entrega, y Windows no está verificado. Los hechos son
+        de antigravity.google/docs, revisados el 2026-12-18 y no medidos en vivo.
+      </p>
+
+      <h3 id="copilot">Copilot CLI</h3>
+      <p>
+        Copilot CLI tiene dos archivos propios: <code>.github/mcp.json</code> (el registro de MCP,
+        con la misma forma <code>mcpServers</code> que <code>.mcp.json</code>, las mismas líneas del
+        loader de <code>.env</code> y, en cada servidor, <code>"type": "local"</code> y
+        <code>"tools": ["*"]</code>) y <code>.github/hooks/agentic-qa.json</code> (el adaptador de
+        hooks sobre los emisores compartidos). La detección lee solo esos dos archivos, nunca
+        <code>.github/</code> entero, porque ahí viven los workflows. Lee <code>AGENTS.md</code> y
+        <code>.agents/skills/</code> de forma nativa. Se abre pelado, <code>copilot</code>, nunca
+        dentro de un loader, y se instala con <code>npm install -g @github/copilot</code> (Node
+        22+), <code>brew install --cask copilot-cli</code> o
+        <code>winget install GitHub.Copilot</code>.
+      </p>
+      <p>
+        Primero, la confianza de la carpeta. Copilot la pregunta la primera vez, la guarda en
+        <code>trustedFolders</code> de <code>~/.copilot/config.json</code>, y el MCP del proyecto
+        solo carga en una carpeta de confianza. <code>bun run setup:doctor</code> la lee (solo
+        lectura) y avisa. Para entrar, <code>/login</code> o un token con el permiso "Copilot
+        Requests" en <code>COPILOT_GITHUB_TOKEN</code>, puesto en tu propio shell y nunca en el
+        repo.
+      </p>
+      <p>
+        Dos particularidades. Copilot también corre los hooks de <code>.claude/settings.json</code>,
+        así que los emisores se quedan callados cuando los llama ese registro dentro de un checkout
+        con el adaptador de Copilot (la guarda contra la doble ejecución). Un servidor de la raíz
+        <code>.mcp.json</code> con el mismo nombre puede tener prioridad; da igual, los dos usan el
+        mismo loader.
+      </p>
+      <p>
+        Copilot no tiene configuración de denegados: solo flags y hooks. El hook
+        <code>preToolUse</code> rechaza la lectura directa de secretos, y es un cinturón de
+        seguridad, no un muro: los nombres de sus herramientas internas no están verificados y las
+        variantes por shell pueden pasar. Los hechos de Copilot salen de docs.github.com, revisados
+        el 2026-12-18, y no se midieron en vivo. El agente en la nube de Copilot es otra superficie
+        que el repo no trae: un proyecto que lo quiera agrega
+        <code>.github/workflows/copilot-setup-steps.yml</code> y configura sus servidores MCP en los
+        ajustes del repositorio.
       </p>
 
       <h3 id="cadena">La cadena de <code>repo:check</code></h3>
@@ -589,9 +711,9 @@
               <td><code>agents:compat:check</code></td>
               <td><code>scripts/agent-compatibility.ts</code></td>
               <td>
-                El shim de <code>CLAUDE.md</code>, el alias de skills, los comandos del proyecto que
-                tapan una skill, los adaptadores de hooks y la paridad de servidores MCP entre los
-                formatos de los harnesses en uso
+                Que ningún <code>CLAUDE.md</code> tape a <code>AGENTS.md</code>, el alias de skills,
+                los comandos del proyecto que tapan una skill, los adaptadores de hooks y la paridad
+                de servidores MCP entre los formatos de los harnesses en uso
               </td>
             </tr>
             <tr>
@@ -659,10 +781,12 @@
       <div class="callout warn" id="errores">
         <span class="callout-title">Errores comunes</span>
         <p>
-          <strong>Editar un archivo generado.</strong> <code>CLAUDE.md</code> y
-          <code>.agents/skills/REGISTRY.md</code> son salida de scripts. Escribir reglas en
-          <code>CLAUDE.md</code> rompe <code>agents:compat:check</code>. Edita la fuente y corre
-          <code>bun run agents:compat</code> o <code>bun run skills:registry</code>.
+          <strong>Editar un archivo generado o crear un <code>CLAUDE.md</code>.</strong>
+          <code>.agents/skills/REGISTRY.md</code> es salida de un script: edita la fuente y corre
+          <code>bun run skills:registry</code>. Un <code>CLAUDE.md</code> sin la línea
+          <code>@AGENTS.md</code> hace que Claude Code no lea <code>AGENTS.md</code>, y
+          <code>agents:compat:check</code> falla; las reglas del proyecto van en
+          <code>.agents/instructions/agent-project.md</code>.
         </p>
         <p>
           <strong>Confiar en que el MCP avisa si falta una variable.</strong> Si una variable de
@@ -674,12 +798,12 @@
         </p>
         <p>
           <strong>Exportar una variable del proyecto en tu shell.</strong> El harness se abre tal
-          cual (<code>claude</code>, <code>opencode</code>, <code>codex</code>, <code>pi</code> o su
-          app de escritorio) y cada servidor MCP lee <code>.env</code> por su cuenta. Pero una
-          variable que exportaste tú en el perfil de tu shell gana sobre el archivo en todo lo que
-          arranques desde esa terminal, y un valor viejo ahí tapa el <code>.env</code> corregido sin
-          avisar. <code>bun run vars:env:check</code> te dice cuál (solo el nombre y el largo):
-          quítala del perfil o abre una terminal limpia.
+          cual (<code>claude</code>, <code>opencode</code>, <code>codex</code>, <code>pi</code>,
+          <code>copilot</code> o su app de escritorio) y cada servidor MCP lee <code>.env</code> por
+          su cuenta. Pero una variable que exportaste tú en el perfil de tu shell gana sobre el
+          archivo en todo lo que arranques desde esa terminal, y un valor viejo ahí tapa el
+          <code>.env</code> corregido sin avisar. <code>bun run vars:env:check</code> te dice cuál
+          (solo el nombre y el largo): quítala del perfil o abre una terminal limpia.
         </p>
       </div>
 
@@ -697,11 +821,11 @@
         </li>
         <li>
           <a href="https://agents.md" target="_blank" rel="noopener">AGENTS.md</a>: el formato
-          abierto de instrucciones que leen OpenCode, Codex, Pi y otros agentes.
+          abierto de instrucciones que leen OpenCode, Codex, Pi, Copilot CLI y otros agentes.
         </li>
         <li>
           <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener"
-            >Claude Code: memoria y CLAUDE.md</a
+            >Claude Code: memoria, CLAUDE.md y AGENTS.md</a
           >: cómo carga instrucciones Claude Code, incluidos los imports <code>@path</code>.
         </li>
         <li>

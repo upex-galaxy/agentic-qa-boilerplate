@@ -23,12 +23,30 @@ import type { Stats } from 'node:fs';
 import type { Harness, HarnessSelection } from './harness-selection.ts';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 
-import { isAbsolute, join, normalize, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { validateEslintBlockWiring, validateHookCompatibility, validateMcpParityFindings, validateOxlintWiring } from './agent-compatibility-contracts.ts';
 import { declaredHarnesses, skippedHarnessNotes } from './harness-selection.ts';
 import { readSecretValues, redactAll } from './ui/redaction.ts';
 
+/**
+ * The retired one-line `CLAUDE.md`. Claude Code reads `AGENTS.md` natively
+ * (code.claude.com/docs/en/memory, "AGENTS.md", v2.1.277 or later) when no
+ * `CLAUDE.md` or `CLAUDE.local.md` sits in the working directory or above it,
+ * so the boilerplate ships no `CLAUDE.md`, the updater deletes this exact
+ * shim downstream, and `agents:compat` deletes it on repair. Any other
+ * `CLAUDE.md` is the project's own and is never deleted.
+ */
 export const CLAUDE_INSTRUCTIONS_SHIM = '@AGENTS.md\n';
+
+/** True for the retired shim, whatever its line endings or surrounding whitespace. */
+export function isRetiredClaudeShim(text: string): boolean {
+  return normalizeNewlines(text).trim() === CLAUDE_INSTRUCTIONS_SHIM.trim();
+}
+
+/** True when a `CLAUDE.md` imports `AGENTS.md` on a line of its own, so Claude Code still loads it. */
+export function importsAgentsMd(text: string): boolean {
+  return /^@(?:\.\/)?AGENTS\.md\s*$/m.test(normalizeNewlines(text));
+}
 
 /**
  * Line endings as this module generates them, so a comparison survives a
@@ -81,7 +99,7 @@ export const SKILLS_ALIAS_DEFERRED_MARKER = '.template/upstream-sha/claude-skill
 export interface CompatibilityPaths {
   root: string
   instructions: string
-  claudeShim: string
+  claudeMd: string
   canonicalSkills: string
   claudeSkills: string
 }
@@ -114,7 +132,7 @@ export interface CompatibilityCheck {
   /**
    * `deferred`: absent on purpose until the migration commit (see
    * SKILLS_ALIAS_DEFERRED_MARKER). `not-used`: Claude Code is not a harness
-   * this project uses, so neither the alias nor the `CLAUDE.md` shim is checked.
+   * this project uses, so neither the alias nor `CLAUDE.md` is checked.
    */
   alias: Omit<AliasStatus, 'status'> & { status: 'missing' | 'invalid' | 'valid' | 'deferred' | 'not-used' }
 }
@@ -125,11 +143,11 @@ export type CompatibilityErrorGroup = 'alias' | 'commands' | 'hooks' | 'mcp' | '
 export const COMPATIBILITY_GROUP_ORDER: CompatibilityErrorGroup[] = ['instructions', 'alias', 'commands', 'hooks', 'mcp', 'lint'];
 
 export const COMPATIBILITY_GROUP_LABEL: Record<CompatibilityErrorGroup, string> = {
-  instructions: 'Instructions (AGENTS.md + CLAUDE.md shim, canonical skills)',
+  instructions: 'Instructions (AGENTS.md, no CLAUDE.md hiding it, canonical skills)',
   alias: 'Claude skills alias (.claude/skills)',
   commands: 'Commands shadowing a skill (.claude/commands, .opencode/commands)',
   hooks: 'Hook adapters',
-  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json)',
+  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .agents/mcp_config.json, .github/mcp.json)',
   lint: 'Lint config wiring (eslint.config.js <- eslint.config.base.js, .oxlintrc.json <- .oxlintrc.base.json)',
 };
 
@@ -146,7 +164,7 @@ export function missingHarnessFiles(errors: readonly string[]): string[] {
 export function compatibilityErrorGroup(message: string): CompatibilityErrorGroup {
   // An MCP config error names its file even when the parser's message lacks
   // the word (e.g. a placeholder Codex refuses).
-  if (/\bMCP\b|\.mcp\.json|opencode\.jsonc|\.codex\/config\.toml|\.pi\/mcp\.json/.test(message)) { return 'mcp'; }
+  if (/\bMCP\b|\.mcp\.json|opencode\.jsonc|\.codex\/config\.toml|\.pi\/mcp\.json|\.agents\/mcp_config\.json|\.github\/mcp\.json/.test(message)) { return 'mcp'; }
   if (/command shadows skill/i.test(message)) { return 'commands'; }
   if (/skills alias|\.claude\/skills/i.test(message)) { return 'alias'; }
   if (/hook/i.test(message)) { return 'hooks'; }
@@ -191,7 +209,7 @@ export function compatibilityPaths(root = process.cwd()): CompatibilityPaths {
   return {
     root: resolvedRoot,
     instructions: join(resolvedRoot, 'AGENTS.md'),
-    claudeShim: join(resolvedRoot, 'CLAUDE.md'),
+    claudeMd: join(resolvedRoot, 'CLAUDE.md'),
     canonicalSkills: join(resolvedRoot, '.agents', 'skills'),
     claudeSkills: join(resolvedRoot, '.claude', 'skills'),
   };
@@ -305,30 +323,77 @@ export function isInside(target: string, parent: string): boolean {
 export function validateCanonicalSources(root = process.cwd(), harnesses: readonly Harness[] = declaredHarnesses(root).harnesses): string[] {
   const paths = compatibilityPaths(root);
   try {
-    assertCanonicalSources(paths, harnesses.includes('claude'));
-    return [];
+    assertCanonicalSources(paths);
   }
   catch (error) {
     return [error instanceof Error ? error.message : String(error)];
   }
+  const claudeMd = harnesses.includes('claude') ? claudeMdProblem(paths) : null;
+  return claudeMd ? [claudeMd] : [];
 }
 
-/** `claudeShim`: false when Claude Code is not in use, so `CLAUDE.md` may be absent (ADR-0012). */
-function assertCanonicalSources(paths: CompatibilityPaths, claudeShim = true): void {
+function assertCanonicalSources(paths: CompatibilityPaths): void {
   if (!existsSync(paths.instructions) || !lstatSync(paths.instructions).isFile()) {
     throw new Error(`Canonical instructions missing: ${relative(paths.root, paths.instructions)}`);
   }
   if (!existsSync(paths.canonicalSkills) || !lstatSync(paths.canonicalSkills).isDirectory()) {
     throw new Error(`Canonical skills directory missing: ${relative(paths.root, paths.canonicalSkills)}`);
   }
-  if (!claudeShim) { return; }
-  if (!existsSync(paths.claudeShim) || !lstatSync(paths.claudeShim).isFile()) {
-    throw new Error(`Claude instruction shim missing: ${relative(paths.root, paths.claudeShim)}`);
+}
+
+/**
+ * Why the root `CLAUDE.md` breaks the instructions contract, or null. Absent
+ * is the contract. The retired shim is stale (`agents:compat` deletes it). A
+ * `CLAUDE.md` without an `@AGENTS.md` line makes Claude Code read it INSTEAD
+ * of `AGENTS.md`. One that imports `AGENTS.md` is the project's own choice
+ * (for a Claude Code older than v2.1.277, say) and passes.
+ */
+export function claudeMdProblem(paths: CompatibilityPaths): string | null {
+  if (!existsSync(paths.claudeMd)) { return null; }
+  if (!lstatSync(paths.claudeMd).isFile()) {
+    return 'CLAUDE.md is not a regular file: Claude Code reads AGENTS.md natively, delete CLAUDE.md.';
   }
-  const shim = normalizeNewlines(readFileSync(paths.claudeShim, 'utf8'));
-  if (shim !== CLAUDE_INSTRUCTIONS_SHIM) {
-    throw new Error('CLAUDE.md must contain exactly `@AGENTS.md` followed by one newline.');
+  const text = readFileSync(paths.claudeMd, 'utf8');
+  if (isRetiredClaudeShim(text)) {
+    return 'CLAUDE.md is the retired `@AGENTS.md` shim: Claude Code reads AGENTS.md natively (v2.1.277+). Fix: run `bun run agents:compat`, which deletes it.';
   }
+  if (!importsAgentsMd(text)) {
+    return 'CLAUDE.md hides AGENTS.md: Claude Code reads a CLAUDE.md instead of AGENTS.md when one exists. Move its content into AGENTS.md (or `.agents/instructions/agent-project.md`) and delete CLAUDE.md.';
+  }
+  return null;
+}
+
+/**
+ * Files outside the repo's own `CLAUDE.md` that make Claude Code skip
+ * `AGENTS.md` (code.claude.com/docs/en/memory, "When Claude Code reads
+ * AGENTS.md"): a `CLAUDE.local.md` or `.claude/CLAUDE.md` in the checkout, and
+ * a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in any folder above
+ * it. The user's own `~/.claude/CLAUDE.md` does not count. Absolute paths.
+ */
+export function claudeMdShadows(root = process.cwd(), home = process.env.HOME ?? process.env.USERPROFILE ?? ''): string[] {
+  const resolvedRoot = resolve(root);
+  const userFile = home ? resolve(home, '.claude', 'CLAUDE.md') : '';
+  const found: string[] = [];
+  const look = (dir: string, names: readonly string[]): void => {
+    for (const name of names) {
+      const path = join(dir, name);
+      if (path !== userFile && existsSync(path)) { found.push(path); }
+    }
+  };
+  look(resolvedRoot, ['CLAUDE.local.md', join('.claude', 'CLAUDE.md')]);
+  for (let dir = dirname(resolvedRoot); ; dir = dirname(dir)) {
+    look(dir, ['CLAUDE.md', join('.claude', 'CLAUDE.md'), 'CLAUDE.local.md']);
+    if (dirname(dir) === dir) { break; }
+  }
+  return found;
+}
+
+/** Deletes the root `CLAUDE.md` when it is the unmodified retired shim. True when it did. */
+export function removeRetiredClaudeShim(root = process.cwd()): boolean {
+  const { claudeMd } = compatibilityPaths(root);
+  if (!existsSync(claudeMd) || !lstatSync(claudeMd).isFile() || !isRetiredClaudeShim(readFileSync(claudeMd, 'utf8'))) { return false; }
+  rmSync(claudeMd);
+  return true;
 }
 
 /** Slugs of the repo skills: every `.agents/skills/<slug>/` that holds a `SKILL.md`. */
@@ -430,7 +495,9 @@ export function checkAgentCompatibility(
   const usesClaude = harnesses.includes('claude');
 
   try {
-    assertCanonicalSources(paths, usesClaude);
+    assertCanonicalSources(paths);
+    const claudeMd = usesClaude ? claudeMdProblem(paths) : null;
+    if (claudeMd) { errors.push(claudeMd); }
     errors.push(...validateNoShadowingCommands(paths.root));
     errors.push(...validateHookCompatibility(paths.root, harnesses));
     const mcp = validateMcpParityFindings(paths.root, { harnesses });
@@ -489,14 +556,16 @@ export interface AgentSurfaceRepair {
   alias: AliasStatus | null
   /** Commands that shadowed a skill, moved to `SHADOWING_COMMANDS_BACKUP_DIR` by this repair. */
   shadowingCommandsMoved: string[]
+  /** True when this repair deleted the retired `CLAUDE.md` shim. */
+  removedClaudeShim: boolean
   check: CompatibilityCheck
   aliasDeferred: boolean
 }
 
 /**
  * What `bun sync` does after every apply, and `bun run agents:compat` on
- * demand: repair the alias, move any command that shadows a skill out of the
- * way, run the check.
+ * demand: delete the retired `CLAUDE.md` shim, repair the alias, move any
+ * command that shadows a skill out of the way, run the check.
  *
  * `deferSkillsAlias` is for the run in which the cross-harness migration just
  * unindexed a committed `.claude/skills/` tree: those deletions are staged, and
@@ -513,6 +582,7 @@ export function repairAgentSurfaces(
   platform: NodeJS.Platform = process.platform,
 ): AgentSurfaceRepair {
   const resolvedRoot = resolve(root);
+  const removedClaudeShim = removeRetiredClaudeShim(resolvedRoot);
   let alias: AliasStatus | null = null;
   const usesClaude = declaredHarnesses(resolvedRoot).harnesses.includes('claude');
   if (!usesClaude) {
@@ -528,7 +598,7 @@ export function repairAgentSurfaces(
   }
   const shadowingCommandsMoved = removeShadowingCommands(resolvedRoot);
   const check = checkAgentCompatibility(resolvedRoot, platform);
-  return { alias, shadowingCommandsMoved, check, aliasDeferred: usesClaude && options.deferSkillsAlias === true };
+  return { alias, shadowingCommandsMoved, removedClaudeShim, check, aliasDeferred: usesClaude && options.deferSkillsAlias === true };
 }
 
 export function repairClaudeSkillsAlias(

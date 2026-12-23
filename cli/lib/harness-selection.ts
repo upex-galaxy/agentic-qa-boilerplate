@@ -24,7 +24,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { applySplices, isSchemaOwner, locateLeaf } from './agents-schema.ts';
 
-export const HARNESSES = ['claude', 'opencode', 'codex', 'pi'] as const;
+export const HARNESSES = ['claude', 'opencode', 'codex', 'pi', 'antigravity', 'copilot'] as const;
 export type Harness = (typeof HARNESSES)[number];
 
 /** The yaml key, top level of `.agents/project.yaml`. */
@@ -36,6 +36,8 @@ export const HARNESS_LABEL: Record<Harness, string> = {
   opencode: 'OpenCode',
   codex: 'Codex',
   pi: 'Pi',
+  antigravity: 'Antigravity',
+  copilot: 'GitHub Copilot CLI',
 };
 
 /**
@@ -44,13 +46,17 @@ export const HARNESS_LABEL: Record<Harness, string> = {
  * a harness the project does not use. `.claude/skills` is not here: it is a
  * generated alias, never committed. Pi lists two files and never `.pi/settings.json`
  * or a directory: Pi packages write runtime state under `.pi/` (ADR-0026), which
- * must not flip detection to "in use".
+ * must not flip detection to "in use". Antigravity lists its two files and never
+ * `.agents/` as a directory, because every harness shares it. Copilot lists its two files and never
+ * `.github/` as a directory, because workflows and templates live there.
  */
 export const HARNESS_FILES: Record<Harness, readonly string[]> = {
-  claude: ['CLAUDE.md', '.mcp.json', '.claude/settings.json'],
+  claude: ['.mcp.json', '.claude/settings.json'],
   opencode: ['opencode.jsonc', '.opencode/plugins/personality-reinject.js'],
   codex: ['.codex/config.toml', '.codex/hooks.json', '.codex/environments/environment.toml'],
   pi: ['.pi/mcp.json', '.pi/extensions/agentic-qa.js'],
+  antigravity: ['.agents/mcp_config.json', '.agents/hooks.json'],
+  copilot: ['.github/mcp.json', '.github/hooks/agentic-qa.json'],
 };
 
 export type HarnessSource = 'boilerplate' | 'declared' | 'detected' | 'fallback';
@@ -77,6 +83,7 @@ export function harnessOfPath(path: string): Harness | null {
   }
   if (normalized.startsWith('.opencode/')) { return 'opencode'; }
   if (normalized.startsWith('.codex/')) { return 'codex'; }
+  if (normalized.startsWith('.github/hooks/')) { return 'copilot'; }
   return null;
 }
 
@@ -205,11 +212,13 @@ export function withHarnesses(yamlText: string, harnesses: readonly Harness[]): 
  * whole. A directory entry covers everything under it.
  */
 export const HARNESS_SYNC_PATHS: Record<Harness, readonly string[]> = {
-  claude: ['CLAUDE.md', '.mcp.json', '.claude/settings.json'],
+  claude: ['.mcp.json', '.claude/settings.json'],
   opencode: ['opencode.jsonc', '.opencode/plugins'],
   codex: ['.codex'],
   // Single files, so a project's own extensions and Pi's runtime state stay out of the sync.
   pi: ['.pi/mcp.json', '.pi/extensions/agentic-qa.js'],
+  antigravity: ['.agents/mcp_config.json', '.agents/hooks.json'],
+  copilot: ['.github/mcp.json', '.github/hooks/agentic-qa.json'],
 };
 
 /** `HARNESS_SYNC_PATHS` of every harness not in use (none in the boilerplate). */

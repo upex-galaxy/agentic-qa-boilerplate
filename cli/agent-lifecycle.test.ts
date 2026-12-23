@@ -14,10 +14,15 @@ import {
   communityStepSummary,
   detectAgents,
   discoverRequiredEnvVars,
+  ENGRAM_ANTIGRAVITY_MANUAL,
+  ENGRAM_COPILOT_MANUAL,
   ENGRAM_PI_MANUAL,
   ENGRAM_PLUGIN_COMMANDS,
+  engramAntigravityNotice,
+  engramCopilotNotice,
   engramPiNotice,
   engramSetupArgs,
+  harnessOfAgent,
   mergedHarnesses,
   migrateAgentIds,
   offerEngramClaudePlugin,
@@ -86,7 +91,7 @@ function copyPath(root: string, relativePath: string): void {
  * harness skips.
  */
 const HAS_CODEX = existsSync(join(REPO_ROOT, '.codex/hooks.json')) && existsSync(join(REPO_ROOT, '.codex/config.toml'));
-const HAS_CLAUDE = existsSync(join(REPO_ROOT, 'CLAUDE.md'));
+const HAS_CLAUDE = existsSync(join(REPO_ROOT, '.claude/settings.json'));
 const HAS_ALL_HARNESSES = HAS_CODEX && existsSync(join(REPO_ROOT, 'opencode.jsonc')) && existsSync(join(REPO_ROOT, '.mcp.json'));
 /**
  * The boilerplate's own checkout: the package name AND the maintainer sentinel
@@ -101,9 +106,11 @@ function compatibilityFixture(): string {
   const root = temporaryRoot();
   for (const path of [
     'AGENTS.md',
-    'CLAUDE.md',
     '.agents/skills/project-context/SKILL.md',
     '.agents/hooks/personality-reinject.mjs',
+    '.agents/hooks/secret-block.mjs',
+    '.agents/hooks/secret-block-antigravity.mjs',
+    '.agents/hooks/secret-block.mjs',
     '.claude/settings.json',
     '.opencode/plugins/personality-reinject.js',
     '.pi/extensions/agentic-qa.js',
@@ -112,6 +119,10 @@ function compatibilityFixture(): string {
     '.mcp.json',
     'opencode.jsonc',
     '.pi/mcp.json',
+    '.agents/mcp_config.json',
+    '.agents/hooks.json',
+    '.github/mcp.json',
+    '.github/hooks/agentic-qa.json',
   ].filter(path => existsSync(join(REPO_ROOT, path)))) { copyPath(root, path); }
   return root;
 }
@@ -150,7 +161,41 @@ describe('installer Codex lifecycle', () => {
       codexCli: true,
       codexConfigured: true,
       pi: false,
+      antigravity: false,
+      copilot: false,
     });
+  });
+
+  test('detects Antigravity by its agy binary or by ~/.gemini/antigravity-cli, and only then', async () => {
+    const root = temporaryRoot();
+    const base = { root, binaryExists: () => false };
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).antigravity).toBe(false);
+    expect((await detectAgents({ ...base, home: join(root, 'home'), binaryExists: binary => binary === 'agy' })).antigravity).toBe(true);
+    mkdirSync(join(root, 'home', '.gemini', 'antigravity-cli'), { recursive: true });
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).antigravity).toBe(true);
+  });
+
+  test('Antigravity is an agent id of its own, mapped to its own harness', () => {
+    expect(parseAgentsEnv('antigravity,claude-code,antigravity')).toEqual(['antigravity', 'claude-code']);
+    expect(migrateAgentIds(['antigravity', 'unknown', 'pi'])).toEqual(['antigravity', 'pi']);
+    expect(harnessOfAgent('antigravity')).toBe('antigravity');
+    expect(mergedHarnesses(['claude'], ['claude-code', 'antigravity'])).toEqual(['claude', 'antigravity']);
+  });
+
+  test('detects Copilot CLI by its binary or by ~/.copilot, and only then', async () => {
+    const root = temporaryRoot();
+    const base = { root, binaryExists: () => false };
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).copilot).toBe(false);
+    expect((await detectAgents({ ...base, home: join(root, 'home'), binaryExists: binary => binary === 'copilot' })).copilot).toBe(true);
+    mkdirSync(join(root, 'home', '.copilot'), { recursive: true });
+    expect((await detectAgents({ ...base, home: join(root, 'home') })).copilot).toBe(true);
+  });
+
+  test('Copilot CLI is an agent id of its own, mapped to its own harness', () => {
+    expect(parseAgentsEnv('copilot,claude-code,copilot')).toEqual(['copilot', 'claude-code']);
+    expect(migrateAgentIds(['copilot', 'unknown', 'pi'])).toEqual(['copilot', 'pi']);
+    expect(harnessOfAgent('copilot')).toBe('copilot');
+    expect(mergedHarnesses(['claude'], ['claude-code', 'copilot'])).toEqual(['claude', 'copilot']);
   });
 
   test('keeps project skills in the canonical store only, never the every-agent fan-out, and maps global skills to every harness', () => {
@@ -218,6 +263,21 @@ describe('installer Codex lifecycle', () => {
     expect(engramPiNotice(['claude-code', 'pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['pi'])).toContain(ENGRAM_PI_MANUAL);
     expect(engramPiNotice(['claude-code', 'codex'])).toBeNull();
+    expect(engramPiNotice(['copilot'])).toBeNull();
+  });
+
+  test('the Copilot Engram line is owed to every run with a Copilot agent, and only to those', () => {
+    expect(engramCopilotNotice(['claude-code', 'copilot'])).toContain(ENGRAM_COPILOT_MANUAL);
+    expect(engramCopilotNotice(['copilot'])).toContain('~/.copilot/mcp-config.json');
+    expect(engramCopilotNotice(['claude-code', 'codex', 'pi'])).toBeNull();
+    expect(JSON.parse(ENGRAM_COPILOT_MANUAL)).toEqual({ mcpServers: { engram: { type: 'local', command: 'engram', args: ['mcp', '--tools=agent'], tools: ['*'] } } });
+  });
+
+  test('the Antigravity Engram line is owed to every run with an Antigravity agent, and only to those', () => {
+    expect(engramAntigravityNotice(['claude-code', 'antigravity'])).toContain(ENGRAM_ANTIGRAVITY_MANUAL);
+    expect(engramAntigravityNotice(['antigravity'])).toContain('~/.gemini/config/mcp_config.json');
+    expect(engramAntigravityNotice(['claude-code', 'codex', 'pi'])).toBeNull();
+    expect(engramPiNotice(['antigravity'])).toBeNull();
   });
 
   test('wires Engram per agent with engram setup, slim protocol on Claude Code only', () => {
@@ -272,7 +332,7 @@ describe('installer Codex lifecycle', () => {
   test.skipIf(!HAS_ALL_HARNESSES || !MAINTAINER_CHECKOUT)('discovers the MCP environment contracts from the loader filter on every host, and exposes launch guidance', async () => {
     // Each server names what it reads in its `.env` loader's `--filter`, the
     // same list on every host: the six DBHUB_* dbhub.toml interpolates,
-    // the two SLACK_MCP_*, the OpenAPI pair. None is core scope (project or
+    // the OpenAPI pair. None is core scope (project or
     // tooling), so the installer defers them to `bun run setup:doctor` instead
     // of prompting. No remote server's key appears: those run at harness level.
     const expected = [
@@ -284,8 +344,6 @@ describe('installer Codex lifecycle', () => {
       'DBHUB_TYPE',
       'DBHUB_USER',
       'OPENAPI_SPEC_PATH',
-      'SLACK_MCP_REACTION_TOOL',
-      'SLACK_MCP_XOXP_TOKEN',
     ];
     expect(await discoverRequiredEnvVars(['codex'], REPO_ROOT)).toEqual(expected);
     expect(await discoverRequiredEnvVars(['claude-code'], REPO_ROOT)).toEqual(expected);
@@ -411,6 +469,41 @@ describe('doctor and updater parity', () => {
     });
   });
 
+  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports the Antigravity files and rows only for a project that uses Antigravity', () => {
+    const root = compatibilityFixture();
+    repairRepositoryCompatibility(root, 'linux');
+    const used = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    if (existsSync(join(root, '.agents/mcp_config.json'))) {
+      expect(used.antigravity).toMatchObject({ mcp_config_exists: true, adapter_exists: true });
+      expect(used.hooks.antigravity).toBe(true);
+      expect(used.mcp.antigravity).toBe(true);
+    }
+    rmSync(join(root, '.agents/mcp_config.json'), { force: true });
+    rmSync(join(root, '.agents/hooks.json'), { force: true });
+    const dropped = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    expect(dropped.antigravity).toMatchObject({ mcp_config_exists: false, adapter_exists: false, trust_status: 'unknown' });
+    expect(dropped.hooks.antigravity).toBe(true);
+    expect(dropped.mcp.antigravity).toBe(true);
+    expect(dropped.harnesses).not.toContain('antigravity');
+  });
+
+  test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports the Copilot files and rows only for a project that uses Copilot', () => {
+    const root = compatibilityFixture();
+    repairRepositoryCompatibility(root, 'linux');
+    const used = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    if (existsSync(join(root, '.github/mcp.json'))) {
+      expect(used.copilot).toMatchObject({ mcp_config_exists: true, adapter_exists: true });
+      expect(used.hooks.copilot).toBe(true);
+      expect(used.mcp.copilot).toBe(true);
+    }
+    rmSync(join(root, '.github'), { recursive: true, force: true });
+    const dropped = diagnoseAgentCompatibility(root, { platform: 'linux', codexCliDetected: false });
+    expect(dropped.copilot).toMatchObject({ mcp_config_exists: false, adapter_exists: false, trust_status: 'unknown' });
+    expect(dropped.hooks.copilot).toBe(true);
+    expect(dropped.mcp.copilot).toBe(true);
+    expect(dropped.harnesses).not.toContain('copilot');
+  });
+
   test.skipIf(!HAS_CLAUDE || !HAS_CODEX)('reports a missing alias and grouped errors without throwing', () => {
     const root = compatibilityFixture();
     repairRepositoryCompatibility(root, 'linux');
@@ -436,8 +529,8 @@ describe('doctor and updater parity', () => {
     expect(paths).toContain('.opencode/plugins');
     expect(paths).toContain('.codex');
     // Since 8.2 `agent-root-config` delivers `.claude/settings.json` once and
-    // then leaves it to the project (watchlist). `CLAUDE.md` is generated by the
-    // compatibility repair and `.mcp.json` / `opencode.jsonc` are watchlisted
+    // then leaves it to the project (watchlist). `CLAUDE.md` is not shipped at all
+    // (Claude Code reads AGENTS.md natively) and `.mcp.json` / `opencode.jsonc` are watchlisted
     // project registries, so no component may sync any of the three.
     const rootFiles = COMPONENTS.find(component => component.name === 'agent-root-config');
     expect(rootFiles).toMatchObject({ type: 'file-list', paths: ['.claude'], bootstrapOnly: true });
@@ -514,6 +607,16 @@ describe('agentsWithFilesHere (nobody to ask)', () => {
 
   test('Pi runtime state alone does not count', () => {
     expect(agentsWithFilesHere(['claude-code', 'pi'], repo(['.mcp.json', '.pi/loops/x.json']))).toEqual(['claude-code']);
+  });
+
+  test('Antigravity counts through its two files, never through the rest of .agents/', () => {
+    expect(agentsWithFilesHere(['claude-code', 'antigravity'], repo(['.mcp.json', '.agents/skills/x/SKILL.md']))).toEqual(['claude-code']);
+    expect(agentsWithFilesHere(['claude-code', 'antigravity'], repo(['.mcp.json', '.agents/mcp_config.json']))).toEqual(['claude-code', 'antigravity']);
+  });
+
+  test('Copilot counts through its two files, never through the rest of .github/', () => {
+    expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/workflows/build.yml']))).toEqual(['claude-code']);
+    expect(agentsWithFilesHere(['claude-code', 'copilot'], repo(['.mcp.json', '.github/mcp.json']))).toEqual(['claude-code', 'copilot']);
   });
 
   test('a repo with no harness file keeps what was detected', () => {

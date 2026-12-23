@@ -156,12 +156,20 @@ export interface VarSchemaHints {
  *                    never asked at install, never warned about; surfaced only
  *                    in the closing "Next steps" list with its `obtainHint`,
  *                    and settable later via `bun setup --variables`.
+ *   - `why`          one plain line, in English and Spanish, shown wherever the
+ *                    installer asks for the value: what it is and why it is needed.
  *   - `obtainHint`   (NON-critical only) concise where/how-to-get-it pointer
  *                    printed in the closing next-steps section.
  *   - `defaultValue` (special cases only, e.g. TEST_ENV) value the installer
  *                    writes when the var is absent — WITHOUT prompting.
  *   - `note`         one-line human rationale / CI consumer reference.
  */
+/** One short plain line per language: what the variable is and why the installer asks for it. */
+export interface VarWhy {
+  en: string
+  es: string
+}
+
 export interface VarSpec {
   name: string
   /**
@@ -182,6 +190,7 @@ export interface VarSpec {
   scope: VarScope
   featureGate?: VarFeatureGate
   usedBy: string
+  why: VarWhy
   required: boolean | VarRequiredIfEnv
   critical: boolean
   obtainHint?: string
@@ -218,6 +227,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'core',
     usedBy: 'config/variables.core.ts (env.current); config/variables.ts envDataMap; scripts/api-login; CI env input',
+    why: { en: 'Which environment the tests run against. Has a default, so you are never asked.', es: 'En qué ambiente corren las pruebas. Tiene un valor por defecto, así que nunca se pregunta.' },
     required: true,
     critical: false,
     defaultValue: 'local',
@@ -240,6 +250,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'config.testUser (config/variables.ts) -> tests/setup/ui-auth.setup, api-auth.setup, scripts/api-login',
+    why: { en: 'The email the tests sign in with on your local app.', es: 'El correo con el que las pruebas entran a tu app local.' },
     required: false,
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
@@ -252,6 +263,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: true,
     scope: 'project',
     usedBy: 'config.testUser (config/variables.ts) -> tests/setup/ui-auth.setup, api-auth.setup, scripts/api-login',
+    why: { en: 'The password for that local test user. Only the test runner reads it.', es: 'La contraseña de ese usuario de prueba local. Solo la lee el test runner.' },
     required: false,
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
@@ -263,6 +275,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'config.testUser (config/variables.ts) -> tests/setup/ui-auth.setup, api-auth.setup, scripts/api-login',
+    why: { en: 'The email the tests sign in with on staging.', es: 'El correo con el que las pruebas entran a staging.' },
     required: false,
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
@@ -275,6 +288,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: true,
     scope: 'project',
     usedBy: 'config.testUser (config/variables.ts) -> tests/setup/ui-auth.setup, api-auth.setup, scripts/api-login',
+    why: { en: 'The password for that staging test user. Only the test runner reads it.', es: 'La contraseña de ese usuario de prueba en staging. Solo la lee el test runner.' },
     required: false,
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
@@ -292,6 +306,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'tms-xray',
     usedBy: 'tests/utils/jiraSync (write-back); bun xray auth; sync-jira-issues enrich',
+    why: { en: 'Half of the Xray API key. The Xray scripts use it to write test results back to Jira.', es: 'La mitad de la clave de API de Xray. Los scripts de Xray la usan para escribir resultados en Jira.' },
     required: false,
     critical: false,
     obtainHint: 'Xray Cloud → API keys (only if your project uses Xray TMS).',
@@ -305,6 +320,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'tms-xray',
     usedBy: 'tests/utils/jiraSync (write-back); bun xray auth; sync-jira-issues enrich',
+    why: { en: 'The other half of the Xray API key. Xray has no browser sign-in for scripts, so this key is needed.', es: 'La otra mitad de la clave de API de Xray. Xray no ofrece inicio de sesión web para scripts, por eso hace falta.' },
     required: false,
     critical: false,
     obtainHint: 'Xray Cloud → API keys (only if your project uses Xray TMS).',
@@ -317,6 +333,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'tms-xray',
     usedBy: 'config.tms.xray.projectKey (tests/utils/jiraSync)',
+    why: { en: 'The Jira project the Xray results are written to. Not a secret.', es: 'El proyecto de Jira donde se escriben los resultados de Xray. No es un secreto.' },
     required: false,
     critical: false,
     obtainHint: 'your Xray project key (only if your project uses Xray TMS).',
@@ -329,6 +346,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'tms-xray',
     usedBy: 'config.tms.stpExecutionKey (tests/utils/jiraSync); regression.yml execution_key fallback',
+    why: { en: 'The Xray execution that collects each sprint\'s results. Not a secret.', es: 'La ejecución de Xray que junta los resultados de cada sprint. No es un secreto.' },
     required: false,
     critical: false,
     obtainHint: 'key of the Test Execution this run imports into: the RTR (created by /regression-testing per run, linked to the RTP) by default, the sprint-close STR at sprint close. Both hang off the "QA Test Artifacts" epic. NEVER the key of a Plan (RTP or STP).',
@@ -355,6 +373,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'tms-xray',
     usedBy: 'config.tms.rtpKey (tests/utils/jiraSync fallback only)',
+    why: { en: 'Fallback Xray plan for regression results. Not a secret.', es: 'Plan de Xray de respaldo para los resultados de regresión. No es un secreto.' },
     required: false,
     critical: false,
     obtainHint: 'key of the RTP (Test Plan titled "RTP: <PROJECT>: Regression Test Plan"): only if you run bun run test:sync locally without an execution key.',
@@ -373,6 +392,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'core',
     usedBy: 'config.tms.autoSync (tests/utils/jiraSync, global.teardown); validateTestEnv; regression.yml',
+    why: { en: 'Turns on the automatic write-back of results to Xray. Not a secret.', es: 'Activa el envío automático de resultados a Xray. No es un secreto.' },
     required: false,
     critical: false,
     obtainHint: 'CI flag — set to "true" in GitHub secrets only if you auto-sync Xray results from CI.',
@@ -404,6 +424,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'atlassian-url',
     usedBy: 'cli/lib/atlassian-instance (every jira:* script, acli --site, the Jira-Direct TMS provider)',
+    why: { en: 'Your Jira site. The Jira commands and scripts need to know where to connect. Not a secret.', es: 'Tu sitio de Jira. Los comandos y scripts de Jira necesitan saber a dónde conectarse. No es un secreto.' },
     required: true,
     critical: true,
     note: 'Atlassian site URL. SOURCE OF TRUTH is .agents/project.yaml -> issue_tracker.atlassian_url, NOT .env — prompted at install and written there. Read it with `bun run --silent jira:url`.',
@@ -415,6 +436,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'atlassian-url',
     usedBy: 'scripts/sync-jira-*, scripts/check-jira-setup, cli/xray (REST); config.tms.jira.user',
+    why: { en: 'The email you sign in to Jira with. Paired with the token for the Jira scripts and CI.', es: 'El correo con el que entras a Jira. Va junto al token para los scripts de Jira y CI.' },
     required: true,
     critical: true,
     note: 'Atlassian account email. Offered at day-0; needed once the Jira host is set (scripts, Xray CLI and the Jira-Direct TMS provider read it over REST). Never a blocker: a missing one is a doctor warning.',
@@ -429,6 +451,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'core',
     featureGate: 'atlassian-url',
     usedBy: 'scripts/sync-jira-*, scripts/check-jira-setup, cli/xray (REST); config.tms.jira.apiToken',
+    why: { en: 'Lets the Jira scripts and CI sign in as you. Scripts cannot use the browser sign-in, so a token is needed.', es: 'Permite que los scripts de Jira y CI entren como tú. Los scripts no pueden usar el inicio de sesión web, por eso hace falta un token.' },
     required: true,
     critical: true,
     note: 'Atlassian API token. Offered at day-0; needed once the Jira host is set (scripts, Xray CLI and the Jira-Direct TMS provider read it over REST). Never a blocker: a missing one is a doctor warning. Sensitive.',
@@ -442,6 +465,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: true,
     scope: 'tooling',
     usedBy: 'the commented notification step of the suite workflows (opt-in)',
+    why: { en: 'Where CI posts test results in Slack. Optional, set it only in GitHub Actions.', es: 'Dónde publica CI los resultados en Slack. Opcional, solo en GitHub Actions.' },
     required: false,
     critical: false,
     obtainHint: 'Slack → Incoming Webhooks (optional CI notifications).',
@@ -465,6 +489,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'openapi MCP request base; curl execution after bun run api:login',
+    why: { en: 'The base address of the API you test. The OpenAPI server and the API login use it.', es: 'La dirección base de la API que pruebas. La usan el servidor OpenAPI y el login de la API.' },
     required: false,
     critical: false,
     obtainHint: 'your project-under-test API base URL — set when adapting the framework.',
@@ -477,6 +502,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'openapi MCP (schema read-only)',
+    why: { en: 'Where your API\'s OpenAPI file lives, so the agent can read the endpoints.', es: 'Dónde está el archivo OpenAPI de tu API, para que el agente lea los endpoints.' },
     required: false,
     critical: false,
     obtainHint: 'the full spec URL, or a file path relative to the repo root; never the endpoint route alone — set when adapting the framework.',
@@ -489,6 +515,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'The kind of database the DBHub server connects to (postgres, mysql, ...).', es: 'El tipo de base de datos al que se conecta DBHub (postgres, mysql, ...).' },
     required: false,
     critical: false,
     obtainHint: 'your project DB driver (sqlserver | postgres | mysql | sqlite | mariadb) — set when adapting the framework.',
@@ -501,6 +528,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'The database server address DBHub connects to.', es: 'La dirección del servidor de base de datos al que se conecta DBHub.' },
     required: false,
     critical: false,
     obtainHint: 'your project DB connection — set when adapting the framework.',
@@ -512,6 +540,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'The database port DBHub connects to.', es: 'El puerto de la base de datos al que se conecta DBHub.' },
     required: false,
     critical: false,
     obtainHint: 'your project DB connection — set when adapting the framework.',
@@ -524,6 +553,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'The database name DBHub opens.', es: 'El nombre de la base de datos que abre DBHub.' },
     required: false,
     critical: false,
     obtainHint: 'your project DB connection — set when adapting the framework.',
@@ -535,6 +565,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: false,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'The database user DBHub signs in as. Use a read-only one.', es: 'El usuario con el que DBHub entra a la base. Mejor uno de solo lectura.' },
     required: false,
     critical: false,
     obtainHint: 'your project DB connection — set when adapting the framework.',
@@ -546,41 +577,11 @@ export const VAR_MANIFEST: VarSpec[] = [
     secret: true,
     scope: 'project',
     usedBy: 'dbhub MCP via dbhub.toml interpolation',
+    why: { en: 'That database user\'s password. DBHub runs on your machine, so it needs it.', es: 'La contraseña de ese usuario. DBHub corre en tu máquina, por eso la necesita.' },
     required: false,
     critical: false,
     obtainHint: 'your project DB connection — set when adapting the framework.',
     note: 'DBHub MCP password. Local only; sensitive.',
-  },
-
-  // TOOLING scope, consumed by the local `slack-aurora` MCP (the Slack bot).
-  // The server reads exactly these two names, so every host forwards them by
-  // name. Validated at the point of use: a project without the bot leaves both
-  // empty and never calls a Slack tool. The reaction allowlist is workspace
-  // identity (channel ids), which is why it lives in `.env` and never in a
-  // committed MCP file.
-  {
-    name: 'SLACK_MCP_XOXP_TOKEN',
-    destinations: ['local'],
-    secret: true,
-    scope: 'tooling',
-    usedBy: 'slack-aurora MCP (Slack bot: read, post, react)',
-    required: false,
-    critical: false,
-    obtainHint: 'Slack app → OAuth & Permissions → the bot token (only if this project runs the Slack bot).',
-    note: 'Slack token for the slack-aurora MCP. Local only; sensitive.',
-    schema: { docs: 'https://github.com/korotovsky/slack-mcp-server' },
-  },
-  {
-    name: 'SLACK_MCP_REACTION_TOOL',
-    destinations: ['local'],
-    secret: false,
-    scope: 'tooling',
-    usedBy: 'slack-aurora MCP (enables reactions_add / reactions_remove)',
-    required: false,
-    critical: false,
-    obtainHint: 'comma-separated Slack channel ids the bot may react in, or true for all; empty = reactions off.',
-    note: 'Reaction-tool allowlist for the slack-aurora MCP. Local only; workspace channel ids never go in a committed file.',
-    schema: { example: 'C0123456789,C0987654321' },
   },
 
   // --- Private report portal (TOOLING, CI-only, opt-in) ---
@@ -597,6 +598,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal (the switch: set = publish privately)',
+    why: { en: 'The private report site. Setting it is what turns private publishing on.', es: 'El sitio privado de reportes. Definirla es lo que activa la publicación privada.' },
     required: false,
     critical: false,
     obtainHint: 'URL of your deployed Test Report Portal (private hosting runbook in the regression-testing skill). Leave unset to publish on GitHub Pages.',
@@ -610,6 +612,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal',
+    why: { en: 'Which project on the private report site gets the reports.', es: 'A qué proyecto del sitio privado de reportes van los reportes.' },
     required: false,
     critical: false,
     obtainHint: 'project slug created with the portal\'s create-project script.',
@@ -622,6 +625,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal',
+    why: { en: 'Lets CI upload reports to the private report site.', es: 'Permite que CI suba reportes al sitio privado.' },
     required: false,
     critical: false,
     obtainHint: 'per-project key printed once by the portal\'s create-project script.',
@@ -634,6 +638,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal (S3-compatible sync to R2)',
+    why: { en: 'Your Cloudflare account for the private report storage. CI uses it.', es: 'Tu cuenta de Cloudflare para el almacenamiento privado de reportes. La usa CI.' },
     required: false,
     critical: false,
     obtainHint: 'Cloudflare account id (bunx wrangler whoami).',
@@ -646,6 +651,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal (S3-compatible sync to R2)',
+    why: { en: 'The storage key id CI uses to upload report files.', es: 'El id de clave de almacenamiento que usa CI para subir los reportes.' },
     required: false,
     critical: false,
     obtainHint: 'id of the R2 API token created for the report bucket.',
@@ -658,6 +664,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal (S3-compatible sync to R2)',
+    why: { en: 'The matching secret for that storage key. CI only.', es: 'El secreto de esa clave de almacenamiento. Solo CI.' },
     required: false,
     critical: false,
     obtainHint: 'SHA-256 of the R2 API token value (see the private hosting runbook).',
@@ -670,6 +677,7 @@ export const VAR_MANIFEST: VarSpec[] = [
     scope: 'tooling',
     featureGate: 'portal-url',
     usedBy: 'scripts/ci/publish-allure-portal (S3-compatible sync to R2)',
+    why: { en: 'The storage bucket that holds the report files. Not a secret.', es: 'El bucket que guarda los reportes. No es un secreto.' },
     required: false,
     critical: false,
     obtainHint: 'name of the R2 bucket that holds the reports.',
@@ -896,6 +904,14 @@ export class VarManifestError extends Error {
  * Pure / no I/O — safe to call at module load or startup so a bad entry fails
  * fast before install/doctor/update consume it.
  */
+/** The longest "why we ask" line, so the installer card stays one glance. */
+export const WHY_MAX_LENGTH = 140;
+
+/** The short "why we ask" line for a variable, in the installer's language; null for a name the manifest does not know. */
+export function whyWeAsk(name: string, lang: 'en' | 'es'): string | null {
+  return VAR_MANIFEST.find(s => s.name === name)?.why[lang] ?? null;
+}
+
 export function validateVarManifest(manifest: readonly VarSpec[] = VAR_MANIFEST): void {
   const seen = new Set<string>();
   for (const spec of manifest) {
@@ -911,6 +927,14 @@ export function validateVarManifest(manifest: readonly VarSpec[] = VAR_MANIFEST)
 
     if (!Array.isArray(spec.destinations) || spec.destinations.length === 0) {
       throw new VarManifestError(`Var '${spec.name}' has empty 'destinations'.`);
+    }
+    for (const lang of ['en', 'es'] as const) {
+      const line = spec.why?.[lang];
+      if (typeof line !== 'string' || line.trim().length === 0 || line.length > WHY_MAX_LENGTH) {
+        throw new VarManifestError(
+          `Var '${spec.name}' needs a 'why.${lang}' line of 1 to ${WHY_MAX_LENGTH} characters: what it is and why the installer asks for it.`,
+        );
+      }
     }
     const destSeen = new Set<VarDestination>();
     for (const dest of spec.destinations) {

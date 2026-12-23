@@ -2,7 +2,7 @@
 name: acli
 description: "Atlassian CLI (`acli`) for Jira, Confluence and org admin from a terminal. Use when creating, viewing, searching, editing, transitioning, commenting on, linking or bulk-changing Jira work items; managing projects, boards, sprints, filters or field definitions; managing Confluence spaces, blogs or pages; activating org users; logging in or switching sites; publishing rich text to Jira. Not for the Atlassian MCP, Bitbucket or the Appfire acli."
 license: MIT
-compatibility: [claude-code, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 allowed-tools: Bash(acli:*)
 complementary_categories: [issue-tracker]
 metadata:
@@ -61,7 +61,7 @@ If the catalog is unavailable, skip the scan and log `skill_resolution: "fallbac
 
 ## Fallback: Atlassian MCP
 
-The Atlassian MCP is opt-in and absent from the default boilerplate. To use it, add the atlassian block from `agentic-qa-core/references/mcp-atlassian-optin.md` to `.mcp.json`, `opencode.jsonc`, `.codex/config.toml` AND `.pi/mcp.json` (parity is checked), make sure the `ATLASSIAN_*` values in `.env` are set, and restart the agent. Everything below applies only after that. Its tools carry the `mcp__atlassian__*` prefix or similar; check the MCP tool list for the exact one.
+The Atlassian MCP is opt-in and absent from the default boilerplate. To use it, add the atlassian block from `agentic-qa-core/references/mcp-atlassian-optin.md` to `.mcp.json`, `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json` AND `.github/mcp.json` (parity is checked), make sure the `ATLASSIAN_*` values in `.env` are set, and restart the agent. Everything below applies only after that. Its tools carry the `mcp__atlassian__*` prefix or similar; check the MCP tool list for the exact one.
 
 Prefer MCP over `acli` when:
 

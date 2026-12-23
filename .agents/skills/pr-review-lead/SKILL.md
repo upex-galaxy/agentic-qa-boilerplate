@@ -2,7 +2,7 @@
 name: pr-review-lead
 description: "Reviews a colleague's test-automation pull request as a QA lead, citing doctrine or code for every finding. Use when asked to review, audit, score or give feedback on a PR, in this repo or an external one (owner/repo#PR), including grading it against KATA. Not for your own uncommitted diff (code-review) or a blind verdict (judgment-day)."
 license: MIT
-compatibility: [claude-code, codex, opencode, pi]
+compatibility: [claude-code, copilot, codex, opencode, pi, antigravity]
 complementary_categories: [meta-skill]
 metadata:
   kind: workflow

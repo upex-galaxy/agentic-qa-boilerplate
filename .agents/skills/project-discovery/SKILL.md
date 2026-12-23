@@ -2,7 +2,7 @@
 name: project-discovery
 description: "Onboard a project by reverse-engineering its code into a domain map and an infra map. Use when setting up or onboarding a repo; connecting to a project; discovering architecture; creating a PRD or SRS from existing code. Not for incremental refresh (`project-context`)."
 license: MIT
-compatibility: [claude-code, copilot, cursor, codex, opencode, pi]
+compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [meta-skill]
 metadata:
   kind: workflow
@@ -22,7 +22,7 @@ The grounding methodology is IQL (Integrated Quality Lifecycle): QA is continuou
 ## Compact Rules
 
 - Run the four phases in order (Constitution, Architecture, Infrastructure, Specification), each gated on the previous. Show the output paths and wait for an explicit "Phase N complete" before continuing, because each phase builds on facts the human has just confirmed. Never auto-chain.
-- Discovery is read-only on the target repo. The write targets are `.context/project-config.md`, `.context/ADR/`, and the maps of `business-domain-context` and `infra-context` (their `references/<map>.html`), plus the Phase 1 `## Project Assessment (Phase 1)` block in `.agents/instructions/agent-project.md`. Nothing else. Modifying the boilerplate itself is `test-framework-adaptation`.
+- Discovery is read-only on the target repo. The write targets are `.context/project-config.md`, `.context/ADR/`, and the maps of `business-domain-context` and `infra-context` (their `references/<map>.html`), plus the Phase 1 `## Project Assessment (Phase 1)` block in `.agents/instructions/agent-project.md` and the first `qa.critical_components` list in `.agents/project.yaml` (Phase 2). Nothing else. Modifying the boilerplate itself is `test-framework-adaptation`.
 - You are the generator of those two maps, per `agentic-qa-core/references/business-context-maps.md` (anatomy §2, reading §3, CREATE/UPDATE §4, staleness §5). Map absent or placeholder: CREATE every section. Map generated: UPDATE only the stale sections (§5 staleness check), show a section-level diff and wait for approval. Never regenerate a whole generated map.
 - Read a project's old `.context/business/`, `.context/SRS/` and `.context/infrastructure/` markdown files (the `legacy` list of `business-domain-context` and `infra-context` in `CONTEXT_MAP_SKILLS`, `cli/lib/context-maps.ts`) as input when present. Cite them in `data-migrated-from` on the sections they seed, and leave them in place untouched.
 - Before drawing a figure, run the point-of-use check for capability `diagrams` (`agentic-qa-core/references/business-context-maps.md` §7). Figures are optional where a table says it better: the glossary is tables, the architecture overview usually earns a figure.
@@ -181,6 +181,7 @@ Sub-steps, serially:
 1. **Architecture**: system overview, component structure, database schema at the architecture level, data and auth flow, security model. Output: `infra-context` sections `overview` and `architecture`.
 2. **External Services**: third-party dependencies and their integration points. Output: `external-services`.
 3. **Non-Functional**: performance, security posture, reliability, scalability, observability, compliance. Output: one `nfr-<slug>` section per category that has evidence.
+4. **Critical components (first version)**: once the architecture is known, propose the first `qa.critical_components` list: the components whose failure hurts most, from the Phase 1 HIGH risks, the core entities of the glossary and the architecture's money, auth, data and alerting paths. Follow `agentic-qa-core/references/critical-components.md` §4 with `proposed_by: project-discovery`: it is written into `.agents/project.yaml` at once, unsigned, and only raises testing (a ticket that touches one is tested in full). When the list already exists, merge into it, never remove. Show the list at the completion checkpoint and say how a person signs it; the phase does not wait for the signature.
 
 > Personas, user journeys and functional specs are not discovery outputs. `project-context` mode `e2e` builds them as the persona, journey and feature sections of `business-e2e-context`.
 
@@ -269,6 +270,9 @@ It runs data -> e2e -> api -> test-plan in dependency order, writes the maps ins
 
 **Seed input for the master test plan** (`project-context` mode `test-plan`): the HIGH risks from the Phase 1 assessment:
 - <risk, severity, evidence path> (or "none recorded")
+
+**Critical components** (`qa.critical_components` in `.agents/project.yaml`, applied, unsigned until a person signs; the MTP run refreshes the list):
+- <name>: <reason> (or "none proposed")
 
 After it completes, invoke `test-framework-adaptation` to wire KATA against the target stack.
 

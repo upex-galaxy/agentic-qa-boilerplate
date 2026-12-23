@@ -38,7 +38,7 @@ is shared config and only the values are private.
 `dbhub` does the interpolation itself, from the environment of the process it was spawned in,
 so the `DBHUB_*` variables `.env.example` declares must reach that process. That is why every
 host starts it through the `.env` loader with those six names in its `--filter` (`.mcp.json`,
-`opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`): the loader reads `.env` from the
+`opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`, `.agents/mcp_config.json`, `.github/mcp.json`): the loader reads `.env` from the
 project root at spawn time and hands dbhub exactly those names. Parity is checked
 (`mcp-atlassian-optin.md`, MCP parity contract).
 

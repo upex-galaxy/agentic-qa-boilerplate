@@ -1,6 +1,6 @@
 # Question research: answer a batch before asking it
 
-> Cited by: `./decision-protocol.md` §1.1, `shift-left-testing` (Phase 2, before the interview).
+> Cited by: `./decision-protocol.md` §1.1, `shift-left-testing` (Phase 2, before the interview; the flow is `shift-left-testing/references/question-ledger.md` §1).
 > Companions: `./briefing-template.md` (the 7 components), `./dispatch-patterns.md`,
 > `./adversarial-verification.md` §6 (the verifier that checks a DECIDED answer before it is applied).
 
@@ -26,7 +26,7 @@ escalates to the orchestrator and never to the user.
 
 | Profile | `for` | Reads before researching |
 |---|---|---|
-| Product | `po` | the Story and its comments, the Epic's `module-context.md`, sibling Stories, `business-domain-context` and `business-e2e-context` via `bun run context:map <slug>`, the master test plan |
+| Product | `po` | the Story and its comments (its `## Open Questions` ledger included), the Epic's `module-context.md` (its `### Product rules` are PO precedents), sibling Stories, `business-domain-context` and `business-e2e-context` via `bun run context:map <slug>`, the master test plan |
 | Technical | `dev` | the same Story record, plus `business-api-context` and `business-data-context`, and the code and data model read-only |
 
 A profile's reading list is read in full before the first question is judged. A question is researched

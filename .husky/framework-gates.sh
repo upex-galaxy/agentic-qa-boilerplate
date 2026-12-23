@@ -124,7 +124,7 @@ _FG_FORMAT='\.(json|ya?ml|css|scss|html)$|(^|/)\.prettier'
 _FG_ENV='^\.env\.example$|^\.env[^/]*\.schema$'
 _FG_DOCS='\.(md|mdx|html)$'
 # The cross-harness contract, shared by the pre-commit gate and the pre-push one.
-_FG_COMPAT='^(\.agents/hooks/|\.claude/commands/|\.opencode/commands/|\.opencode/plugins/|\.codex/|\.claude/settings\.json$|\.mcp\.json$|opencode\.jsonc$|\.pi/mcp\.json$|\.pi/extensions/agentic-qa\.js$|cli/lib/agent-compatibility.*\.ts$|scripts/agent-compatibility.*\.ts$)'
+_FG_COMPAT='^(\.agents/hooks/|\.claude/commands/|\.opencode/commands/|\.opencode/plugins/|\.codex/|\.claude/settings\.json$|\.mcp\.json$|opencode\.jsonc$|\.pi/mcp\.json$|\.pi/extensions/agentic-qa\.js$|\.agents/mcp_config\.json$|\.agents/hooks\.json$|\.github/mcp\.json$|\.github/hooks/|cli/lib/agent-compatibility.*\.ts$|scripts/agent-compatibility.*\.ts$)'
 _FG_ZERO_OID='^0+$'
 
 # The files of the push range, from the refs git writes on the hook's stdin.
