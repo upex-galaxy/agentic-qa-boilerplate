@@ -16,6 +16,9 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Added (installer: six more curated user-level skills)
+- **`USER_LEVEL_SKILLS` gains `technical-writing`, `illustrate`, `secret-management`, `cli-expertise`, `research` and `showtime`** from `upex-galaxy/agentic-user-skills`, with the same per-skill opt-out as the rest (all pre-checked, an unchecked one is recorded as declined). `research` brings the QA installer to parity with agentic-dev-boilerplate. Each has a "user-invoked only" row in the `agentic-qa-onboard` loader table, a purpose line in `gen-install-manifest.ts` and an entry in `installer-manifest.json`. The skills portal deck marks `technical-writing` and `research` as installed by setup.
+
 ### Changed (installer: board columns, TMS modality, git preview, per-OS hints)
 - **The Sprint Board columns are sorted without a question.** Statuses the heuristic recognises are bucketed on their own and reported in one human line (`Stories: Not ready 6 · In test 2 | Bugs: Open 3`, no YAML keys). The installer asks only for `board.jql` when it is missing and for a status it cannot place by name, with the columns grouped under their human names. The page now renders `<br>` as a line break everywhere (`cli/lib/ui/page/markup.js`), and ask titles, answers and phase titles go through the same limited markup instead of showing literal tags.
 - **`bun setup` asks where the test cases live** (`Jira + Xray`, `Jira native only`, `No TMS`), preselecting Xray when the catalog read from the person's own Jira holds Xray plugin fields. That one answer writes `testing.tms_cli`, `TMS_PROVIDER` and `AUTO_SYNC` together (`cli/lib/tms-modality.ts`), so they cannot contradict each other; Xray credentials are asked only for `Jira + Xray`. `setup:doctor` warns when a hand edit makes them disagree.

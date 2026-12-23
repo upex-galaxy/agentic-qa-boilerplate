@@ -131,7 +131,7 @@
       ]
     },
     "communityUserSkills": {
-      "count": 15,
+      "count": 21,
       "items": [
         {
           "name": "find-skills",
@@ -206,6 +206,36 @@
         {
           "name": "agent-orchestration",
           "purpose": "Fleet orchestration doctrine: conductor, workers and their mailbox.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "technical-writing",
+          "purpose": "Technical-writing standard for docs, RFCs, READMEs, PR descriptions and commit messages.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "illustrate",
+          "purpose": "Self-contained didactic HTML page with diagrams, mockups and quizzes to explain or pitch an idea.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "secret-management",
+          "purpose": "Keeps secrets out of chat, files and AI context; 1Password as the worked example.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "cli-expertise",
+          "purpose": "Learns any command-line tool from the help of the installed version, one level at a time.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "research",
+          "purpose": "Investigates a question against primary sources and saves cited findings to a repo file.",
+          "source": "https://github.com/upex-galaxy/agentic-user-skills"
+        },
+        {
+          "name": "showtime",
+          "purpose": "Live, interruptible lesson on a local whiteboard (Cinema Mode).",
           "source": "https://github.com/upex-galaxy/agentic-user-skills"
         }
       ]

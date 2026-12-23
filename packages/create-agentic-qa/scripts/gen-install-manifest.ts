@@ -95,6 +95,12 @@ const PURPOSES: Record<string, string> = {
   'html-ppt': 'Create HTML-based presentations.',
   'mkd': 'Decision-deck CLI — the AI asks, the user answers point by point in a browser deck.',
   'agent-orchestration': 'Fleet orchestration doctrine: conductor, workers and their mailbox.',
+  'technical-writing': 'Technical-writing standard for docs, RFCs, READMEs, PR descriptions and commit messages.',
+  'illustrate': 'Self-contained didactic HTML page with diagrams, mockups and quizzes to explain or pitch an idea.',
+  'secret-management': 'Keeps secrets out of chat, files and AI context; 1Password as the worked example.',
+  'cli-expertise': 'Learns any command-line tool from the help of the installed version, one level at a time.',
+  'research': 'Investigates a question against primary sources and saves cited findings to a repo file.',
+  'showtime': 'Live, interruptible lesson on a local whiteboard (Cinema Mode).',
 };
 
 function purposeOr(name: string, fallback = `Community skill: ${name}`): string {
