@@ -1,0 +1,122 @@
+# ============================================
+# Capability: performance (k6)
+# ============================================
+# Purpose: prove the performance capability's chain (guard, k6, summary, run record,
+# JUnit) against a container started for the run, and let a person dispatch any
+# profile against that same container. It never touches a deployed environment:
+# the only target is `ephemeral` (localhost) from capabilities/performance/project/targets.yaml.
+# Inert in a project that does not carry the capability folder.
+
+name: Capability Performance
+run-name: ${{ github.actor }} triggered Capability Performance (${{ github.event.inputs.profile || 'smoke' }})
+
+on:
+  pull_request:
+    paths:
+      - 'capabilities/performance/**'
+      - 'capabilities/_contract/**'
+      - '.github/workflows/capability-performance.yml'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Load profile (anything above smoke runs only here, against the container)
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - load
+          - stress
+          - spike
+          - soak
+          - breakpoint
+      time_scale:
+        description: 'Multiplier for every duration (1 = the real profile; 0.1 = a tenth, to check the tooling)'
+        required: false
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capability-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
+jobs:
+  Performance:
+    name: performance
+    if: ${{ hashFiles('capabilities/performance/core/cli.ts') != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        run: bun install
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: '2.4.0'
+
+      - name: Self-test with real k6
+        run: bun test capabilities/performance
+        # The self-test skips without k6; here it runs the guard, a green run,
+        # a thrown iteration, a crossed objective and a broken script.
+
+      - name: Start the system under test
+        run: |
+          docker run -d --name sut -p 8080:80 nginx:1.27-alpine
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "the container did not answer in 30 seconds" >&2
+          docker logs sut >&2
+          exit 1
+
+      - name: Run the profile
+        env:
+          PROFILE: ${{ github.event.inputs.profile || 'smoke' }}
+          TIME_SCALE: ${{ github.event.inputs.time_scale || '1' }}
+        run: |
+          bun capabilities/performance/core/cli.ts run \
+            --target ephemeral \
+            --profile "$PROFILE" \
+            --time-scale "$TIME_SCALE" \
+            --out reports/performance/ci
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          if [ -f reports/performance/ci/capability-run.json ]; then
+            {
+              echo "### Performance run"
+              echo
+              echo '| case | outcome | message |'
+              echo '| --- | --- | --- |'
+              bun -e "const r = JSON.parse(await Bun.file('reports/performance/ci/capability-run.json').text()); for (const c of r.cases) { console.log('| ' + c.id + ' | ' + c.outcome + ' | ' + (c.message ?? '') + ' |'); }"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No run record: the guard refused or k6 did not start." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-${{ github.event.inputs.profile || 'smoke' }}
+          path: reports/performance/ci
+          if-no-files-found: ignore
+          retention-days: 14

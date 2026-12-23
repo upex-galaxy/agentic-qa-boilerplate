@@ -1,0 +1,21 @@
+# Where load may go. A host that is not listed here is never loaded, and the CLI has
+# no URL override. Every deployed environment starts at `smoke`: raising max_profile
+# needs a person in authorised_by and a date in authorised_on. Outside CI the ceiling
+# is `smoke` whatever this file says. A Vercel host is refused at every profile until
+# authorised_by records the approval (Vercel needs it for load tests outside Enterprise).
+
+# A copy built for the run (a container started by the capability-performance workflow).
+ephemeral:
+  base_url: http://localhost:8080
+  kind: ephemeral
+  max_profile: breakpoint
+  authorised_by: project
+
+# Replace with the project's staging host. Left at smoke until someone authorises more.
+staging:
+  base_url: https://staging.example.com
+  kind: staging
+  max_profile: smoke
+  authorised_by: null
+  authorised_on: null
+  reference: null

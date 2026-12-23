@@ -1,0 +1,20 @@
+# What a run must prove. The profile fixes the shape; the numbers come from here.
+# The boilerplate ships no universal latency target (issue #187): an objective with
+# `source: assumed` is a placeholder that reports say is assumed. Replace the source
+# with an SLO, a ticket or a baseline measurement when the project has one.
+
+rate:
+  value: 5 # iterations per second at expected traffic
+  source: assumed
+
+# Mandatory failure signals (checks, request failures, iteration errors) are added
+# by the capability itself and cannot be removed from here.
+objectives:
+  - id: PERF-HOME-P95
+    metric: http_req_duration
+    threshold: p(95)<1500
+    source: assumed
+  - id: PERF-HOME-P99
+    metric: http_req_duration
+    threshold: p(99)<3000
+    source: assumed
