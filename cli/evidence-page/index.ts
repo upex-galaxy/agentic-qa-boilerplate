@@ -55,7 +55,7 @@ import { parse as parseYaml } from 'yaml';
 import { DEMO_OUT, writeDemo } from '../lib/evidence-page/demo.ts';
 import { describePage, EVIDENCE_HOSTS, evidenceUrlError, publishEvidence, recordPublication } from '../lib/evidence-page/hosts.ts';
 import { GENERIC_TICKET_KEY } from '../lib/evidence-page/pack.ts';
-import { buildError, buildWarnings, pillowInstall, pythonPreflight, runBuildPy } from '../lib/evidence-page/python.ts';
+import { buildError, buildWarnings, pythonPreflight, runBuildPy } from '../lib/evidence-page/python.ts';
 import { createEvidenceTracker, dryRunIO, liveTrackerIO, loadMediaHelpers, xrayDocs } from '../lib/evidence-page/tracker.ts';
 import { DEFAULT_EVIDENCE_HOSTS, loadBoardConfig, modalityFromTmsCli, SOURCE_KINDS } from '../lib/sprint-source/index.ts';
 import { checkoutRoots } from '../lib/worktree.ts';
@@ -87,7 +87,7 @@ const USAGE = `Usage: bun run evidence <command> [options]
            (attach, link) [--source jira-xray|jira-native|none] [--dry-run] print the calls, send nothing
   demo     [--out <dir>]        build synthetic story, bug and review pages (default ${DEMO_OUT})
 
-build, extract, record and demo need Python 3.9+ and Pillow (${pillowInstall()}).`;
+build, extract, record and demo need Python 3.9+ and Pillow (python3 -m pip install pillow).`;
 
 interface ProjectEvidenceConfig {
   ticketKeyPattern: RegExp
