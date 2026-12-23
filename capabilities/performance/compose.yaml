@@ -1,0 +1,15 @@
+# Optional local Grafana stack for a run's live metrics: Grafana, Prometheus and an
+# OpenTelemetry collector in one container. Start it, then run the CLI with `--otel`:
+#
+#   docker compose -f capabilities/performance/compose.yaml up -d
+#   bun capabilities/performance/core/cli.ts run --target ephemeral --profile smoke --otel
+#
+# Grafana is at http://localhost:3001 (admin / admin); OTLP receives on 4317 (gRPC)
+# and 4318 (HTTP). Not needed for the verdict, which comes from the JUnit and run record.
+services:
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - '3001:3000'
+      - '4317:4317'
+      - '4318:4318'
