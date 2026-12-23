@@ -473,11 +473,14 @@ Context docs:
   - <SESSION_DIR>/test-session-memory.md (READ FIRST, shared memory)
   - <PBI_FOLDER>/context.md
   - <<REPO_ROOT>>/.agents/skills/sprint-testing/references/exploration-patterns.md
+  - <<REPO_ROOT>>/.agents/skills/ui-testing/references/ui-exploration.md (only if the UI surface is in scope)
+  - <<REPO_ROOT>>/.agents/skills/api-testing/references/api-exploration.md (only if the API surface is in scope)
+  - <<REPO_ROOT>>/.agents/skills/db-testing/references/db-exploration.md (only if the DB surface is in scope)
   - <<REPO_ROOT>>/.agents/skills/sprint-testing/references/preflight-gate.md
   - <<REPO_ROOT>>/.agents/project.yaml (active env URLs and MCP names)
   - `bun run context:map business-data-context --section <id>` (entity flows for DB exploration)
 
-Skills to load: /playwright-cli (UI exploration); the active environment's API and DB MCPs ({{API_MCP}} and {{DB_MCP}} from project.yaml). For Bug tickets in Modality jira-xray: also /xray-cli (repro-Test creation at fix-verification time, step 7) + /acli (the Bug<->Test link).
+Skills to load: `ui-testing` (with /playwright-cli) for the UI leg, `api-testing` for the API leg and `db-testing` for the DB leg, each only if Stage 1 selected that surface (a full-stack ticket loads all three); the active environment's API and DB MCPs ({{API_MCP}} and {{DB_MCP}} from project.yaml). For Bug tickets in Modality jira-xray: also /xray-cli (repro-Test creation at fix-verification time, step 7) + /acli (the Bug<->Test link).
 
 Exact instructions:
   1. Mark the ticket as actively testing (driven by the substrate, idempotent, non-blocking). Resolve `{{jira.transition.<work_type>.start_testing}}` and `{{jira.status.<work_type>.in_test}}` from `.agents/jira-workflows.json` (per AGENTS.md §"Project Variables"). Call `[ISSUE_TRACKER_TOOL] Get Transitions` for `<TICKET_KEY>`. Skip, and emit `skipped_reason`, if any of these hold:
@@ -489,9 +492,9 @@ Exact instructions:
   1b. The native `assignee` follows the dev model: the dev moves it to the QA when the Story reaches Ready For QA, and a transition that puts the QA in `assignee` is expected, so do not restore a previous owner. If the Story is in testing and `assignee` is still someone else, say so in the report and ask before reassigning. Full rule: `agentic-qa-core/references/defect-management-doctrine.md` Part 2 §"Native `assignee` follows the dev model".
   2. Configure evidence. Leave the shared `.playwright/cli.config.json` alone: its `outputDir` stays at the tool-owned directory it ships with (`agentic-qa-core/references/evidence-conventions.md` §1 Bucket A + §5). Every capture carries its full destination path into <PBI_FOLDER>/evidence/, which is mandatory anyway because `outputDir` does not apply to `.png`. For the browser, use a named session per ticket (`-s=<KEY>`, in memory under the shipped config, so the name is the isolation) that `state-load`s `<repo>/.auth/<env>-<role>.json` for each role. Canon: `agentic-qa-core/references/browser-sessions.md`.
   3. Smoke (5-10 min, always first): validate the happy path of every Critical-priority outline. If smoke fails, emit smoke_result=fail and stop; do not proceed to deep exploration.
-  4. Triforce UI: explore edge cases, empty states, validation errors per exploration-patterns.md §1.
-  5. Triforce API: hit the relevant endpoints with valid + invalid + boundary payloads via the API MCP per exploration-patterns.md §2.
-  6. Triforce DB: verify state changes via the DB MCP for write-side ATCs per exploration-patterns.md §3.
+  4. Triforce UI: explore edge cases, empty states, validation errors per `ui-testing/references/ui-exploration.md` §1.
+  5. Triforce API: hit the relevant endpoints with valid + invalid + boundary payloads via the API MCP per `api-testing/references/api-exploration.md` §2.
+  6. Triforce DB: verify state changes via the DB MCP for write-side ATCs per `db-testing/references/db-exploration.md` §3.
   7. Bug branch: replace steps 4-6 with reproduce-original, then verify-fix, then (Modality jira-xray) create the repro `Test` now, at fix-verification time (ONE by default, 1:N only if the scope genuinely covers distinct conditions), link it Bug<->Test via the `test` slug, add it to the retest Execution and record its run PASSED/FAILED, then a regression pass on adjacent areas, then DB cross-validation if it is a data-integrity bug (per session-entry-points.md §"Bug workflow Phase 2").
   8. Capture evidence (screenshots, traces, response samples) under <PBI_FOLDER>/evidence/ using the naming rule from exploration-patterns.md.
   9. For each defect found, build a BUG_FOUND entry with severity, repro steps and evidence paths, and classify it `blocking` or `non-blocking` per the "Finding triage" table in exploration-patterns.md. A FAIL is not automatically Critical: assign severity per reporting-templates.md §1.4. A **blocking** finding (smoke/env down, data integrity, security-exploitable) stops the pass: emit it and stop. A **non-blocking** finding is logged and the pass continues to completion; report all of them together.

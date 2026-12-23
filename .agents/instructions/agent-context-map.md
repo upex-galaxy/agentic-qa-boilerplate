@@ -2,7 +2,7 @@
 id: context-map
 title: 'Context loading map: task to skill to context'
 load_when: 'any workflow task (onboard, discover, adapt, shift-left, sprint testing, documentation, automation, regression, maps, defects, decisions, handoff, browser, Jira) or "which skill / what to read for X"'
-triggers: ['\bonboard', '\bshift.?left', '\bsprint', '\bregres', '\b(?:re)?test(?:ing)? (?:this|the|a) (?:story|ticket|bug)\b', '\bretest', '\b(?:write|draft|create) (?:the |an? )?AT[PR]\b', '\bbusiness (?:data|feature|api|domain|e2e|infra) map\b', '\bautomat', '\bdocument (the )?tests?\b', '\bROI\b', '\bADR\b', '\bhandoff\b', '\bscreenshot', '\bmaster test plan\b', '\bcoverage\b', '\bexplorat', '\bconductor\b', '\bexplor\w* (?:the )?(?:\w+ )?(?:module|flow)\b', '\bwhich skill\b', '\bhow does .+ work\b', '\bdisk space\b', '\bfree (?:up )?(?:disk|space)\b', '\bclean ?up\b', '\bclean (?:the )?(?:repo|generated|reports?|artifacts?|junk)\b', '\bgenerated (?:files?|artifacts?|junk)\b', '\bjunk\b', '\bbun (?:run )?clean\b']
+triggers: ['\bonboard', '\bshift.?left', '\bsprint', '\bregres', '\b(?:re)?test(?:ing)? (?:this|the|a) (?:story|ticket|bug)\b', '\bretest', '\b(?:write|draft|create) (?:the |an? )?AT[PR]\b', '\bbusiness (?:data|feature|api|domain|e2e|infra) map\b', '\bautomat', '\bdocument (the )?tests?\b', '\bROI\b', '\bADR\b', '\bhandoff\b', '\bscreenshot', '\bmaster test plan\b', '\bcoverage\b', '\bexplorat', '\bk6\b', '\bappium\b', '\bload test', '\bgreat expectations\b', '\bdata.?quality\b', '\bconductor\b', '\bexplor\w* (?:the )?(?:\w+ )?(?:module|flow)\b', '\bwhich skill\b', '\bhow does .+ work\b', '\bdisk space\b', '\bfree (?:up )?(?:disk|space)\b', '\bclean ?up\b', '\bclean (?:the )?(?:repo|generated|reports?|artifacts?|junk)\b', '\bgenerated (?:files?|artifacts?|junk)\b', '\bjunk\b', '\bbun (?:run )?clean\b']
 paths: []
 ---
 
@@ -24,6 +24,8 @@ When the request is a goal and not yet a skill name, pick by intent. The skill's
 | Make a backlog Story testable before the sprint | `/shift-left-testing` |
 | Test a Story or bug that is in the sprint | `/sprint-testing` |
 | Poke at a module or flow with no ticket | `/exploratory-testing` |
+| Check one surface by hand (UI, API or DB) | `ui-testing`, `api-testing` or `db-testing` (composed by the two skills above) |
+| Data quality, load or mobile testing (opt-in `capabilities:`) | `data-quality-testing`, `performance-testing`, `mobile-testing` |
 | Run the whole sprint as a fleet | `/sprint-conductor` |
 | Fan work out to several sessions | `/agent-orchestration` (user level) |
 | Put test cases and ROI in the TMS | `/test-documentation` |
@@ -53,6 +55,7 @@ Two requests cut across the list. Deriving coverage from ACs loads `agentic-qa-c
 | Sprint testing issue | "test this", "QA this story", "verify bug", "process sprint N" | `/sprint-testing` | `.context/PBI/epics/EPIC-*/stories/STORY-*/` | `[AUTOMATION_TOOL]` + `[ISSUE_TRACKER_TOOL]` |
 | Conduct a sprint fleet from the Sprint Board | "/sprint-conductor", "sprint conductor", "conduct the sprint", "boot the conductor", "watch the test environment", "resume the conductor after a reboot" | `/sprint-conductor` | `sprint-testing/references/fleet-conductor.md`, `sprint-testing/references/sprint-board.md`, `cli/sprint-board/README.md`, `.agents/project.yaml` (`board:`, `orchestration:`) | `[ORCHESTRATION_TOOL]` + `[ISSUE_TRACKER_TOOL]` |
 | Exploratory testing without a ticket | "exploratory testing", "explore the <module> module", "sweep the app", "find bugs in <flow>", "explore the coverage gaps" | `/exploratory-testing` | the coverage gap list (`project-context` mode `coverage`), `kata-manifest.json`, `.context/PBI/qa-artifacts/master-test-plan.md`, the business context maps (`bun run context:map <slug>`) | `[AUTOMATION_TOOL]` + `[DB_TOOL]` + `[API_TOOL]` |
+| Capability testing beyond web, API and DB | "data quality rules", "load test", "k6", "mobile test", "Appium" | `data-quality-testing`, `performance-testing`, `mobile-testing` (only when `capabilities:` lists them) | `.agents/project.yaml` (`capabilities:`), `capabilities/_contract/`, the skill's `SKILL.md` | the capability's own runner |
 | TMS documentation / ROI | "document tests", "ROI", "automate priority" | `/test-documentation` | `.context/PBI/qa-artifacts/master-test-plan.md`, `.agents/jira-required.yaml`, `.agents/jira-fields.json` | `[TMS_TOOL]` |
 | Write automated test | "automate", "E2E test", "API test" | `/test-automation` | `kata-manifest.json`, `tests/components/`, `.context/PBI/.../implementation-plan.md`, skill `references/` | Code edit |
 | Derive test cases / coverage from ACs (any of the 4 testing skills) | "design test cases", "what to test", "cover this AC", "is this enough coverage" | (the active testing skill) | `agentic-qa-core/references/test-design-doctrine.md`, read before deriving any coverage | - |

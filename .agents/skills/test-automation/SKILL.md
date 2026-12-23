@@ -1,6 +1,6 @@
 ---
 name: test-automation
-description: "Plan, write and review KATA tests on Playwright and TypeScript, or explain existing automated tests read-only. Use when automating E2E or API tests, creating Page or Api components, ATCs or fixtures, reviewing test code for KATA, or breaking down what tests assert (break-down-tests). Not for running suites (regression-testing) or documenting TCs (test-documentation)."
+description: "Plan, write and review KATA tests on Playwright and TypeScript (UI, API, mobile via Appium), or explain existing ones read-only. Use when automating E2E or API tests, creating Page or Api components, ATCs or fixtures, reviewing test code for KATA, or breaking down what tests assert (break-down-tests). Not for running suites (regression-testing), documenting TCs (test-documentation), k6 or Great Expectations (performance-testing, data-quality-testing)."
 license: MIT
 compatibility: [claude-code, copilot, cursor, codex, opencode, pi, antigravity]
 complementary_categories: [testing-e2e, testing-api, testing-component, automation-cli, accessibility]
@@ -47,6 +47,7 @@ Requires `agentic-qa-core`. Loads on demand:
 - A TC reaches `automated` (labels `+automated -automation-candidate`) only when its code is on the production branch (`git_strategy.branches.production`). A merge into an integration branch or a suite trunk is not `automated`. Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §6.
 - Fixtures: API-only uses `{ api }` (no browser), UI-only `{ ui }`, hybrid `{ test }`. An ATC never calls another ATC; a reusable chain goes in a Steps module. At most 2 positional params (3+ take an object param). Locators stay inline until 2+ uses. Imports go through aliases, never relative paths. Public methods fail fast; utilities fail silently (return null).
 - Check `kata-manifest.json` before adding a component or an ATC (the anti-duplication gate).
+- This skill owns KATA TypeScript on Playwright Test: UI, API and, when `capabilities:` lists `mobile`, native screens through Appium with WebdriverIO as the client inside Playwright Test (`mobile-testing` holds the device and session specifics; the ATC rules stay here). Performance scripts (k6) and data-quality suites (Great Expectations, Python with uv) are not KATA test code: they route to `performance-testing` and `data-quality-testing`, whose own folders, runtimes and outcomes (`capabilities/_contract/`) are separate. Never put k6 or GX code under `tests/`.
 - Mode comes from `$ARGUMENTS` (see Mode routing): `explain` or `automate`; ask when it could be either.
 - Before a step that uses a declared MCP capability (`metadata.requires_capabilities`: `db`, `api-schema`), run the point-of-use check in `agentic-qa-core/references/preflight-gate.md` §8: when no available tool provides it, stop and name the capability and how to enable it. No silent fallback.
 - Review runs on two axes besides the three verifiers: spec compliance and standards, checked by separate subagents, with a lying-test check on every new assertion (Phase 3).
@@ -63,6 +64,20 @@ Resolve the mode before any readiness preflight or session workflow. When the fi
 - `automate` (default): all normal KATA planning, coding and review triggers. Continue with the workflow below.
 
 When the invocation could mean either explanation or implementation, ask which outcome is wanted. A read-only explanation request never becomes implementation on inference.
+
+---
+
+## Capability boundary: what this skill owns and what it routes
+
+| Work | Owner |
+|---|---|
+| UI, API and hybrid KATA tests (`tests/`, Page, Api, Steps, fixtures, `@atc`) | this skill |
+| Native mobile screens and ATCs (only when `capabilities:` lists `mobile`) | this skill for the ATCs and the runner; `mobile-testing` for devices, sessions, locators and builds |
+| Load, stress and latency objectives in k6 | `performance-testing`: a latency objective is not a user action with a fixed outcome, so it is not an ATC |
+| Data-quality rules in Great Expectations | `data-quality-testing`: its own Python project, ledger and baselines, not TypeScript |
+| Running a suite and judging GO / NO-GO | `regression-testing` |
+
+A scope that needs one of the last two rows hands off at Plan: name the capability skill in the plan and stop writing code for it here.
 
 ---
 

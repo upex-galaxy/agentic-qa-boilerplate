@@ -177,6 +177,8 @@ function loadDeclaredVariables(yamlPath: string): DeclaredVars {
     // `harnesses` is a top-level LIST read by the compatibility gates (ADR-0012),
     // not a {{VAR}} leaf.
     if (sectionName === 'harnesses') { continue; }
+    // `capabilities` is a top-level LIST read by cli/lib/capability-selection.ts, not a {{VAR}} leaf.
+    if (sectionName === 'capabilities') { continue; }
     // `board` is read directly by cli/lib/sprint-source/config.ts (ADR-0019),
     // not as {{VAR}} leaves: `timezone` must not become `{{TIMEZONE}}`.
     if (sectionName === 'board') { continue; }

@@ -92,6 +92,15 @@ testing:
 # Read directly by cli/lib/harness-selection.ts (not a {{VAR}} token) -> skipped by vars:check.
 harnesses: null # e.g. [claude]
 
+# Opt-in testing capabilities beyond web, API and DB (the ui-testing, api-testing and db-testing
+# skills are always delivered and are not listed here), any of: data-quality, performance, mobile.
+# [] (or null, or absent) = none: no capability folder, skill or tool setup reaches the project, and
+# `bun sync` never delivers, watches or reports them. Each name you list delivers `capabilities/<name>/`
+# and its skill, plus the shared `capabilities/_contract/`. There is no detection from files.
+# The boilerplate itself always carries every capability, whatever this says.
+# Read directly by cli/lib/capability-selection.ts (not a {{VAR}} token) -> skipped by vars:check.
+capabilities: [] # e.g. [performance]
+
 qa:
   formal_blocked_gate: true # When true and the substrate exposes a `blocked` story status, FAILED stories dispatch `defect_reported` (in_test -> blocked). When false (or no `blocked` slug), the skill leaves the story in `in_test` with the linked bug — non-strict fallback. See sprint-testing/references/sprint-orchestration.md Briefing 4 Step 5.
   # Jira LABEL that marks an Epic as a QA-artifact bucket rather than a product Epic.
@@ -454,6 +463,13 @@ evidence:
       min_depth: standard
       cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
       paths: ['tests/**', 'api/**', 'playwright.config.ts']
+    - id: contract-selftest
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test capabilities/_contract --reporter=junit --reporter-outfile={out}/junit.xml
+      paths: ['capabilities/**', 'cli/lib/capability-selection.ts', 'scripts/capability-tools.ts']
     - id: evidence-page-screens
       kind: screenshots
       tool: playwright-cli
@@ -490,6 +506,11 @@ evidence:
           depth: standard,
         }
       - { paths: ['**/*.md', 'docs/**', '.agents/instructions/**'], depth: none }
+      - {
+          paths:
+            ['capabilities/**', 'cli/lib/capability-selection.ts', 'scripts/capability-tools.ts'],
+          depth: standard,
+        }
       - { paths: ['.agents/skills/**'], depth: none }
       - { paths: ['cli/sprint-board/app/**', 'cli/evidence-page/**'], depth: light }
       - { paths: ['tests/components/**', 'tests/fixtures/**', 'playwright.config.ts'], depth: deep }

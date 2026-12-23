@@ -102,7 +102,7 @@ every behaviour you observe. Return the schema in recon-fanout.md §1.
 - <<PRIMARY_ROOT>>/.session/exploratory-testing/<scope>/charter.md
 - the module's module-context.md (absolute path)
 - .agents/skills/exploratory-testing/references/recon-fanout.md
-- .agents/skills/sprint-testing/references/exploration-patterns.md (§2 API, §3 DB)
+- .agents/skills/api-testing/references/api-exploration.md (§2 API) and .agents/skills/db-testing/references/db-exploration.md (§3 DB), plus .agents/skills/ui-testing/references/ui-exploration.md (§1 UI) for a UI surface
 
 **3. Project Standards (auto-resolved)**
 <compact rules from .agents/skills/REGISTRY.md for exploratory-testing and the tool skills loaded>

@@ -624,6 +624,7 @@ export const CHANGED_DEFAULTS_EXEMPT: readonly string[] = [
   'secrets.*',
   'git_strategy.*',
   'harnesses',
+  'capabilities',
   'board.*',
   'testing.browser.*',
   'qa.qa_epics.*',

@@ -16,6 +16,15 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Added (KATA capabilities foundation: opt-in `capabilities:`, contract C0, modular skills)
+- **`capabilities:` in `.agents/project.yaml`** (`data-quality`, `performance`, `mobile`), off by default and copied from the `harnesses:` design (`cli/lib/capability-selection.ts`). `bun sync` never delivers, watches or reports an undeclared capability's folder or skill, the scaffolder ships none, and `bun setup` asks once with nothing preselected. The boilerplate itself carries all three.
+- **`capabilities/_contract/`**: six outcomes (`passed`, `known`, `violation`, `tool-error`, `incomplete`, `unsupported`), the `capability-run/1` run record with no field for data values, and a JUnit writer with a `strict` mode so a skipped check cannot read as green.
+- **One conditional step in `edd-run.yml`** (`scripts/capability-tools.ts`): installs pinned, checksum-verified k6 and uv only for declared capabilities; with an empty list it prints one line and does nothing.
+- **Capability skills**: `ui-testing`, `api-testing` and `db-testing` hold the Triforce legs, moved verbatim out of `sprint-testing/references/exploration-patterns.md` (sections 1 to 3 now point to them). `data-quality-testing`, `performance-testing` and `mobile-testing` are scaffolds until their engines land.
+
+### Changed (capability skills: composition)
+- **`sprint-testing` loads `ui-testing`, `api-testing` and `db-testing` for the trifuerza**, keeps the smoke test, triage and reporting, and records a performance objective as a hand-off to `regression-testing` instead of running it. `exploratory-testing` composes any enabled surface skill, and `test-automation` states that k6 and Great Expectations are not KATA test code.
+
 ### Added (installer: six more curated user-level skills)
 - **`USER_LEVEL_SKILLS` gains `technical-writing`, `illustrate`, `secret-management`, `cli-expertise`, `research` and `showtime`** from `upex-galaxy/agentic-user-skills`, with the same per-skill opt-out as the rest (all pre-checked, an unchecked one is recorded as declined). `research` brings the QA installer to parity with agentic-dev-boilerplate. Each has a "user-invoked only" row in the `agentic-qa-onboard` loader table, a purpose line in `gen-install-manifest.ts` and an entry in `installer-manifest.json`. The skills portal deck marks `technical-writing` and `research` as installed by setup.
 

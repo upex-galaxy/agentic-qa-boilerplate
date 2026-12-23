@@ -59,6 +59,7 @@ describe('every depth rule of this repo and the shipped schema is reachable', ()
   const pins: [string, string][] = [
     ['.husky/pre-push', 'standard'],
     ['docs/guide.md', 'none'],
+    ['capabilities/_contract/junit.ts', 'standard'],
     ['.agents/skills/edd/references/flows.ts', 'none'],
     ['cli/sprint-board/app/page.tsx', 'light'],
     ['tests/components/api/UsersApi.ts', 'deep'],

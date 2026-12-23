@@ -23,6 +23,7 @@ compact_rules: |
   - Mutate only to set up a precondition, within the charter's budget. Record every created row in `created_rows` the moment it exists; cleanup re-reads each one (a delete's response code is not proof).
   - A person signs every write: each bug (`sprint-testing/references/reporting-templates.md` §1, gate §1.12, classified per `defect-management-doctrine.md` Part 1), each coverage Tech Story (`discovery-driven-doctrine.md` §3), each module-context write. This skill creates no Test and scores no ROI.
   - Evidence that reaches a person goes through the `evidence-artifact` skill; raw captures stay in the session `evidence/` until a coverable exists.
+  - A surface is explored through its capability skill, never re-described here: `ui-testing`, `api-testing` and `db-testing` always; `mobile-testing`, `data-quality-testing` and `performance-testing` only when `capabilities:` in `.agents/project.yaml` lists them. The charter names which surfaces apply, each Recon agent loads only the skill of its surface, and a capability the project did not declare is stated as `not enabled`, never silently dropped. A performance surface runs only a smoke profile against a target authorised for load; any heavier load needs a workload budget a person approved in the charter.
   - On any subagent failure, stop, report which surface or finding failed, and offer retry, skip-surface or abort. A skipped surface is recorded as "not covered this round", never dropped silently. A skill that itself broke is reported upstream per `agentic-qa-core/references/upstream-feedback.md`.
 ---
 
@@ -215,10 +216,31 @@ Apply on every invocation.
 
 ---
 
+## Surfaces: the capability skills a charter can compose
+
+Exploration is one method over many surfaces. Each surface has a standalone capability skill that owns its mechanics, and the charter picks the ones that apply to the flow, module or sweep.
+
+| Surface | Skill | Available |
+|---|---|---|
+| UI | `ui-testing` | Always. |
+| API | `api-testing` | Always. |
+| DB | `db-testing` | Always. |
+| Mobile | `mobile-testing` | Only if `capabilities:` lists `mobile`. |
+| Data quality | `data-quality-testing` | Only if `capabilities:` lists `data-quality`. |
+| Performance | `performance-testing` | Only if `capabilities:` lists `performance`; smoke profile only unless the charter carries an approved workload budget. |
+
+A Recon agent gets one surface and loads only that surface's skill, so the briefing stays small. The Triforce (UI, API, DB together) stays the default for a flow; the other three are added when the charter's risk calls for them, for example a sweep over a data pipeline (data quality) or a native checkout flow (mobile). A surface the project has not enabled appears in the charter as `not enabled`, so the gap is visible and not guessed around. Refutation, tie-break and the person-signed handoff apply to every surface alike.
+
+---
+
 ## Skills to load
 
 | Skill | Load when |
 |---|---|
+| `ui-testing` | a Recon agent on the UI surface (it loads `playwright-cli` itself) |
+| `api-testing` | a Recon agent on the API surface |
+| `db-testing` | a Recon agent on the DB surface |
+| `mobile-testing`, `data-quality-testing`, `performance-testing` | a Recon agent on that surface, only when `capabilities:` lists it |
 | `playwright-cli` | before any browser step of a Recon UI sub-task |
 | `evidence-artifact` | when a confirmed finding becomes a bug draft, or the round's confirmed scenarios are reviewed as a batch |
 | `acli` | before any Handoff write a person approved (bug, Tech Story, module context) |

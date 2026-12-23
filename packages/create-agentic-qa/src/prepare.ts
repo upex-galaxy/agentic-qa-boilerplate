@@ -456,6 +456,13 @@ export const TEMPLATE_EXCLUDES = [
   // `repoOnlyPaths` (cli/update-boilerplate.ts) so `bun sync` cannot
   // re-deliver what this prunes.
   'docs/reports',
+  // Opt-in testing capabilities (`capabilities:` in `.agents/project.yaml`): a fresh project
+  // declares none, so neither the folders nor their skills ship. `bun sync` delivers a capability
+  // once the project lists it (cli/lib/capability-selection.ts).
+  'capabilities',
+  '.agents/skills/data-quality-testing',
+  '.agents/skills/performance-testing',
+  '.agents/skills/mobile-testing',
   // The boilerplate's own test fixtures and maintainer-only scripts under cli/
   // and scripts/. Mirrors BOILERPLATE_TEST_PATHS (cli/lib/boilerplate-only.ts);
   // a test there holds the two lists equal.
