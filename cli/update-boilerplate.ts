@@ -24,6 +24,7 @@ import pc from 'picocolors';
 import { checkAgentCompatibility, repairAgentSurfaces, SHADOWING_COMMANDS_BACKUP_DIR, SKILLS_ALIAS_DEFERRED_MARKER } from './lib/agent-compatibility.ts';
 import { applyInsertions, changedDefaults, describeChangedDefault, isMaintainerCopy, isSchemaOwner, planInsertions, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
 import { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS } from './lib/boilerplate-only.ts';
+import { unusedCapabilityPaths } from './lib/capability-selection.ts';
 import { applyEddWorkflowPlan, EDD_WORKFLOW_FILES, eddWorkflowFindings, planEddWorkflowRefresh, readEddWorkflowVersions } from './lib/edd-workflow-versions.ts';
 import { declaredHarnesses, isUnderAny, unusedHarnessPaths } from './lib/harness-selection.ts';
 import * as tui from './lib/tui';
@@ -369,6 +370,9 @@ export const COMPONENTS: Component[] = [
   { name: 'scripts', type: 'directory', paths: ['scripts'] },
   { name: 'docs', type: 'directory', paths: [...DOCS_SHIPPED_PATHS, ...DOCS_LEGACY_PATHS] },
   { name: 'cli', type: 'directory', paths: ['cli'] },
+  // Opt-in testing capabilities (`capabilities:` in `.agents/project.yaml`): one folder each plus the
+  // shared `_contract`. Nothing undeclared is delivered, watched or reported (repoOnlyPaths below).
+  { name: 'capabilities', type: 'directory', paths: ['capabilities'] },
   { name: 'vscode', type: 'directory', paths: ['.vscode'] },
   // `.husky/pre-commit`, `.husky/pre-push` and `.husky/commit-msg` are on
   // PROTECTED_WATCHLIST (the project's gates and their ordering live there): delivered once when missing,
@@ -2536,6 +2540,9 @@ async function main(): Promise<void> {
       // The files of a harness this project does not use (ADR-0012): it
       // deleted them on purpose, so no detection path re-delivers them.
       ...unusedHarnessPaths(process.cwd()),
+      // The folders and skills of a capability the project did not declare (`capabilities:`),
+      // and the shared contract while none is declared.
+      ...unusedCapabilityPaths(process.cwd()),
     ],
     // The boilerplate's own unit tests and snapshots, wherever they sit under
     // cli/, scripts/ and the skills (BOILERPLATE_TEST_PATTERNS).

@@ -37,6 +37,8 @@ testing:
 
 harnesses: [claude, opencode, codex, pi, antigravity, copilot]
 
+capabilities: []
+
 qa:
   formal_blocked_gate: true
   qa_artifact_label: QA-Artifact
@@ -229,6 +231,13 @@ evidence:
       min_depth: standard
       cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
       paths: ['tests/**', 'api/**', 'playwright.config.ts']
+    - id: contract-selftest
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test capabilities/_contract --reporter=junit --reporter-outfile={out}/junit.xml
+      paths: ['capabilities/**', 'cli/lib/capability-selection.ts', 'scripts/capability-tools.ts']
     - id: evidence-page-screens
       kind: screenshots
       tool: playwright-cli
@@ -262,6 +271,11 @@ evidence:
           depth: standard,
         }
       - { paths: ['**/*.md', 'docs/**', '.agents/instructions/**'], depth: none }
+      - {
+          paths:
+            ['capabilities/**', 'cli/lib/capability-selection.ts', 'scripts/capability-tools.ts'],
+          depth: standard,
+        }
       - { paths: ['.agents/skills/**'], depth: none }
       - { paths: ['cli/sprint-board/app/**', 'cli/evidence-page/**'], depth: light }
       - { paths: ['tests/components/**', 'tests/fixtures/**', 'playwright.config.ts'], depth: deep }

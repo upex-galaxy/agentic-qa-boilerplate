@@ -65,6 +65,7 @@
  */
 
 import type { BoardBucket, BoardLang } from './lib/board-setup.ts';
+import type { Capability } from './lib/capability-selection.ts';
 import type { Harness } from './lib/harness-selection.ts';
 import type { IssueTracker } from './lib/issue-tracker.ts';
 import type { HintTool } from './lib/os-hints.ts';
@@ -95,6 +96,14 @@ import {
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
 import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnsListing, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs, splitSuggestions } from './lib/board-setup.ts';
+import {
+  CAPABILITIES,
+  CAPABILITIES_KEY,
+  CAPABILITY_LABEL,
+  declaredCapabilities,
+  explicitCapabilities,
+  withCapabilities,
+} from './lib/capability-selection.ts';
 import { removeRetiredEnvLines, retiredEnvKeysIn } from './lib/env-schema.ts';
 import { CLI_LOGINS, HARNESS_LEVEL_MCPS } from './lib/harness-level-mcps.ts';
 import {
@@ -2731,6 +2740,50 @@ export async function recordHarnessSelection(agents: readonly AgentId[], root = 
   }
 }
 
+/**
+ * Offer the opt-in testing capabilities (`capabilities:` in `.agents/project.yaml`).
+ * Nothing is preselected: a capability is off until someone picks it. Like the
+ * harness list, a pick only adds; dropping one is an edit to the yaml. This records
+ * the declaration, and `bun sync` then delivers the folders and skills. The
+ * boilerplate itself carries every capability and is left alone.
+ */
+export async function recordCapabilitySelection(root = REPO_ROOT, out: Out = consoleOut): Promise<Capability[]> {
+  if (declaredCapabilities(root).source === 'boilerplate') { return []; }
+  const yamlPath = join(root, '.agents', 'project.yaml');
+  if (!existsSync(yamlPath)) {
+    out.dim(`.agents/project.yaml not found: ${CAPABILITIES_KEY} not recorded.`);
+    return [];
+  }
+  const existing = explicitCapabilities(root);
+  const picked = await ask<string[]>({
+    id: 'capabilities',
+    kind: 'multi',
+    kicker: tr('Capacidades', 'Capabilities'),
+    title: tr('Quieres sumar alguna capacidad de testing más allá de web, API y DB?', 'Do you want any testing capability beyond web, API and DB?'),
+    g: 'skill',
+    why: tr(
+      'Todas arrancan apagadas y no instalan nada hasta que las elijas. Puedes sumar una después editando <code>capabilities:</code> en <code>.agents/project.yaml</code>.',
+      'All start off and install nothing until you pick them. You can add one later by editing <code>capabilities:</code> in <code>.agents/project.yaml</code>.',
+    ),
+    spec: {
+      options: CAPABILITIES.map(value => ({ value, label: CAPABILITY_LABEL[value], desc: '', checked: existing.includes(value) })),
+      min: 0,
+      cta: tr('Guardar elección', 'Save choice'),
+    },
+    default: existing,
+  });
+  const next = [...existing, ...CAPABILITIES.filter(c => picked.includes(c) && !existing.includes(c))];
+  if (next.join(',') === existing.join(',')) { return next; }
+  writeFileSync(yamlPath, withCapabilities(readFileSync(yamlPath, 'utf8'), next));
+  const written = explicitCapabilities(root);
+  if (written.join(',') !== next.join(',')) {
+    throw new Error(`${CAPABILITIES_KEY} in .agents/project.yaml reads [${written.join(', ')}] after writing [${next.join(', ')}]`);
+  }
+  out.success(`${CAPABILITIES_KEY}: [${next.join(', ')}]`);
+  out.info('Run `bun sync` to deliver the capability folders and skills.');
+  return next;
+}
+
 /** Remove the now-empty directories above a deleted file, never the root itself. */
 function removeEmptyParents(root: string, file: string): void {
   let dir = dirname(join(root, file));
@@ -3956,6 +4009,16 @@ async function main(): Promise<void> {
     try {
       await recordHarnessSelection(agents, REPO_ROOT, stepOut(step));
       step.end('ok', `${HARNESSES_KEY}: [${agents.map(harnessOfAgent).join(', ')}]`);
+    }
+    catch (err) {
+      step.end('failed', (err as Error).message);
+    }
+  }
+  {
+    const step = ui.step({ phase: 'team', title: tr('Capacidades de testing opcionales', 'Optional testing capabilities') });
+    try {
+      const chosen = await recordCapabilitySelection(REPO_ROOT, stepOut(step));
+      step.end('ok', chosen.length > 0 ? `${CAPABILITIES_KEY}: [${chosen.join(', ')}]` : tr('ninguna, todas apagadas', 'none, all off'));
     }
     catch (err) {
       step.end('failed', (err as Error).message);

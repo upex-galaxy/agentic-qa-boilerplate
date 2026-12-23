@@ -70,6 +70,10 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
+      - name: Capability tools
+        if: ${{ hashFiles('scripts/capability-tools.ts') != '' }}
+        run: bun scripts/capability-tools.ts
+
       - name: Plan
         id: plan
         env:

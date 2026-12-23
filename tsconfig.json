@@ -18,6 +18,7 @@
     "api/**/*.ts",
     "scripts/**/*.ts",
     "cli/**/*.ts",
+    "capabilities/**/*.ts",
     "packages/**/*.ts",
     "playwright.config.ts",
     "env.d.ts",

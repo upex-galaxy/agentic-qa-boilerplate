@@ -140,6 +140,7 @@ export const PHASE_STEPS: Record<string, StepSpec[]> = {
   ],
   team: [
     { step: 'AI agents', what: 'Which agents the project supports (Claude Code, OpenCode, Codex, Pi, Antigravity), recorded in .agents/project.yaml `harnesses:`; the files of an agent you drop can be removed.', probes: ['askAgents(', 'recordHarnessSelection('], prompts: ['agents', 'drop-*'] },
+    { step: 'Optional capabilities', what: 'Offers the opt-in testing capabilities (data quality, performance, mobile), none preselected, recorded in .agents/project.yaml `capabilities:`; `bun sync` then delivers the chosen folders and skills.', probes: ['recordCapabilitySelection('], prompts: ['capabilities'] },
     { step: 'Engram', what: 'Detects Engram 3.0+ and, for Claude Code, offers its plugin (session hooks, installed once per machine).', probes: ['detectEngram('], prompts: ['engram-incompatible', 'engram-plugin'] },
     { step: 'RTK', what: 'Claude Code only, interactive runs only: offers RTK, an output compressor that saves tokens, installed once per machine at user level; skipped when it is already installed with its hook or was declined before.', probes: ['askRtk('], prompts: ['rtk-install'] },
     { step: 'User-level skills', what: 'Which user-level community skills to install, one by one; a declined skill is left out of later runs.', probes: ['askUserLevelSkills('], prompts: ['user-skills'] },

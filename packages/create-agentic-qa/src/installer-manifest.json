@@ -341,6 +341,12 @@
           "prompts": ["agents", "drop-*"]
         },
         {
+          "step": "Optional capabilities",
+          "what": "Offers the opt-in testing capabilities (data quality, performance, mobile), none preselected, recorded in .agents/project.yaml `capabilities:`; `bun sync` then delivers the chosen folders and skills.",
+          "interactive": true,
+          "prompts": ["capabilities"]
+        },
+        {
           "step": "Engram",
           "what": "Detects Engram 3.0+ and, for Claude Code, offers its plugin (session hooks, installed once per machine).",
           "interactive": true,
@@ -560,6 +566,7 @@
     "gh-name",
     "git-*",
     "drop-*",
+    "capabilities",
     "project-identity",
     "project-envs",
     "project-default-env",
