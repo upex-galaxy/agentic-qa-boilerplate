@@ -6,7 +6,7 @@
 
 | Job | Trigger | Database credential | Repository write | Does |
 |---|---|---|---|---|
-| `selftest` | Pull request on the capability, manual | No | No | Engine tests and the fixture self-test, strict |
+| `selftest` | Manual (run it before merging a change to the capability) | No | No | Engine tests and the fixture self-test, strict |
 | `plan` | Manual, schedule with `DQ_ENABLED=true` | No | No | Maps the trigger to a scope; an unknown one fails |
 | `validate` | After `plan`, environment `data-quality` | Yes | No | Runs, compares with `dq-state`, writes summary and alert, uploads rule ids and counts |
 | `record-state` | Main only, no fixed date | No | Yes | Commits the baseline to `dq-state` |
