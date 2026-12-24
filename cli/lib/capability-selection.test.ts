@@ -47,7 +47,7 @@ describe('declaredCapabilities', () => {
   test('an explicit list wins, keeps its order, drops duplicates and warns on unknown names', () => {
     const chosen = declaredCapabilities(project('capabilities: [performance, bogus, performance, mobile]\n'), { schemaOwner: false });
     expect(chosen.capabilities).toEqual(['performance', 'mobile']);
-    expect(chosen.skipped).toEqual(['data-quality']);
+    expect(chosen.skipped).toEqual(['data-quality', 'security']);
     expect(chosen.source).toBe('declared');
     expect(chosen.warnings[0]).toContain('"bogus"');
   });
@@ -65,6 +65,9 @@ describe('unusedCapabilityPaths', () => {
     expect(paths).toContain('capabilities/mobile');
     expect(paths).toContain('.agents/skills/data-quality-testing');
     expect(paths).toContain('capabilities/_contract');
+    expect(paths).toContain('capabilities/README.md');
+    expect(paths).toContain('capabilities/security');
+    expect(paths).toContain('.agents/skills/security-testing');
   });
 
   test('one declared: its files and the contract are delivered, the others withheld', () => {

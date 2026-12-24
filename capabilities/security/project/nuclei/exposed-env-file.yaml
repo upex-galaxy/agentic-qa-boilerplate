@@ -1,0 +1,20 @@
+id: exposed-env-file
+
+info:
+  name: Environment file served over HTTP
+  author: project
+  severity: critical
+  tags: exposure,CWE-538
+
+http:
+  - method: GET
+    path:
+      - '{{BaseURL}}/.env'
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+      - type: regex
+        part: body
+        regex:
+          - '(?m)^[A-Z][A-Z0-9_]+=.+$'

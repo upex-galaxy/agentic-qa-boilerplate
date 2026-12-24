@@ -16,6 +16,12 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Added (KATA capability: security testing)
+- **`capabilities/security/` and the `security-testing` skill**, off until a project lists `security` in `capabilities:`. A built-in HTTP and API runner needs only Bun (headers, CORS, anonymous and forged-token access, cookie flags, error leaks, method tampering); adapters run Semgrep or Opengrep, Gitleaks, OSV-Scanner, ZAP and Nuclei. Every run writes the C0 `junit.xml` and `capability-run.json` plus SARIF 2.1.0.
+- **A guard that fails closed**: an unlisted host is never touched, a remote one needs a person's name and date, third-party hosts are refused, and checks that may change data need two separate opt-ins. No result, log or report holds a matched secret.
+- **`policy.yaml`** sets the engines, the severity that fails a run and a ledger of accepted risks that expire within 90 days.
+- **`scripts/capability-tools.ts` takes `--tools a,b`** and pins Opengrep, Gitleaks, OSV-Scanner and Nuclei.
+
 ### Added (KATA capabilities foundation: opt-in `capabilities:`, contract C0, modular skills)
 - **`capabilities:` in `.agents/project.yaml`** (`data-quality`, `performance`, `mobile`), off by default and copied from the `harnesses:` design (`cli/lib/capability-selection.ts`). `bun sync` never delivers, watches or reports an undeclared capability's folder or skill, the scaffolder ships none, and `bun setup` asks once with nothing preselected. The boilerplate itself carries all three.
 - **`capabilities/_contract/`**: six outcomes (`passed`, `known`, `violation`, `tool-error`, `incomplete`, `unsupported`), the `capability-run/1` run record with no field for data values, and a JUnit writer with a `strict` mode so a skipped check cannot read as green.
