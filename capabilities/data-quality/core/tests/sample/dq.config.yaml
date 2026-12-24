@@ -1,0 +1,36 @@
+project: sapphire
+
+envs:
+  local:
+    url_env: DQ_LOCAL_DATABASE_URL
+    dialect: postgres
+  staging:
+    url_env: STAGING_DQ_DATABASE_URL
+    dialect: postgres
+  selftest:
+    url_env: DQ_SELFTEST_DATABASE_URL
+    dialect: sqlite
+
+scopes:
+  full:
+    suites: [bookings, users]
+  nightly:
+    suites: [bookings]
+
+schedules:
+  '0 3 * * *': nightly
+  '0 4 * * 1': full
+
+privacy:
+  words: [email, phone, name, address, passport, birth, ssn, card, iban, token, password, secret]
+
+notifier:
+  provider: none
+
+state:
+  branch: dq-state
+  dir: state
+  max_age_hours: 30
+
+ledger: ledger/known-defects.yaml
+audits: audits

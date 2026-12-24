@@ -1,18 +1,23 @@
 import shutil
 import sqlite3
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from core.config import load_config
 from core.context import DqContext
-from core.engine.selftest import FIXTURES, build_good_db
+from core.engine.selftest import build_good_db
 from core.fixtures import DqSource
+from core.tests.sample.registry import SUITES
+
+SAMPLE = Path(__file__).parent / "sample"
+FIXTURES = SAMPLE / "fixtures"
 
 
 @pytest.fixture(scope="session")
 def config():
-    return load_config()
+    return load_config(SAMPLE / "dq.config.yaml")
 
 
 @pytest.fixture(scope="session")
@@ -23,7 +28,7 @@ def ctx(config):
 @pytest.fixture(scope="session")
 def good_db(tmp_path_factory):
     path = tmp_path_factory.mktemp("dq") / "good.db"
-    build_good_db(path)
+    build_good_db(path, SUITES, FIXTURES)
     return path
 
 
@@ -47,6 +52,19 @@ def source_for(ctx):
         return DqSource(ctx.env, f"sqlite:///{path}")
 
     return make
+
+
+@pytest.fixture
+def dq(monkeypatch):
+    from core import cli
+
+    monkeypatch.setattr(cli, "SUITES", SUITES)
+    monkeypatch.setattr(cli, "ROOT", SAMPLE)
+
+    def run(argv: list[str]) -> int:
+        return cli.main(["--config", str(SAMPLE / "dq.config.yaml"), *argv])
+
+    return run
 
 
 def bad_sql(rule_id: str) -> str:

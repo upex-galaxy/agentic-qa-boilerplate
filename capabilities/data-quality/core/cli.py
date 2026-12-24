@@ -21,6 +21,7 @@ from core.engine.verdicts import worst_exit
 from core.fixtures import BaselineStore, DqSource, MissingUrl, notifier_for
 from project.registry import SUITES
 
+ROOT = CAPABILITY_DIR
 DEFAULT_OUT = CAPABILITY_DIR.parents[1] / "node_modules" / ".cache" / "data-quality" / "out"
 
 
@@ -127,18 +128,18 @@ def cmd_ledger(args, config) -> int:
 
 def cmd_manifest(args, config) -> int:
     if args.check:
-        problems = manifest_view.check_manifest(SUITES)
+        problems = manifest_view.check_manifest(SUITES, ROOT / "manifest.json", ROOT)
         for problem in problems:
             print(f"manifest: {problem}")
         print("manifest ok" if not problems else f"manifest: {len(problems)} problem(s)")
         return 1 if problems else 0
     manifest = manifest_view.build_manifest(SUITES)
-    problems = manifest_view.manifest_problems(manifest)
+    problems = manifest_view.manifest_problems(manifest, ROOT)
     if problems:
         print("\n".join(problems))
         return 1
-    manifest_view.MANIFEST_PATH.write_text(manifest_view.render(manifest))
-    print(f"wrote {manifest_view.MANIFEST_PATH.name} with {len(manifest['rules'])} rules")
+    (ROOT / "manifest.json").write_text(manifest_view.render(manifest))
+    print(f"wrote manifest.json with {len(manifest['rules'])} rules")
     return 0
 
 
@@ -163,9 +164,9 @@ def cmd_selftest(args, config) -> int:
     from core.engine.record import current_commit, engine_version
     from core.engine.selftest import case
 
-    report = run_selftest(config, SUITES)
+    report = run_selftest(config, SUITES, ROOT / "fixtures")
     cases = report.cases
-    manifest_problems = manifest_view.check_manifest(SUITES)
+    manifest_problems = manifest_view.check_manifest(SUITES, ROOT / "manifest.json", ROOT)
     ledger_problems = ledger_mod.check_ledger(config.ledger_path, rule_fingerprints())
     cases.append(case("selftest:manifest", not manifest_problems, "a manifest in sync with the rules", "; ".join(manifest_problems)[:200]))
     cases.append(case("selftest:ledger", not ledger_problems, "a valid ledger", "; ".join(ledger_problems)[:200]))
@@ -206,7 +207,7 @@ def cmd_doctor(args, config) -> int:
         print(f"env {name}: {spec.url_env} is {state} ({spec.dialect})")
     for label, problems in (
         ("ledger", ledger_mod.check_ledger(config.ledger_path, rule_fingerprints())),
-        ("manifest", manifest_view.check_manifest(SUITES)),
+        ("manifest", manifest_view.check_manifest(SUITES, ROOT / "manifest.json", ROOT)),
     ):
         print(f"{label}: {'ok' if not problems else '; '.join(problems)}")
         failures += bool(problems)

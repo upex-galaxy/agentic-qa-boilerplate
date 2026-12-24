@@ -1,0 +1,149 @@
+{
+  "schema": "dq-manifest/1",
+  "rules": [
+    {
+      "id": "BOOKINGS-R1",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "has_rows",
+      "protects": "reports are not empty",
+      "grounding": {
+        "source": "example AC SAPPHIRE-1",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:9716d6011cf70eea32ff1a741df74e73f164306922d1f9dc26d8f6317f0b52e3",
+      "badFixture": "fixtures/bad/BOOKINGS-R1.sql"
+    },
+    {
+      "id": "BOOKINGS-R2",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "referential_holds",
+      "protects": "every booking has a guest",
+      "grounding": {
+        "source": "example AC SAPPHIRE-2",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:36afe2109a115ce511a52e7fc2dcd1d69eee929ba9644fcea441361740d66826",
+      "badFixture": "fixtures/bad/BOOKINGS-R2.sql"
+    },
+    {
+      "id": "BOOKINGS-R3",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "rows_violating",
+      "protects": "a stay ends after it starts",
+      "grounding": {
+        "source": "example AC SAPPHIRE-3",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:dc156ff614fdc62f41e541f2ec092a938139399e2669cc826e474db46ff5a444",
+      "badFixture": "fixtures/bad/BOOKINGS-R3.sql"
+    },
+    {
+      "id": "BOOKINGS-R4",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "not_null",
+      "protects": "every stay has a start",
+      "grounding": {
+        "source": "example AC SAPPHIRE-3",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:d893834fc9a582f9a74c4dfaee2d98720aaaddf1b30bd960669c186ae6ecb9d1",
+      "badFixture": "fixtures/bad/BOOKINGS-R4.sql"
+    },
+    {
+      "id": "BOOKINGS-R5",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "between",
+      "protects": "prices stay in a sane range",
+      "grounding": {
+        "source": "example AC SAPPHIRE-4",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:148e04ed5d8c6b36cc62595ce7b18089404b50f8d6e1853a3acdf44acc551738",
+      "badFixture": "fixtures/bad/BOOKINGS-R5.sql"
+    },
+    {
+      "id": "BOOKINGS-R6",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "unique_pair",
+      "protects": "no double booking for a guest",
+      "grounding": {
+        "source": "example AC SAPPHIRE-5",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:456f7af01cb5862aa4caa6d276a5035ac5628437bd87f34268d57c5e87a34bc6",
+      "badFixture": "fixtures/bad/BOOKINGS-R6.sql"
+    },
+    {
+      "id": "BOOKINGS-R7",
+      "suite": "bookings",
+      "component": "bookings",
+      "table": "bookings",
+      "kind": "fresh_within",
+      "protects": "the nightly import still runs",
+      "grounding": {
+        "source": "example AC SAPPHIRE-6",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:2bba1f91a40f7ccdd8c1968a635d4bd9f903315cd96043b54289660101ec9672",
+      "badFixture": "fixtures/bad/BOOKINGS-R7.sql"
+    },
+    {
+      "id": "USERS-R1",
+      "suite": "users",
+      "component": "users",
+      "table": "users",
+      "kind": "has_rows",
+      "protects": "guests exist",
+      "grounding": {
+        "source": "example AC SAPPHIRE-7",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:302c2137fd8b23397a2ea7b1cf7256888924ca471926a3f65f6d600405f808b6",
+      "badFixture": "fixtures/bad/USERS-R1.sql"
+    },
+    {
+      "id": "USERS-R2",
+      "suite": "users",
+      "component": "users",
+      "table": "users",
+      "kind": "not_null",
+      "protects": "every guest has a creation date",
+      "grounding": {
+        "source": "example AC SAPPHIRE-7",
+        "measured": 0,
+        "on": "2026-12-23"
+      },
+      "supports": ["postgres", "sqlite"],
+      "fingerprint": "sha256:94155e20f2df5c74b5d5db1ddac463584372eb0b0e4c1f35947f8e7834e8b6ff",
+      "badFixture": "fixtures/bad/USERS-R2.sql"
+    }
+  ]
+}

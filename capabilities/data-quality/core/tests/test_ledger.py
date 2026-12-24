@@ -4,6 +4,7 @@ import pytest
 
 from core.engine import ledger
 from core.rule import fingerprint_of, normalise_sql
+from core.tests.sample.registry import SUITES
 
 GOOD = """
 - rule: BOOKINGS-R3
@@ -70,10 +71,9 @@ def test_the_accepted_count_cannot_grow_without_a_new_agreement():
     assert ledger.check_no_growth(entries(GOOD.replace("accepted: 12", "accepted: 8")), base) == []
 
 
-def test_the_shipped_ledger_is_valid(config):
-    from core.cli import rule_fingerprints
-
-    assert ledger.check_ledger(config.ledger_path, rule_fingerprints()) == []
+def test_an_empty_ledger_is_valid(config):
+    fingerprints = {rule.id: rule.fingerprint for suite in SUITES.values() for rule in suite().built_rules()}
+    assert ledger.check_ledger(config.ledger_path, fingerprints) == []
 
 
 def test_a_cosmetic_edit_keeps_the_fingerprint_and_a_real_one_changes_it():

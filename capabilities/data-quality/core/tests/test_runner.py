@@ -3,7 +3,7 @@ from datetime import date
 from core.engine.ledger import LedgerEntry
 from core.engine.runner import UnknownSuite, pick_suites, run_all, run_suite
 from core.tests.conftest import bad_sql
-from project.registry import SUITES
+from core.tests.sample.registry import SUITES
 
 
 def entry_for(rule_id: str, *, accepted: int, expires=date(2027, 2, 1), fingerprint=None) -> LedgerEntry:
