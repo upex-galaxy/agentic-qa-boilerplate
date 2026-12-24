@@ -11,8 +11,8 @@ export interface ScreenOptions extends TestContextOptions {
 const DEFAULT_TIMEOUT = 10000;
 
 /**
- * L2 for a phone. A locator is one kebab-case accessibility id, the same id as
- * the web `data-testid`. Assertions retry with `expect.poll()` / `toPass()`, so
+ * L2 for a phone. A locator is one kebab-case id, the same id as the web
+ * `data-testid`: the `resource-id` on Android, the accessibility id on iOS. Assertions retry with `expect.poll()` / `toPass()`, so
  * a screen that is still animating never fails a test by itself.
  */
 export class ScreenBase extends TestContext {
@@ -31,8 +31,16 @@ export class ScreenBase extends TestContext {
     return values[this.platform];
   }
 
-  protected selector(id: string): string {
+  /** For a native Android view whose only handle is `contentDescription`; pass the result where an id goes. */
+  byAccessibilityId(id: string): string {
     return `~${id}`;
+  }
+
+  protected selector(id: string): string {
+    if (id.startsWith('~')) { return id; }
+    return this.platform === 'android'
+      ? `android=new UiSelector().resourceId(${JSON.stringify(id)})`
+      : this.byAccessibilityId(id);
   }
 
   protected async element(id: string): Promise<MobileElement> {

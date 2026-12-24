@@ -1,16 +1,13 @@
 import type { MobileOptions } from './core/mobile-fixture.ts';
+import type { Devices } from './core/profile.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { parse } from 'yaml';
+import { resolveProfile } from './core/profile.ts';
 
 const here = import.meta.dirname;
-const devices = parse(readFileSync(join(here, 'project/devices.yaml'), 'utf8')) as Record<string, { platform: 'android' | 'ios', deviceName: string, platformVersion?: string }>;
-const app = process.env.MOBILE_APP;
-
-function profile(name: string) {
-  return { ...devices[name], ...(app ? { app } : {}) };
-}
+const devices = parse(readFileSync(join(here, 'project/devices.yaml'), 'utf8')) as Devices;
 
 /** Mobile runs write to their own folder: web and mobile in one checkout must not overwrite each other. */
 export default defineConfig<MobileOptions>({
@@ -22,7 +19,7 @@ export default defineConfig<MobileOptions>({
   outputDir: join(process.env.MOBILE_RUN_DIR ?? 'reports/mobile', 'test-results'),
   reporter: [['list'], [join(here, 'core/contract-reporter.ts'), { outputDir: process.env.MOBILE_RUN_DIR ?? 'reports/mobile' }]],
   projects: [
-    { name: 'mobile-android', use: { mobileProfile: profile('android-emulator') } },
-    { name: 'mobile-ios', use: { mobileProfile: profile('ios-simulator') } },
+    { name: 'mobile-android', use: { mobileProfile: resolveProfile(devices, 'android-emulator') } },
+    { name: 'mobile-ios', use: { mobileProfile: resolveProfile(devices, 'ios-simulator') } },
   ],
 });

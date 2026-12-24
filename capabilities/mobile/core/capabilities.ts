@@ -1,4 +1,5 @@
 import type { Capabilities, DeviceProfile } from './types.ts';
+import { SIMULATOR_STARTUP_TIMEOUT, WDA_LAUNCH_TIMEOUT } from './timeouts.ts';
 
 /** W3C capabilities for one device profile: UiAutomator2 on Android, XCUITest on iOS. */
 export function buildCapabilities(profile: DeviceProfile): Capabilities {
@@ -16,6 +17,10 @@ export function buildCapabilities(profile: DeviceProfile): Capabilities {
     caps[profile.platform === 'android' ? 'appium:appPackage' : 'appium:bundleId'] = profile.appId;
   }
   if (profile.platform === 'android') { caps['appium:autoGrantPermissions'] = true; }
-  else { caps['appium:wdaLaunchTimeout'] = 120000; }
+  else {
+    caps['appium:wdaLaunchTimeout'] = WDA_LAUNCH_TIMEOUT;
+    caps['appium:wdaConnectionTimeout'] = WDA_LAUNCH_TIMEOUT;
+    caps['appium:simulatorStartupTimeout'] = SIMULATOR_STARTUP_TIMEOUT;
+  }
   return caps;
 }

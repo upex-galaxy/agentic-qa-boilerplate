@@ -14,6 +14,8 @@
 
 - `app_url` is an authorised https URL chosen by a person. The workflow downloads it; it never uploads a build anywhere.
 - Uploading a build to a device cloud or a store needs a person's authorisation and is not part of this workflow.
+- iOS: the zip holds exactly one `.app`, with any name.
+- The shipped example login stays NOT RUN unless `MOBILE_RUN_EXAMPLE_LOGIN` is `true`.
 - Empty `app_url`: device specs report NOT RUN, mock specs still pass. Read the record before calling a run green.
 
 ## Evidence

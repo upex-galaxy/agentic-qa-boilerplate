@@ -23,3 +23,15 @@ test('expectVisible fails with the id when the element never shows', async ({ mo
   const screen = new ScreenBase({ driver: mobile.driver, platform: mobile.platform });
   await expect(screen.expectVisible('missing-id', 300)).rejects.toThrow('missing-id');
 });
+
+test.describe('a cold session', () => {
+  test.describe.configure({ timeout: 1000 });
+  test.beforeAll(() => overrideRemote(async () => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    return { $: () => element, takeScreenshot: async () => '', deleteSession: async () => {} };
+  }));
+
+  test('does not spend the time of the test', async ({ mobile }) => {
+    expect(mobile.platform).toBeDefined();
+  });
+});

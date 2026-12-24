@@ -1,5 +1,6 @@
 # Device profiles. PROJECT-OWNED: `bun sync` never overwrites it.
-# A profile names a platform and the device it runs on; the app comes from apps.yaml.
+# A profile names a platform and the device it runs on; the app comes from MOBILE_APP.
+# Leave the iOS platformVersion out: runner images change it. MOBILE_PLATFORM_VERSION and MOBILE_UDID override a profile.
 android-emulator:
   platform: android
   deviceName: Pixel_7_API_35
@@ -7,4 +8,3 @@ android-emulator:
 ios-simulator:
   platform: ios
   deviceName: iPhone 17
-  platformVersion: '26.0'

@@ -1,11 +1,13 @@
 import { expect, test } from '../../core/mobile-fixture.ts';
+import { exampleLoginSkipReason } from '../example-login.ts';
 import { LoginScreen } from '../screens/login.screen.ts';
 
 type SeedPayload = Parameters<typeof import('@ApiFixture').ApiFixture.prototype.example.createResourceSuccessfully>[0];
 
-// Needs a running Appium server, a device and a build: it is NOT RUN (skipped) without MOBILE_APP.
+// The shipped example: NOT RUN (skipped) unless MOBILE_RUN_EXAMPLE_LOGIN=true and MOBILE_APP names a build.
 test.describe('mobile login and check-in', () => {
-  test.skip(() => (process.env.MOBILE_APP ?? '') === '', 'MOBILE_APP is not set: no build to test');
+  const reason = exampleLoginSkipReason();
+  test.skip(reason !== undefined, reason);
 
   test('PROJ-301: a user created over the API logs in on the phone', async ({ api, mobile, mobileProfile }) => {
     const email = `mobile-auto-${Date.now().toString(16)}@example.com`;
