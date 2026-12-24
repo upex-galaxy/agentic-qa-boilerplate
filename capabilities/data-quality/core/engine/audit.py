@@ -2,9 +2,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-from core.actions.dialects import dialect_for
 from core.config import Config
 from core.fixtures import DqSource
 from core.privacy import refuse_privacy_columns, refuse_select_star
@@ -53,7 +52,7 @@ def load_audit(config: Config, name: str) -> Audit:
 
 
 def run_audit(config: Config, audit: Audit, source: DqSource) -> list[tuple]:
-    engine = create_engine(dialect_for(source.env.dialect).connection_url(source.url))
+    engine = source.engine()
     try:
         with engine.connect() as connection:
             result = connection.execute(text(f"SELECT * FROM ({audit.sql}) AS audited LIMIT {audit.limit}"))

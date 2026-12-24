@@ -2,7 +2,7 @@ import pytest
 
 from core.engine.runner import run_suite
 from core.tests.conftest import bad_sql
-from project.registry import SUITES
+from core.tests.sample.registry import SUITES
 
 ALL_RULES = [(name, rule.id) for name, suite in SUITES.items() for rule in suite().built_rules()]
 
@@ -30,7 +30,7 @@ def test_population_filter_is_owned_by_the_component(ctx, mutate, source_for):
 
 def test_a_rule_without_a_purpose_is_refused():
     from core.rule import Grounding
-    from project.components.bookings import Bookings
+    from core.tests.sample.registry import Bookings
 
     with pytest.raises(ValueError, match="protects"):
         Bookings().has_rows("BOOKINGS-R9", at_least=1, protects=" ", grounding=Grounding("x", 0, "2026-12-23"))
@@ -38,7 +38,7 @@ def test_a_rule_without_a_purpose_is_refused():
 
 def test_a_rule_id_must_look_like_an_id():
     from core.rule import Grounding
-    from project.components.bookings import Bookings
+    from core.tests.sample.registry import Bookings
 
     with pytest.raises(ValueError, match="rule id"):
         Bookings().has_rows("rule one", at_least=1, protects="x", grounding=Grounding("x", 0, "2026-12-23"))
@@ -46,7 +46,7 @@ def test_a_rule_id_must_look_like_an_id():
 
 def test_rows_violating_must_read_from_the_batch():
     from core.rule import Grounding
-    from project.components.bookings import Bookings
+    from core.tests.sample.registry import Bookings
 
     with pytest.raises(ValueError, match="batch"):
         Bookings().rows_violating("BOOKINGS-R9", "SELECT id FROM bookings", protects="x", grounding=Grounding("x", 0, "2026-12-23"))
@@ -54,7 +54,7 @@ def test_rows_violating_must_read_from_the_batch():
 
 def test_a_rule_on_an_unknown_column_is_refused():
     from core.rule import Grounding
-    from project.components.bookings import Bookings
+    from core.tests.sample.registry import Bookings
 
     with pytest.raises(ValueError, match="not in"):
         Bookings().not_null("BOOKINGS-R9", "nope", protects="x", grounding=Grounding("x", 0, "2026-12-23"))

@@ -22,6 +22,13 @@ below names which one it applies to:
 - **`policy.yaml`** sets the engines, the severity that fails a run and a ledger of accepted risks that expire within 90 days.
 - **`scripts/capability-tools.ts` takes `--tools a,b`** and pins Opengrep, Gitleaks, OSV-Scanner and Nuclei.
 
+### Fixed (KATA capabilities: defects found on real projects)
+- **Mobile, Android**: `ScreenBase` finds an id by `resource-id`, which is where a React Native `testID` lands; iOS keeps the accessibility id. A view with only a `contentDescription` goes through the new `byAccessibilityId()`. A project that relied on `~id` on Android has to use it.
+- **Mobile, iOS**: the profile pins no `platformVersion` (`MOBILE_PLATFORM_VERSION` and `MOBILE_UDID` override it), the workflow boots the simulator the profile names and waits for it, and a cold WebDriverAgent build has its own time limits.
+- **Mobile, workflow and example**: Appium is polled on `/status` instead of a fixed sleep, a zipped `.app` may have any name, the example login needs `MOBILE_RUN_EXAMPLE_LOGIN=true`, and the doctor and the run record read the nested Appium.
+- **Data quality**: `selftest` takes its tables from the project's registry, the engine tests carry their own sample project, `FROM {batch} AS b` works without a `JOIN`, and a SQLite file that does not exist is a `connection` error (exit 2) instead of a new empty database.
+- **Performance**: a trailing dot in the host no longer gets past the Vercel guard, and `FlowBase.get()` and `post()` take extra `headers`.
+
 ### Added (KATA capabilities foundation: opt-in `capabilities:`, contract C0, modular skills)
 - **`capabilities:` in `.agents/project.yaml`** (`data-quality`, `performance`, `mobile`), off by default and copied from the `harnesses:` design (`cli/lib/capability-selection.ts`). `bun sync` never delivers, watches or reports an undeclared capability's folder or skill, the scaffolder ships none, and `bun setup` asks once with nothing preselected. The boilerplate itself carries all three.
 - **`capabilities/_contract/`**: six outcomes (`passed`, `known`, `violation`, `tool-error`, `incomplete`, `unsupported`), the `capability-run/1` run record with no field for data values, and a JUnit writer with a `strict` mode so a skipped check cannot read as green.

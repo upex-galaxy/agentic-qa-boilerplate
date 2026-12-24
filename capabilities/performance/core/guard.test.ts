@@ -55,6 +55,15 @@ describe('guard', () => {
     expect(verdict('vercelApproved', 'smoke', true).allowed).toBe(true);
   });
 
+  test('a trailing dot in the host does not get past the Vercel rule', () => {
+    for (const base_url of ['https://sapphire.vercel.app.', 'https://sapphire.vercel.app./path', 'https://SAPPHIRE.Vercel.App.:443']) {
+      const dotted: TargetsFile = { t: { base_url, kind: 'staging', max_profile: 'smoke', authorised_by: null } };
+      const refused = evaluateGuard({ targets: dotted, target: 't', profile: 'smoke', ci: true });
+      expect(refused.allowed).toBe(false);
+      expect(refused.reasons.join()).toContain('Vercel');
+    }
+  });
+
   test('production is refused unless the entry opts in and names a person', () => {
     expect(verdict('prod', 'smoke', true).allowed).toBe(false);
     expect(verdict('prodOptIn', 'smoke', true).allowed).toBe(true);
@@ -72,6 +81,9 @@ describe('hosts', () => {
     expect(isLoopbackHost('localhost.evil.com')).toBe(false);
     expect(isRestrictedHost('a-b.vercel.app')).toBe(true);
     expect(isRestrictedHost('notvercel.app')).toBe(false);
+    expect(['a.vercel.app.', 'a.vercel.app..', 'vercel.app.', 'a.now.sh.'].every(isRestrictedHost)).toBe(true);
+    expect(isRestrictedHost('notvercel.app.')).toBe(false);
+    expect(isLoopbackHost('localhost.')).toBe(true);
   });
 });
 

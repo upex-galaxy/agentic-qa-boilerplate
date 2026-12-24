@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-24T06:44:04.731Z`
+> Generated: `2026-12-24T17:10:35.558Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -536,7 +536,7 @@ Skills indexed: 39
 - Android support does not imply iOS: each advertised platform and version combination needs its own execution evidence. Sessions are closed after success, failure, timeout and cancellation.
 - Uploading a build to a device cloud or any external service needs a person's authorisation. Device profiles and build locations belong to the project, not to the synced core.
 - The Appium plus Playwright Test pairing is verified at mock level only (a fake driver under Bun: retrying assertions, session cleanup, the run record). A real UiAutomator2 or XCUITest session on a device is unproven until `capability-mobile.yml` runs it on a runner; never report a device result that no run produced.
-- Locators are one kebab-case accessibility id per element, the same id as the web `data-testid`. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
+- Locators are one kebab-case id per element, the same id as the web `data-testid`: `ScreenBase` finds it as the `resource-id` on Android and the accessibility id on iOS. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
 - Never put a credential, a signing key or a store token in `devices.yaml`, `apps.yaml` or a spec. A secret goes through `fillSecret` and an environment variable name.
 
 **Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).

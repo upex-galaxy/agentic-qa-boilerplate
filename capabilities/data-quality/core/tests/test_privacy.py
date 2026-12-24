@@ -12,6 +12,7 @@ from core.engine.runner import run_suite
 from core.privacy import RESULT_FORMAT, allowlist_result, privacy_hits, refuse_privacy_columns, refuse_select_star
 from core.rule import Grounding
 from core.suite import DataSuite
+from core.tests.conftest import SAMPLE
 
 CANARY = "CANARY-7731-GUEST"
 
@@ -78,9 +79,9 @@ def test_select_star_is_refused_everywhere_it_appears():
     refuse_select_star("SELECT id, COUNT(*) AS n FROM t GROUP BY id", "x")
 
 
-def test_project_queries_name_their_columns():
+def test_sample_queries_name_their_columns():
     offenders = []
-    for path in list((CAPABILITY_DIR / "project").rglob("*.py")) + list((CAPABILITY_DIR / "project").rglob("*.sql")):
+    for path in list(SAMPLE.rglob("*.py")) + list(SAMPLE.rglob("*.sql")):
         for match in re.finditer(r"""(?i)select\s+(?:distinct\s+)?(?:\w+\.)?\*""", path.read_text()):
             offenders.append(f"{path.name}: {match.group(0)}")
     assert offenders == []
@@ -92,8 +93,8 @@ def test_the_privacy_word_list_refuses_personal_columns(config):
         refuse_privacy_columns(["email"], config.privacy_words, "audit")
 
 
-def test_shipped_components_select_no_private_columns(config):
-    from project.registry import SUITES
+def test_sample_components_select_no_private_columns(config):
+    from core.tests.sample.registry import SUITES
 
     for suite in SUITES.values():
         assert privacy_hits(list(suite.component.columns), config.privacy_words) == []

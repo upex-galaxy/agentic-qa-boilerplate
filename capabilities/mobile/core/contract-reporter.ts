@@ -7,6 +7,8 @@
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 import type { CaseResult, Outcome, Reason, RunRecord } from '../../_contract/index.ts';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { writeRunArtifacts } from '../../_contract/index.ts';
 
 export interface ReporterOptions {
@@ -56,6 +58,14 @@ function commit(): string {
   catch { return 'unknown'; }
 }
 
+const MOBILE_ROOT = join(import.meta.dirname, '..');
+
+export function appiumVersion(root = MOBILE_ROOT, env: Record<string, string | undefined> = process.env): string {
+  if ((env.APPIUM_VERSION ?? '') !== '') { return env.APPIUM_VERSION as string; }
+  try { return (JSON.parse(readFileSync(join(root, 'node_modules', 'appium', 'package.json'), 'utf8')) as { version?: string }).version ?? 'unknown'; }
+  catch { return 'unknown'; }
+}
+
 export default class ContractReporter implements Reporter {
   private readonly items: Observed[] = [];
 
@@ -80,7 +90,7 @@ export default class ContractReporter implements Reporter {
       schema: 'capability-run/1',
       capability: 'mobile',
       engine: 'appium+webdriverio',
-      engineVersion: process.env.APPIUM_VERSION ?? 'unknown',
+      engineVersion: appiumVersion(),
       commit: commit(),
       environment: this.options.environment ?? process.env.TEST_ENV ?? 'local',
       profile: this.profile,

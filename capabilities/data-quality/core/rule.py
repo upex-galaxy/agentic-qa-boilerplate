@@ -11,6 +11,10 @@ IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _LINE_COMMENT = re.compile(r"--[^\n]*")
 _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 _LITERAL = re.compile(r"'(?:[^']|'')*'")
+_QUOTED_NAME = re.compile(r'"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]')
+_JOIN = re.compile(r"\bJOIN\b", re.IGNORECASE)
+_NOT_AN_ALIAS = "where|group|having|order|limit|offset|fetch|window|union|intersect|except|for|on|using|cross|inner|left|right|full|natural|join"
+_ALIASED_BATCH = re.compile(rf"\{{batch\}}(?=\s+(?:as\s+)?(?!(?:as|{_NOT_AN_ALIAS})\b)[A-Za-z_\"])", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,14 @@ def normalise_sql(sql: str) -> str:
         last = match.end()
     parts.append(_squash(text[last:]))
     return "".join(parts).strip()
+
+
+def bind_batch_alias(sql: str, columns: tuple[str, ...]) -> str:
+    # Without a JOIN, Great Expectations renders {batch} as "(...) AS subselect", so an alias in the query would be a second one.
+    bare = _QUOTED_NAME.sub(" ", _LITERAL.sub(" ", _BLOCK_COMMENT.sub(" ", _LINE_COMMENT.sub(" ", sql))))
+    if _JOIN.search(bare):
+        return sql
+    return _ALIASED_BATCH.sub(f"(SELECT {', '.join(columns)} FROM {{batch}})", sql)
 
 
 def _squash(chunk: str) -> str:

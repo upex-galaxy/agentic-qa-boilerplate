@@ -37,13 +37,17 @@ export const RESTRICTED_HOST_SUFFIXES: readonly string[] = ['.vercel.app', '.ver
 
 const TARGET_KEYS = new Set(['base_url', 'kind', 'max_profile', 'authorised_by', 'authorised_on', 'reference', 'allow_production']);
 
+function canonicalHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/\.+$/, '');
+}
+
 export function isLoopbackHost(hostname: string): boolean {
-  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const host = canonicalHost(hostname).replace(/^\[|\]$/g, '');
   return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host);
 }
 
 export function isRestrictedHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
+  const host = canonicalHost(hostname);
   return RESTRICTED_HOST_SUFFIXES.some(suffix => host.endsWith(suffix) || host === suffix.slice(1));
 }
 
