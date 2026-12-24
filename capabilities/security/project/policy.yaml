@@ -1,0 +1,35 @@
+# Which engines this project uses, what makes a run red, and the risks a person accepted.
+
+# Drop an engine you do not use: nothing asks you to install it. Add zap (Docker) or nuclei
+# when the project wants them.
+engines: [http, semgrep, gitleaks, osv-scanner]
+
+# The lowest severity that fails a run: info, low, medium, high, critical.
+fail_on:
+  default: high
+  http: medium
+
+# Path prefixes whose findings are dropped (and counted in the run's limitations).
+exclude: [node_modules, dist, build, reports, allure-report, playwright-report]
+
+# Paths are relative to capabilities/security/project. A registry pack (p/owasp-top-ten) also
+# works; it is downloaded on each run and has its own licence.
+semgrep:
+  configs: [rules]
+
+nuclei:
+  templates: [nuclei]
+  rate_limit: 10
+
+# A risk a person accepted for at most 90 days. More findings than `accepted`, or a past
+# `expires`, turns the run red again. The agent drafts an entry and never fills agreed_by.
+#
+#   - rule: osv-scanner/GHSA-xxxx-xxxx-xxxx
+#     path: bun.lock
+#     reason: only reachable from the build tool
+#     ticket: TK-123
+#     accepted: 1
+#     agreed_by: <a person>
+#     agreed_on: 2026-12-24
+#     expires: 2027-02-28
+accepted_risks: []

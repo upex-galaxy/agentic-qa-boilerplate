@@ -1,0 +1,52 @@
+# Starter rules for TypeScript and JavaScript. Add the project's own here. A rule's message
+# is static text: a metavariable in it would copy the matched code into the report.
+rules:
+  - id: no-dynamic-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Code built at run time is executed. Untrusted input here runs as code.
+    metadata: { cwe: CWE-95, owasp: 'A03:2021' }
+    pattern-either:
+      - patterns:
+          - pattern: eval($CODE)
+          - pattern-not: eval("...")
+      - pattern: new Function(..., $CODE)
+
+  - id: no-shell-with-variables
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: A shell command is built from a variable. Pass the arguments as a list instead.
+    metadata: { cwe: CWE-78, owasp: 'A03:2021' }
+    patterns:
+      - pattern-either:
+          - pattern: exec(`...${$ARG}...`, ...)
+          - pattern: execSync(`...${$ARG}...`, ...)
+          - pattern: exec("..." + $ARG, ...)
+          - pattern: execSync("..." + $ARG, ...)
+
+  - id: no-sql-built-from-strings
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: SQL is built by joining strings. Use bound parameters.
+    metadata: { cwe: CWE-89, owasp: 'A03:2021' }
+    pattern-either:
+      - pattern: $DB.query(`...${$ARG}...`, ...)
+      - pattern: $DB.query("..." + $ARG, ...)
+
+  - id: no-disabled-tls-check
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Certificate checks are switched off, so the connection can be intercepted.
+    metadata: { cwe: CWE-295, owasp: 'A02:2021' }
+    pattern-either:
+      - pattern: '{ rejectUnauthorized: false }'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+
+  - id: no-raw-inner-html
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: HTML is written without escaping. Use text content or a sanitizer.
+    metadata: { cwe: CWE-79, owasp: 'A03:2021' }
+    patterns:
+      - pattern: $EL.innerHTML = $VALUE
+      - pattern-not: $EL.innerHTML = "..."

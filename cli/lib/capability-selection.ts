@@ -24,7 +24,7 @@ import { parse as parseYaml } from 'yaml';
 
 import { applySplices, isSchemaOwner, locateLeaf } from './agents-schema.ts';
 
-export const CAPABILITIES = ['data-quality', 'performance', 'mobile'] as const;
+export const CAPABILITIES = ['data-quality', 'performance', 'mobile', 'security'] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
 /** The yaml key, top level of `.agents/project.yaml`. */
@@ -34,6 +34,7 @@ export const CAPABILITY_LABEL: Record<Capability, string> = {
   'data-quality': 'Data quality (Great Expectations)',
   'performance': 'Performance (k6)',
   'mobile': 'Mobile (Appium + WebdriverIO)',
+  'security': 'Security (HTTP checks, Semgrep, Gitleaks, OSV-Scanner, ZAP, Nuclei)',
 };
 
 /** The skill each capability ships, under `.agents/skills/`. */
@@ -41,10 +42,14 @@ export const CAPABILITY_SKILL: Record<Capability, string> = {
   'data-quality': 'data-quality-testing',
   'performance': 'performance-testing',
   'mobile': 'mobile-testing',
+  'security': 'security-testing',
 };
 
 /** The shared contract folder: delivered only while at least one capability is declared. */
 export const CAPABILITY_CONTRACT_PATH = 'capabilities/_contract';
+
+/** The folder's index page, delivered under the same condition. */
+export const CAPABILITY_README_PATH = 'capabilities/README.md';
 
 /**
  * What `bun sync` never delivers, watches or reports for a capability the
@@ -55,6 +60,7 @@ export const CAPABILITY_SYNC_PATHS: Record<Capability, readonly string[]> = {
   'data-quality': ['capabilities/data-quality', '.agents/skills/data-quality-testing'],
   'performance': ['capabilities/performance', '.agents/skills/performance-testing'],
   'mobile': ['capabilities/mobile', '.agents/skills/mobile-testing'],
+  'security': ['capabilities/security', '.agents/skills/security-testing'],
 };
 
 export type CapabilitySource = 'boilerplate' | 'declared' | 'off';
@@ -145,10 +151,10 @@ export function withCapabilities(yamlText: string, capabilities: readonly Capabi
 
 /**
  * `CAPABILITY_SYNC_PATHS` of every capability not in use, plus the shared
- * contract folder while none is. Empty in the boilerplate.
+ * contract folder and the index page while none is. Empty in the boilerplate.
  */
 export function unusedCapabilityPaths(root: string, chosen: CapabilitySelection = declaredCapabilities(root)): string[] {
   const paths = chosen.skipped.flatMap(capability => [...CAPABILITY_SYNC_PATHS[capability]]);
-  if (chosen.capabilities.length === 0) { paths.push(CAPABILITY_CONTRACT_PATH); }
+  if (chosen.capabilities.length === 0) { paths.push(CAPABILITY_CONTRACT_PATH, CAPABILITY_README_PATH); }
   return paths;
 }

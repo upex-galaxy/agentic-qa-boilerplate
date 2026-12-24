@@ -16,6 +16,12 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Added (KATA capability: security testing)
+- **`capabilities/security/` and the `security-testing` skill**, off until a project lists `security` in `capabilities:`. A built-in HTTP and API runner needs only Bun (headers, CORS, anonymous and forged-token access, cookie flags, error leaks, method tampering); adapters run Semgrep or Opengrep, Gitleaks, OSV-Scanner, ZAP and Nuclei. Every run writes the C0 `junit.xml` and `capability-run.json` plus SARIF 2.1.0.
+- **A guard that fails closed**: an unlisted host is never touched, a remote one needs a person's name and date, third-party hosts are refused, and checks that may change data need two separate opt-ins. No result, log or report holds a matched secret.
+- **`policy.yaml`** sets the engines, the severity that fails a run and a ledger of accepted risks that expire within 90 days.
+- **`scripts/capability-tools.ts` takes `--tools a,b`** and pins Opengrep, Gitleaks, OSV-Scanner and Nuclei.
+
 ### Fixed (KATA capabilities: defects found on real projects)
 - **Mobile, Android**: `ScreenBase` finds an id by `resource-id`, which is where a React Native `testID` lands; iOS keeps the accessibility id. A view with only a `contentDescription` goes through the new `byAccessibilityId()`. A project that relied on `~id` on Android has to use it.
 - **Mobile, iOS**: the profile pins no `platformVersion` (`MOBILE_PLATFORM_VERSION` and `MOBILE_UDID` override it), the workflow boots the simulator the profile names and waits for it, and a cold WebDriverAgent build has its own time limits.

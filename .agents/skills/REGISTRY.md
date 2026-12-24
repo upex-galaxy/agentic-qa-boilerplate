@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-24T10:09:34.853Z`
+> Generated: `2026-12-24T17:10:35.558Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -8,7 +8,7 @@ This file is the per-session compact-rules cache for the Skill Resolver protocol
 The orchestrator copies one or more `## Skill: <slug>` blocks below into every subagent briefing under `## Project Standards (auto-resolved)`.
 Subagents trust those compact rules and only read the full SKILL.md when explicitly instructed.
 
-Skills indexed: 38
+Skills indexed: 39
 
 ---
 ## Skill: acli
@@ -318,7 +318,7 @@ Skills indexed: 38
 - Mutate only to set up a precondition, within the charter's budget. Record every created row in `created_rows` the moment it exists; cleanup re-reads each one (a delete's response code is not proof).
 - A person signs every write: each bug (`sprint-testing/references/reporting-templates.md` §1, gate §1.12, classified per `defect-management-doctrine.md` Part 1), each coverage Tech Story (`discovery-driven-doctrine.md` §3), each module-context write. This skill creates no Test and scores no ROI.
 - Evidence that reaches a person goes through the `evidence-artifact` skill; raw captures stay in the session `evidence/` until a coverable exists.
-- A surface is explored through its capability skill, never re-described here: `ui-testing`, `api-testing` and `db-testing` always; `mobile-testing`, `data-quality-testing` and `performance-testing` only when `capabilities:` in `.agents/project.yaml` lists them. The charter names which surfaces apply, each Recon agent loads only the skill of its surface, and a capability the project did not declare is stated as `not enabled`, never silently dropped. A performance surface runs only a smoke profile against a target authorised for load; any heavier load needs a workload budget a person approved in the charter.
+- A surface is explored through its capability skill, never re-described here: `ui-testing`, `api-testing` and `db-testing` always; `mobile-testing`, `data-quality-testing`, `performance-testing` and `security-testing` only when `capabilities:` in `.agents/project.yaml` lists them. The charter names which surfaces apply, each Recon agent loads only the skill of its surface, and a capability the project did not declare is stated as `not enabled`, never silently dropped. A performance surface runs only a smoke profile against a target authorised for load; any heavier load needs a workload budget a person approved in the charter.
 - On any subagent failure, stop, report which surface or finding failed, and offer retry, skip-surface or abort. A skipped surface is recorded as "not covered this round", never dropped silently. A skill that itself broke is reported upstream per `agentic-qa-core/references/upstream-feedback.md`.
 
 **Read full SKILL.md when**: starting a round cold, resuming a session, or handling a sweep, a tie-break or a Handoff not covered by the rules above.
@@ -693,6 +693,26 @@ Skills indexed: 38
 
 ---
 
+## Skill: security-testing
+
+**Purpose**: Security testing of a system the project owns: built-in HTTP and API checks, Semgrep or Opengrep, Gitleaks, OSV-Scanner, ZAP and Nuclei,...
+
+**Compact Rules**:
+- Opt-in: this skill and `capabilities/security/` exist in a project only when `capabilities:` in `.agents/project.yaml` lists `security`.
+- Only scan what the project owns. Every run goes through `bun capabilities/security/core/cli.ts`, whose guard refuses an unlisted target, a remote host without `authorized: true`, `authorized_by` and `authorized_on`, and any known third-party host. Never call ZAP, Nuclei or curl loops on a host directly, never add a URL override, and never fill `authorized`, `authorized_by`, `allow_active` or `allow_production` yourself: that is a person's decision.
+- Passive is the default: only GET, HEAD, OPTIONS and TRACE. `--active` may change or delete data, needs `allow_active: true` on the target too, and never runs against production. ZAP calls every operation of an OpenAPI document, so that scan is active.
+- A secret never leaves the scanner. Report the rule, the file and line and the fingerprint. Never open the file to quote the value, never paste a scanner's raw report, and treat a real leaked credential as burned: a person rotates it.
+- A scanner result is an alert, not a confirmed defect (`triage.state: alert`). Reproduce or reason it through before filing a bug, and say which alerts were not reviewed.
+- Outcomes follow C0: a finding at or above `fail_on` is `violation`; an accepted, unexpired one is `known`; a crash or an unreachable target is `tool-error`; a wrong path or a 5xx is `incomplete`; a missing tool is `unsupported`, red under `--strict` and in CI. A run where nothing ran is red.
+- Accepting a risk is a person's decision: ticket, count, `agreed_by`, `agreed_on` and an expiry within 90 days, in `project/policy.yaml`. The agent drafts the entry and leaves `agreed_by` empty. Never lower `fail_on` or widen `exclude` to turn a run green.
+- No finding is not proof of security. The report names what ran, what was skipped and the limitations of the record.
+
+**Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
+
+> Source: `.agents/skills/security-testing/SKILL.md` · phase: `unknown` · kind: `core` · source: frontmatter `compact_rules` (verbatim)
+
+---
+
 ## Skill: session-handoff
 
 > ⚠ LOW-CONFIDENCE (extraction strategy B): bullets scraped without context — read the full SKILL.md before relying on any rule below.
@@ -797,7 +817,7 @@ Skills indexed: 38
 - Stage 1's Shift-Left short-circuit is fail-closed: the `shift-left-reviewed` and dated labels alone run the full flow. Phases 1-3 are skipped only on cited evidence: a pre-sprint ATP body in the synced `acceptance-test-plan.md` (or its `## Acceptance Test Plan (ATP)` fallback comment), a dated label under 30 days old, and refined ACs that still match the Story. Stage 1 writes neither those labels nor that field before the check (`references/acceptance-test-planning.md` §0.0).
 - Execution is a smoke pass first, then trifuerza (UI/API/DB) exploration; capture evidence under the PBI folder.
 - The trifuerza legs are capability skills, loaded by this stage and never re-implemented here: `ui-testing` for the UI leg, `api-testing` for the API leg, `db-testing` for the DB leg. A full-stack ticket loads all three, in the Triforce order for its feature type, after the smoke test passes; a surface Stage 1 triaged out loads none. The legs' mechanics (sessions, the API maneuver, DBHub, edge cases, evidence capture) live in those skills and their references.
-- Opt-in capabilities compose only when `capabilities:` in `.agents/project.yaml` lists them: `data-quality-testing` when the ticket changes a data rule or a population a rule watches, `mobile-testing` when it changes a native screen. `performance-testing` is non-functional and is never run by this skill: a performance objective in an AC is recorded in the ATP as handed to `regression-testing`, for a higher environment that is authorised for load.
+- Opt-in capabilities compose only when `capabilities:` in `.agents/project.yaml` lists them: `data-quality-testing` when the ticket changes a data rule or a population a rule watches, `mobile-testing` when it changes a native screen, `security-testing` (its passive HTTP checks) when it changes a route, a session or an access rule. `performance-testing` is non-functional and is never run by this skill: a performance objective in an AC is recorded in the ATP as handed to `regression-testing`, for a higher environment that is authorised for load.
 - A TC is PASSED or FAILED only when observed in the environment its precondition names; a unit test, green CI, a code read or another environment leaves it NOT RUN. NOT RUN runs the blocking ladder (preflight and recreate, then QA defers an external cause with a follow-up task, then developers, then the owner if unsure or when a non-external block leaves nothing to try) and is never recorded FAILED. A confirmed FAIL is reported at once with the BLOCKED cases listed; an open BLOCKED gates the sign-off only. Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §5.
 - Stage 1: a case that needs a precondition another person owes (a developer who must run a sync or a worker) is requested then: one comment on the Story naming the cases, the person and the date needed, read back and noted under the case, so a later deferral can show it was asked for in time (a routine without a covering brief posts nothing and reports `not requested`). Canon: `sprint-testing/references/acceptance-test-planning.md` §"Request the preconditions other people owe".
 - Before any case is written BLOCKED or DEFERRED (execution), run the unblock preflight `sprint-testing/references/preflight-gate.md`: scope test (out of scope is DROPPED with one ATR line, never deferred), false-block guard, self-unblock through data, then the external test. DEFER only on an external cause with an evidence pointer per attempt; keep the preflight record on the case. A precondition requested late is posted with a needed-by date (when this Story's execution must finish); the case stays BLOCKED until it passes, then rerun the preflight before dispatching Reporting; not posted, it stays BLOCKED.

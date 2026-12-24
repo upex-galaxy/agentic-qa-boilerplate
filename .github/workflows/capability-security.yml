@@ -1,0 +1,130 @@
+# ============================================
+# Capability: security
+# ============================================
+# Purpose: prove the security capability's chain (guard, HTTP checks, real scanners,
+# SARIF, run record, JUnit) against projects and servers built for the run, and let a
+# person dispatch the code scan of this repository. It never touches a deployed
+# environment: every HTTP target is loopback.
+# Inert in a project that does not carry the capability folder (a step checks first).
+
+name: Capability Security
+run-name: ${{ github.actor }} triggered Capability Security
+
+on:
+  push:
+    # Every branch, so a pull request from this repository shows the run on its
+    # commit (the pattern of capability-performance.yml); the paths keep it off
+    # unrelated pushes.
+    branches:
+      - '**'
+    paths:
+      - 'capabilities/security/**'
+      - 'capabilities/_contract/**'
+      - 'scripts/capability-tools.ts'
+      - '.github/workflows/capability-security.yml'
+  workflow_dispatch:
+    inputs:
+      scan_repository:
+        description: Also scan this repository's code, history and dependencies (red when a finding gates)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capability-security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+
+jobs:
+  Security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ inputs.scan_repository && '0' || '1' }}
+          persist-credentials: false
+
+      - name: Capability present?
+        id: present
+        run: |
+          if [ -f capabilities/security/core/cli.ts ]; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "capabilities/security is not in this checkout: nothing to run"
+          fi
+        # hashFiles is not available in a job-level `if`, so the check is a step
+        # whose output gates every later step.
+
+      - name: Setup Bun
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install Dependencies
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        run: bun install --frozen-lockfile
+
+      - name: Install the pinned scanners
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        run: bun scripts/capability-tools.ts --tools opengrep,gitleaks,osv-scanner,nuclei
+
+      - name: Doctor
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        run: bun capabilities/security/core/cli.ts doctor --tools all
+
+      - name: Self-test with the real scanners
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        env:
+          SECURITY_REQUIRE_SCANNERS: 'true'
+        run: bun test capabilities/security
+        # The scanner tests skip without a tool; here a missing tool fails them.
+
+      - name: Command line against a clean local server
+        if: ${{ steps.present.outputs.yes == 'true' }}
+        run: |
+          bun capabilities/security/selftest/serve.ts clean 3000 &
+          server=$!
+          trap 'kill $server' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/ > /dev/null; then break; fi
+            sleep 1
+          done
+          bun capabilities/security/core/cli.ts dast --target local --tools all --out reports/security/dast
+
+      - name: Scan this repository
+        if: ${{ steps.present.outputs.yes == 'true' && inputs.scan_repository }}
+        run: bun capabilities/security/core/cli.ts code --out reports/security/code
+
+      - name: Summary
+        if: ${{ always() && steps.present.outputs.yes == 'true' }}
+        run: |
+          for file in reports/security/*/capability-run.json; do
+            [ -f "$file" ] || continue
+            {
+              echo "### Security run: $(basename "$(dirname "$file")")"
+              echo
+              echo '| case | outcome | message |'
+              echo '| --- | --- | --- |'
+              jq -r '.cases[] | "| \(.id) | \(.outcome) | \(.message // "") |"' "$file"
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload artifacts
+        if: ${{ always() && steps.present.outputs.yes == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: security
+          path: reports/security
+          if-no-files-found: ignore
+          retention-days: 14

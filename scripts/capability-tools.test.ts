@@ -3,13 +3,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 
-import { main, sha256Hex, TOOLS, toolsFor } from './capability-tools.ts';
+import { main, sha256Hex, TOOLS, toolsFor, toolsNamed, unpackCommand } from './capability-tools.ts';
 
 describe('toolsFor', () => {
   test('maps capabilities to pinned tools, each once, in stable order', () => {
     expect(toolsFor([]).map(t => t.name)).toEqual([]);
     expect(toolsFor(['mobile']).map(t => t.name)).toEqual([]);
     expect(toolsFor(['performance', 'data-quality', 'performance']).map(t => t.name)).toEqual(['k6', 'uv']);
+    expect(toolsFor(['security']).map(t => t.name)).toEqual(['gitleaks', 'opengrep', 'osv-scanner']);
+  });
+
+  test('an explicit list installs only known pins', () => {
+    expect(toolsNamed(['nuclei', 'gitleaks', 'nuclei']).map(t => t.name)).toEqual(['gitleaks', 'nuclei']);
+    expect(() => toolsNamed(['curl'])).toThrow('no pinned tool "curl"');
+  });
+
+  test('each release format has its own unpack command', () => {
+    expect(unpackCommand(TOOLS.k6, 'a', 'bin')).toContain('*/k6');
+    expect(unpackCommand(TOOLS.gitleaks, 'a', 'bin')).toContain('gitleaks');
+    expect(unpackCommand(TOOLS.nuclei, 'a', 'bin')[0]).toBe('unzip');
+    expect(unpackCommand(TOOLS['osv-scanner'], 'a', 'bin')).toEqual(['cp', 'a', join('bin', 'osv-scanner')]);
   });
 
   test('every pin is a versioned https release URL with a 64-hex sha256', () => {

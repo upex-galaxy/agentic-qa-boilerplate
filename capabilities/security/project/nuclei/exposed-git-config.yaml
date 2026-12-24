@@ -1,0 +1,20 @@
+id: exposed-git-config
+
+info:
+  name: Git repository served over HTTP
+  author: project
+  severity: high
+  tags: exposure,CWE-538
+
+http:
+  - method: GET
+    path:
+      - '{{BaseURL}}/.git/config'
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+      - type: word
+        part: body
+        words:
+          - '[core]'

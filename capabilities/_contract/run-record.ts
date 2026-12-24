@@ -13,7 +13,7 @@ import { isOutcome, isReason } from './outcomes.ts';
 
 export const RUN_RECORD_SCHEMA = 'capability-run/1';
 
-export const CAPABILITY_IDS = ['data-quality', 'performance', 'mobile'] as const;
+export const CAPABILITY_IDS = ['data-quality', 'performance', 'mobile', 'security'] as const;
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
 export interface CaseResult {

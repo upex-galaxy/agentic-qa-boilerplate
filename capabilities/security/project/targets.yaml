@@ -1,0 +1,25 @@
+# Which systems may be scanned. A host that is not listed here is never touched and the
+# CLI has no URL override. A loopback host needs no authorization; any other host needs
+# a person to set authorized: true, authorized_by and authorized_on. Hosts of known third
+# parties are refused whatever this file says. The agent proposes an entry and never
+# authorizes one.
+
+local:
+  base_url: http://localhost:3000
+  kind: local
+  authorized: true
+  allow_active: false # true only for a copy whose data can be lost
+  public_paths: [/]
+  protected_paths: [] # routes that must answer 401 or 403 without a session, e.g. ['/api/admin']
+  openapi_path: null # e.g. /openapi.json; ZAP calls every operation in it, so it is used only with --active
+
+staging:
+  base_url: https://staging.example.com
+  kind: staging
+  authorized: false
+  authorized_by: null
+  authorized_on: null
+  reference: null
+  allow_active: false
+  public_paths: [/]
+  protected_paths: []

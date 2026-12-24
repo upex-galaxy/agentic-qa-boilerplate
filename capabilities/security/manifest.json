@@ -1,0 +1,110 @@
+{
+  "schema": "security-manifest/1",
+  "engines": [
+    {
+      "id": "http",
+      "kind": "http",
+      "tool": "built-in HTTP runner",
+      "testedVersion": "1.0.0",
+      "binaries": [],
+      "binEnv": null,
+      "install": "nothing to install: it runs on Bun",
+      "covers": ["OWASP-A01:2021", "OWASP-A05:2021", "OWASP-A07:2021"]
+    },
+    {
+      "id": "semgrep",
+      "kind": "code",
+      "tool": "Opengrep or Semgrep",
+      "testedVersion": "2.2.0",
+      "binaries": ["opengrep", "semgrep"],
+      "binEnv": "SEMGREP_BIN",
+      "install": "opengrep 2.2.0 from github.com/opengrep/opengrep/releases, or: uv tool install semgrep",
+      "covers": ["OWASP-A03:2021", "OWASP-A02:2021"]
+    },
+    {
+      "id": "gitleaks",
+      "kind": "code",
+      "tool": "Gitleaks",
+      "testedVersion": "8.30.1",
+      "binaries": ["gitleaks"],
+      "binEnv": "GITLEAKS_BIN",
+      "install": "brew install gitleaks, or the release binary from github.com/gitleaks/gitleaks",
+      "covers": ["OWASP-A07:2021", "CWE-798"]
+    },
+    {
+      "id": "osv-scanner",
+      "kind": "code",
+      "tool": "OSV-Scanner",
+      "testedVersion": "2.8.1",
+      "binaries": ["osv-scanner"],
+      "binEnv": "OSV_SCANNER_BIN",
+      "install": "brew install osv-scanner, or the release binary from github.com/google/osv-scanner",
+      "covers": ["OWASP-A06:2021"]
+    },
+    {
+      "id": "zap",
+      "kind": "dast",
+      "tool": "ZAP",
+      "testedVersion": "2.17.1",
+      "binaries": ["docker"],
+      "binEnv": "DOCKER_BIN",
+      "image": "ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
+      "install": "Docker; the pinned image is pulled on the first run",
+      "covers": ["OWASP-A05:2021"]
+    },
+    {
+      "id": "nuclei",
+      "kind": "dast",
+      "tool": "Nuclei",
+      "testedVersion": "3.11.1",
+      "binaries": ["nuclei"],
+      "binEnv": "NUCLEI_BIN",
+      "install": "brew install nuclei, or the release binary from github.com/projectdiscovery/nuclei",
+      "covers": ["OWASP-A05:2021"]
+    }
+  ],
+  "checks": [
+    {
+      "id": "PROJ-401",
+      "method": "publicPagesSendSecurityHeaders",
+      "mode": "passive",
+      "protects": "browsers get the headers that stop sniffing, framing and script injection"
+    },
+    {
+      "id": "PROJ-402",
+      "method": "foreignOriginsCannotReadResponses",
+      "mode": "passive",
+      "protects": "another website cannot read a user's data"
+    },
+    {
+      "id": "PROJ-403",
+      "method": "protectedRoutesRejectAnonymousCallers",
+      "mode": "passive",
+      "protects": "private routes answer 401 or 403 without a valid session"
+    },
+    {
+      "id": "PROJ-404",
+      "method": "cookiesCarryTheirFlags",
+      "mode": "passive",
+      "protects": "a session cookie cannot be read by scripts or sent across sites"
+    },
+    {
+      "id": "PROJ-405",
+      "method": "errorsDoNotLeakInternals",
+      "mode": "passive",
+      "protects": "an error page tells nothing about the code, the database or the server"
+    },
+    {
+      "id": "PROJ-406",
+      "method": "readMethodsDoNotBypassAccessControl",
+      "mode": "passive",
+      "protects": "TRACE is off and HEAD follows the same access rules as GET"
+    },
+    {
+      "id": "PROJ-407",
+      "method": "writeMethodsRejectAnonymousCallers",
+      "mode": "active",
+      "protects": "nobody writes to a private route without a session"
+    }
+  ]
+}

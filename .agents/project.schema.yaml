@@ -93,7 +93,7 @@ testing:
 harnesses: null # e.g. [claude]
 
 # Opt-in testing capabilities beyond web, API and DB (the ui-testing, api-testing and db-testing
-# skills are always delivered and are not listed here), any of: data-quality, performance, mobile.
+# skills are always delivered and are not listed here), any of: data-quality, performance, mobile, security.
 # [] (or null, or absent) = none: no capability folder, skill or tool setup reaches the project, and
 # `bun sync` never delivers, watches or reports them. Each name you list delivers `capabilities/<name>/`
 # and its skill, plus the shared `capabilities/_contract/`. There is no detection from files.
