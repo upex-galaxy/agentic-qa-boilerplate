@@ -4,7 +4,7 @@ Appium plus WebdriverIO inside Playwright Test keeps one language (TypeScript), 
 
 ## When to fall back
 
-Use Maestro only if a real UiAutomator2 or XCUITest session cannot run under the Playwright runner on CI (the mock-level pairing is proven, the device-level one needs a runner).
+Use Maestro only if a real UiAutomator2 or XCUITest session cannot run under the Playwright runner on CI (the per-platform evidence is the device-evidence bullet of the `compact_rules` in `SKILL.md`).
 
 | | Appium + Playwright Test | Maestro |
 |---|---|---|

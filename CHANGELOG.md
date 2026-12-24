@@ -16,6 +16,10 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Fixed (capability docs)
+- `regression-testing` now names `performance-testing` as the owner of the load and latency objectives `sprint-testing` hands to it.
+- `mobile-testing` and the skill router drop the mock-only and scaffold wording and state the device evidence per platform: Android ran a real app login on an emulator, iOS has no completed real-app session.
+
 ### Added (KATA capability: security testing)
 - **`capabilities/security/` and the `security-testing` skill**, off until a project lists `security` in `capabilities:`. A built-in HTTP and API runner needs only Bun (headers, CORS, anonymous and forged-token access, cookie flags, error leaks, method tampering); adapters run Semgrep or Opengrep, Gitleaks, OSV-Scanner, ZAP and Nuclei. Every run writes the C0 `junit.xml` and `capability-run.json` plus SARIF 2.1.0.
 - **A guard that fails closed**: an unlisted host is never touched, a remote one needs a person's name and date, third-party hosts are refused, and checks that may change data need two separate opt-ins. No result, log or report holds a matched secret.
