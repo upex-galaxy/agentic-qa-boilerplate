@@ -1,4 +1,4 @@
-from core.rule import Grounding, Rule, ident
+from core.rule import Grounding, Rule, bind_batch_alias, ident
 from core.privacy import refuse_select_star
 
 
@@ -111,12 +111,13 @@ class RuleActions:
         if not sql.lstrip().lower().startswith("select"):
             raise ValueError(f"{rule_id}: the query must be a SELECT")
         refuse_select_star(sql, rule_id)
+        bound = bind_batch_alias(sql, self.columns)
         return self.make_rule(
             id=rule_id,
             kind="rows_violating",
             protects=protects,
             grounding=grounding,
             params={"sql": sql},
-            build=lambda ctx: gxe.UnexpectedRowsExpectation(unexpected_rows_query=sql),
+            build=lambda ctx: gxe.UnexpectedRowsExpectation(unexpected_rows_query=bound),
             supports=dialects,
         )

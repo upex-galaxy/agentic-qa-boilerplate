@@ -140,9 +140,13 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            bunx --cwd capabilities/mobile appium --log-level error &
-            sleep 10
+            bunx --cwd capabilities/mobile appium --log-level error > "$RUNNER_TEMP/appium.log" 2>&1 &
+            bun capabilities/mobile/core/cli.ts wait-appium --url=http://127.0.0.1:4723 --timeout=120
             bunx --bun playwright test -c capabilities/mobile/playwright.mobile.config.ts --project=mobile-android
+
+      - name: Appium log
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/appium.log" || true
 
       - name: Upload run record
         if: ${{ always() }}
@@ -158,7 +162,7 @@ jobs:
     needs: Gate
     if: ${{ needs.Gate.outputs.enabled == 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.platform != 'android' }}
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout Repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,29 +183,36 @@ jobs:
           bun install --cwd capabilities/mobile
           bunx --cwd capabilities/mobile appium driver install xcuitest
 
-      - name: Boot a simulator
+      - name: Boot the simulator of the device profile
         run: |
-          xcrun simctl list devices available
-          udid=$(xcrun simctl list devices available -j | bun -e "const d = JSON.parse(await Bun.stdin.text()).devices; console.log(Object.values(d).flat().find((x) => x.name.startsWith('iPhone'))?.udid ?? '')")
-          test -n "$udid"
-          xcrun simctl boot "$udid" || true
-          echo "simulator ready"
+          udid=$(bun capabilities/mobile/core/cli.ts simulator --profile=ios-simulator)
+          xcrun simctl bootstatus "$udid" -b
+          echo "MOBILE_UDID=$udid" >> "$GITHUB_ENV"
 
       - name: Download build under test
         if: ${{ github.event.inputs.app_url != '' }}
         env:
           APP_URL: ${{ github.event.inputs.app_url }}
         run: |
-          mkdir -p builds
-          curl --fail --location --silent --show-error --output builds/App.zip "$APP_URL"
-          unzip -q builds/App.zip -d builds
-          echo "MOBILE_APP=$GITHUB_WORKSPACE/builds/App.app" >> "$GITHUB_ENV"
+          mkdir -p builds/ios
+          curl --fail --location --silent --show-error --output builds/ios.zip "$APP_URL"
+          unzip -q builds/ios.zip -d builds/ios
+          apps=$(find "$GITHUB_WORKSPACE/builds/ios" -name __MACOSX -prune -o -type d -name '*.app' -prune -print)
+          if [ "$(printf '%s' "$apps" | grep -c '')" -ne 1 ]; then
+            echo "::error::the zip must hold exactly one .app, found: ${apps:-none}"
+            exit 1
+          fi
+          echo "MOBILE_APP=$apps" >> "$GITHUB_ENV"
 
       - name: Run mobile tests on the simulator
         run: |
-          bunx --cwd capabilities/mobile appium --log-level error &
-          sleep 10
+          bunx --cwd capabilities/mobile appium --log-level error > "$RUNNER_TEMP/appium.log" 2>&1 &
+          bun capabilities/mobile/core/cli.ts wait-appium --url=http://127.0.0.1:4723 --timeout=120
           bunx --bun playwright test -c capabilities/mobile/playwright.mobile.config.ts --project=mobile-ios
+
+      - name: Appium log
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/appium.log" || true
 
       - name: Upload run record
         if: ${{ always() }}

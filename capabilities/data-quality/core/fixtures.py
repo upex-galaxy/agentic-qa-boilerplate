@@ -3,12 +3,16 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 
 from core.config import Config, EnvSpec
 
 
 class MissingUrl(RuntimeError):
+    pass
+
+
+class MissingDatabase(ValueError):
     pass
 
 
@@ -24,10 +28,17 @@ class DqSource:
             raise MissingUrl(f"{env.url_env} is not set; export it in the shell or the secret manager")
         return cls(env, value)
 
-    def ping(self) -> None:
+    def engine(self) -> Engine:
         from core.actions.dialects import dialect_for
 
-        engine = create_engine(dialect_for(self.env.dialect).connection_url(self.url))
+        dialect = dialect_for(self.env.dialect)
+        # SQLite creates a missing file on connect, and an empty database would pass the ping.
+        if dialect.missing_file(self.url):
+            raise MissingDatabase(f"unable to open database file: the {self.env.dialect} file {self.env.url_env} names does not exist")
+        return create_engine(dialect.connection_url(self.url))
+
+    def ping(self) -> None:
+        engine = self.engine()
         try:
             with engine.connect() as connection:
                 connection.execute(text("SELECT 1"))

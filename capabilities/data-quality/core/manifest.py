@@ -4,9 +4,6 @@ from pathlib import Path
 from core.config import CAPABILITY_DIR, ConfigError
 from core.suite import DataSuite
 
-MANIFEST_PATH = CAPABILITY_DIR / "manifest.json"
-FIXTURES = CAPABILITY_DIR / "fixtures"
-
 
 def build_manifest(registry: dict[str, type[DataSuite]]) -> dict:
     rules = []
@@ -34,7 +31,7 @@ def build_manifest(registry: dict[str, type[DataSuite]]) -> dict:
     return {"schema": "dq-manifest/1", "rules": rules}
 
 
-def manifest_problems(manifest: dict) -> list[str]:
+def manifest_problems(manifest: dict, root: Path = CAPABILITY_DIR) -> list[str]:
     problems = []
     for rule in manifest["rules"]:
         if not rule["protects"].strip():
@@ -42,7 +39,7 @@ def manifest_problems(manifest: dict) -> list[str]:
         grounding = rule["grounding"]
         if not grounding["source"].strip() or grounding["measured"] is None or not grounding["on"]:
             problems.append(f"{rule['id']}: grounding needs a source, a measured count and a date")
-        if not (CAPABILITY_DIR / rule["badFixture"]).exists():
+        if not (root / rule["badFixture"]).exists():
             problems.append(f"{rule['id']}: no bad fixture at {rule['badFixture']}")
     return problems
 
@@ -51,9 +48,9 @@ def render(manifest: dict) -> str:
     return json.dumps(manifest, indent=2) + "\n"
 
 
-def check_manifest(registry: dict[str, type[DataSuite]], path: Path = MANIFEST_PATH) -> list[str]:
+def check_manifest(registry: dict[str, type[DataSuite]], path: Path = CAPABILITY_DIR / "manifest.json", root: Path = CAPABILITY_DIR) -> list[str]:
     manifest = build_manifest(registry)
-    problems = manifest_problems(manifest)
+    problems = manifest_problems(manifest, root)
     if not Path(path).exists() or json.loads(Path(path).read_text()) != manifest:
         problems.append("manifest.json is out of date; run the manifest command and commit it")
     return problems

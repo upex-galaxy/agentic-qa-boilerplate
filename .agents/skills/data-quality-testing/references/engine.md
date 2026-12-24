@@ -44,7 +44,7 @@ Adding a table takes one component, one suite, one registry entry and their fixt
 | `fresh_within(column, days)` | Newest value is recent, measured from the reference date | 1 |
 | `rows_violating(sql)` | Any business rule: the query returns the bad rows, zero rows is a pass | Rows returned |
 
-`rows_violating` must read `FROM {batch}` so the component's population applies, must be a `SELECT`, and may declare `dialects=(...)`. A dialect outside the list gives `unsupported`.
+`rows_violating` must read `FROM {batch}` so the component's population applies, must be a `SELECT`, and may declare `dialects=(...)`. An alias is fine with or without a `JOIN` (`FROM {batch} AS b`). A dialect outside the list gives `unsupported`.
 
 ## Verdicts
 
@@ -53,7 +53,7 @@ Adding a table takes one component, one suite, one registry entry and their fixt
 | `PASS` | Every rule holds | 0 |
 | `KNOWN` | Fails only on accepted defects, at or under the count, none expired | 0 |
 | `FAIL` | New, grown, expired or retriaged defect | 1 |
-| `ERROR` | The suite did not run (connection, missing URL, tool error) | 2 |
+| `ERROR` | The suite did not run (connection, missing URL, a SQLite file that does not exist, tool error) | 2 |
 
 Per rule: `PASS`, `KNOWN`, `NEW`, `GROWN`, `EXPIRED`, `RETRIAGED`, `STALE`. C0 outcome: `passed` for PASS and STALE, `known`, `violation` for NEW, GROWN, EXPIRED and RETRIAGED, `tool-error` for a rule that did not run. Expiry wins over growth, and a changed rule is `RETRIAGED` before expiry or growth is looked at.
 

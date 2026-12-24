@@ -1,4 +1,5 @@
 import type { Platform } from './types.ts';
+import { join } from 'node:path';
 
 export interface ProbeResult { ok: boolean, output: string }
 
@@ -31,11 +32,18 @@ function envCheck(host: DoctorHost, id: string, names: string[], hint: string): 
     : { id, platform: 'android', status: 'missing', detail: hint };
 }
 
+export const NESTED_APPIUM = join(import.meta.dirname, '..', 'node_modules', '.bin', 'appium');
+
+function appiumCheck(host: DoctorHost): Check {
+  const nested = probe(host, 'appium', 'both', NESTED_APPIUM, ['--version'], '');
+  return nested.status === 'ok'
+    ? nested
+    : probe(host, 'appium', 'both', 'appium', ['--version'], 'install Appium 4: bun install --cwd capabilities/mobile, then bunx --cwd capabilities/mobile appium driver install uiautomator2 / xcuitest');
+}
+
 /** Never reads a secret value: it checks names and tool answers only. */
 export function runDoctor(host: DoctorHost, platforms: Platform[] = ['android', 'ios']): Check[] {
-  const checks: Check[] = [
-    probe(host, 'appium', 'both', 'appium', ['--version'], 'install Appium 4: bun add -d appium (nested manifest), then appium driver install uiautomator2 / xcuitest'),
-  ];
+  const checks: Check[] = [appiumCheck(host)];
   if (platforms.includes('android')) {
     checks.push(
       probe(host, 'java', 'android', 'java', ['-version'], 'install a JDK 17 or newer'),

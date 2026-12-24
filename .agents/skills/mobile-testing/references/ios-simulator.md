@@ -16,10 +16,12 @@
 
 ## On GitHub macOS runners
 
-`capability-mobile.yml` has an `Ios` job on `macos-26` (arm64), by dispatch only. It boots the first available iPhone simulator and starts Appium. The simulator name in `devices.yaml` must exist on the runner image: if it does not, the session fails as a `tool-error`, never as a product failure.
+`capability-mobile.yml` has an `Ios` job on `macos-26` (arm64), by dispatch only. `cli.ts simulator` finds the `deviceName` of `devices.yaml` on the newest runtime of the image, the job boots that UDID, waits with `simctl bootstatus -b` and passes it to Appium through `MOBILE_UDID`. A name the image does not have stops the job with the list of what it has.
+
+Leave `platformVersion` out of the iOS profile: runner images change it. `MOBILE_PLATFORM_VERSION` pins one for a single run.
 
 ## Traps
 
 - Without macOS the doctor reports `unsupported`, not `missing`: use the macOS runner.
-- A first session builds WebDriverAgent and is slow; `wdaLaunchTimeout` is raised for that.
+- A first session builds WebDriverAgent and can take many minutes. `core/timeouts.ts` holds the limits, and the `mobile` fixture has its own, so a cold start does not use up the test timeout.
 - Android support does not imply iOS: each platform and version needs its own run before it is advertised.

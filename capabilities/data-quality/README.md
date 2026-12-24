@@ -20,7 +20,7 @@ This builds a SQLite database from `fixtures/`, proves every rule passes on good
 | `manifest.json` | Generated | One row per rule: id, purpose, grounding, fingerprint |
 | `cli.ts` | Synced | The bun door: runs the engine through `uv` and writes `junit.xml` |
 
-The example project is a fictional stay-booking product ("Sapphire") with a `bookings` and a `users` table. Replace `project/` and `fixtures/` with your own; keep `core/`.
+The example project is a fictional stay-booking product ("Sapphire") with a `bookings` and a `users` table. Replace `project/` and `fixtures/` with your own; keep `core/`. The self-test loads `fixtures/good/<table>.csv` for every table your components name, plus any other CSV in that folder (a parent table, for example). The engine tests use their own copy in `core/tests/sample/`, so your changes do not touch them.
 
 ## Run it for real
 

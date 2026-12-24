@@ -1,5 +1,6 @@
 import type { DeviceProfile, MobileDriver, RemoteFactory, SessionOptions } from './types.ts';
 import { buildCapabilities } from './capabilities.ts';
+import { SESSION_REQUEST_TIMEOUT } from './timeouts.ts';
 
 export interface SessionConfig {
   profile: DeviceProfile
@@ -17,7 +18,7 @@ export function sessionOptions(config: SessionConfig): SessionOptions {
     logLevel: 'error',
     capabilities: buildCapabilities(config.profile),
     connectionRetryCount: 1,
-    connectionRetryTimeout: 120000,
+    connectionRetryTimeout: SESSION_REQUEST_TIMEOUT[config.profile.platform],
   };
 }
 

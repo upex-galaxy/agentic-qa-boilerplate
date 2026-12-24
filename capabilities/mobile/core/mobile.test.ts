@@ -1,13 +1,18 @@
 import type { MobileDriver, MobileElement } from './types.ts';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { validateRunRecord } from '../../_contract/index.ts';
+import { waitForAppium } from './appium-ready.ts';
 import { buildCapabilities } from './capabilities.ts';
-import { buildCases, classify } from './contract-reporter.ts';
-import { readiness, runDoctor } from './doctor.ts';
+import { appiumVersion, buildCases, classify } from './contract-reporter.ts';
+import { NESTED_APPIUM, readiness, runDoctor } from './doctor.ts';
+import { resolveProfile } from './profile.ts';
+import { ScreenBase } from './screen-base.ts';
 import { sessionOptions, withSession } from './session.ts';
+import { pickSimulator } from './simulator.ts';
+import { MOBILE_FIXTURE_TIMEOUT, SESSION_REQUEST_TIMEOUT, SIMULATOR_STARTUP_TIMEOUT, WDA_LAUNCH_TIMEOUT } from './timeouts.ts';
 
 const noopElement: MobileElement = { click: async () => {}, setValue: async () => {}, getText: async () => '', isDisplayed: async () => true };
 
@@ -66,7 +71,143 @@ describe('doctor', () => {
   });
 });
 
+describe('appium probe', () => {
+  const answering = (...ready: string[]) => (command: string) => ({ ok: ready.includes(command), output: command });
+
+  test('the nested install is probed first and is enough', () => {
+    const asked: string[] = [];
+    const [appium] = runDoctor({ platform: 'linux', env: {}, run: (command) => { asked.push(command); return answering(NESTED_APPIUM)(command); } });
+    expect(NESTED_APPIUM.replaceAll('\\', '/')).toEndWith('capabilities/mobile/node_modules/.bin/appium');
+    expect(appium).toMatchObject({ id: 'appium', status: 'ok' });
+    expect(asked).not.toContain('appium');
+  });
+
+  test('a global appium still counts, and neither is missing', () => {
+    expect(runDoctor({ platform: 'linux', env: {}, run: answering('appium') })[0].status).toBe('ok');
+    expect(runDoctor({ platform: 'linux', env: {}, run: answering() })[0].status).toBe('missing');
+  });
+});
+
+describe('locators', () => {
+  const asked: string[] = [];
+  const driver: MobileDriver = { ...fakeDriver([]), $: (selector) => { asked.push(selector); return noopElement; } };
+  const lookup = async (platform: 'android' | 'ios', find: (screen: ScreenBase) => Promise<void>) => {
+    asked.length = 0;
+    await find(new ScreenBase({ driver, platform }));
+    return [...new Set(asked)];
+  };
+
+  test('an id is the resource-id on Android and the accessibility id on iOS', async () => {
+    expect(await lookup('android', async s => s.tap('server-url-input'))).toEqual(['android=new UiSelector().resourceId("server-url-input")']);
+    expect(await lookup('ios', async s => s.tap('server-url-input'))).toEqual(['~server-url-input']);
+  });
+
+  test('byAccessibilityId reaches a view that only has a contentDescription', async () => {
+    expect(await lookup('android', async s => s.tap(s.byAccessibilityId('Server URL')))).toEqual(['~Server URL']);
+    expect(await lookup('ios', async s => s.tap(s.byAccessibilityId('Server URL')))).toEqual(['~Server URL']);
+  });
+
+  test('a quote in an id cannot break out of the UiSelector', async () => {
+    expect(await lookup('android', async s => s.tap('a"b'))).toEqual(['android=new UiSelector().resourceId("a\\"b")']);
+  });
+});
+
+describe('device profile', () => {
+  const devices = { ios: { platform: 'ios', deviceName: 'iPhone 17' } } as const;
+
+  test('the environment overrides the version, the udid and the app', () => {
+    expect(resolveProfile(devices, 'ios', {})).toEqual({ platform: 'ios', deviceName: 'iPhone 17' });
+    expect(resolveProfile(devices, 'ios', { MOBILE_UDID: '', MOBILE_PLATFORM_VERSION: '', MOBILE_APP: '' })).toEqual({ platform: 'ios', deviceName: 'iPhone 17' });
+    const caps = buildCapabilities(resolveProfile(devices, 'ios', { MOBILE_UDID: 'U-1', MOBILE_PLATFORM_VERSION: '26.5', MOBILE_APP: '/b/x.app' }));
+    expect(caps).toMatchObject({ 'appium:udid': 'U-1', 'appium:platformVersion': '26.5', 'appium:app': '/b/x.app' });
+  });
+
+  test('no version in the profile sends none, and an unknown profile is named', () => {
+    expect(buildCapabilities(resolveProfile(devices, 'ios', {}))['appium:platformVersion']).toBeUndefined();
+    expect(() => resolveProfile(devices, 'tablet', {})).toThrow('tablet');
+  });
+});
+
+describe('simulator', () => {
+  const phone = (name: string, udid: string, isAvailable = true) => ({ name, udid, isAvailable });
+  const list = {
+    devices: {
+      'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [phone('iPhone 17 Pro', 'PRO-265'), phone('iPhone 17', 'BASE-265')],
+      'com.apple.CoreSimulator.SimRuntime.iOS-26-10': [phone('iPhone 17', 'OFF-2610', false)],
+      'com.apple.CoreSimulator.SimRuntime.iOS-26-4-1': [phone('iPhone 17', 'BASE-2641')],
+      'com.apple.CoreSimulator.SimRuntime.tvOS-26-9': [phone('iPhone 17', 'TV')],
+    },
+  };
+
+  test('takes the exact device name on the newest available runtime', () => {
+    expect(pickSimulator(list, { platform: 'ios', deviceName: 'iPhone 17' })).toEqual({ udid: 'BASE-265', version: '26.5' });
+  });
+
+  test('a pinned version or udid is honoured', () => {
+    expect(pickSimulator(list, { platform: 'ios', deviceName: 'iPhone 17', platformVersion: '26.4.1' }).udid).toBe('BASE-2641');
+    expect(pickSimulator(list, { platform: 'ios', deviceName: 'iPhone 17', udid: 'PRO-265' }).udid).toBe('PRO-265');
+  });
+
+  test('no match fails and lists what the runner has', () => {
+    expect(() => pickSimulator(list, { platform: 'ios', deviceName: 'iPhone 17', platformVersion: '26.0' })).toThrow('iPhone 17 (iOS 26.5)');
+  });
+});
+
+describe('cold start', () => {
+  test('iOS gives the simulator and WebDriverAgent time, and Android sends neither capability', () => {
+    expect(buildCapabilities({ platform: 'ios', deviceName: 'P' })).toMatchObject({
+      'appium:wdaLaunchTimeout': WDA_LAUNCH_TIMEOUT,
+      'appium:simulatorStartupTimeout': SIMULATOR_STARTUP_TIMEOUT,
+    });
+    expect(Object.keys(buildCapabilities({ platform: 'android', deviceName: 'P' })).join()).not.toContain('wda');
+  });
+
+  test('each layer waits longer than the one it contains', () => {
+    const request = sessionOptions({ profile: { platform: 'ios', deviceName: 'P' } }).connectionRetryTimeout;
+    expect(request).toBe(SESSION_REQUEST_TIMEOUT.ios);
+    expect(request).toBeGreaterThanOrEqual(SIMULATOR_STARTUP_TIMEOUT + WDA_LAUNCH_TIMEOUT);
+    expect(MOBILE_FIXTURE_TIMEOUT).toBeGreaterThan(request);
+  });
+});
+
+describe('Appium readiness', () => {
+  test('waits until /status says ready', async () => {
+    let calls = 0;
+    const server = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: (request) => {
+        calls += 1;
+        expect(new URL(request.url).pathname).toBe('/status');
+        return calls < 3 ? new Response('starting', { status: 503 }) : Response.json({ value: { ready: true } });
+      },
+    });
+    try {
+      await waitForAppium(`http://127.0.0.1:${server.port}/`, { timeoutMs: 5000, intervalMs: 5 });
+      expect(calls).toBe(3);
+    }
+    finally { await server.stop(true); }
+  });
+
+  test('a server that never answers is an error that names the address', async () => {
+    const failure = await waitForAppium('http://127.0.0.1:1', { timeoutMs: 30, intervalMs: 5 }).catch((error: Error) => error.message);
+    expect(failure).toContain('http://127.0.0.1:1/status');
+  });
+});
+
 describe('contract reporter', () => {
+  test('the engine version comes from the nested install when nothing sets it', () => {
+    const root = mkdtempSync(join(tmpdir(), 'mobile-version-'));
+    try {
+      expect(appiumVersion(root, {})).toBe('unknown');
+      mkdirSync(join(root, 'node_modules', 'appium'), { recursive: true });
+      writeFileSync(join(root, 'node_modules', 'appium', 'package.json'), '{"version":"4.1.3"}');
+      expect(appiumVersion(root, {})).toBe('4.1.3');
+      expect(appiumVersion(root, { APPIUM_VERSION: '4.0.0' })).toBe('4.0.0');
+    }
+    finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test('maps a Playwright result to the six outcomes', () => {
     expect(classify({ id: 'A', status: 'passed', durationMs: 1 }).outcome).toBe('passed');
     expect(classify({ id: 'A', status: 'skipped', durationMs: 1 }).outcome).toBe('unsupported');
