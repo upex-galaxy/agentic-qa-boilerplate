@@ -20,6 +20,9 @@ below names which one it applies to:
 - `regression-testing` now names `performance-testing` as the owner of the load and latency objectives `sprint-testing` hands to it.
 - `mobile-testing` and the skill router drop the mock-only and scaffold wording and state the device evidence per platform: Android ran a real app login on an emulator, iOS has no completed real-app session.
 
+### Changed (repository visibility and CI secrets guidance)
+- **A public repository is now the recommendation on GitHub Free**, with every CI credential in GitHub Secrets and a secret check (`git ls-files`, gitleaks) before the first public push. It is documented in `INSTALLER.md`, `README.md` and the `agentic-qa-onboard` skill, and the installer's visibility question moves its recommended mark to Public. The pre-selected value stays Private.
+
 ### Added (KATA capability: security testing)
 - **`capabilities/security/` and the `security-testing` skill**, off until a project lists `security` in `capabilities:`. A built-in HTTP and API runner needs only Bun (headers, CORS, anonymous and forged-token access, cookie flags, error leaks, method tampering); adapters run Semgrep or Opengrep, Gitleaks, OSV-Scanner, ZAP and Nuclei. Every run writes the C0 `junit.xml` and `capability-run.json` plus SARIF 2.1.0.
 - **A guard that fails closed**: an unlisted host is never touched, a remote one needs a person's name and date, third-party hosts are refused, and checks that may change data need two separate opt-ins. No result, log or report holds a matched secret.

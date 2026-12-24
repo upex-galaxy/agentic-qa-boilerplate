@@ -2352,8 +2352,8 @@ async function setupGithubRemote(state: InstallState, forceKeys: Set<string>): P
     title: tr('Quién puede verlo?', 'Who can see it?'),
     spec: {
       options: [
-        { value: 'private', label: tr('Privado', 'Private'), desc: tr('Solo quien invites.', 'Only the people you invite.'), rec: true },
-        { value: 'public', label: tr('Público', 'Public'), desc: tr('Cualquiera en internet.', 'Anyone on the internet.') },
+        { value: 'private', label: tr('Privado', 'Private'), desc: tr('Solo quien invites. En GitHub Free los minutos de Actions son limitados.', 'Only the people you invite. On GitHub Free, Actions minutes are limited.') },
+        { value: 'public', label: tr('Público', 'Public'), desc: tr('Cualquiera en internet. Actions gratis e ilimitado; recomendado para QA en GitHub Free, sin secretos en el código.', 'Anyone on the internet. Free, unlimited Actions; recommended for QA on GitHub Free, with no secrets in the code.'), rec: true },
         { value: 'internal', label: tr('Interno', 'Internal'), desc: tr('Toda la organización (solo organizaciones).', 'The whole organization (organizations only).') },
       ],
     },
