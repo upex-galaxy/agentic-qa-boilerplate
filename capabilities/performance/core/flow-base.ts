@@ -20,21 +20,29 @@ export const iterationErrors = new Rate('iteration_errors');
 
 export type Response = RefinedResponse<ResponseType | undefined>;
 
+export interface RequestOptions {
+  headers?: Record<string, string>
+}
+
 export abstract class FlowBase {
   constructor(protected readonly input: PerfInput, protected readonly token?: string) {}
 
-  protected headers(extra: Record<string, string> = {}): Record<string, string> {
-    return this.token === undefined ? extra : { Authorization: `Bearer ${this.token}`, ...extra };
+  /** Later sources win whatever their case: k6 would otherwise send one of two spellings at random. */
+  protected headers(...sources: Record<string, string>[]): Record<string, string> {
+    const merged = new Map<string, [string, string]>();
+    const base = this.token === undefined ? {} : { Authorization: `Bearer ${this.token}` };
+    for (const [key, value] of [base, ...sources].flatMap(source => Object.entries(source))) { merged.set(key.toLowerCase(), [key, value]); }
+    return Object.fromEntries(merged.values());
   }
 
   /** `name` is the stable label of the request in the results, e.g. `GET /bookings/{id}`. */
-  protected get(path: string, name: string): Response {
-    return http.get(`${this.input.baseUrl}${path}`, { headers: this.headers(), tags: { name } });
+  protected get(path: string, name: string, options: RequestOptions = {}): Response {
+    return http.get(`${this.input.baseUrl}${path}`, { headers: this.headers(options.headers ?? {}), tags: { name } });
   }
 
-  protected post(path: string, name: string, body: unknown): Response {
+  protected post(path: string, name: string, body: unknown, options: RequestOptions = {}): Response {
     return http.post(`${this.input.baseUrl}${path}`, JSON.stringify(body), {
-      headers: this.headers({ 'Content-Type': 'application/json' }),
+      headers: this.headers({ 'Content-Type': 'application/json' }, options.headers ?? {}),
       tags: { name },
     });
   }

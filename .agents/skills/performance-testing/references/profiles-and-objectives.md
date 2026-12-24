@@ -37,7 +37,7 @@ Rules for the agent:
 
 ## Adding a flow
 
-1. Copy `project/flows/home.flow.ts` to `<resource>.flow.ts`, one class per resource, extending `FlowBase`.
+1. Copy `project/flows/home.flow.ts` to `<resource>.flow.ts`, one class per resource, extending `FlowBase`. `get()` and `post()` take extra headers as a last argument: `{ headers: { ... } }`.
 2. Name every request (`this.get(path, 'GET /bookings/{id}')`) so a URL with an id does not create one metric series per id.
 3. Assert with `this.expect(response, label, { 'status is 200': r => r.status === 200 })`.
 4. Add a scenario `project/scenarios/<name>.perf.ts` that calls it inside `iteration()`, then run with `--scenario <name>`.
