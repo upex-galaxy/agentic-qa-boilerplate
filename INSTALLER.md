@@ -75,6 +75,17 @@ The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/proje
 
 Optional: creates the repository with `gh` and pushes, or hydrates `state.github` from an existing remote. It waits for the Install lane, and the push is confirmed with `git ls-remote`.
 
+**Choose public on GitHub Free** (recommended for student and UPEX Galaxy QA repositories). Standard GitHub Actions runners are free and unlimited on public repositories, while private ones share a monthly minutes quota across the account or organization. Environments and their secrets also need a public repository on Free. Public means the code, history, Actions logs, artifacts and Pages reports are visible to anyone, so keep a client's application or real user data in a private repository.
+
+Before the first public push, or before switching an existing repository to public:
+
+```bash
+git ls-files '.env*'        # only .env.example and .env*.schema files
+gitleaks git --redact .     # scans the whole history, must exit 0
+```
+
+Store every CI credential in **GitHub Secrets** (`bun run setup --variables --remote`, or `gh secret set NAME`), never in the repository. Rotate any secret gitleaks finds in the history, because deleting the file does not remove it.
+
 ### Git strategy and GitHub configuration
 
 Right after the GitHub step the installer asks three questions: the branching strategy (with an animated branch graph beside the options: all eight strategies, with local and remote commits, pull requests, promotions and tags; it follows the arrow keys, honours `prefers-reduced-motion`, and stacks above the list on a narrow window), who confirms a push to a protected branch, and how a pull request is merged. Each option says what it changes in your day, and Enter keeps the recommended one (`forbidden` for pushes, the PR flow, with `evidence` as a deliberate solo-main opt-in; `auto` for merges). The answers go to `git_strategy` in `.agents/project.yaml`, together with the merge method: a merge commit unless the project already chose one (`bun run git:policy setup --feature-merge` picks another). For `gitlab-flow` the production branch becomes `production`, and `main`, `pre-production` and `production` are protected. The installer then runs `bun run git:policy setup --plan-only`, which prints what the GitHub repository needs (ruleset, required checks, repository settings, the Actions approval switch) and a read-only check of your permissions.
