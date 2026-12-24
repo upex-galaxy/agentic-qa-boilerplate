@@ -16,6 +16,10 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Fixed (capability docs)
+- `regression-testing` now names `performance-testing` as the owner of the load and latency objectives `sprint-testing` hands to it.
+- `mobile-testing` and the skill router drop the mock-only and scaffold wording and state the device evidence per platform: Android ran a real app login on an emulator, iOS has no completed real-app session.
+
 ### Changed (repository visibility and CI secrets guidance)
 - **A public repository is now the recommendation on GitHub Free**, with every CI credential in GitHub Secrets and a secret check (`git ls-files`, gitleaks) before the first public push. It is documented in `INSTALLER.md`, `README.md` and the `agentic-qa-onboard` skill, and the installer's visibility question moves its recommended mark to Public. The pre-selected value stays Private.
 

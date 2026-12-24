@@ -13,7 +13,7 @@ compact_rules: |
   - Check prerequisites before any session starts (Android SDK and an emulator, or Xcode and a simulator, Java for Appium drivers). A missing tool is reported by the doctor and never fails it for a project that did not declare mobile.
   - Android support does not imply iOS: each advertised platform and version combination needs its own execution evidence. Sessions are closed after success, failure, timeout and cancellation.
   - Uploading a build to a device cloud or any external service needs a person's authorisation. Device profiles and build locations belong to the project, not to the synced core.
-  - The Appium plus Playwright Test pairing is verified at mock level only (a fake driver under Bun: retrying assertions, session cleanup, the run record). A real UiAutomator2 or XCUITest session on a device is unproven until `capability-mobile.yml` runs it on a runner; never report a device result that no run produced.
+  - Device evidence is per platform. Android: an app login has passed on a real API 35 emulator on a GitHub runner, with the `resource-id` locator. iOS: the mock specs run on the runner, but no session against a real app has completed, so treat iOS as unproven. A run without `app_url` tests no device; never report a device result that no run produced.
   - Locators are one kebab-case id per element, the same id as the web `data-testid`: `ScreenBase` finds it as the `resource-id` on Android and the accessibility id on iOS. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
   - Never put a credential, a signing key or a store token in `devices.yaml`, `apps.yaml` or a spec. A secret goes through `fillSecret` and an environment variable name.
 ---

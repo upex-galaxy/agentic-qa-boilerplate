@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-24T21:03:55.539Z`
+> Generated: `2026-12-24T23:37:28.468Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -536,7 +536,7 @@ Skills indexed: 39
 - Check prerequisites before any session starts (Android SDK and an emulator, or Xcode and a simulator, Java for Appium drivers). A missing tool is reported by the doctor and never fails it for a project that did not declare mobile.
 - Android support does not imply iOS: each advertised platform and version combination needs its own execution evidence. Sessions are closed after success, failure, timeout and cancellation.
 - Uploading a build to a device cloud or any external service needs a person's authorisation. Device profiles and build locations belong to the project, not to the synced core.
-- The Appium plus Playwright Test pairing is verified at mock level only (a fake driver under Bun: retrying assertions, session cleanup, the run record). A real UiAutomator2 or XCUITest session on a device is unproven until `capability-mobile.yml` runs it on a runner; never report a device result that no run produced.
+- Device evidence is per platform. Android: an app login has passed on a real API 35 emulator on a GitHub runner, with the `resource-id` locator. iOS: the mock specs run on the runner, but no session against a real app has completed, so treat iOS as unproven. A run without `app_url` tests no device; never report a device result that no run produced.
 - Locators are one kebab-case id per element, the same id as the web `data-testid`: `ScreenBase` finds it as the `resource-id` on Android and the accessibility id on iOS. `byPlatform()` is for a real difference between the two apps, never a way to hide a missing id.
 - Never put a credential, a signing key or a store token in `devices.yaml`, `apps.yaml` or a spec. A secret goes through `fillSecret` and an environment variable name.
 
@@ -673,6 +673,7 @@ Skills indexed: 39
 - Persist `RUN_ID` the moment the trigger returns, so resume re-attaches to a live run instead of re-triggering CI.
 - Check a failure's history before marking it REGRESSION; skipping that is the most common misclassification. A first-ever failure with no history is NEW TEST, unverified, not a regression.
 - Classify every failure into exactly one of KNOWN-BLOCKED / KNOWN ISSUE / ENVIRONMENT / NEW TEST / FLAKY / REGRESSION, and give severity on a separate axis (a FLAKY test on checkout is still CRITICAL). Classification fails closed: every class but REGRESSION cites its evidence (the `@blocked:{BUG-KEY}` marker; a ticket created BEFORE the run; the matching log line plus the other failures on that host; the empty history query; the ids and results of at least 5 runs on an unchanged build). No citation, or a ticket this session filed, means REGRESSION.
+- A load or latency objective that `sprint-testing` recorded in an ATP as handed to this skill is run here through `performance-testing` (k6, opt-in: `capabilities:` lists `performance`), only against an environment authorised for load; when it cannot run, the report lists it as not verified.
 - Exclude `@blocked:{BUG-KEY}` tests from the gating pass-rate and report their count with each blocking key. They are parked behind a bug that is already filed: never REGRESSION, never a new bug.
 - Use ENVIRONMENT only with evidence. Many unrelated tests failing on one host is environment; one test failing on an endpoint other tests reach fine is more likely a REGRESSION.
 - Call a test FLAKY only with at least 5 runs of history. With fewer, label the failure INSUFFICIENT HISTORY and count it as REGRESSION for the verdict (fail-closed), then re-evaluate on the next run. When several classes match, the order is KNOWN-BLOCKED > KNOWN ISSUE > ENVIRONMENT > NEW TEST > FLAKY > REGRESSION: FLAKY wins only with its citation, and REGRESSION is what is left.
