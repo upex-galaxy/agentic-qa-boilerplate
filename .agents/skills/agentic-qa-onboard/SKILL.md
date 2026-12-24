@@ -231,11 +231,12 @@ On GitHub Free, recommend a **public** repository, above all for a student or UP
 
 Public also means anyone can read the code, the whole git history, the Actions logs, the run artifacts and the GitHub Pages reports, screenshots included. A client's application or real user data keeps the repository private: say so and let the user choose.
 
-**Secret pre-flight**, before the first push and again before switching a private repository to public. All three pass:
+**Secret pre-flight**, before the first push and again before switching a private repository to public. Every check that applies passes:
 
 1. `git ls-files '.env*'` lists only `.env.example` and the `.env*.schema` files.
 2. `gitleaks git --redact .` exits 0 (it scans the history; `brew install gitleaks` or the release binary). Without gitleaks, report the scan as not done and keep the repository private.
 3. Every credential a workflow reads is a GitHub secret (`${{ secrets.NAME }}`), set with `bun run setup --variables --remote` or `gh secret set NAME`, which prompts for the value. The user types values; they never pass through the chat.
+4. Switching an existing private repository: GitHub also publishes its Actions run history, job logs and artifacts. Audit them for secrets and application data (`gh run view <run-id> --log` and `gh run download <run-id>` into a temporary folder, then `gitleaks dir --redact <folder>`, and look at screenshots and traces by eye). Report findings redacted: run id and kind of value, never the value. Delete the runs that leak (`gh run delete <run-id>`) after the user confirms, and rotate what they exposed. Check the branch rulesets (repository Settings, Rules), because GitHub disables push rulesets on the switch.
 
 A secret found in the history counts as leaked even after its file is deleted: the user rotates it before the repository goes public. After the switch, keep secret scanning and push protection on (repository Settings, code security).
 
