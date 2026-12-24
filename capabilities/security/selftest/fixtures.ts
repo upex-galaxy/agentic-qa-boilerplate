@@ -41,7 +41,7 @@ export function cleanServer(port = 0): FixtureServer {
       const { pathname } = new URL(request.url);
       const headers = new Headers({
         'content-type': 'text/html',
-        'content-security-policy': 'default-src \'self\'; frame-ancestors \'none\'',
+        'content-security-policy': 'default-src \'self\'; frame-ancestors \'none\'; form-action \'self\'; base-uri \'self\'',
         'x-content-type-options': 'nosniff',
         'x-frame-options': 'DENY',
         'referrer-policy': 'no-referrer',

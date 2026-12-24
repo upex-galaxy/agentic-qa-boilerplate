@@ -69,7 +69,7 @@ describe.each([
   }, LIMIT);
 });
 
-describe.each([['nuclei', 'exposed-env-file'], ['zap', 'zap-10038']] as const)('%s', (engine, rule) => {
+describe.each([['nuclei', 'exposed-env-file'], ['zap', '10038']] as const)('%s', (engine, rule) => {
   test.skipIf(!has(engine))('finds the planted flaw on the vulnerable server', async () => {
     const result = await dast(engine, bad);
     expect(result.findings.map(f => f.ruleId)).toContain(rule);

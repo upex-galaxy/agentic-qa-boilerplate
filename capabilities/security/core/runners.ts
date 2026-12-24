@@ -176,7 +176,7 @@ export function parseZap(text: string, baseUrl: string): Report {
       const uri = instance.uri.replace(/^(https?:\/\/)host\.docker\.internal/, '$1localhost');
       findings.push(makeFinding({
         engine: 'zap',
-        ruleId: `zap-${alert.pluginid}`,
+        ruleId: alert.pluginid,
         severity: ZAP_RISK[Number(alert.riskcode)] ?? 'medium',
         title: alert.name ?? alert.alert ?? `ZAP alert ${alert.pluginid}`,
         url: URL.canParse(uri) ? uri : origin,

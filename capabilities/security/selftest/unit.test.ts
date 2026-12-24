@@ -171,7 +171,7 @@ describe('report parsers', () => {
     const alert = { pluginid: '10038', name: 'CSP not set', riskcode: '2', confidence: '3', cweid: '693', instances: [{ uri: 'http://host.docker.internal:3000/?q=1', method: 'GET' }] };
     const { findings } = parseZap(JSON.stringify({ site: [{ alerts: [alert, { ...alert, confidence: '0' }] }] }), 'http://localhost:3000');
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ ruleId: 'zap-10038', severity: 'medium', url: 'http://localhost:3000/', tags: ['CWE-693'] });
+    expect(findings[0]).toMatchObject({ ruleId: '10038', severity: 'medium', url: 'http://localhost:3000/', tags: ['CWE-693'] });
   });
 
   test('nuclei: extracted values and the curl command are dropped', () => {
