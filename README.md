@@ -161,6 +161,8 @@ Useful flags (full list in [`packages/create-agentic-qa/README.md`](packages/cre
 | `--no-install` / `--no-setup`  | Skip `bun install` or the installer (`bun setup`).              |
 | `--non-interactive`            | Auto-pick defaults (also auto-detected when no TTY is present). |
 
+**GitHub repository.** On GitHub Free, make your QA repository **public** so GitHub Actions runners are free and unlimited and Environments work. Keep every credential in **GitHub Secrets**, never in the code, and run the secret check in [`INSTALLER.md`](INSTALLER.md#github) before the first public push.
+
 Then continue with the per-project workflow:
 
 ```bash

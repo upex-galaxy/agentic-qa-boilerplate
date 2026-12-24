@@ -30,6 +30,7 @@ It is specific to **this** Playwright + KATA QA boilerplate and points at the co
 - Ask before opening a how-it-works deck, because it launches the user's default browser. Open exactly one, then let them come back with questions before offering the next.
 - Prefer the published GitHub Pages URL over the local file: a project scaffolded from this boilerplate may not carry the HTML. Use the local copy offline or on explicit request.
 - Route a brand-new project through the ordered 4-phase setup path (foundation, Jira catalogs, discovery + adapt, git Strategy Setup). The joining-an-adapted-project checklist covers phase 1 only.
+- When the user creates the GitHub repository or sets up CI, recommend a **public** repository on GitHub Free and run the secret pre-flight before the first push or a switch to public (`## GitHub repository and CI secrets`). CI credentials live only in GitHub Secrets.
 - State a Jira status or transition only from `.agents/jira-workflows.json`. A status that is not in that file does not exist in the instance.
 - Library-docs questions go to Context7, troubleshooting to the `web-search` capability (a harness-level server), ticket WRITES to `/acli`, and detailed ticket READS (custom fields, ACs, ATP/ATR, comments) to the Jira sync script, whose synced `.md` is what you read.
 - Leave the stack as it is. Playwright + KATA + Allure + TypeScript + bun is locked, and KATA is Playwright-specific: a project that needs another runner should not start from this boilerplate.
@@ -218,6 +219,26 @@ After setup, fill `.env` with the credentials the workflow expects (see "Env var
 | 4. Git strategy | Branch policy is a decision, not an inherited default | Ask **"set up our git strategy"** (git-flow-master's Strategy Setup: a short question set → `git_strategy:` block in `.agents/project.yaml`), then optionally `bun run git:policy apply` to mirror it on GitHub. If you skip it, git-flow-master offers it on your first real git action anyway (template-trap guard), and `bun run git:policy verify` runs on every push through the pre-push hook |
 
 After phase 4, run `bun run context:hydrate` to pull the Jira cache, then `/sprint-testing <KEY>` for the first ticket. Joining a project that is already adapted? Someone did phases 2 to 4: run only the checklist at the end of this tour.
+
+---
+
+## GitHub repository and CI secrets
+
+On GitHub Free, recommend a **public** repository, above all for a student or UPEX Galaxy QA repo:
+
+- Standard GitHub-hosted runners are free and unlimited on public repositories. Private repositories share one monthly minutes quota per account or organization, and their workflows stop when it runs out.
+- Environments, environment secrets and protection rules work on public repositories. A private repository on Free has none.
+
+Public also means anyone can read the code, the whole git history, the Actions logs, the run artifacts and the GitHub Pages reports, screenshots included. A client's application or real user data keeps the repository private: say so and let the user choose.
+
+**Secret pre-flight**, before the first push and again before switching a private repository to public. Every check that applies passes:
+
+1. `git ls-files '.env*'` lists only `.env.example` and the `.env*.schema` files.
+2. `gitleaks git --redact .` exits 0 (it scans the history; `brew install gitleaks` or the release binary). Without gitleaks, report the scan as not done and keep the repository private.
+3. Every credential a workflow reads is a GitHub secret (`${{ secrets.NAME }}`), set with `bun run setup --variables --remote` or `gh secret set NAME`, which prompts for the value. The user types values; they never pass through the chat.
+4. Switching an existing private repository: GitHub also publishes its Actions run history, job logs and artifacts. Audit them for secrets and application data (`gh run view <run-id> --log` and `gh run download <run-id>` into a temporary folder, then `gitleaks dir --redact <folder>`, and look at screenshots and traces by eye). Report findings redacted: run id and kind of value, never the value. Delete the runs that leak (`gh run delete <run-id>`) after the user confirms, and rotate what they exposed. Check the branch rulesets (repository Settings, Rules), because GitHub disables push rulesets on the switch.
+
+A secret found in the history counts as leaked even after its file is deleted: the user rotates it before the repository goes public. After the switch, keep secret scanning and push protection on (repository Settings, code security).
 
 ---
 
