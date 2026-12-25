@@ -202,12 +202,12 @@ export async function removeTests(flags: Flags): Promise<void> {
 
   log.dim(`Removing ${testIssueIds.length} tests from execution...`);
 
-  const result = await graphql<{ removeTestsFromTestExecution: { removedTests: string[] } }>(MUTATIONS.removeTestsFromTestExecution, {
+  await graphql(MUTATIONS.removeTestsFromTestExecution, {
     issueId,
     testIssueIds,
   });
 
-  log.success(`Removed ${result.removeTestsFromTestExecution.removedTests.length} tests`);
+  log.success(`Removed ${testIssueIds.length} tests`);
 }
 
 // ============================================================================

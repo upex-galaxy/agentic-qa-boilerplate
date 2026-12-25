@@ -525,17 +525,14 @@ export const MUTATIONS = {
   updateTestStep: `
     mutation UpdateTestStep($stepId: String!, $step: UpdateStepInput!) {
       updateTestStep(stepId: $stepId, step: $step) {
-        id
-        action
-        data
-        result
+        warnings
       }
     }
   `,
 
-  deleteTestStep: `
-    mutation DeleteTestStep($issueId: String!, $stepId: String!) {
-      deleteTestStep(issueId: $issueId, stepId: $stepId)
+  removeTestStep: `
+    mutation RemoveTestStep($stepId: String!) {
+      removeTestStep(stepId: $stepId)
     }
   `,
 
@@ -697,9 +694,7 @@ export const MUTATIONS = {
 
   updateTestRunStepComment: `
     mutation UpdateTestRunStepComment($testRunId: String!, $stepId: String!, $comment: String!) {
-      updateTestRunStepComment(testRunId: $testRunId, stepId: $stepId, comment: $comment) {
-        warnings
-      }
+      updateTestRunStepComment(testRunId: $testRunId, stepId: $stepId, comment: $comment)
     }
   `,
 
@@ -723,10 +718,7 @@ export const MUTATIONS = {
 
   removeTestsFromTestExecution: `
     mutation RemoveTestsFromTestExecution($issueId: String!, $testIssueIds: [String!]!) {
-      removeTestsFromTestExecution(issueId: $issueId, testIssueIds: $testIssueIds) {
-        removedTests
-        warning
-      }
+      removeTestsFromTestExecution(issueId: $issueId, testIssueIds: $testIssueIds)
     }
   `,
 
@@ -759,10 +751,7 @@ export const MUTATIONS = {
 
   removeTestsFromTestSet: `
     mutation RemoveTestsFromTestSet($issueId: String!, $testIssueIds: [String!]!) {
-      removeTestsFromTestSet(issueId: $issueId, testIssueIds: $testIssueIds) {
-        removedTests
-        warning
-      }
+      removeTestsFromTestSet(issueId: $issueId, testIssueIds: $testIssueIds)
     }
   `,
 
