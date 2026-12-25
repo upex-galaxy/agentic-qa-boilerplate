@@ -263,19 +263,23 @@ export async function updateStep(flags: Flags, positional: string[]): Promise<vo
 
   log.dim(`Updating step ${stepId}${testRef ? ` of test ${testRef}` : ''}...`);
 
-  const response = await graphql<{ updateTestStep: TestStepResponse }>(MUTATIONS.updateTestStep, {
+  const response = await graphql<{ updateTestStep: { warnings?: string[] } }>(MUTATIONS.updateTestStep, {
     stepId,
     step,
   });
 
-  const updated = response.updateTestStep;
-  log.success(`Step updated (ID: ${updated.id})`);
-  console.log(`  Action: ${updated.action}`);
-  if (updated.data) {
-    console.log(`  Data: ${updated.data}`);
+  log.success(`Step updated (ID: ${stepId})`);
+  if (step.action !== undefined) {
+    console.log(`  Action: ${step.action}`);
   }
-  if (updated.result) {
-    console.log(`  Expected: ${updated.result}`);
+  if (step.data !== undefined) {
+    console.log(`  Data: ${step.data}`);
+  }
+  if (step.result !== undefined) {
+    console.log(`  Expected: ${step.result}`);
+  }
+  for (const warning of response.updateTestStep.warnings ?? []) {
+    log.warn(warning);
   }
 }
 
@@ -289,10 +293,8 @@ export async function removeStep(flags: Flags): Promise<void> {
 
   log.dim(`Removing step ${stepId} from test ${issueId}...`);
 
-  await graphql<{ deleteTestStep: boolean }>(MUTATIONS.deleteTestStep, {
-    issueId,
-    stepId,
-  });
+  // removeTestStep addresses the step by id alone: Xray never checks it belongs to --test.
+  await graphql(MUTATIONS.removeTestStep, { stepId });
 
   log.success(`Step ${stepId} removed from test ${issueId}`);
 }

@@ -192,26 +192,25 @@ mutation AddTestStep($issueId: String!, $step: CreateStepInput!) {
 ### Update Test Step
 
 Backs `bun xray test update-step <test> --step <stepId>`. It is a partial update:
-only the fields present in the input change.
+only the fields present in the input change. The result carries no step fields
+(`addedAttachments`, `removedAttachments`, `warnings`).
 
 ```graphql
 mutation UpdateTestStep($stepId: String!, $step: UpdateStepInput!) {
   updateTestStep(stepId: $stepId, step: $step) {
-    id
-    action
-    data
-    result
+    warnings
   }
 }
 ```
 
-### Delete Test Step
+### Remove Test Step
 
-Backs `bun xray test remove-step --test <id> --step <stepId>`.
+Backs `bun xray test remove-step --test <id> --step <stepId>`. Xray addresses the
+step by its id alone, so nothing checks that it belongs to the test in `--test`.
 
 ```graphql
-mutation DeleteTestStep($issueId: String!, $stepId: String!) {
-  deleteTestStep(issueId: $issueId, stepId: $stepId)
+mutation RemoveTestStep($stepId: String!) {
+  removeTestStep(stepId: $stepId)
 }
 ```
 
@@ -303,9 +302,7 @@ mutation AddTestEnvironmentsToTestExecution(
 
 ```graphql
 mutation UpdateTestRunStatus($id: String!, $status: String!) {
-  updateTestRunStatus(id: $id, status: $status) {
-    testRun { id status { name } }
-  }
+  updateTestRunStatus(id: $id, status: $status)
 }
 ```
 
@@ -313,16 +310,14 @@ mutation UpdateTestRunStatus($id: String!, $status: String!) {
 
 ```graphql
 mutation CreateTestExecution(
-  $projectKey: String!
-  $summary: String!
+  $jira: JSON!
   $testIssueIds: [String]
   $testEnvironments: [String]
 ) {
   createTestExecution(
-    projectKey: $projectKey
     testIssueIds: $testIssueIds
     testEnvironments: $testEnvironments
-    jira: { fields: { summary: $summary } }
+    jira: $jira
   ) {
     testExecution {
       issueId
