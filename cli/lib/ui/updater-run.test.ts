@@ -86,7 +86,7 @@ describe('when the page opens (plan §5)', () => {
     const { lines } = await start([], { LANG: 'en_US.UTF-8' }, undefined, 20);
     await Bun.sleep(60);
     expect(lines.at(-1)).toContain('not an error');
-    expect(lines.at(-1)).toContain('Do NOT kill this process and do NOT switch to --non-interactive');
+    expect(lines.at(-1)).toContain('Do NOT kill this process and do NOT switch to --auto');
   });
 
   test('a real terminal opens it and prints the URL; explicit --auto makes it read-only', async () => {

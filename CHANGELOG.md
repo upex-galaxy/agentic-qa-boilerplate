@@ -21,7 +21,7 @@ below names which one it applies to:
 
 ### Changed (installer and updater page)
 - The Orca browser tab opens with `--focus`, so it shows at once instead of behind the visible tab.
-- The 10-second "no page connected" line now says it is not an error, that the run is still waiting, and not to kill it or switch to `--non-interactive`.
+- The 10-second "no page connected" line now says it is not an error, that the run is still waiting, and not to kill it or switch to `--non-interactive` (`--auto` in the `bun sync` notice).
 - **Shared with agentic-dev-boilerplate** (re-hashed in `scripts/shared-files.json`): `cli/lib/ui/open-browser.ts`, `installer-run.ts`, `updater-run.ts` and their tests.
 
 ### Fixed (Windows HTTPS certificate failures)
