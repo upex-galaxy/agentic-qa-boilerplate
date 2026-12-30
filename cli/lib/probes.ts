@@ -50,15 +50,27 @@ export function versionAtLeast(v: [number, number, number] | null, min: [number,
   return true;
 }
 
-/** HEAD request with a timeout. Any HTTP answer counts as reachable; only a network failure does not. */
-export async function reachable(url: string, timeoutMs = 3000): Promise<{ ok: boolean, ms: number }> {
+export interface Reach {
+  ok: boolean
+  ms: number
+  /** The host answered with a certificate this runtime does not trust: not the same as no answer. */
+  tls?: boolean
+}
+
+export function isCertificateError(e: unknown): boolean {
+  const err = e as { code?: unknown, message?: unknown, cause?: { code?: unknown, message?: unknown } } | null;
+  return /CERT|SELF.SIGNED|UNABLE_TO_(?:GET|VERIFY)/i.test([err?.code, err?.message, err?.cause?.code, err?.cause?.message].join(' '));
+}
+
+/** HEAD request with a timeout. Any HTTP answer counts as reachable; a network or certificate failure does not. */
+export async function reachable(url: string, timeoutMs = 3000): Promise<Reach> {
   const t0 = Date.now();
   try {
     await fetch(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
     return { ok: true, ms: Date.now() - t0 };
   }
-  catch {
-    return { ok: false, ms: Date.now() - t0 };
+  catch (e) {
+    return { ok: false, ms: Date.now() - t0, ...(isCertificateError(e) ? { tls: true } : {}) };
   }
 }
 

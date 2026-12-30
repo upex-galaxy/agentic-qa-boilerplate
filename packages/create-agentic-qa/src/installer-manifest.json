@@ -498,7 +498,7 @@
           "step": "GitHub repository",
           "what": "Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish.",
           "interactive": true,
-          "prompts": ["gh-create", "gh-account", "gh-visibility", "gh-name"]
+          "prompts": ["gh-create", "gh-account", "gh-visibility", "gh-name", "git-schannel-global"]
         },
         {
           "step": "Git strategy and GitHub configuration",
@@ -560,6 +560,7 @@
     "mcp-shell-*",
     "day0",
     "api-login",
+    "git-schannel-global",
     "gh-create",
     "gh-account",
     "gh-visibility",

@@ -59,6 +59,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { CONTEXT_MAP_SKILLS } from './context-maps';
+import { classifyGitFailure, gitFailureMessage } from './git-errors.ts';
 import { harvestSecretValues, holdsEnvValues, redactAll } from './ui/redaction.ts';
 import { testSiblingsToHoldBack } from './updater-drift';
 import { applyIgnoreAppend, computeBlobSha, detectIgnoreDelta } from './updater-ignore';
@@ -2342,10 +2343,19 @@ function cloneTemplate(templateRepo: string, dest: string, gitArgs: string[], vi
     execSync(command, { stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000 });
   }
   catch (error) {
-    const err = error as { killed?: boolean };
+    const err = error as { killed?: boolean, stderr?: Buffer | string };
     if (err.killed) { throw new Error('CLONE_TIMEOUT'); }
-    throw new Error('CLONE_FAILED');
+    throw cloneFailure(err.stderr?.toString() ?? '');
   }
+}
+
+export function cloneFailure(stderr: string): Error & { stderr: string } {
+  const reason = gitFailureMessage(classifyGitFailure(stderr, false), 'es', stderr)
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+  return Object.assign(new Error(`CLONE_FAILED: ${reason}`), { stderr });
 }
 
 // ============================================================================
