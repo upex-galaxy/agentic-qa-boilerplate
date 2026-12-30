@@ -16,6 +16,12 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Fixed (Windows HTTPS certificate failures)
+- **A certificate error no longer reads as a failed `pre-push` hook.** `bun setup` classifies every git failure (`cli/lib/git-errors.ts`) and names the hook only when the hook stopped the push. A push that succeeded stays a success when the read-back from the remote fails.
+- **On Windows, a certificate only the Windows store trusts is retried with `schannel`**: saved in the repository's git config, handed to the rest of the run, and offered as a global setting in interactive runs. Certificate verification is never turned off.
+- The preflight of `bun setup` and `bun sync` detects it early and tells an untrusted certificate apart from a server that does not answer. `bun sync` shows why a template clone failed. Troubleshooting note in `INSTALLER.md`.
+- **Shared with agentic-dev-boilerplate** (re-hashed in `scripts/shared-files.json`): `cli/preflight.ts`, `cli/lib/probes.ts`, `cli/lib/git-errors.ts` and its test.
+
 ### Fixed (capability docs)
 - `regression-testing` now names `performance-testing` as the owner of the load and latency objectives `sprint-testing` hands to it.
 - `mobile-testing` and the skill router drop the mock-only and scaffold wording and state the device evidence per platform: Android ran a real app login on an emulator, iOS has no completed real-app session.

@@ -191,6 +191,19 @@ PowerShell and cmd are supported directly — WSL and Git Bash work too, but nei
 
 Under WSL, keep the project on the Linux filesystem (`~/projects/...`). On a `/mnt/c` path Bun cannot create its bin shims and `bun install` fails with `could not open bin metadata file`.
 
+#### HTTPS certificate errors (corporate proxy, VPN, antivirus)
+
+`SSL certificate problem: unable to get local issuer certificate` from `git` usually means something on the network inspects HTTPS and signs with its own certificate authority. Windows trusts that authority, while the certificate bundle of Git for Windows may not. Tell Git to use the Windows certificate store (`schannel`), which verifies certificates just the same:
+
+```powershell
+git -c http.sslBackend=schannel push -u origin main   # try it once
+git config --global http.sslBackend schannel          # keep it, then run `bun setup` again
+```
+
+The installer detects this on Windows, retries with `schannel`, saves it in the repository's own config and offers the global setting. Bun and Node keep their own certificate list: when the preflight reports an untrusted certificate, export the company CA and point `NODE_EXTRA_CA_CERTS` at it, or try `NODE_USE_SYSTEM_CA=1`.
+
+Never turn verification off (`http.sslVerify=false`, `GIT_SSL_NO_VERIFY`, `NODE_TLS_REJECT_UNAUTHORIZED=0`). A revocation error (`CRYPT_E_NO_REVOCATION_CHECK`) is a question for your IT team.
+
 ### Engram
 
 Install it before `bun setup` if you want persistent memory from the first session. The installer prints the route for your OS (`cli/lib/os-hints.ts`, from the installation guide in Engram's own repository): macOS, `brew install gentleman-programming/tap/engram`; Windows, `go install github.com/Gentleman-Programming/engram/v3/cmd/engram@latest` when Go is there, else the prebuilt binary from the GitHub Releases page; Linux, Homebrew when it is installed, else Go, else the release binary. The minimum version is `MIN_ENGRAM_VERSION` in `cli/install.ts`. Upgrade later with `brew update && brew upgrade engram` (macOS, Linux with Homebrew) or the same `go install` line. If Homebrew says the tap is untrusted, run `brew trust gentleman-programming/tap` first.

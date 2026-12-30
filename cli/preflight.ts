@@ -38,6 +38,7 @@ import process from 'node:process';
 
 import { pathToFileURL } from 'node:url';
 
+import { classifyGitFailure, enableSchannel, gitFailureMessage, SCHANNEL_GLOBAL_COMMAND, SCHANNEL_RETRY_ARGS, schannelActive } from './lib/git-errors.ts';
 import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
 import { hintText, installHint, upgradeHint } from './lib/os-hints.ts';
 import { playwrightBrowsersInstalled, playwrightCacheCandidates } from './lib/playwright-cache.ts';
@@ -79,6 +80,42 @@ export interface UpPreflightOptions {
   extra?: PreflightCheck[]
   /** Free-space threshold below which `disk` warns. Default 500 MB. */
   minFreeBytes?: number
+  /** Injectable for tests, like the setup preflight. */
+  env?: Record<string, string | undefined>
+  run?: typeof runCmd
+  platform?: string
+  reach?: typeof reachable
+}
+
+const CERT = {
+  es: {
+    host: (host: string): string => `${host} responde con un certificado que Bun no reconoce (proxy corporativo o antivirus que inspecciona HTTPS). Exporta esa CA y apunta <code>NODE_EXTRA_CA_CERTS</code> a ella, o prueba <code>NODE_USE_SYSTEM_CA=1</code>. No desactives la verificación.`,
+    schannel: `Git no reconocía el certificado HTTPS; con los certificados de Windows (<code>schannel</code>) sí conecta, y así sigue esta instalación. Para todos tus repos: <code>${SCHANNEL_GLOBAL_COMMAND}</code>.`,
+    active: 'certificados de Windows',
+  },
+  en: {
+    host: (host: string): string => `${host} answers with a certificate Bun does not trust (corporate proxy or antivirus inspecting HTTPS). Export that CA and point <code>NODE_EXTRA_CA_CERTS</code> at it, or try <code>NODE_USE_SYSTEM_CA=1</code>. Do not turn verification off.`,
+    schannel: `Git did not trust the HTTPS certificate; with the Windows certificates (<code>schannel</code>) it connects, and this run goes on that way. For all your repos: <code>${SCHANNEL_GLOBAL_COMMAND}</code>.`,
+    active: 'Windows certificates',
+  },
+} as const;
+
+/**
+ * Windows only: a git that rejects the certificate but connects through
+ * `schannel` hands it to every later git of this run, through `env`.
+ */
+function gitTlsCheck(o: { run: typeof runCmd, platform: string, env: Record<string, string | undefined>, repo: string, cwd: string, lang: Lang, group: string, neededBy: string }): PreflightCheck | null {
+  if (o.platform !== 'win32' || schannelActive(o.env)) { return null; }
+  const args = ['ls-remote', `https://github.com/${o.repo}.git`, 'HEAD'];
+  const probe = { cwd: o.cwd, timeoutMs: 8000 };
+  const plain = o.run('git', args, probe);
+  if (plain.ok || classifyGitFailure(plain.stderr, plain.timedOut) !== 'tls') { return null; }
+  const row = { id: 'git-tls', group: o.group, label: 'git HTTPS', state: 'warn' as const, neededBy: o.neededBy };
+  if (!o.run('git', [...SCHANNEL_RETRY_ARGS, ...args], probe).ok) {
+    return { ...row, value: '-', msg: gitFailureMessage('tls', o.lang), fix: SCHANNEL_GLOBAL_COMMAND };
+  }
+  enableSchannel(o.env);
+  return { ...row, value: CERT[o.lang].active, msg: CERT[o.lang].schannel };
 }
 
 const T = {
@@ -143,7 +180,7 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
   const checks: PreflightCheck[] = [];
 
   // Network first: it is the only slow probe, so it runs while the rest is checked.
-  const net = local ? null : reachable('https://github.com', 3000);
+  const net = local ? null : (o.reach ?? reachable)('https://github.com', 3000);
 
   // Tools
   const bunV = process.versions.bun ?? '';
@@ -224,7 +261,11 @@ export async function runUpPreflight(o: UpPreflightOptions): Promise<PreflightRe
     const r = await net;
     checks.push(r.ok
       ? { id: 'net-github', group: L.net, label: 'github.com', value: `${r.ms} ms`, state: 'ok', neededBy: 'fetch' }
-      : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: 'block', msg: L.netMsg, neededBy: 'fetch' });
+      : r.tls
+        ? { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: 'warn', msg: CERT[o.lang].host('github.com'), neededBy: 'fetch' }
+        : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: 'block', msg: L.netMsg, neededBy: 'fetch' });
+    const tls = gitTlsCheck({ run: o.run ?? runCmd, platform: o.platform ?? process.platform, env: o.env ?? process.env, repo: o.templateRepo, cwd: o.cwd, lang: o.lang, group: L.net, neededBy: 'fetch' });
+    if (tls) { checks.push(tls); }
   }
 
   checks.push(...(o.extra ?? []));
@@ -247,7 +288,7 @@ export interface SetupPreflightOptions {
   lang: Lang
   env?: Record<string, string | undefined>
   /** HEAD probe; injectable so tests never touch the network. */
-  reach?: (url: string, timeoutMs: number) => Promise<{ ok: boolean, ms: number }>
+  reach?: typeof reachable
   /** Command probe; injectable for tests. */
   run?: typeof runCmd
   platform?: string
@@ -631,14 +672,16 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   ]);
   checks.push(npm.ok
     ? { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: `${npm.ms} ms`, state: 'ok', neededBy: 'install' }
-    : { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.npmMsg(needsSkills), neededBy: 'install' });
+    : { id: 'net-npm', group: L.net, label: 'registry.npmjs.org', value: '-', state: needsSkills && !npm.tls ? 'block' : 'warn', msg: npm.tls ? CERT[o.lang].host('registry.npmjs.org') : L.npmMsg(needsSkills), neededBy: 'install' });
   checks.push(gh.ok
     ? { id: 'net-github', group: L.net, label: 'github.com', value: `${gh.ms} ms`, state: 'ok', neededBy: 'install' }
-    : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: needsSkills ? 'block' : 'warn', msg: L.githubMsg(needsSkills), neededBy: needsSkills ? 'install' : 'github' });
+    : { id: 'net-github', group: L.net, label: 'github.com', value: '-', state: needsSkills && !gh.tls ? 'block' : 'warn', msg: gh.tls ? CERT[o.lang].host('github.com') : L.githubMsg(needsSkills), neededBy: needsSkills ? 'install' : 'github' });
+  const gitTls = gitTlsCheck({ run, platform, env, repo: BRAND.templateRepo, cwd: o.cwd, lang: o.lang, group: L.net, neededBy: 'install' });
+  if (gitTls) { checks.push(gitTls); }
   if (pw) {
     checks.push(pw.ok
       ? { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: `${pw.ms} ms`, state: 'ok', neededBy: 'install' }
-      : { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: '-', state: 'block', msg: L.pwMsg, neededBy: 'install' });
+      : { id: 'net-playwright', group: L.net, label: 'cdn.playwright.dev', value: '-', state: pw.tls ? 'warn' : 'block', msg: pw.tls ? CERT[o.lang].host('cdn.playwright.dev') : L.pwMsg, neededBy: 'install' });
   }
   else if (BRAND.setupDownloads.includes('chromium')) {
     checks.push({ id: 'net-playwright', group: L.net, label: 'Chromium', value: L.pwCached, state: 'ok', neededBy: 'install' });
@@ -647,7 +690,7 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
     const host = site.replace(/^https?:\/\//, '');
     checks.push(siteR.ok
       ? { id: 'net-atlassian', group: L.net, label: host, value: `${siteR.ms} ms`, state: 'ok', neededBy: 'jira' }
-      : { id: 'net-atlassian', group: L.net, label: host, value: '-', state: 'warn', msg: L.atlassianMsg(host), neededBy: 'jira' });
+      : { id: 'net-atlassian', group: L.net, label: host, value: '-', state: 'warn', msg: siteR.tls ? CERT[o.lang].host(host) : L.atlassianMsg(host), neededBy: 'jira' });
   }
 
   const verdict = verdictOf(checks);
