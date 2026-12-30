@@ -103,7 +103,7 @@ export default defineConfig({
     // Zero-login first run (`bun run test:hello`): a public page, no setup projects, no credentials.
     {
       name: 'hello',
-      testMatch: /hello\.test\.ts/,
+      testMatch: /.*\.hello\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
 

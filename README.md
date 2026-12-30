@@ -375,11 +375,12 @@ bun run test
 bun run test:ui
 
 # Run specific test types
-bun run test:hello         # first run: public page, no login, no .env
 bun run test:e2e           # E2E tests only
 bun run test:integration   # API tests only
 bun run test:smoke         # smoke / @critical tests
 ```
+
+For a first run with no login and no `.env`, a freshly scaffolded project has the `test:hello` script: it opens a public page in Chromium and writes the HTML report.
 
 <br />
 
