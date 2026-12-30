@@ -44,7 +44,7 @@ export const NO_OPEN_ENV = 'UPEX_UI_NO_OPEN';
 const COPY = {
   es: {
     open: (url: string): string => `Página de la actualización: ${url}`,
-    noClient: 'Ninguna página se conectó en 10 s: las preguntas siguen en esta terminal (la página puede abrirse igual con la URL de arriba).',
+    noClient: 'INFO (no es un error): todavía no se conectó ninguna página. El proceso sigue esperando: abre la URL de arriba o haz clic en su pestaña del navegador, o responde en esta terminal. NO cierres este proceso ni cambies a --auto.',
     keep: (url: string): string => `La página sigue en ${url} (Ctrl-C para cerrarla).`,
     blockTitle: 'El chequeo previo encontró algo que impide empezar',
     blockWhat: 'La actualización no empieza con un bloqueo abierto, así nada queda a medias.',
@@ -69,7 +69,7 @@ const COPY = {
   },
   en: {
     open: (url: string): string => `Update page: ${url}`,
-    noClient: 'No page connected within 10 s: questions continue in this terminal (the page can still be opened with the URL above).',
+    noClient: 'INFO (not an error): no page has connected yet. The process is still waiting: open the URL above or click its browser tab, or answer in this terminal. Do NOT kill this process and do NOT switch to --auto.',
     keep: (url: string): string => `The page stays at ${url} (Ctrl-C to close it).`,
     blockTitle: 'The preflight found something that stops the start',
     blockWhat: 'The update does not start with a block open, so nothing is left half done.',

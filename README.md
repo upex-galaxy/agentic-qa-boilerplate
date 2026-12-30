@@ -380,6 +380,8 @@ bun run test:integration   # API tests only
 bun run test:smoke         # smoke / @critical tests
 ```
 
+For a first run with no login and no `.env`, a freshly scaffolded project has the `test:hello` script: it opens a public page in Chromium and writes the HTML report.
+
 <br />
 
 ## Project Structure

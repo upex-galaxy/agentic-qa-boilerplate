@@ -100,6 +100,13 @@ export default defineConfig({
   },
 
   projects: [
+    // Zero-login first run (`bun run test:hello`): a public page, no setup projects, no credentials.
+    {
+      name: 'hello',
+      testMatch: /.*\.hello\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+
     // ============================================
     // Global Setup - Runs FIRST (creates dirs, validates env)
     // ============================================

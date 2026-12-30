@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { applyPackageJsonAppend } from './updater-package';
+import { applyPackageJsonAppend, detectPackageJsonDelta } from './updater-package';
 
 const roots: string[] = [];
 afterEach(() => {
@@ -41,5 +41,15 @@ describe('a dependency section in ascending order stays in ascending order', () 
     const { repo } = fixture({}, { scripts: { b: 'x', c: 'y' } });
     applyPackageJsonAppend(DEPS, { scripts: { a: 'z' } }, repo);
     expect(Object.keys(readLocal(repo).scripts as Record<string, string>)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('scripts that belong to a fresh scaffold only', () => {
+  test('a sync never offers test:hello to a project that lacks it', () => {
+    const spec: PackageJsonSpec = { path: 'package.json', sections: ['scripts'] };
+    const { repo } = fixture({}, { scripts: {} });
+    const { repo: template } = fixture({}, { scripts: { 'test:hello': 'x', 'test:other': 'y' } });
+    const delta = detectPackageJsonDelta(spec, repo, template, null);
+    expect(Object.keys(delta.sections.scripts.upstreamOnlyKeys)).toEqual(['test:other']);
   });
 });
