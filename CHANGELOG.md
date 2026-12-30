@@ -16,6 +16,14 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Added (first green run with no login)
+- **`bun run test:hello`** opens Chromium on `https://playwright.dev` and checks the page title. It needs no credentials and no `.env`, and writes the usual HTML report (`bun run test:report`). It reaches new projects only: `bun sync` does not offer the script to an existing one.
+
+### Changed (installer and updater page)
+- The Orca browser tab opens with `--focus`, so it shows at once instead of behind the visible tab.
+- The 10-second "no page connected" line now says it is not an error, that the run is still waiting, and not to kill it or switch to `--non-interactive`.
+- **Shared with agentic-dev-boilerplate** (re-hashed in `scripts/shared-files.json`): `cli/lib/ui/open-browser.ts`, `installer-run.ts`, `updater-run.ts` and their tests.
+
 ### Fixed (Windows HTTPS certificate failures)
 - **A certificate error no longer reads as a failed `pre-push` hook.** `bun setup` classifies every git failure (`cli/lib/git-errors.ts`) and names the hook only when the hook stopped the push. A push that succeeded stays a success when the read-back from the remote fails.
 - **On Windows, a certificate only the Windows store trusts is retried with `schannel`**: saved in the repository's git config, handed to the rest of the run, and offered as a global setting in interactive runs. Certificate verification is never turned off.

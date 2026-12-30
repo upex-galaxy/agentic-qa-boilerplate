@@ -112,6 +112,9 @@ export function getSection(data: Record<string, unknown>, section: string): Reco
 // DETECT
 // ============================================================================
 
+// Their Playwright project and test file arrive only with a fresh scaffold, never with a sync.
+const SCAFFOLD_ONLY_SCRIPTS = new Set(['test:hello']);
+
 /**
  * Diff a local package.json against its upstream counterpart for every
  * configured section.
@@ -181,7 +184,7 @@ export function detectPackageJsonDelta(
 
     for (const [key, upstreamValue] of Object.entries(upstreamMap)) {
       if (!(key in localMap)) {
-        if (!appliedSet.has(key)) {
+        if (!appliedSet.has(key) && !(section === 'scripts' && SCAFFOLD_ONLY_SCRIPTS.has(key))) {
           upstreamOnlyKeys[key] = upstreamValue;
         }
         continue;

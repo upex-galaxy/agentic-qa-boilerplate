@@ -35,7 +35,7 @@ afterEach(async () => {
 }, 15_000);
 
 /** A page run on a free port, nothing opened, the terminal sink silent. */
-async function start(argv: string[], env: Record<string, string | undefined> = {}, repoRoot = mkdtempSync(join(tmpdir(), 'ui-run-'))): Promise<{ ui: UpdaterUi | null, lines: string[], repoRoot: string }> {
+async function start(argv: string[], env: Record<string, string | undefined> = {}, repoRoot = mkdtempSync(join(tmpdir(), 'ui-run-')), fallbackAfterMs = 60_000): Promise<{ ui: UpdaterUi | null, lines: string[], repoRoot: string }> {
   const lines: string[] = [];
   const ui = await startUpdaterUi({
     argv,
@@ -48,7 +48,7 @@ async function start(argv: string[], env: Record<string, string | undefined> = {
     stdinTTY: true,
     stdoutTTY: true,
     platform: 'darwin',
-    fallbackAfterMs: 60_000,
+    fallbackAfterMs,
   });
   if (ui) { opened.push(ui); }
   return { ui, lines, repoRoot };
@@ -80,6 +80,13 @@ describe('when the page opens (plan §5)', () => {
     expect((await start(['--headless'])).ui).toBeNull();
     expect((await start([], { CI: '1' })).ui).toBeNull();
     expect((await start([], { CLAUDECODE: '1' })).ui).toBeNull();
+  });
+
+  test('the 10 s notice says the run is still waiting and must not be killed', async () => {
+    const { lines } = await start([], { LANG: 'en_US.UTF-8' }, undefined, 20);
+    await Bun.sleep(60);
+    expect(lines.at(-1)).toContain('not an error');
+    expect(lines.at(-1)).toContain('Do NOT kill this process and do NOT switch to --non-interactive');
   });
 
   test('a real terminal opens it and prints the URL; explicit --auto makes it read-only', async () => {

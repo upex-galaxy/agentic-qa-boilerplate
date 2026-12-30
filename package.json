@@ -108,6 +108,7 @@
     "test:e2e": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --project=e2e",
     "test:env:check": "bun --no-env-file scripts/launch.ts --warn bun config/validateTestEnv.ts",
     "test:headed": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --headed",
+    "test:hello": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --project=hello",
     "test:integration": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --project=integration",
     "test:last-failed": "bun --no-env-file scripts/launch.ts --warn bunx --bun playwright test --last-failed",
     "test:report": "bunx --bun playwright show-report",

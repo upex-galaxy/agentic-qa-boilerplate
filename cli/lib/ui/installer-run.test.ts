@@ -127,6 +127,16 @@ describe('the surface', () => {
   });
 });
 
+describe('the 10 s notice', () => {
+  test('says the run is still waiting, is not an error and must not be killed', async () => {
+    const { ui, said } = await start({ fallbackAfterMs: 20 });
+    ui.start();
+    await Bun.sleep(60);
+    expect(said.at(-1)).toContain('no es un error');
+    expect(said.at(-1)).toContain('NO cierres este proceso ni cambies a --non-interactive');
+  });
+});
+
 describe('preflight and the start (Q4)', () => {
   test('a block waits for "check again" and starts once the re-check is clear', async () => {
     const term = fakeTerminal({ 'pre-1': 'recheck' });

@@ -4,7 +4,7 @@
  *
  * Moved here from `scripts/docs-serve.ts` because `cli/` is import-closed and
  * cannot import from `scripts/`. The Orca branch follows the `mkd` skill
- * (`orca tab create --url <url> --worktree path:<checkout>`), and resolves the
+ * (`orca tab create --url <url> --worktree path:<checkout> --focus`), and resolves the
  * binary the same way Orca's own CLI guide does.
  *
  * A launcher that "succeeds" without a display is silent, so the caller never
@@ -41,7 +41,7 @@ export function insideOrca(env: Env): boolean {
 export function openCommand(url: string, opts: { platform: string, env: Env, checkout?: string }): OpenCommand {
   if (insideOrca(opts.env) && opts.checkout) {
     const [command, ...prefix] = orcaCommand(opts.env, opts.platform);
-    return { command, args: [...prefix, 'tab', 'create', '--url', url, '--worktree', `path:${opts.checkout}`], via: 'orca' };
+    return { command, args: [...prefix, 'tab', 'create', '--url', url, '--worktree', `path:${opts.checkout}`, '--focus'], via: 'orca' };
   }
   if (opts.platform === 'darwin') { return { command: 'open', args: [url], via: 'open' }; }
   // `start` is a cmd.exe builtin; the empty "" is the window title argument.

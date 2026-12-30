@@ -375,6 +375,7 @@ bun run test
 bun run test:ui
 
 # Run specific test types
+bun run test:hello         # first run: public page, no login, no .env
 bun run test:e2e           # E2E tests only
 bun run test:integration   # API tests only
 bun run test:smoke         # smoke / @critical tests

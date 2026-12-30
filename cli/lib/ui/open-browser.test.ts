@@ -13,7 +13,7 @@ describe('openCommand', () => {
 
   test('inside an Orca terminal: a tab bound to the checkout', () => {
     const c = openCommand(URL, { platform: 'darwin', env: { ORCA_TERMINAL_HANDLE: 'term_1' }, checkout: '/repo' });
-    expect(c).toEqual({ command: 'orca', args: ['tab', 'create', '--url', URL, '--worktree', 'path:/repo'], via: 'orca' });
+    expect(c).toEqual({ command: 'orca', args: ['tab', 'create', '--url', URL, '--worktree', 'path:/repo', '--focus'], via: 'orca' });
   });
 
   test('inside Orca without a known checkout falls back to the system browser', () => {

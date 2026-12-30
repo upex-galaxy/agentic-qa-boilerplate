@@ -132,7 +132,7 @@ The installer step above already records the strategy and the push and merge pol
 | otherwise | the page |
 
 - Inside Orca the page opens as a browser tab bound to the worktree; elsewhere in the system browser. The address is always printed in the terminal.
-- The terminal always shows the full log; only the questions move to the page. If no page connects within 10 seconds, the questions go back to the terminal for the rest of the run.
+- The terminal always shows the full log; only the questions move to the page. If no page connects within 10 seconds, the questions are also asked in the terminal and the run keeps waiting. That notice is informational, not an error: do not kill the process and do not switch to `--non-interactive`.
 - The page speaks Spanish or English, from `LC_ALL` / `LC_MESSAGES` / `LANG` (Spanish when unsure).
 - When a page run ends, a static copy of it is saved under `.session/runs/` (gitignored; the oldest copies are pruned) and the open page shows its path. No secret value reaches the page, the log or that copy.
 - `bun sync --auto`, typed by a person on a real terminal, opens a read-only page: no question cards, the deferred items listed in the report. An `--auto` implied by "no terminal" never opens it.
