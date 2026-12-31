@@ -115,6 +115,7 @@ describe.skipIf(!HAVE_CHROMIUM || !CHILD)('installer page in a browser', () => {
     expect(await agents).toEqual(['claude', 'codex']);
 
     const name = r.ask<string[]>({ id: 'text', kind: 'text', title: 'Proyecto', spec: { fields: [{ id: 'name', label: 'Nombre', required: true }, { id: 'key', label: 'Clave', required: true, pattern: '^[A-Z]{2,10}$', patternMsg: 'Solo mayúsculas.' }] } });
+    await pw(card(page, 'text').getByLabel('Nombre')).toBeFocused();
     await card(page, 'text').getByLabel('Nombre').fill('Acme');
     await card(page, 'text').getByLabel('Clave').fill('acme');
     await card(page, 'text').getByRole('button', { name: 'Continuar' }).click();
@@ -158,6 +159,8 @@ describe.skipIf(!HAVE_CHROMIUM || !CHILD)('installer page in a browser', () => {
     const next = r.fail({ id: 'fail', step: 'jira', title: 'Jira rechazó el token', what: 'Respuesta `401`.', how: ['Crea un token nuevo.'], cmd: 'acli jira auth login', actions: [{ value: 'retry', label: 'Reintentar' }, { value: 'skip', label: 'Saltar' }] });
     await pw(page.locator('#state')).toHaveText('Necesita tu ayuda');
     await card(page, 'fail').getByRole('button', { name: 'Saltar' }).click();
+    await pw(card(page, 'fail').locator('.answer-line')).toBeVisible();
+    await pw(card(page, 'fail').getByRole('button', { name: 'Copiar error' })).toBeEnabled();
     expect(await next).toBe('skip');
 
     r.end('done', 0);

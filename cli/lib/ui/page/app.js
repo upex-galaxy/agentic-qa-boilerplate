@@ -86,6 +86,25 @@
     return h('div', { class: 'copyline' }, span, btn);
   }
 
+  function copyErrorButton(text) {
+    const btn = h('button', { type: 'button', class: 'btn copy-error' }, S.copyError);
+    const wrap = h('div', { class: 'copy-error-wrap' }, btn);
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); btn.textContent = S.copied; }
+      catch {
+        const pre = wrap.querySelector('pre') || wrap.appendChild(h('pre', {}, text));
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        btn.textContent = S.copyManual;
+      }
+      setTimeout(() => { btn.textContent = S.copyError; }, 1600);
+    });
+    return wrap;
+  }
+
   /* ---------------- state ---------------- */
   const live = CFG.mode === 'live';
   const R = {
@@ -205,7 +224,7 @@
   async function send(id, value, card) {
     if (!live || R.ended) { return; }
     const err = card.querySelector('.send-err') || card.appendChild(h('div', { class: 'send-err', role: 'status' }));
-    card.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
+    card.querySelectorAll('button:not(.copy-error), input').forEach((b) => { b.disabled = true; });
     err.textContent = S.sending;
     try {
       const res = await fetch('answer', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-run-token': CFG.token }, body: JSON.stringify({ id, value }) });
@@ -247,6 +266,7 @@
     card.append(h('h4', { html: safe(e.title) }));
     card.append(h('div', { class: 'fail-grid' }, h('div', {}, h('h5', {}, S.failWhat), h('div', { html: safe(e.what) })), h('div', {}, h('h5', {}, S.failHow), h('ol', {}, (e.how || []).map(x => h('li', { html: safe(x) }))))));
     if (e.cmd) { card.append(copyLine(e.cmd)); }
+    card.append(copyErrorButton([plain(e.title), plain(e.what), ...(e.how || []).map(plain), e.cmd].filter(Boolean).join('\n')));
     card.append(h('div', { class: 'controls' }, e.actions.map((a, i) => h('button', { type: 'button', class: `btn${i === 0 ? ' primary' : ''}`, onclick: () => send(e.id, a.value, card) }, a.label))));
     if (!live) { card.querySelectorAll('.controls button').forEach((b) => { b.disabled = true; }); }
     add(card);
@@ -319,14 +339,14 @@
       const live2 = h('div', { class: 'live' });
       const t = h('div', { class: 't' }, h('span', { html: safe(e.title) }), e.lane ? h('span', { class: 'lane-chip' }, e.lane) : null, e.why ? [' ', qmark(e.why)] : null, e.detail ? h('small', { html: safe(e.detail) }) : null, live2);
       const row = add(h('div', { 'class': 'step running', 'data-step': e.id }, h('span', { class: 'ic' }, h('span', { class: 'spin' })), t, h('span', { class: 'dur' }, '')));
-      R.steps.set(e.id, { row, t, liveEl: live2, title: e.title, phase: e.phase, lane: e.lane, running: true, last: '' });
+      R.steps.set(e.id, { row, t, liveEl: live2, title: e.title, phase: e.phase, lane: e.lane, running: true, last: '', lines: [] });
       term(`  ⠋ ${plain(e.title)}`, 'd');
       refreshLanes();
     },
 
     'step.log': (e) => {
       const s = R.steps.get(e.id);
-      if (s && s.running) { s.liveEl.textContent = e.line; s.last = e.line; }
+      if (s && s.running) { s.liveEl.textContent = e.line; s.last = e.line; s.lines.push(e.line); if (s.lines.length > 500) { s.lines.shift(); } }
       term(`    ${e.line}`, e.stream === 'err' ? 'r' : 'd');
       if (s?.lane || (s && s.phase !== R.current)) { refreshLanes(); }
     },
@@ -342,6 +362,7 @@
       if (e.status === 'failed') { s.row.classList.add('failed'); }
       s.row.querySelector('.dur').textContent = e.status === 'skipped' ? S.skipped : `${(e.ms / 1000).toFixed(1)} s`;
       if (e.note) { (s.t.querySelector('small') || s.t.appendChild(h('small'))).innerHTML = safe(e.note); }
+      if (e.status === 'failed' || (e.status === 'warn' && s.lines.length)) { s.t.append(copyErrorButton([plain(s.title), e.note ? plain(e.note) : '', ...s.lines].filter(Boolean).join('\n'))); }
       const glyph = e.status === 'ok' ? '✔' : e.status === 'warn' ? '▲' : e.status === 'skipped' ? '–' : '✖';
       term(`  ${glyph} ${plain(s.title)}${e.note ? `  ${plain(e.note)}` : ''}`, e.status === 'ok' ? 'g' : e.status === 'warn' ? 'a' : e.status === 'skipped' ? 'd' : 'r');
       refreshLanes();
@@ -349,7 +370,7 @@
 
     'notice': (e) => {
       const ic = e.level === 'warn' ? icon('warn', 'warn-ic') : e.level === 'error' ? icon('bad', 'bad-ic') : icon('info', 'skip-ic');
-      add(h('div', { class: `notice ${e.level}` }, ic, h('span', { html: safe(e.text) })));
+      add(h('div', { class: `notice ${e.level}` }, ic, h('span', { html: safe(e.text) }), e.level === 'error' ? copyErrorButton(plain(e.text)) : null));
       term(`  ${e.level === 'warn' ? '▲' : e.level === 'error' ? '■' : '●'} ${plain(e.text)}`, e.level === 'warn' ? 'a' : e.level === 'error' ? 'r' : '');
     },
 
@@ -369,7 +390,7 @@
         a.answered = true;
         a.card.classList.add('answered');
         a.card.querySelector('.send-err')?.remove();
-        a.card.querySelectorAll('button:not(.qmark):not(.term-btn):not(.link), input').forEach((b) => { b.disabled = true; });
+        a.card.querySelectorAll('button:not(.qmark):not(.term-btn):not(.link):not(.copy-error), input').forEach((b) => { b.disabled = true; });
         a.card.append(h('div', { class: 'answer-line' }, h('span', {}, a.fail ? S.decisionLabel : S.answerLabel), h('b', { html: safe(e.label) })));
       }
       term(`    → ${plain(e.label)}`, 'b');
