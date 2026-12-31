@@ -44,6 +44,12 @@ describe('renderPage', () => {
     }
   });
 
+  test('answering a failure card leaves its copy button usable', () => {
+    const html = renderPage({ mode: 'live', lang: 'en', token: 'tok' });
+    expect(html).toContain('querySelectorAll(\'button:not(.copy-error), input\')');
+    expect(html).toContain('querySelectorAll(\'button:not(.qmark):not(.term-btn):not(.link):not(.copy-error), input\')');
+  });
+
   test('scriptJson escapes < and the JavaScript line separators', () => {
     const out = scriptJson({ a: `<x>${String.fromCharCode(0x2028)}${String.fromCharCode(0x2029)}` });
     expect(out).toBe('{"a":"\\u003cx>\\u2028\\u2029"}');

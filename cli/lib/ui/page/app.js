@@ -224,7 +224,7 @@
   async function send(id, value, card) {
     if (!live || R.ended) { return; }
     const err = card.querySelector('.send-err') || card.appendChild(h('div', { class: 'send-err', role: 'status' }));
-    card.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
+    card.querySelectorAll('button:not(.copy-error), input').forEach((b) => { b.disabled = true; });
     err.textContent = S.sending;
     try {
       const res = await fetch('answer', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-run-token': CFG.token }, body: JSON.stringify({ id, value }) });
@@ -390,7 +390,7 @@
         a.answered = true;
         a.card.classList.add('answered');
         a.card.querySelector('.send-err')?.remove();
-        a.card.querySelectorAll('button:not(.qmark):not(.term-btn):not(.link), input').forEach((b) => { b.disabled = true; });
+        a.card.querySelectorAll('button:not(.qmark):not(.term-btn):not(.link):not(.copy-error), input').forEach((b) => { b.disabled = true; });
         a.card.append(h('div', { class: 'answer-line' }, h('span', {}, a.fail ? S.decisionLabel : S.answerLabel), h('b', { html: safe(e.label) })));
       }
       term(`    → ${plain(e.label)}`, 'b');

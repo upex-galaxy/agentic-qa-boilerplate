@@ -159,6 +159,8 @@ describe.skipIf(!HAVE_CHROMIUM || !CHILD)('installer page in a browser', () => {
     const next = r.fail({ id: 'fail', step: 'jira', title: 'Jira rechazó el token', what: 'Respuesta `401`.', how: ['Crea un token nuevo.'], cmd: 'acli jira auth login', actions: [{ value: 'retry', label: 'Reintentar' }, { value: 'skip', label: 'Saltar' }] });
     await pw(page.locator('#state')).toHaveText('Necesita tu ayuda');
     await card(page, 'fail').getByRole('button', { name: 'Saltar' }).click();
+    await pw(card(page, 'fail').locator('.answer-line')).toBeVisible();
+    await pw(card(page, 'fail').getByRole('button', { name: 'Copiar error' })).toBeEnabled();
     expect(await next).toBe('skip');
 
     r.end('done', 0);
