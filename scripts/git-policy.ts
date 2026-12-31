@@ -219,6 +219,14 @@ function gh(path: string, args: string[] = []): unknown | null {
   catch { return null; } // gh binary absent, or non-JSON output
 }
 
+function ghError(path: string): string | null {
+  try {
+    const p = Bun.spawnSync(['gh', 'api', path], { stdout: 'pipe', stderr: 'pipe' });
+    return p.exitCode === 0 ? null : p.stderr.toString();
+  }
+  catch { return null; }
+}
+
 function ghExitCode(path: string): number {
   try { return Bun.spawnSync(['gh', 'api', path], { stdout: 'pipe', stderr: 'pipe' }).exitCode ?? 1; }
   catch { return 1; }
@@ -2460,6 +2468,7 @@ function setupDeps(slug: string | null): SetupDeps {
     writeProject: (text) => { writeFileSync(PROJECT_YAML, text); },
     slug,
     gh: (path, args) => gh(path, args),
+    ghError,
     scopes: ghScopes,
     gateReady: gateHere().ready,
     codeowners: () => (codeownersPath === null ? null : readFileSync(codeownersPath, 'utf8')),

@@ -11,7 +11,7 @@
 
 export type GitFailure
   = | 'tls' | 'tls-revocation' | 'auth' | 'workflow-scope'
-    | 'rejected' | 'network' | 'timeout' | 'hook' | 'unknown';
+    | 'rejected' | 'network' | 'timeout' | 'no-commits' | 'hook' | 'unknown';
 
 export function classifyGitFailure(stderr: string, timedOut: boolean): GitFailure {
   if (timedOut) { return 'timeout'; }
@@ -21,6 +21,7 @@ export function classifyGitFailure(stderr: string, timedOut: boolean): GitFailur
   if (/Authentication failed|could not read Username|terminal prompts disabled|error: 403|Permission to \S+ denied|Permission denied \(publickey/i.test(stderr)) { return 'auth'; }
   if (/\[(?:remote )?rejected\]|non-fast-forward|GH013/i.test(stderr)) { return 'rejected'; }
   if (/Could not resolve host|Failed to connect|Connection (?:timed out|was reset|reset)/i.test(stderr)) { return 'network'; }
+  if (/src refspec \S+ does not match any/i.test(stderr)) { return 'no-commits'; }
   if (/failed to push some refs/i.test(stderr) && !/^fatal:/m.test(stderr)) { return 'hook'; }
   return 'unknown';
 }
@@ -132,9 +133,13 @@ const MESSAGES: Record<GitFailure, { es: string, en: string }> = {
     es: 'Git tardó demasiado y se canceló. Revisa tu conexión o tu proxy.',
     en: 'Git took too long and was cancelled. Check your connection or proxy.',
   },
+  'no-commits': {
+    es: 'La rama no tiene ningún commit (o no existe), así que no hay nada que subir. Haz el primer commit: <code>git add -A</code> y <code>git commit -m "chore: initial commit"</code>.',
+    en: 'The branch has no commit (or does not exist), so there is nothing to push. Make the first commit: <code>git add -A</code> then <code>git commit -m "chore: initial commit"</code>.',
+  },
   'hook': {
-    es: 'El hook <code>pre-push</code> detuvo la subida. Arregla lo que reporta.',
-    en: 'The <code>pre-push</code> hook stopped the push. Fix what it reports.',
+    es: 'Probablemente el hook <code>pre-push</code> detuvo la subida. Arregla lo que reporta.',
+    en: 'This is probably the <code>pre-push</code> hook stopping the push. Fix what it reports.',
   },
   'unknown': {
     es: 'Git falló.',
@@ -159,6 +164,6 @@ function tail(stderr: string): string {
 /** The person-facing diagnosis, in the installer's markup; git's own last lines where they carry the reason. */
 export function gitFailureMessage(failure: GitFailure, lang: 'es' | 'en', stderr = ''): string {
   const base = MESSAGES[failure][lang];
-  const detail = failure === 'rejected' || failure === 'unknown' || failure === 'auth' ? tail(stderr) : '';
+  const detail = failure === 'rejected' || failure === 'unknown' || failure === 'auth' || failure === 'hook' ? tail(stderr) : '';
   return detail ? `${base} (${detail})` : base;
 }

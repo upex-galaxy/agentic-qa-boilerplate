@@ -226,6 +226,7 @@ export interface SetupDeps {
   writeProject: (text: string) => void
   slug: string | null
   gh: (path: string, args?: string[]) => unknown | null
+  ghError?: (path: string) => string | null
   scopes: () => string[] | null
   gateReady: boolean
   codeowners: () => string | null
@@ -741,6 +742,7 @@ export interface HostState {
   rulesetInclude: string[] | null
   branchRules: Record<string, Rule[]>
   orgRulesets?: number
+  rulesetsGated?: boolean
   judgeAppId?: number | null
 }
 
@@ -753,6 +755,12 @@ export interface Preflight {
   notes: string[]
   integrationId: number | null
   judgeAppId: number | null
+}
+
+export const RULESETS_GATED = 'this GitHub plan does not allow rulesets on this repository (HTTP 403): a private repository needs GitHub Pro, Team or Enterprise. Make the repository public or upgrade the plan; auto-merge is not available either';
+
+export function isPlanGate(error: string | null): boolean {
+  return error !== null && /HTTP 403/.test(error) && /upgrade to github|make this repository public/i.test(error);
 }
 
 export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostState): Preflight {
@@ -771,6 +779,8 @@ export function assessPreflight(gs: GitStrategy, contexts: string[], host: HostS
   else if (!host.scopes.includes('repo') && !(host.repo.visibility === 'public' && host.scopes.includes('public_repo'))) {
     token.push(`the gh token lacks the repo scope (has: ${host.scopes.join(', ') || 'none'}); run: gh auth refresh -s repo`);
   }
+
+  if (host.rulesetsGated) { blockers.push(RULESETS_GATED); }
 
   let integrationId: number | null = null;
   if (statusChecksManaged(gs)) {
@@ -981,7 +991,7 @@ export function renderHandoff(slug: string, gs: GitStrategy, plan: SetupPlan, pr
   return out;
 }
 
-export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDeps, 'gh' | 'scopes'>): HostState {
+export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDeps, 'gh' | 'ghError' | 'scopes'>): HostState {
   const repo = deps.gh(`repos/${slug}`) as RepoView | null;
   const login = (deps.gh('user') as { login?: unknown } | null)?.login;
   const rulesets = deps.gh(`repos/${slug}/rulesets`);
@@ -1017,6 +1027,7 @@ export function readHostState(gs: GitStrategy, slug: string, deps: Pick<SetupDep
     rulesetInclude: rulesetIncludeOf(detail),
     branchRules,
     orgRulesets,
+    rulesetsGated: rulesets === null && repo !== null && isPlanGate(deps.ghError?.(`repos/${slug}/rulesets`) ?? null),
   };
 }
 

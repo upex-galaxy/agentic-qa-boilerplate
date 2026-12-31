@@ -20,6 +20,15 @@ below names which one it applies to:
 - **`board.jql: null` (or omitted) now means the open-sprint stories of `project.project_key`**, like `bug_jql` and `ticket_key_pattern`. `bun setup` and `bun run agents:setup` no longer ask for it. A value already set keeps working as an override, for Kanban boards or several projects.
 - When the query returns 0 tickets, `sync --discover` and the board page say why and show the override.
 
+### Fixed (GitHub repository and first push)
+- **`bun setup` no longer pushes a repository with no commit** (`src refspec main does not match any`). It offers the first commit, and stops with the `git config` commands when git has no identity.
+- **That error is no longer blamed on the `pre-push` hook.** A new `no-commits` class covers it, and a hook failure now says "probably" and shows what git printed.
+- **The `pre-push` hook no longer runs `git:policy verify`**, which blocked every push of a project whose declared policy was not applied on GitHub yet. It still runs in `bun run repo:check`. An existing project gets this with `bun sync`.
+- **The installer commits and pushes its own configuration** after asking.
+- **`origin` handling:** repository names with dots work, the boilerplate's own repository is not taken as yours, and no repository is created when `origin` points at another host.
+- `internal` visibility is hidden for personal accounts, the private option warns about GitHub Free, and `git:policy setup` reports the plan's HTTP 403 on rulesets as a blocker.
+- **Shared with agentic-dev-boilerplate** (re-hashed in `scripts/shared-files.json`): `cli/lib/git-state.ts`, `cli/lib/git-errors.ts`, `scripts/lib/git-policy-setup.ts` and their tests.
+
 ### Fixed (user-level skills failed to install)
 - **Choosing GitHub Copilot CLI no longer makes every user-level skill fail.** The installer passed `copilot` to `bunx skills add`, which only knows `github-copilot`, and one unknown ID aborts the whole call. Agents are now mapped to the CLI's IDs; Antigravity maps to both `antigravity` and `antigravity-cli`.
 - The error line now names the rejected ID (`Invalid agents: ...`) instead of the list of valid ones.

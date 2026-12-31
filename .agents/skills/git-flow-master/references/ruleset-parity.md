@@ -21,7 +21,7 @@
 
 `apply` is a dry run by default. `--yes` is what writes. `--allow-loosening` is additionally required for any change that removes a guard or lowers the bar (see §4).
 
-`verify` is hook-safe by design: it runs in the pre-push hook and inside `bun run repo:check`. An unreachable host (offline, no `gh`, no auth) warns and exits 0: absence of data is not drift, and a stale shell must not block pushing an unrelated change.
+`verify` runs inside `bun run repo:check`, never in the pre-push hook: a fresh project declares a policy before anyone applies it on the host, and that must not block its pushes. An unreachable host (offline, no `gh`, no auth) warns and exits 0: absence of data is not drift.
 
 
 ## 2. The mapping from `git_strategy` to ruleset
@@ -184,7 +184,7 @@ A tool that can silently open `main` is a worse problem than the drift it fixes.
 
 `apply` right after Strategy Setup, and after any deliberate change to `git_strategy.policy`. Always read the dry run before passing `--yes`.
 
-`verify` also runs automatically: the pre-push hook and `bun run repo:check` both invoke it, so unaccepted drift blocks a push. An unreachable host warns and exits 0 there (§1).
+`verify` also runs automatically inside `bun run repo:check`, so unaccepted drift fails that run. No git hook invokes it. An unreachable host warns and exits 0 there (§1).
 
 Read a `verify` failure before running `apply`. Drift has three resolutions and only one of them changes the host: the yaml may be the wrong side, or the divergence may be intended, in which case record it in `git_strategy.policy.accepted_divergences` (§2b) with a reason, and summarize the WHY in the project's own `.agents/instructions/agent-project.md` → `## Git Strategy (this repository)` if it needs prose context.
 
