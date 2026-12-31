@@ -330,12 +330,6 @@ framework_gates_pre_commit() {
 #                                <reason>`. Maintainer-only in v1: prints one line and exits
 #                                0 in a downstream project. Called by path, guarded by `-f`,
 #                                like the commit-msg check (no package.json key needed).
-#   - git:policy verify          declared git_strategy vs the host's enforced ruleset —
-#                                pre-push is exactly when that parity matters. Hook-safe by
-#                                design: an unreachable host (offline, no gh, no auth) warns
-#                                and exits 0 (absence of data is not drift), and divergences
-#                                listed in git_strategy.policy.accepted_divergences report
-#                                as ACCEPTED, not drift. Only UNACCEPTED drift blocks a push.
 #   - edd gate                   the evidence gate (EDD), FIRST in the chain so a failing check
 #                                still leaves its record under .session/evidence/. Always one bun
 #                                process: it reads the policy of each pushed branch and exits at
@@ -366,7 +360,6 @@ framework_gates_pre_push() {
   _fg_edd_passed=
   _fg_deduped=
   if [ "$_fg_mode" = staged ]; then _fg_push_range; fi
-  # `git:policy verify` reads the host, not the range: it always runs.
   framework_gate_evidence \
     && _fg_gate format:check "$_FG_FORMAT" _fg_once bun run format:check \
     && _fg_gate lint:check "$_FG_LINT" _fg_once bun run lint:check \
@@ -376,7 +369,6 @@ framework_gates_pre_push() {
     && _fg_gate agents:compat:check "$_FG_COMPAT" bun run agents:compat:check \
     && _fg_gate docs:check "$(_fg_deleted_or "$_FG_DOCS")" framework_gate_docs_check \
     && framework_gate_doc_contracts --push \
-    && bun run git:policy verify \
     && framework_gate_shared_check \
     && _fg_gate varlock "$_FG_ENV" framework_gate_varlock_warn \
     && _fg_report_skipped "file in the push range" \

@@ -31,6 +31,7 @@ describe('classifyGitFailure', () => {
     [`! [rejected] main -> main (non-fast-forward)\n${PUSH_FAILED}`, 'rejected'],
     ['fatal: unable to access \'https://x/\': Could not resolve host: github.com', 'network'],
     [`lint: 3 problems, EACCES: permission denied\n${PUSH_FAILED}`, 'hook'],
+    [`error: src refspec main does not match any\n${PUSH_FAILED}`, 'no-commits'],
     ['fatal: the remote end hung up unexpectedly', 'unknown'],
   ];
   for (const [stderr, expected] of cases) {
@@ -43,11 +44,15 @@ describe('classifyGitFailure', () => {
 
   test('only the hook class mentions pre-push', () => {
     for (const lang of ['es', 'en'] as const) {
-      for (const kind of ['tls', 'tls-revocation', 'auth', 'workflow-scope', 'rejected', 'network', 'timeout', 'unknown'] as const) {
+      for (const kind of ['tls', 'tls-revocation', 'auth', 'workflow-scope', 'rejected', 'network', 'timeout', 'no-commits', 'unknown'] as const) {
         expect(gitFailureMessage(kind, lang)).not.toContain('pre-push');
       }
       expect(gitFailureMessage('hook', lang)).toContain('pre-push');
     }
+  });
+
+  test('a hook failure shows what git printed', () => {
+    expect(gitFailureMessage('hook', 'en', `lint: 3 problems\n${PUSH_FAILED}`)).toContain('lint: 3 problems');
   });
 
   test('git\'s own lines are escaped and lose URL credentials', () => {
