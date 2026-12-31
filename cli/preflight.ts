@@ -327,7 +327,6 @@ const S = {
     ghTrackerAuth: 'El tracker de este proyecto es GitHub y la CLI de GitHub no tiene sesión: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `La cuenta activa (${account}) no tiene el permiso <code>project</code> que necesita el tablero de GitHub Projects. Agrégalo con <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
     ghScopeUnknown: 'No pudimos leer los permisos del token de GitHub (una variable de entorno o un token de acceso fino). El tablero necesita el permiso <code>project</code>: revísalo con <code>gh auth status</code>.',
-    engramMissing: (cmd: string): string => `Opcional. Sin él la IA no recuerda sesiones anteriores: <code>${cmd}</code>. Puedes instalarlo después y volver a correr el instalador.`,
     engramOld: (v: string, cmd: string): string => `Tu Engram es ${v} y hace falta 3.0 o más nuevo: <code>${cmd}</code>. Sin él se salta la memoria entre sesiones.`,
     engramSkipped: 'INSTALL_SKIP_ENGRAM=1: se salta',
     ghMissing: (cmd: string): string => `Solo hace falta para crear el repositorio en GitHub. Instálalo (<code>${cmd}</code>) o elige "solo local" más adelante.`,
@@ -374,7 +373,6 @@ const S = {
     ghTrackerAuth: 'This project\'s tracker is GitHub and GitHub CLI has no session: <code>gh auth login</code>.',
     ghProjectScope: (account: string): string => `The active account (${account}) lacks the <code>project</code> scope the GitHub Projects board needs. Add it with <code>${GH_PROJECT_SCOPE_FIX}</code>.`,
     ghScopeUnknown: 'The GitHub token\'s scopes could not be read (an environment token or a fine-grained token). The board needs the <code>project</code> scope: check it with <code>gh auth status</code>.',
-    engramMissing: (cmd: string): string => `Optional. Without it the AI does not remember earlier sessions: <code>${cmd}</code>. You can install it later and run the installer again.`,
     engramOld: (v: string, cmd: string): string => `Your Engram is ${v} and 3.0 or newer is needed: <code>${cmd}</code>. Without it cross-session memory is skipped.`,
     engramSkipped: 'INSTALL_SKIP_ENGRAM=1: skipped',
     ghMissing: (cmd: string): string => `Only needed to create the GitHub repository. Install it (<code>${cmd}</code>) or choose "local only" later.`,
@@ -532,10 +530,7 @@ export async function runSetupPreflight(o: SetupPreflightOptions): Promise<Prefl
   if (truthyEnv(env.INSTALL_SKIP_ENGRAM) || truthyEnv(env.INSTALL_SKIP_GENTLE_AI)) {
     checks.push({ id: 'engram', group: L.tools, label: 'Engram', value: L.engramSkipped, state: 'info', neededBy: 'install' });
   }
-  else if (!onPath(run, 'engram')) {
-    checks.push({ id: 'engram', group: L.tools, label: 'Engram', value: '-', state: 'warn', msg: L.engramMissing(how('engram')), neededBy: 'install', fix: how('engram') });
-  }
-  else {
+  else if (onPath(run, 'engram')) {
     const v = parseVersion(run('engram', ['version'], { timeoutMs: 2000 }).stdout);
     checks.push(versionAtLeast(v, [3, 0, 0])
       ? { id: 'engram', group: L.tools, label: 'Engram', value: v!.join('.'), state: 'ok', neededBy: 'install' }

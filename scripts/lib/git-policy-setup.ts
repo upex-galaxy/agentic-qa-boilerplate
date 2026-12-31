@@ -65,32 +65,32 @@ type Copy = Record<Lang, [label: string, day: string]>;
 
 const STRATEGY_COPY: Record<string, Copy> = {
   'solo-main': {
-    en: ['Only main', 'Everything lands on main. No integration branch: the simplest flow for one maintainer.'],
-    es: ['Solo main', 'Todo llega a main. Sin rama de integración: el flujo más simple para una sola persona.'],
+    en: ['Only main', 'Everything lands straight on main. The simplest option, for one person.'],
+    es: ['Solo main', 'Todo llega directo a main. La opción más simple, para una sola persona.'],
   },
   'github-flow': {
-    en: ['GitHub flow', 'Every change is a short branch and a pull request into main; main can always be released.'],
-    es: ['GitHub flow', 'Cada cambio es una rama corta y un pull request a main; main siempre se puede publicar.'],
+    en: ['Branch and pull request (GitHub flow)', 'Each change gets its own short branch and enters main through a pull request.'],
+    es: ['Rama y pull request (GitHub flow)', 'Cada cambio va en su propia rama corta y entra a main con un pull request.'],
   },
   'trunk-based': {
-    en: ['Trunk-based', 'Very short branches merged into main several times a day.'],
-    es: ['Trunk-based', 'Ramas muy cortas que se fusionan en main varias veces al día.'],
+    en: ['Tiny daily branches (trunk-based)', 'Very small branches that merge into main several times a day.'],
+    es: ['Ramas mínimas y diarias (trunk-based)', 'Ramas muy pequeñas que se fusionan en main varias veces al día.'],
   },
   'main-integration': {
-    en: ['main plus an integration branch', 'Work reaches an integration branch first (staging by default); a promotion pull request takes it to main.'],
-    es: ['main más una rama de integración', 'El trabajo llega primero a una rama de integración (staging por defecto); un pull request de promoción lo lleva a main.'],
+    en: ['Staging first, then main', 'Work is tried on an integration branch (staging by default) and a pull request then publishes it to main.'],
+    es: ['Primero staging, después main', 'El trabajo se prueba en una rama de integración (staging por defecto) y luego un pull request lo publica en main.'],
   },
   'enterprise': {
-    en: ['Enterprise', 'Like main plus integration, with release branches when needed and hotfixes cut from main.'],
-    es: ['Enterprise', 'Como main más integración, con ramas release cuando hacen falta y hotfixes desde main.'],
+    en: ['Staging with release branches (enterprise)', 'Daily work goes to staging, a release branch freezes each version, and urgent fixes start from main.'],
+    es: ['Staging con ramas de versión (enterprise)', 'El trabajo diario va a staging, una rama release congela cada versión y los arreglos urgentes salen de main.'],
   },
   'gitflow': {
-    en: ['Gitflow', 'Daily work on develop, release branches into main, then a back-merge to develop.'],
-    es: ['Gitflow', 'El trabajo diario en develop, ramas release hacia main y luego un back-merge a develop.'],
+    en: ['Develop with numbered versions (Gitflow)', 'The classic model: daily work on develop, each version reaches main through a release branch and is merged back into develop.'],
+    es: ['Develop con versiones numeradas (Gitflow)', 'El modelo clásico: el trabajo diario va a develop, cada versión llega a main por una rama release y vuelve a develop.'],
   },
   'gitlab-flow': {
-    en: ['GitLab flow', 'main, then pre-production, then production: each environment is a branch.'],
-    es: ['GitLab flow', 'main, luego pre-production, luego production: cada entorno es una rama.'],
+    en: ['One branch per environment (GitLab flow)', 'Changes move from main to pre-production and then to production; each environment is a branch.'],
+    es: ['Una rama por entorno (GitLab flow)', 'Los cambios pasan de main a pre-production y luego a production; cada entorno es una rama.'],
   },
   ...Object.fromEntries(LOCAL_STRATEGIES.map(s => [s.slug, s.copy])),
 };

@@ -16,6 +16,14 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (installer: friction found in a live install)
+- **Jira catalogs:** `Skip` is now the default and recommended option, and the card says to choose the UPEX catalog for a UPEX project.
+- **Engram:** the preflight no longer warns when Engram is not installed. An installed Engram older than 3.0 still warns, and the install and memory wiring are unchanged.
+- **Git strategy names** now say what each one does; the stored slugs do not change.
+- **Final summary:** it no longer picks one agent over the others you selected, and it explains a partial MCP count: which servers are pending, what each is for and which variables it lacks.
+- **Copy error:** the installer page has a one-click copy button on failed or warned steps, failure cards and error notices.
+- **Xray keys:** you can paste both `XRAY_CLIENT_ID=…` and `XRAY_CLIENT_SECRET=…` at once; the card says who sends them at UPEX.
+
 ### Changed (Sprint Board: no ticket query at setup)
 - **`board.jql: null` (or omitted) now means the open-sprint stories of `project.project_key`**, like `bug_jql` and `ticket_key_pattern`. `bun setup` and `bun run agents:setup` no longer ask for it. A value already set keeps working as an override, for Kanban boards or several projects.
 - When the query returns 0 tickets, `sync --discover` and the board page say why and show the override.

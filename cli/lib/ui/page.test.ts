@@ -35,6 +35,15 @@ describe('renderPage', () => {
     expect(c.note).toBe('saved');
   });
 
+  test('the page offers to copy a failed step and a failure card in one click', () => {
+    for (const [lang, label] of [['es', 'Copiar error'], ['en', 'Copy error']] as const) {
+      const html = renderPage({ mode: 'live', lang, token: 'tok' });
+      expect((config(html).S as Record<string, string>).copyError).toBe(label);
+      expect(html).toContain('copyErrorButton');
+      expect(html).toContain('.copy-error-wrap');
+    }
+  });
+
   test('scriptJson escapes < and the JavaScript line separators', () => {
     const out = scriptJson({ a: `<x>${String.fromCharCode(0x2028)}${String.fromCharCode(0x2029)}` });
     expect(out).toBe('{"a":"\\u003cx>\\u2028\\u2029"}');

@@ -189,11 +189,11 @@ describe('checks for bun setup', () => {
     expect(r.checks.find(c => c.id === 'agent-claude')).toMatchObject({ state: 'info' });
   });
 
-  test('analysis §8 #1 and #5: a missing acli or Engram warns at once instead of stopping the run later', async () => {
+  test('analysis §8 #1: a missing acli warns at once, a missing Engram adds no row', async () => {
     const r = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli', 'engram']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG, platform: 'darwin' });
     expect(r.verdict).toBe('warn');
     expect(r.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'warn', neededBy: 'jira', fix: 'brew tap atlassian/homebrew-acli && brew install acli' });
-    expect(r.checks.find(c => c.id === 'engram')).toMatchObject({ state: 'warn', neededBy: 'install' });
+    expect(r.checks.find(c => c.id === 'engram')).toBeUndefined();
     const skip = await runSetupPreflight({ cwd: project(), lang: 'en', run: machine(['acli']), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1', INSTALL_SKIP_JIRA: '1' }, disk: BIG });
     expect(skip.checks.find(c => c.id === 'acli')).toMatchObject({ state: 'info' });
   });
@@ -310,7 +310,7 @@ describe('the setup gate (analysis §8 #3 and #4)', () => {
 /** Every install hint of the setup checklist, as the person reads it: messages and fixes, markup stripped. */
 async function hintsOn(platform: string, lang: 'en' | 'es'): Promise<string> {
   const yaml = 'project:\n  project_name: null\nsecrets:\n  provider: 1password\n';
-  const missing = ['node', 'git', 'acli', 'engram', 'gh', 'op', 'go', 'brew', 'claude', 'codex', 'opencode', 'pi', 'agy', 'copilot'];
+  const missing = ['node', 'git', 'acli', 'gh', 'op', 'go', 'brew', 'claude', 'codex', 'opencode', 'pi', 'agy', 'copilot'];
   const r = await runSetupPreflight({ cwd: project({ yaml }), lang, run: machine(missing), reach: reachAll, env: { HOME: '/nowhere', INSTALL_SKIP_PLAYWRIGHT: '1' }, disk: BIG, platform });
   return r.checks.map(c => `${plainMsg(c.msg ?? '')} ${c.fix ?? ''}`).join('\n');
 }
@@ -323,13 +323,11 @@ describe('install hints follow the OS (bun setup)', () => {
       expect(text).toContain('winget install Git.Git');
       expect(text).toContain('acli.exe');
       expect(text).toContain('winget install AgileBits.1Password.CLI');
-      expect(text).toContain('https://github.com/Gentleman-Programming/engram/releases');
     });
 
     test(`macOS (${lang}) gets Homebrew and never winget`, async () => {
       const text = await hintsOn('darwin', lang);
       expect(text).not.toMatch(/\bwinget\b|Invoke-WebRequest|\bapt\b/);
-      expect(text).toContain('brew install gentleman-programming/tap/engram');
       expect(text).toContain('brew install 1password-cli');
     });
 
@@ -338,7 +336,6 @@ describe('install hints follow the OS (bun setup)', () => {
       expect(text).not.toMatch(/\bwinget\b|Invoke-WebRequest|brew (?:tap|install) (?:atlassian|1password|git|node|gh)/);
       expect(text).toContain('sudo apt install git');
       expect(text).toContain('acli_linux_');
-      expect(text).toContain('https://github.com/Gentleman-Programming/engram/releases');
       expect(text).not.toContain('gentleman-programming/tap');
     });
   }

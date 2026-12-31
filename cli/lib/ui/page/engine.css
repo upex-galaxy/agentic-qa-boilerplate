@@ -907,6 +907,24 @@ kbd {
   flex: none;
 }
 
+.copy-error-wrap {
+  margin-top: 6px;
+}
+.copy-error-wrap .copy-error {
+  font-size: 12px;
+  padding: 3px 9px;
+}
+.copy-error-wrap pre {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+  font-size: 12px;
+  user-select: all;
+}
+
 /* preflight */
 .pf {
   display: grid;
