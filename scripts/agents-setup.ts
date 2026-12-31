@@ -105,8 +105,7 @@ import { confirm, input, select } from '@inquirer/prompts';
 import { parse as parseYaml } from 'yaml';
 
 import { classifyProjectYaml, SCHEMA_FILE, seedFromSchema } from '../cli/lib/agents-schema.ts';
-import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from '../cli/lib/board-setup.ts';
-import { currentBuckets } from '../cli/lib/sprint-source/suggest-statuses.ts';
+import { boardStatusPlan, fillBoardIfValid, loadSyncedCatalogs } from '../cli/lib/board-setup.ts';
 import { remoteSlug } from './lib/edd/git.ts';
 import { commitSigners, seedAllowedSigners, seedWarns } from './lib/edd/signers.ts';
 import { untouchedCopy } from './lib/edd/verify.ts';
@@ -1163,8 +1162,8 @@ async function runInteractive(loaded: LoadedConfig, dryRun: boolean): Promise<vo
     }
   }
 
-  // Step 5: workflow statuses no board bucket lists yet, and the board's ticket query.
-  const boardChoice = await promptBoard(loaded.rawText, newFlat.project_key ?? null);
+  // Step 5: workflow statuses no board bucket lists yet.
+  const boardChoice = await promptBoard(loaded.rawText);
 
   printSummary(newFlat, desiredEnvs, newEnvValues);
 
@@ -1202,45 +1201,18 @@ function printStatusSuggestions(suggestions: readonly StatusSuggestion[]): void 
 }
 
 /** What the interactive run decided for the `board:` block; `write: false` leaves it untouched. */
-interface BoardChoice { suggestions: StatusSuggestion[], jql: string | null, write: boolean }
+interface BoardChoice { suggestions: StatusSuggestion[], write: boolean }
 
-const NO_BOARD_CHANGE: BoardChoice = { suggestions: [], jql: null, write: false };
+const NO_BOARD_CHANGE: BoardChoice = { suggestions: [], write: false };
 
-/** Whether any ticket or bug bucket is already filled (the board is adopted). */
-function boardAdopted(rawText: string): boolean {
-  try {
-    const buckets = currentBuckets(parseYaml(rawText));
-    return [...Object.values(buckets.tickets), ...Object.values(buckets.bugs)].some(ids => ids !== null);
-  }
-  catch { return false; }
-}
-
-/**
- * Interactive: show the suggested buckets and ask once; then, for a Jira source
- * whose `board.jql` is still null, ask the ticket query (default built from the
- * project key typed in this run). Also asked when the board is already adopted
- * and only the query is missing.
- */
-async function promptBoard(rawText: string, projectKey: string | null): Promise<BoardChoice> {
+/** Interactive: show the suggested buckets and ask once. */
+async function promptBoard(rawText: string): Promise<BoardChoice> {
   const plan = boardStatusPlan(rawText, loadSyncedCatalogs(REPO_ROOT).workflows);
   if (plan.note !== null) { log.warn(plan.note); }
-  let suggestions: StatusSuggestion[] = [];
-  if (plan.suggestions.length > 0) {
-    printStatusSuggestions(plan.suggestions);
-    const accept = await confirm({ message: 'Add these statuses to their suggested buckets? (empty buckets become [], bun run board:check validates the result)', default: true });
-    if (!accept) { return NO_BOARD_CHANGE; }
-    suggestions = plan.suggestions;
-  }
-  else if (!boardAdopted(rawText)) {
-    return NO_BOARD_CHANGE;
-  }
-  let jql: string | null = null;
-  if (plan.needsJql) {
-    const fallback = defaultBoardJql(projectKey);
-    const answer = await input({ message: 'Sprint Board ticket query (board.jql):', ...(fallback !== null ? { default: fallback } : {}) });
-    jql = answer.trim() === '' ? null : answer.trim();
-  }
-  return { suggestions, jql, write: true };
+  if (plan.suggestions.length === 0) { return NO_BOARD_CHANGE; }
+  printStatusSuggestions(plan.suggestions);
+  const accept = await confirm({ message: 'Add these statuses to their suggested buckets? (empty buckets become [], bun run board:check validates the result)', default: true });
+  return accept ? { suggestions: plan.suggestions, write: true } : NO_BOARD_CHANGE;
 }
 
 /** Write the board choice, only if `board:check` would accept the result; otherwise the text stays as it was. */
@@ -1253,7 +1225,7 @@ function withBoard(text: string, choice: BoardChoice): string {
     log.dim('Fill what it names, then run bun run agents:setup again.');
     return text;
   }
-  log.success(`board: ${choice.suggestions.length} status(es) bucketed, empty buckets set to []${choice.jql !== null ? ', board.jql set' : ''}. Check it with bun run board:check.`);
+  log.success(`board: ${choice.suggestions.length} status(es) bucketed, empty buckets set to []. Check it with bun run board:check.`);
   return result.text;
 }
 

@@ -16,6 +16,10 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (Sprint Board: no ticket query at setup)
+- **`board.jql: null` (or omitted) now means the open-sprint stories of `project.project_key`**, like `bug_jql` and `ticket_key_pattern`. `bun setup` and `bun run agents:setup` no longer ask for it. A value already set keeps working as an override, for Kanban boards or several projects.
+- When the query returns 0 tickets, `sync --discover` and the board page say why and show the override.
+
 ### Added (first green run with no login)
 - **`bun run test:hello`** opens Chromium on `https://playwright.dev` and checks the page title. It needs no credentials and no `.env`, and writes the usual HTML report (`bun run test:report`). It reaches new projects only: `bun sync` does not offer the script to an existing one.
 

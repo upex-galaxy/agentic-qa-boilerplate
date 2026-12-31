@@ -9,6 +9,20 @@ Configured by the `board:` block of `.agents/project.yaml` (ADR-0019, checked by
 board:check`); the store, the Merge Line collector and the snapshot allowlists are ADR-0023, amended
 by ADR-0030. The conductor's side lives in `.agents/skills/sprint-testing/references/sprint-board.md`.
 
+## Which tickets it reads
+
+With `board.jql: null` (the default) a Jira source reads
+`project = <project_key> AND sprint in openSprints() AND issuetype = Story`. That needs an open
+sprint. On a Kanban board, or across several projects, set your own query:
+
+```yaml
+board:
+  jql: project = PROJ AND issuetype = Story AND statusCategory != Done
+```
+
+`bun run board:check` prints the derived query. When `sync --discover` gets 0 rows, the CLI and the
+board page say so.
+
 ## How it gets its data
 
 ```

@@ -32,6 +32,16 @@ const state = fold({ sprint, tracker, now: '2026-10-05T12:00:00Z', events: [
 const ctx = (extra: Partial<Parameters<typeof ctxOf>[1]> = {}) => ctxOf(state, { filter: '', canWrite: true, img: p => `/files/${p}`, sprints: [], archives: [], ...extra });
 
 describe('views render', () => {
+  test('a board with no tickets and an empty query says why, for the default and for an override', () => {
+    const emptyPage = (defaultQuery: boolean, sprintRows: number) => {
+      const s = fold({ sprint, events: [], now: '2026-10-05T12:00:00Z', tracker: { ...tracker, tickets: {}, bugs: {}, discover: { at: tracker.syncedAt, sprintRows, untracked: [], ...(defaultQuery ? { defaultQuery } : {}) } } });
+      return board(ctxOf(s, { filter: '', canWrite: true, img: p => p, sprints: [], archives: [] }));
+    };
+    expect(emptyPage(true, 0)).toContain('assumes an open sprint');
+    expect(emptyPage(false, 0)).toContain('<code>board.jql</code> returned 0 tickets');
+    expect(emptyPage(true, 4)).not.toContain('returned 0 tickets');
+  });
+
   test('Bugs view: tiles, the bug row with tracker link, blocked ticket, evidence link and the denominator', () => {
     const html = viewBugs(ctx());
     expect(html).toContain('data-copy-bugs');

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
-import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnLabel, columnsListing, defaultBoardJql, fillBoardBlock, fillBoardIfValid, readSyncedCatalog, splitSuggestions } from './board-setup.ts';
+import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnLabel, columnsListing, fillBoardBlock, fillBoardIfValid, readSyncedCatalog, splitSuggestions } from './board-setup.ts';
 import { resolveBoardConfig } from './sprint-source/config.ts';
 
 const REPO = join(import.meta.dir, '..', '..');
@@ -42,19 +42,10 @@ describe('readSyncedCatalog', () => {
   });
 });
 
-describe('defaultBoardJql', () => {
-  test('the sprint stories of the project key, and nothing without a key', () => {
-    expect(defaultBoardJql('DEMO')).toBe('project = DEMO AND sprint in openSprints() AND issuetype = Story');
-    expect(defaultBoardJql(null)).toBeNull();
-    expect(defaultBoardJql('  ')).toBeNull();
-  });
-});
-
 describe('boardStatusPlan', () => {
-  test('suggests every workflow status and says a jql is still needed', () => {
+  test('suggests every workflow status', () => {
     const plan = boardStatusPlan(TEMPLATE, WORKFLOWS);
     expect(plan.note).toBeNull();
-    expect(plan.needsJql).toBe(true);
     expect(plan.suggestions.map(x => `${x.domain}.${x.slug}->${x.bucket}`)).toEqual([
       'tickets.to_do->not_ready',
       'tickets.ready_for_qa->in_test',
@@ -82,13 +73,13 @@ describe('boardStatusPlan', () => {
 });
 
 describe('fillBoardBlock', () => {
-  test('writes the suggestions, [] in every bucket left null, the jql; every other line stays', () => {
+  test('writes the suggestions and [] in every bucket left null; the jql and every other line stay', () => {
     const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
-    const r = fillBoardBlock(IDENTIFIED, { suggestions: plan.suggestions, jql: defaultBoardJql('DEMO') });
+    const r = fillBoardBlock(IDENTIFIED, { suggestions: plan.suggestions });
     expect(r.ok).toBe(true);
     if (!r.ok) { return; }
-    const board = (parseYaml(r.text) as { board: { jql: string, statuses: Record<string, Record<string, string[]>> } }).board;
-    expect(board.jql).toBe('project = DEMO AND sprint in openSprints() AND issuetype = Story');
+    const board = (parseYaml(r.text) as { board: { jql: string | null, statuses: Record<string, Record<string, string[]>> } }).board;
+    expect(board.jql).toBeNull();
     expect(board.statuses.tickets).toEqual({ not_ready: ['to_do'], in_test: ['ready_for_qa', 'in_test'], tested: ['done'], blocked: [], dropped: [] });
     expect(board.statuses.bugs).toEqual({ open: ['open'], fixed: [], resolved: ['closed'], discarded: [] });
     // Only the board lines changed, each keeping its comment.
@@ -96,7 +87,7 @@ describe('fillBoardBlock', () => {
     const after = r.text.split('\n');
     expect(after).toHaveLength(before.length);
     const changed = after.filter((line, i) => line !== before[i]);
-    expect(changed).toHaveLength(10);
+    expect(changed).toHaveLength(9);
     expect(changed.every(line => line.includes(' # '))).toBe(true);
   });
 });
@@ -104,7 +95,7 @@ describe('fillBoardBlock', () => {
 describe('fillBoardIfValid: setup never turns board:check red', () => {
   test('with a key and a host the filled block resolves ok', () => {
     const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
-    const r = fillBoardIfValid(IDENTIFIED, { suggestions: plan.suggestions, jql: defaultBoardJql('DEMO') }, CATALOGS);
+    const r = fillBoardIfValid(IDENTIFIED, { suggestions: plan.suggestions }, CATALOGS);
     expect(r.ok).toBe(true);
     if (!r.ok) { return; }
     expect(resolveBoardConfig(parseYaml(r.text), CATALOGS).state).toBe('ok');
@@ -112,7 +103,7 @@ describe('fillBoardIfValid: setup never turns board:check red', () => {
 
   test('without the key and the host nothing is written, and the errors say what to fill', () => {
     const plan = boardStatusPlan(TEMPLATE, WORKFLOWS);
-    const r = fillBoardIfValid(TEMPLATE, { suggestions: plan.suggestions, jql: null }, CATALOGS);
+    const r = fillBoardIfValid(TEMPLATE, { suggestions: plan.suggestions }, CATALOGS);
     expect(r.ok).toBe(false);
     if (r.ok) { return; }
     expect(r.errors.join('\n')).toContain('board.jql');
@@ -181,7 +172,7 @@ describe('sorting the board without asking (installer)', () => {
     const plan = boardStatusPlan(IDENTIFIED, WORKFLOWS);
     const { auto, ambiguous } = splitSuggestions(plan.suggestions);
     expect(ambiguous).toEqual([]);
-    const result = fillBoardIfValid(IDENTIFIED, { suggestions: auto, jql: 'project = DEMO' }, CATALOGS);
+    const result = fillBoardIfValid(IDENTIFIED, { suggestions: auto }, CATALOGS);
     expect(result.ok).toBe(true);
   });
 });

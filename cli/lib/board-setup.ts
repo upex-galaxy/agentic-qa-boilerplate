@@ -1,12 +1,11 @@
 /**
  * @fileoverview Filling the `board:` block of `.agents/project.yaml` from setup:
- * the suggested status buckets, `[]` for every bucket left empty, and
- * `board.jql`. Shared by `bun run agents:setup` and the installer, so both
+ * the suggested status buckets and `[]` for every bucket left empty. Shared by `bun run agents:setup` and the installer, so both
  * write the block the same way.
  *
  * ALL OR NOTHING. Writing any bucket moves the block from "unconfigured" (an
  * INFO line, `board:check` exits 0) to validated, and a validated block also
- * demands `board.jql`, a ticket key and the Atlassian host. So the filled text
+ * demands a ticket key and the Atlassian host. So the filled text
  * is resolved with the same `resolveBoardConfig` `board:check` runs, and is
  * written only when it resolves `ok`: setup never turns a green `board:check`
  * red. Every line is rewritten in place; comments and every other byte stay.
@@ -18,7 +17,7 @@ import type { StatusDomain, StatusSuggestion } from './sprint-source/suggest-sta
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { parse as parseYaml } from 'yaml';
 
 import { FIELDS_CATALOG, LINK_TYPES_CATALOG, resolveBoardConfig, WORKFLOWS_CATALOG } from './sprint-source/config.ts';
 import { applyStatusSuggestions, currentBuckets, isConfidentSuggestion, suggestStatusBuckets } from './sprint-source/suggest-statuses.ts';
@@ -47,18 +46,10 @@ export function loadSyncedCatalogs(repoRoot: string): Catalogs {
   };
 }
 
-/** The sprint's stories of a project: the default `board.jql`. Null without a key, never `project = null`. */
-export function defaultBoardJql(projectKey: string | null | undefined): string | null {
-  const key = (projectKey ?? '').trim();
-  return key === '' ? null : `project = ${key} AND sprint in openSprints() AND issuetype = Story`;
-}
-
 export interface BoardStatusPlan {
   suggestions: StatusSuggestion[]
   /** One line saying why there is nothing to suggest; null when there is no reason to say anything. */
   note: string | null
-  /** `board.jql` is still null on a Jira source, so a filled block needs one. */
-  needsJql: boolean
 }
 
 /**
@@ -69,17 +60,16 @@ export interface BoardStatusPlan {
 export function boardStatusPlan(rawText: string, workflows: WorkflowCatalog | null): BoardStatusPlan {
   let root: unknown;
   try { root = parseYaml(rawText); }
-  catch { return { suggestions: [], note: null, needsJql: false }; }
-  const board = (root as { board?: { source?: unknown, jql?: unknown } } | null)?.board;
+  catch { return { suggestions: [], note: null }; }
+  const board = (root as { board?: { source?: unknown } } | null)?.board;
   if (board === undefined || board === null) {
-    return { suggestions: [], note: 'board.statuses: .agents/project.yaml has no board: block, so no bucket can be suggested. `bun sync` inserts it, or copy it from .agents/project.schema.yaml.', needsJql: false };
+    return { suggestions: [], note: 'board.statuses: .agents/project.yaml has no board: block, so no bucket can be suggested. `bun sync` inserts it, or copy it from .agents/project.schema.yaml.' };
   }
-  if (board.source === 'none') { return { suggestions: [], note: null, needsJql: false }; }
-  const needsJql = board.jql === null || board.jql === undefined || String(board.jql).trim() === '';
+  if (board.source === 'none') { return { suggestions: [], note: null }; }
   if (workflows === null) {
-    return { suggestions: [], note: `board.statuses: ${WORKFLOWS_CATALOG} is not synced yet, so no bucket can be suggested. Run \`bun run jira:sync-workflows\`, then \`bun run agents:setup\` again.`, needsJql };
+    return { suggestions: [], note: `board.statuses: ${WORKFLOWS_CATALOG} is not synced yet, so no bucket can be suggested. Run \`bun run jira:sync-workflows\`, then \`bun run agents:setup\` again.` };
   }
-  return { suggestions: suggestStatusBuckets(workflows, currentBuckets(root)), note: null, needsJql };
+  return { suggestions: suggestStatusBuckets(workflows, currentBuckets(root)), note: null };
 }
 
 export type FillResult = { ok: true, text: string } | { ok: false, errors: string[] };
@@ -110,10 +100,10 @@ function replaceNull(line: string, value: string): string | null {
 
 /**
  * The accepted suggestions written, every ticket and bug bucket still `null`
- * set to `[]`, and `board.jql` set when it was null and a query is given.
+ * set to `[]`.
  * Pure text in, text out; validation is `fillBoardIfValid`.
  */
-export function fillBoardBlock(text: string, opts: { suggestions: readonly StatusSuggestion[], jql: string | null }): FillResult {
+export function fillBoardBlock(text: string, opts: { suggestions: readonly StatusSuggestion[] }): FillResult {
   let out = text;
   if (opts.suggestions.length > 0) {
     const applied = applyStatusSuggestions(out, opts.suggestions);
@@ -135,18 +125,11 @@ export function fillBoardBlock(text: string, opts: { suggestions: readonly Statu
       if (next !== null) { lines[i] = next; }
     }
   }
-  if (opts.jql !== null && opts.jql.trim() !== '') {
-    const j = childLine(lines, board, 'jql');
-    if (j >= 0) {
-      const next = replaceNull(lines[j], stringifyYaml(opts.jql.trim()).trim());
-      if (next !== null) { lines[j] = next; }
-    }
-  }
   return { ok: true, text: lines.join('\n') };
 }
 
 /** `fillBoardBlock`, kept only when the result is a block `board:check` accepts. */
-export function fillBoardIfValid(text: string, opts: { suggestions: readonly StatusSuggestion[], jql: string | null }, catalogs: Catalogs): FillResult {
+export function fillBoardIfValid(text: string, opts: { suggestions: readonly StatusSuggestion[] }, catalogs: Catalogs): FillResult {
   const filled = fillBoardBlock(text, opts);
   if (!filled.ok) { return filled; }
   let root: unknown;
