@@ -22,6 +22,7 @@ import {
   engramCopilotNotice,
   engramPiNotice,
   engramSetupArgs,
+  failureReason,
   harnessOfAgent,
   mergedHarnesses,
   migrateAgentIds,
@@ -221,6 +222,33 @@ describe('installer Codex lifecycle', () => {
         'codex',
         '--yes',
       ]);
+  });
+
+  const agentFlags = (args: string[]): string[] => args.filter((_, index) => args[index - 1] === '--agent');
+
+  test('maps each installer agent to the IDs the skills CLI accepts', () => {
+    const item = { package: 'owner/repo', skill: 'example' };
+    expect(agentFlags(buildCommunitySkillArgs(item, 'global', ['copilot']))).toEqual(['github-copilot']);
+    expect(agentFlags(buildCommunitySkillArgs(item, 'global', ['antigravity']))).toEqual(['antigravity', 'antigravity-cli']);
+    expect(agentFlags(buildCommunitySkillArgs(item, 'global', ['claude-code', 'opencode', 'codex', 'pi', 'antigravity', 'copilot'])))
+      .toEqual(['claude-code', 'opencode', 'codex', 'pi', 'antigravity', 'antigravity-cli', 'github-copilot']);
+    expect(agentFlags(buildCommunitySkillArgs(item, 'global', ['copilot', 'copilot']))).toEqual(['github-copilot']);
+  });
+
+  test('a user-level install with no agent never calls the skills CLI', async () => {
+    const calls: string[][] = [];
+    const run = async (args: string[]) => {
+      calls.push(args);
+      return { code: 0, stdout: '', stderr: '', timedOut: false };
+    };
+
+    const skipped = await addCommunitySkill({ package: 'owner/repo', skill: 'plain' }, 'global', [], run, temporaryRoot(), {});
+    expect(skipped).toEqual({ devLinks: [], result: null });
+    expect(calls).toEqual([]);
+  });
+
+  test('a rejected agent ID is the reported failure reason, not the list of valid ones', () => {
+    expect(failureReason('Invalid agents: copilot\nValid agents: aider-desk, amp, antigravity\n')).toBe('Invalid agents: copilot');
   });
 
   test('a symlinked skill is not passed to `skills add`', async () => {
@@ -571,13 +599,14 @@ describe('user-level skill selection', () => {
     expect(declined).toEqual([]);
   });
 
-  test('only skills with no state entry are pending, whatever their recorded value', () => {
-    const [first, second, ...rest] = USER_LEVEL_SKILLS;
+  test('skills with no state entry or a failed one are pending', () => {
+    const [first, second, third, ...rest] = USER_LEVEL_SKILLS;
     const pending = pendingUserSkills(USER_LEVEL_SKILLS, {
       [`community:global:${first.skill}`]: 'declined',
       [`community:global:${second.skill}`]: 'installed',
+      [`community:global:${third.skill}`]: 'failed',
     });
-    expect(pending).toEqual(rest);
+    expect(pending).toEqual([third, ...rest]);
   });
 
   test('retired skills stay out of the user-level list', () => {
