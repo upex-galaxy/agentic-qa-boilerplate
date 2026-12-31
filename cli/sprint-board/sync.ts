@@ -186,7 +186,7 @@ async function syncOpen(slug: string, sprint: Sprint, config: BoardConfig, opts:
     const lostBugs = first.discover?.unclassifiedBugs ?? [];
     if (lostBugs.length) { warn(`discover: ${lostBugs.length} sprint bug row(s) left out, never counted: ${lostBugs.map(u => `${u.id} (${u.status || 'no status'}): ${u.reason}`).join('; ')}`); }
     if (sprintBugRows) { print(`discover: ${sprintBugRows.length} bug rows in the sprint's bug query`); }
-    discovered = { at: now.toISOString(), sprintRows, ...(config.jqlDerived ? { defaultQuery: true } : {}), untracked: untrackedInTest(untracked, onBoard), ...(unclassified.length ? { unclassified } : {}), ...(sprintBugRows ? { bugs: sprintBugRows } : {}), ...(lostBugs.length ? { unclassifiedBugs: lostBugs.map(u => ({ id: u.id, status: u.status, reason: u.reason })) } : {}) };
+    discovered = { at: now.toISOString(), sprintRows, ...(config.jqlDerived ? { defaultQuery: true } : {}), ...(config.projectKey ? { projectKey: config.projectKey } : {}), untracked: untrackedInTest(untracked, onBoard), ...(unclassified.length ? { unclassified } : {}), ...(sprintBugRows ? { bugs: sprintBugRows } : {}), ...(lostBugs.length ? { unclassifiedBugs: lostBugs.map(u => ({ id: u.id, status: u.status, reason: u.reason })) } : {}) };
   }
 
   if (!ids.size) {

@@ -298,7 +298,7 @@ suite('a query that returns no rows', () => {
     expect(warnings).toContain(emptyQueryHint({ jqlDerived: true, projectKey: 'ACME' }));
     expect(warnings.join('\n')).toContain('assumes an open sprint');
     expect(warnings.join('\n')).toContain('e.g. jql: project = ACME AND issuetype = Story AND statusCategory != Done');
-    expect(readTracker(slug)!.discover).toMatchObject({ sprintRows: 0, defaultQuery: true });
+    expect(readTracker(slug)!.discover).toMatchObject({ sprintRows: 0, defaultQuery: true, projectKey: 'ACME' });
   });
 
   test('an override that returns nothing names board.jql instead', async () => {
