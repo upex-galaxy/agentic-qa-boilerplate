@@ -508,13 +508,13 @@ The list is `PROJECT_LEVEL_SKILLS` in `cli/install.ts`; each entry carries its s
 
 ### User-level (global)
 
-Installed with `bunx skills add <package> [--skill <name>] --global --yes` and useful across most projects regardless of stack.
+Installed with `bunx skills add <package> [--skill <name>] --global --yes` with one `--agent` per CLI ID that `SKILLS_CLI_AGENTS` in `cli/install.ts` maps your agents to (with none, the step is skipped). They are useful across most projects regardless of stack.
 
 The list is `USER_LEVEL_SKILLS` in `cli/install.ts`; each entry carries its source package and the reason it is universal rather than project-bound.
 
 The installer asks per skill, in the Team phase: one checkbox per skill, every one pre-checked. A skill you uncheck is recorded as `declined` in the state file and is not offered again, not even when `INSTALL_FORCE_COMMUNITY=1` or `--sync-skills` forces a re-run; the question names the skills declined earlier and the `bunx skills add` line to install one by hand. A non-interactive run installs every skill you have not declined.
 
-An existing clone has already completed the community step, so it is not asked again: run `INSTALL_FORCE_COMMUNITY=1 bun setup` to get user-level skills added since, and skills you declined stay out.
+An existing clone has already completed the community step, so it is not asked again: run `INSTALL_FORCE_COMMUNITY=1 bun setup` to get user-level skills added since, and skills you declined stay out. A user-level skill whose install failed is offered again on the next `bun setup`, with no flag.
 
 ### Skipping or re-running
 
