@@ -115,6 +115,7 @@ describe.skipIf(!HAVE_CHROMIUM || !CHILD)('installer page in a browser', () => {
     expect(await agents).toEqual(['claude', 'codex']);
 
     const name = r.ask<string[]>({ id: 'text', kind: 'text', title: 'Proyecto', spec: { fields: [{ id: 'name', label: 'Nombre', required: true }, { id: 'key', label: 'Clave', required: true, pattern: '^[A-Z]{2,10}$', patternMsg: 'Solo mayúsculas.' }] } });
+    await pw(card(page, 'text').getByLabel('Nombre')).toBeFocused();
     await card(page, 'text').getByLabel('Nombre').fill('Acme');
     await card(page, 'text').getByLabel('Clave').fill('acme');
     await card(page, 'text').getByRole('button', { name: 'Continuar' }).click();
