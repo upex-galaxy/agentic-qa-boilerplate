@@ -15,7 +15,7 @@ process.env.SPRINT_BOARD_DIR = DIR;
 process.env.SPRINT_BOARD_PROJECT_YAML = join(import.meta.dir, 'demo', 'project.yaml');
 // Imported after the env is set: the store resolves its directory at load time.
 const { appendEvent, BOARD_DIR, readSprint, readTracker, setCurrent, writeSprint } = await import('./store.ts');
-const { boardConfig, syncFromSource } = await import('./sync.ts');
+const { boardConfig, emptyQueryHint, syncFromSource } = await import('./sync.ts');
 const { fold, SCHEMA } = await import('./model.ts');
 const { resolveBoardConfig, UnknownStatusError } = await import('../lib/sprint-source/index.ts');
 const { createJiraNativeSource } = await import('../lib/sprint-source/jira-native.ts');
@@ -274,6 +274,37 @@ suite('sync through jira-native (recorded responses)', () => {
     expect(t.discover?.bugs?.map(b => `${b.id}:${b.bucket}`)).toEqual(['ACME-21:open', 'ACME-7022:open', 'ACME-7024:open']);
     // ...and the one left out is stored, so the Bugs view names it (ADR-0023 point 6, like a ticket row)
     expect(t.discover?.unclassifiedBugs).toMatchObject([{ id: 'ACME-7023', status: 'Triage' }]);
+  });
+});
+
+suite('a query that returns no rows', () => {
+  const empty: Transport = {
+    async jira<T>(): Promise<T> { return { issues: [] } as T; },
+    async xray<T>(): Promise<T> { throw new Error('jira-native never calls Xray'); },
+  };
+
+  async function discoverEmpty(config: BoardConfig): Promise<string[]> {
+    const warnings: string[] = [];
+    const { log, warn } = console;
+    console.log = () => {};
+    console.warn = (line: string) => { warnings.push(line); };
+    try { await syncFromSource(slug, { discover: true, now: NOW, config, createSource: c => createJiraNativeSource(c, empty) }); }
+    finally { console.log = log; console.warn = warn; }
+    return warnings;
+  }
+
+  test('the default query says it assumes an open sprint and shows the override', async () => {
+    const warnings = await discoverEmpty({ ...jiraConfig(), jqlDerived: true });
+    expect(warnings).toContain(emptyQueryHint({ jqlDerived: true, projectKey: 'ACME' }));
+    expect(warnings.join('\n')).toContain('assumes an open sprint');
+    expect(warnings.join('\n')).toContain('e.g. jql: project = ACME AND issuetype = Story AND statusCategory != Done');
+    expect(readTracker(slug)!.discover).toMatchObject({ sprintRows: 0, defaultQuery: true, projectKey: 'ACME' });
+  });
+
+  test('an override that returns nothing names board.jql instead', async () => {
+    const warnings = await discoverEmpty(jiraConfig());
+    expect(warnings).toContain(emptyQueryHint({ jqlDerived: false, projectKey: 'ACME' }));
+    expect(readTracker(slug)!.discover?.defaultQuery).toBeUndefined();
   });
 });
 

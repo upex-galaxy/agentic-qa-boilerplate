@@ -49,7 +49,7 @@ that is not on the board):
   `board.statuses` (`bun run board:check` names it), and leave it out of every count.
 - `untracked: not checked`: the untracked search did not run, so its silence proves nothing. Query the
   tracker for the sprint's tickets in the test environment (`[ISSUE_TRACKER_TOOL]`, the `board.jql`
-  scope) before concluding nothing arrived.
+  scope, derived when null and printed by `bun run board:check`) before concluding nothing arrived.
 
 Nothing NEW or RECHECK: go straight to §5.
 

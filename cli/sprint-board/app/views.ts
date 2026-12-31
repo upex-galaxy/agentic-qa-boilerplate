@@ -206,9 +206,18 @@ function tray(c: Ctx): string {
   </div>`;
 }
 
+function emptyQuery(c: Ctx): string {
+  const { tracker, tickets, mode } = c.state;
+  if (mode !== 'live' || tickets.length || tracker?.query?.rows !== 0 || tracker.source === 'none') { return ''; }
+  const fix = `jql: project = ${esc(tracker.query.projectKey ?? 'PROJ')} AND issuetype = Story AND statusCategory != Done`;
+  return `<p class="empty">${tracker.query.isDefault
+    ? tr(`${TRK(c)} returned 0 tickets. The default query assumes an open sprint. On a Kanban board, set it under <code>board:</code> in <code>.agents/project.yaml</code>: <code>${fix}</code>`, `${TRK(c)} devolvió 0 tickets. La consulta por defecto asume un sprint abierto. En un tablero Kanban, ponla bajo <code>board:</code> en <code>.agents/project.yaml</code>: <code>${fix}</code>`)
+    : tr('<code>board.jql</code> returned 0 tickets. Check it in <code>.agents/project.yaml</code>, or set it to <code>null</code> for the default.', '<code>board.jql</code> devolvió 0 tickets. Revísala en <code>.agents/project.yaml</code>, o ponla en <code>null</code> para usar la de por defecto.')}</p>`;
+}
+
 export function board(c: Ctx): string {
   const tickets = inScope(c);
-  return `<div class="board" data-tour="board">${LANES.map((lane) => {
+  return `${emptyQuery(c)}<div class="board" data-tour="board">${LANES.map((lane) => {
     const list = tickets.filter(t => t.lane === lane);
     const compactPassed = lane === 'Passed' && list.length > 4;
     return `<section class="lane ${LANE_CLASS[lane]}" data-lane="${esc(lane)}" data-tour="lane-${LANE_CLASS[lane]}">

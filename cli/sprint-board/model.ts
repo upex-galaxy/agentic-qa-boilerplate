@@ -213,6 +213,9 @@ export interface TrackerSnapshot {
   discover?: {
     at: string
     sprintRows: number
+    /** The query was derived from the project key, not read from `board.jql`. */
+    defaultQuery?: boolean
+    projectKey?: string
     untracked: UntrackedTicket[]
     bugs?: TrackerBugRow[]
     /** Untracked sprint rows in a status no bucket lists. */
@@ -442,7 +445,7 @@ export interface BoardState {
   bugs?: SprintBug[]
   bugSearch?: BugSearch
   timeline: TimelineItem[]
-  tracker?: { source?: SourceKind, syncedAt: string, searched: TrackerSnapshot['searched'] }
+  tracker?: { source?: SourceKind, syncedAt: string, searched: TrackerSnapshot['searched'], query?: { rows: number, isDefault: boolean, projectKey?: string } }
   // The provider that can draft messages, by id: the live server attaches it, absent = none.
   messenger?: string
   /** The conductor's test-environment watch: newest `watch.pass` and how many ran. Absent when none ever ran. */
@@ -1279,7 +1282,7 @@ export function fold(input: {
     bugs: bugView.bugs,
     bugSearch: bugView.search,
     timeline,
-    tracker: tracker ? { source: tracker.source, syncedAt: tracker.syncedAt, searched: tracker.searched } : undefined,
+    tracker: tracker ? { source: tracker.source, syncedAt: tracker.syncedAt, searched: tracker.searched, ...(tracker.discover ? { query: { rows: tracker.discover.sprintRows, isDefault: tracker.discover.defaultQuery === true, projectKey: tracker.discover.projectKey } } : {}) } : undefined,
     watch: passes.length ? { lastPassAt: passes.at(-1)!.at, passes: passes.length } : undefined,
     warnings,
     generatedAt: now,

@@ -96,7 +96,7 @@ import {
   toSiteSlug,
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
-import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnsListing, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs, splitSuggestions } from './lib/board-setup.ts';
+import { applyChoices, BOARD_COLUMNS, boardStatusPlan, boardSummaryLine, columnsListing, fillBoardIfValid, loadSyncedCatalogs, splitSuggestions } from './lib/board-setup.ts';
 import {
   CAPABILITIES,
   CAPABILITIES_KEY,
@@ -3572,7 +3572,7 @@ async function tmsModalityStep(): Promise<void> {
  * synced: before that no workflow is known, and the Project phase (which runs
  * earlier) could never suggest one. Statuses the heuristic recognises are sorted
  * without a question and reported in one line; the person is asked only for
- * `board.jql` when it is missing and for each status only they can place.
+ * each status only they can place.
  * Written only when `board:check` accepts the result (`fillBoardIfValid`), so a
  * missing key or host leaves the yaml alone.
  */
@@ -3616,34 +3616,15 @@ async function boardStatusesStep(): Promise<void> {
     suggestions = applyChoices(suggestions, choices);
   }
 
-  let jql: string | null = null;
-  if (plan.needsJql) {
-    let key = '';
-    try { key = readProjectValues().key; }
-    catch { key = ''; }
-    const fallback = defaultBoardJql(key) ?? '';
-    const values = await ask<string[]>({
-      id: 'board-jql',
-      kind: 'text',
-      kicker: tr('Sprint Board', 'Sprint Board'),
-      title: tr('Qué tickets muestra el Sprint Board?', 'Which tickets does the Sprint Board show?'),
-      g: 'jira',
-      why: tr('Una consulta JQL: por defecto, las historias del sprint abierto de tu proyecto.', 'A JQL query: by default, the stories of your project\'s open sprint.'),
-      spec: { fields: [{ id: 'jql', label: tr('Consulta JQL', 'JQL query'), short: 'JQL', placeholder: 'project = PROJ AND sprint in openSprints() AND issuetype = Story', value: fallback }], cta: tr('Guardar', 'Save') },
-      default: [fallback],
-    });
-    jql = (values[0] ?? '').trim() || null;
-  }
-
   const step = UI!.step({ phase: 'jira', title });
-  const result = fillBoardIfValid(text, { suggestions, jql }, catalogs);
+  const result = fillBoardIfValid(text, { suggestions }, catalogs);
   if (!result.ok) {
     step.end('warn', `${tr('Sin escribir: <code>bun run board:check</code> lo rechazaría', 'Not written: <code>bun run board:check</code> would refuse it')} (${result.errors[0]}). ${tr('Completa eso y corre <code>bun run agents:setup</code>.', 'Fill that in, then run <code>bun run agents:setup</code>.')}`);
     return;
   }
   writeFileSync(PROJECT_YAML_FILE, result.text, 'utf8');
   const left = ambiguous.length - Math.min(ambiguous.length, MAX_STATUS_QUESTIONS);
-  step.end('ok', `${boardSummaryLine(suggestions, lang)}${left > 0 ? tr(` · ${left} más quedaron como sugerimos`, ` · ${left} more kept as suggested`) : ''}${jql ? tr(' · consulta de tickets guardada', ' · ticket query saved') : ''}`);
+  step.end('ok', `${boardSummaryLine(suggestions, lang)}${left > 0 ? tr(` · ${left} más quedaron como sugerimos`, ` · ${left} more kept as suggested`) : ''}`);
 }
 
 async function jiraCheckStep(state: InstallState): Promise<void> {

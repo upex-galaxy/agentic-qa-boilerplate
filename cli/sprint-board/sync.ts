@@ -37,6 +37,11 @@ export interface SyncOptions {
   now?: Date
 }
 
+export function emptyQueryHint(config: Pick<BoardConfig, 'jqlDerived' | 'projectKey'>): string {
+  if (!config.jqlDerived) { return 'discover: board.jql returned 0 tickets. Check it in .agents/project.yaml, or set it to null for the default (the open sprint of your project).'; }
+  return `discover: 0 tickets. The default query assumes an open sprint. On a Kanban board (no sprints), set your own under board: in .agents/project.yaml, e.g. jql: project = ${config.projectKey} AND issuetype = Story AND statusCategory != Done`;
+}
+
 /** The board's config, or a refusal that names what to fix (`bun run board:check`). */
 export function boardConfig(opts: Pick<SyncOptions, 'config' | 'source' | 'ticketsFile'> = {}): BoardConfig {
   let config = opts.config;
@@ -162,6 +167,7 @@ async function syncOpen(slug: string, sprint: Sprint, config: BoardConfig, opts:
     const sprintRows = first.discover?.sprintRows ?? 0;
     const mine = rows.filter(r => isBoardQa(sprint, r.qaOwner));
     print(`discover: ${sprintRows} rows in the sprint query, ${mine.length} more with QA owner ${sprint.qa ?? '(no QA set: new --qa)'}`);
+    if (sprintRows === 0 && config.source !== 'none') { warn(emptyQueryHint(config)); }
     for (const r of mine) {
       if (!ids.has(r.id)) {
         ids.add(r.id);
@@ -180,7 +186,7 @@ async function syncOpen(slug: string, sprint: Sprint, config: BoardConfig, opts:
     const lostBugs = first.discover?.unclassifiedBugs ?? [];
     if (lostBugs.length) { warn(`discover: ${lostBugs.length} sprint bug row(s) left out, never counted: ${lostBugs.map(u => `${u.id} (${u.status || 'no status'}): ${u.reason}`).join('; ')}`); }
     if (sprintBugRows) { print(`discover: ${sprintBugRows.length} bug rows in the sprint's bug query`); }
-    discovered = { at: now.toISOString(), sprintRows, untracked: untrackedInTest(untracked, onBoard), ...(unclassified.length ? { unclassified } : {}), ...(sprintBugRows ? { bugs: sprintBugRows } : {}), ...(lostBugs.length ? { unclassifiedBugs: lostBugs.map(u => ({ id: u.id, status: u.status, reason: u.reason })) } : {}) };
+    discovered = { at: now.toISOString(), sprintRows, ...(config.jqlDerived ? { defaultQuery: true } : {}), ...(config.projectKey ? { projectKey: config.projectKey } : {}), untracked: untrackedInTest(untracked, onBoard), ...(unclassified.length ? { unclassified } : {}), ...(sprintBugRows ? { bugs: sprintBugRows } : {}), ...(lostBugs.length ? { unclassifiedBugs: lostBugs.map(u => ({ id: u.id, status: u.status, reason: u.reason })) } : {}) };
   }
 
   if (!ids.size) {

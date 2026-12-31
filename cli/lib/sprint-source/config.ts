@@ -90,6 +90,8 @@ export interface BoardConfig {
   /** Repo-relative; read by the `none` source only. */
   ticketsFile: string
   jql: string | null
+  /** `jql` came from `project.project_key`, not from `board.jql`. */
+  jqlDerived?: boolean
   /**
    * The sprint's own bug rows for the jira sources: `board.bug_jql`, else derived from
    * `board.jql` (its one issuetype clause swapped for the bug work types). `null` = not
@@ -198,6 +200,12 @@ function slugsOf(catalog: WorkflowCatalog, workTypes: readonly string[]): Set<st
     for (const slug of Object.keys(catalog[workType]?.statuses ?? {})) { slugs.add(slug); }
   }
   return slugs;
+}
+
+/** The sprint's stories of a project: what a null `board.jql` means. Null without a key, never `project = null`. */
+export function defaultBoardJql(projectKey: string | null | undefined): string | null {
+  const key = (projectKey ?? '').trim();
+  return key === '' ? null : `project = ${key} AND sprint in openSprints() AND issuetype = Story`;
 }
 
 /** The `jira_issue_type.name` of each work-type slug the catalog declares, with a fallback name. */
@@ -364,15 +372,24 @@ export function resolveBoardConfig(root: unknown, catalogs: Catalogs, configFile
   }
 
   const ticketsFile = optionalString(board.tickets_file, 'board.tickets_file', errors) ?? DEFAULT_TICKETS_FILE;
-  const jql = optionalString(board.jql, 'board.jql', errors);
+  const projectKey = optionalString(at(root, 'project.project_key'), 'project.project_key', errors);
+  let jql = optionalString(board.jql, 'board.jql', errors);
+  let jqlDerived = false;
   const bugJqlSet = optionalString(board.bug_jql, 'board.bug_jql', errors);
   let bugJql: string | null = null;
 
   // --- source-specific checks
   if (source !== 'none') {
-    if (jql === null) { errors.push(`board.jql: required for the ${source} source (e.g. project = PROJ AND sprint in openSprints() AND issuetype = Story)`); }
-    else if (bugJqlSet !== null) { bugJql = bugJqlSet; }
-    else {
+    if (jql === null) {
+      jql = defaultBoardJql(projectKey);
+      if (jql === null) { errors.push('board.jql: null and project.project_key is unset; fill one of them'); }
+      else {
+        jqlDerived = true;
+        derived.push({ key: 'board.jql', value: jql, from: 'project.project_key' });
+      }
+    }
+    if (bugJqlSet !== null) { bugJql = bugJqlSet; }
+    else if (jql !== null) {
       bugJql = deriveBugJql(jql, issueTypeNames(catalogs.workflows, BUG_WORK_TYPES, ['Bug']));
       if (bugJql !== null) { derived.push({ key: 'board.bug_jql', value: bugJql, from: 'board.jql' }); }
       else { warnings.push('board.bug_jql: board.jql has an OR / NOT or several issuetype clauses, so no bug query is derived and the sprint\'s own bug rows are not read (the Bugs view says "not checked"); set board.bug_jql'); }
@@ -404,7 +421,6 @@ export function resolveBoardConfig(root: unknown, catalogs: Catalogs, configFile
   }
 
   // --- ticket key
-  const projectKey = optionalString(at(root, 'project.project_key'), 'project.project_key', errors);
   let ticketKeyPattern = /^$/;
   const patternRaw = optionalString(board.ticket_key_pattern, 'board.ticket_key_pattern', errors);
   if (patternRaw !== null) {
@@ -490,6 +506,7 @@ export function resolveBoardConfig(root: unknown, catalogs: Catalogs, configFile
       configFile,
       ticketsFile,
       jql,
+      jqlDerived,
       bugJql,
       ticketKeyPattern,
       projectKey,

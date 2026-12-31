@@ -16,6 +16,10 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Changed (Sprint Board: no ticket query at setup)
+- **`board.jql: null` (or omitted) now means the open-sprint stories of `project.project_key`**, like `bug_jql` and `ticket_key_pattern`. `bun setup` and `bun run agents:setup` no longer ask for it. A value already set keeps working as an override, for Kanban boards or several projects.
+- When the query returns 0 tickets, `sync --discover` and the board page say why and show the override.
+
 ### Fixed (GitHub repository and first push)
 - **`bun setup` no longer pushes a repository with no commit** (`src refspec main does not match any`). It offers the first commit, and stops with the `git config` commands when git has no identity.
 - **That error is no longer blamed on the `pre-push` hook.** A new `no-commits` class covers it, and a hook failure now says "probably" and shows what git printed.

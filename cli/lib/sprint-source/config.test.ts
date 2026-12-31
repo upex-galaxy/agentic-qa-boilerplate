@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml } from 'yaml';
 
-import { DEFAULT_TEST_STATUSES, deriveBugJql, loadBoardConfig, modalityFromTmsCli, resolveBoardConfig } from './config.ts';
+import { DEFAULT_TEST_STATUSES, defaultBoardJql, deriveBugJql, loadBoardConfig, modalityFromTmsCli, resolveBoardConfig } from './config.ts';
 
 const RECORDED = join(import.meta.dir, 'fixtures', 'recorded');
 const catalogs: Catalogs = {
@@ -164,9 +164,9 @@ describe('board config: every error names its key path', () => {
     expect(errors[0]).toMatch(/^board\.statuses\.tickets\.in_tests: unknown bucket/);
   });
 
-  test('a jira source with no query, no catalog, no host', () => {
-    const errors = invalid(resolveBoardConfig(project({ jql: null }, { issue_tracker: { atlassian_url: null } }), { workflows: null, fields: null }));
-    expect(errors.some(e => e.startsWith('board.jql: required for the jira-xray source'))).toBe(true);
+  test('a jira source with no query, no key, no catalog, no host', () => {
+    const errors = invalid(resolveBoardConfig(project({ jql: null }, { project: { project_name: 'Acme', project_key: null }, issue_tracker: { atlassian_url: null } }), { workflows: null, fields: null }));
+    expect(errors).toContain('board.jql: null and project.project_key is unset; fill one of them');
     expect(errors.some(e => e.startsWith('.agents/jira-workflows.json is missing'))).toBe(true);
     expect(errors).toContain('issue_tracker.atlassian_url: required for the jira-xray source');
   });
@@ -187,6 +187,32 @@ describe('board config: every error names its key path', () => {
   test('no project key and no pattern', () => {
     const errors = invalid(resolveBoardConfig(project({}, { project: { project_name: 'Acme', project_key: null } }), catalogs));
     expect(errors).toContain('board.ticket_key_pattern: null and project.project_key is unset; fill one of them');
+  });
+});
+
+describe('board config: the ticket query', () => {
+  test('the sprint stories of the project key, and nothing without a key', () => {
+    expect(defaultBoardJql('DEMO')).toBe('project = DEMO AND sprint in openSprints() AND issuetype = Story');
+    expect(defaultBoardJql(null)).toBeNull();
+    expect(defaultBoardJql('  ')).toBeNull();
+  });
+
+  test('a null or omitted board.jql is derived and printed with its source; the bug query follows it', () => {
+    for (const jql of [null, undefined]) {
+      const { config, derived } = ok(resolveBoardConfig(project({ jql }), catalogs));
+      expect(config.jql).toBe('project = ACME AND sprint in openSprints() AND issuetype = Story');
+      expect(config.jqlDerived).toBe(true);
+      expect(config.bugJql).toBe('project = ACME AND sprint in openSprints() AND issuetype in ("Bug")');
+      expect(derived).toContainEqual({ key: 'board.jql', value: config.jql, from: 'project.project_key' });
+    }
+  });
+
+  test('a set board.jql is the override, untouched', () => {
+    const kanban = 'project = ACME AND issuetype = Story AND statusCategory != Done';
+    const { config, derived } = ok(resolveBoardConfig(project({ jql: kanban }), catalogs));
+    expect(config.jql).toBe(kanban);
+    expect(config.jqlDerived).toBe(false);
+    expect(derived.some(d => d.key === 'board.jql')).toBe(false);
   });
 });
 

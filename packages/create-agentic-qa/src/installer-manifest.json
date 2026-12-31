@@ -478,9 +478,9 @@
         },
         {
           "step": "Sprint Board columns",
-          "what": "Sorts the Jira statuses into the board columns without a question and reports them in one line; asks only for board.jql when it is missing and for a status it cannot place by name. Written only when bun run board:check would accept the block.",
+          "what": "Sorts the Jira statuses into the board columns without a question and reports them in one line; asks only for a status it cannot place by name. Written only when bun run board:check would accept the block.",
           "interactive": true,
-          "prompts": ["board-status-*", "board-jql"]
+          "prompts": ["board-status-*"]
         },
         {
           "step": "Jira check",
@@ -591,7 +591,6 @@
     "jira-catalogs",
     "tms-modality",
     "board-status-*",
-    "board-jql",
     "engram-incompatible",
     "engram-plugin"
   ],

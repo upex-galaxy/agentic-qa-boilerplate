@@ -66,7 +66,7 @@ qa:
 board:
   source: auto
   tickets_file: .context/sprint/tickets.yaml
-  jql: project = BK AND sprint in openSprints() AND issuetype = Story
+  jql: null
   bug_jql: null
   ticket_key_pattern: null
   timezone: null
