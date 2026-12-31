@@ -20,6 +20,12 @@ below names which one it applies to:
 - **`board.jql: null` (or omitted) now means the open-sprint stories of `project.project_key`**, like `bug_jql` and `ticket_key_pattern`. `bun setup` and `bun run agents:setup` no longer ask for it. A value already set keeps working as an override, for Kanban boards or several projects.
 - When the query returns 0 tickets, `sync --discover` and the board page say why and show the override.
 
+### Fixed (user-level skills failed to install)
+- **Choosing GitHub Copilot CLI no longer makes every user-level skill fail.** The installer passed `copilot` to `bunx skills add`, which only knows `github-copilot`, and one unknown ID aborts the whole call. Agents are now mapped to the CLI's IDs; Antigravity maps to both `antigravity` and `antigravity-cli`.
+- The error line now names the rejected ID (`Invalid agents: ...`) instead of the list of valid ones.
+- A user-level skill that failed to install is offered again on the next `bun setup`.
+- With no agent chosen, user-level skills are skipped: the CLI would otherwise install them for every agent it knows.
+
 ### Added (first green run with no login)
 - **`bun run test:hello`** opens Chromium on `https://playwright.dev` and checks the page title. It needs no credentials and no `.env`, and writes the usual HTML report (`bun run test:report`). It reaches new projects only: `bun sync` does not offer the script to an existing one.
 

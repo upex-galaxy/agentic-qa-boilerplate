@@ -145,6 +145,19 @@ import { runSetupPreflight } from './preflight.ts';
 
 export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi' | 'antigravity' | 'copilot';
 
+export const SKILLS_CLI_AGENTS: Record<AgentId, readonly string[]> = {
+  'claude-code': ['claude-code'],
+  'opencode': ['opencode'],
+  'codex': ['codex'],
+  'pi': ['pi'],
+  'antigravity': ['antigravity', 'antigravity-cli'],
+  'copilot': ['github-copilot'],
+};
+
+function skillsCliAgentIds(agents: AgentId[]): string[] {
+  return [...new Set(agents.flatMap(agent => SKILLS_CLI_AGENTS[agent]))];
+}
+
 type InstallStatus = 'installed' | 'skipped' | 'failed' | 'declined';
 
 type McpStatus = 'configured-with-key' | 'configured-no-key' | 'placeholder' | 'skipped-by-user';
@@ -444,7 +457,7 @@ export function buildCommunitySkillArgs(
   if (item.skill && item.skill !== '*') { args.push('--skill', item.skill); }
   if (level === 'global') {
     args.push('--global');
-    for (const agent of agents) { args.push('--agent', agent); }
+    for (const id of skillsCliAgentIds(agents)) { args.push('--agent', id); }
   }
   else {
     args.push('--agent', 'universal');
@@ -463,6 +476,8 @@ export async function addCommunitySkill(
   base: string,
   env: Record<string, string | undefined> = process.env,
 ): Promise<{ devLinks: string[], result: StreamResult | null }> {
+  // With no `--agent`, `skills add --global --yes` installs for every agent it knows.
+  if (level === 'global' && skillsCliAgentIds(agents).length === 0) { return { devLinks: [], result: null }; }
   const devLinks = devLinkedDestinations(item.skill, level, base, env, item.package);
   if (devLinks.length > 0) { return { devLinks, result: null }; }
   return { devLinks, result: await run(buildCommunitySkillArgs(item, level, agents)) };
@@ -903,7 +918,7 @@ export async function runStreamed(
  */
 export function failureReason(output: string): string {
   const lines = output.replace(ANSI, '').split(/\r?\n|\r/).map(l => l.replace(/^[\s│└┌◇◒◐◓◑]+/, '').trim()).filter(Boolean);
-  const named = lines.filter(l => /error|fail|not found|no valid|no skills|denied|timed? ?out|could not|cannot/i.test(l));
+  const named = lines.filter(l => /error|fail|invalid|not found|no valid|no skills|denied|timed? ?out|could not|cannot/i.test(l));
   return (named.at(-1) ?? lines.at(-1) ?? 'unknown error').slice(0, 160);
 }
 
@@ -1398,12 +1413,15 @@ export function partitionDeclinedSkills(
 }
 
 /**
- * User-level skills with no entry at all in `state.skills` (never installed,
- * declined, failed or skipped): the ones added to the list after the stamped
- * first run. They are offered again even when the step is already stamped.
+ * User-level skills with no entry in `state.skills` (added to the list after the
+ * stamped first run) or recorded as `failed`. They are offered again even when
+ * the step is already stamped.
  */
 export function pendingUserSkills(list: ReadonlyArray<CommunitySkill>, skills: Record<string, string>): CommunitySkill[] {
-  return list.filter(item => skills[`community:global:${describeSkill(item)}`] === undefined);
+  return list.filter((item) => {
+    const status = skills[`community:global:${describeSkill(item)}`];
+    return status === undefined || status === 'failed';
+  });
 }
 
 /**
@@ -1501,6 +1519,10 @@ async function runCommunityStep(
     return;
   }
   if (list.length === 0) { step.end('skipped', tr('ninguna configurada', 'none configured')); return; }
+  if (level === 'global' && skillsCliAgentIds(agents).length === 0) {
+    step.end('skipped', tr('ningún agente elegido: no se instala para todos a ciegas', 'no agent chosen: not installing for every agent blindly'));
+    return;
+  }
   const newUserSkills = level === 'global' && (picked?.length ?? 0) > 0;
   if (!shouldRunStep(state, key, forceKeys) && !FORCE_COMMUNITY && !newUserSkills) {
     step.end('skipped', tr('ya instaladas en una corrida anterior', 'already installed in an earlier run'));
