@@ -496,15 +496,28 @@
       "steps": [
         {
           "step": "GitHub repository",
-          "what": "Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish.",
+          "what": "Optional: creates the remote with gh (account, visibility, name) and pushes the first commit, after the background downloads finish. With no commit it offers to make one first.",
           "interactive": true,
-          "prompts": ["gh-create", "gh-account", "gh-visibility", "gh-name", "git-schannel-global"]
+          "prompts": [
+            "gh-create",
+            "gh-initial-commit",
+            "gh-account",
+            "gh-visibility",
+            "gh-name",
+            "git-schannel-global"
+          ]
         },
         {
           "step": "Git strategy and GitHub configuration",
           "what": "Asks the branching strategy, who confirms a push and how a pull request is merged, writes them to .agents/project.yaml, and prints the GitHub plan and a read-only permission preflight through bun run git:policy setup --plan-only. It never writes to GitHub: applying the plan, or the hand-off for an admin, is bun run git:policy setup in a terminal.",
           "interactive": true,
           "prompts": ["git-*"]
+        },
+        {
+          "step": "Push the installer configuration",
+          "what": "Offers to commit and push what the installer wrote (.agents, .template, env schemas, CODEOWNERS), so the remote matches the folder.",
+          "interactive": true,
+          "prompts": ["gh-config-commit"]
         }
       ]
     },
@@ -561,6 +574,8 @@
     "day0",
     "api-login",
     "git-schannel-global",
+    "gh-initial-commit",
+    "gh-config-commit",
     "gh-create",
     "gh-account",
     "gh-visibility",

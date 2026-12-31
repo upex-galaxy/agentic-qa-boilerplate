@@ -63,7 +63,7 @@ function scoped(yaml: string) {
 
 const STAGED = 'checks:\n  hooks:\n    scope: staged\n';
 const FULL_COMMIT = ['run types:check', 'run vars:check', 'run skills:check'];
-const FULL_PUSH = ['run format:check', 'run lint:check', 'run vars:env:check', 'run skills:registry:check', 'run kata:manifest:check', 'run agents:compat:check', 'run docs:check', 'run git:policy verify'];
+const FULL_PUSH = ['run format:check', 'run lint:check', 'run vars:env:check', 'run skills:registry:check', 'run kata:manifest:check', 'run agents:compat:check', 'run docs:check'];
 
 describe('checks.hooks.scope', () => {
   test('absent, full or unknown: every gate; only the unknown value adds a line', () => {
@@ -101,14 +101,14 @@ describe('checks.hooks.scope', () => {
     expect(kata.run('framework_gates_pre_commit').calls).toEqual(['run types:check', 'run skills:check', 'run kata:manifest:check']);
   });
 
-  test('staged pre-push: a content range runs docs:check and the host policy only; stdin stays readable', () => {
+  test('staged pre-push: a content range runs docs:check only; stdin stays readable', () => {
     if (IS_WINDOWS) { return; }
     const repo = scoped(STAGED);
     git(repo.root, 'update-ref', 'refs/remotes/origin/main', repo.base);
     const head = repo.commit('docs/a.md', 'c\n');
     const line = `refs/heads/main ${head} refs/heads/main ${repo.base}`;
     const result = repo.run('framework_gates_pre_push; echo "after: $(cat)"', `${line}\n`);
-    expect(result.calls).toEqual(['run docs:check', 'run git:policy verify']);
+    expect(result.calls).toEqual(['run docs:check']);
     expect(result.out).toContain(`after: ${line}`);
     const tooling = scoped(STAGED);
     const top = tooling.commit('scripts/x.ts', 'export {};\n');

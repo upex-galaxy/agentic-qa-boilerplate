@@ -75,6 +75,11 @@ The Sprint Board (`bun run board:up`) reads the `board:` block of `.agents/proje
 
 Optional: creates the repository with `gh` and pushes, or hydrates `state.github` from an existing remote. It waits for the Install lane, and the push is confirmed with `git ls-remote`.
 
+- **No commit, no repository.** With zero commits the installer offers to make the first one (`git config user.name` and `user.email` must be set, and `.gitignore` must exclude `.env`). Declined or impossible, it creates and pushes nothing.
+- **An existing `origin`.** A GitHub repository of yours is recorded as it is. The boilerplate's own repository does not count: after you confirm, it is renamed to `upstream` and your repository is created. An `origin` on another host stops the step.
+- **Visibility.** `internal` is offered only under an organization. On GitHub Free a private repository has neither Branch Rulesets nor auto-merge, and `bun run git:policy setup` reports that as a blocker.
+- **Your configuration.** After the git strategy questions the installer offers to commit and push what it wrote under `.agents/`, `.template/`, the env schemas and `CODEOWNERS`.
+
 **Choose public on GitHub Free** (recommended for student and UPEX Galaxy QA repositories). Standard GitHub Actions runners are free and unlimited on public repositories, while private ones share a monthly minutes quota across the account or organization. Environments and their secrets also need a public repository on Free. Public means the code, history, Actions logs, artifacts and Pages reports are visible to anyone, so keep a client's application or real user data in a private repository.
 
 Before the first public push, or before switching an existing repository to public:

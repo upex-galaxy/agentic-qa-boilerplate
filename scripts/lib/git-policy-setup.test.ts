@@ -22,6 +22,7 @@ import {
   derivePlan,
   EXTRA_PRESETS,
   gatePaths,
+  isPlanGate,
   missingCodeownersLines,
   normalizeOwner,
   parseSetupFlags,
@@ -30,6 +31,7 @@ import {
   renderHandoff,
   renderPlan,
   ROOT_SOURCE_GLOB,
+  RULESETS_GATED,
   runSetup,
   SETUP_EXTRAS,
   setupDefaults,
@@ -1224,5 +1226,23 @@ describe('defaultStatic: projects without a template block', () => {
     expect(defaultStatic(read({ test: 'npm run e2e', e2e: 'start-server-and-test' }))).toEqual([]);
     expect(defaultStatic(read({ test: 'npm run spec', spec: 'bunx playwright test' }))).toEqual([]);
     expect(defaultStatic(read({ test: 'bun run spec', spec: 'vitest run' }))).toEqual([{ id: 'unit', cmd: 'bun run test', where: ['ci'] }]);
+  });
+});
+
+describe('plan gating: rulesets refused on a private repository', () => {
+  const GATE = 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)';
+  const bodies = hostBodies({ [`repos/${SLUG}/rulesets`]: null });
+  const read = (error: string | null) => readHostState(AUTO_FORBIDDEN(), SLUG, { gh: path => bodies[path] ?? null, ghError: () => error, scopes: () => ['repo'] });
+
+  test('a plan 403 becomes a blocker', () => {
+    const host = read(GATE);
+    expect(host.rulesetsGated).toBe(true);
+    expect(assessPreflight(AUTO_FORBIDDEN(), ['edd/evidence'], host).blockers).toContain(RULESETS_GATED);
+  });
+
+  test('any other failure is not read as a plan limit', () => {
+    expect(isPlanGate('gh: Resource not accessible by personal access token (HTTP 403)')).toBe(false);
+    expect(isPlanGate('gh: Not Found (HTTP 404)')).toBe(false);
+    expect(read(null).rulesetsGated).toBe(false);
   });
 });

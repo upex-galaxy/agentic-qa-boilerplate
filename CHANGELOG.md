@@ -16,6 +16,15 @@ below names which one it applies to:
 
 ## Unreleased — Boilerplate
 
+### Fixed (GitHub repository and first push)
+- **`bun setup` no longer pushes a repository with no commit** (`src refspec main does not match any`). It offers the first commit, and stops with the `git config` commands when git has no identity.
+- **That error is no longer blamed on the `pre-push` hook.** A new `no-commits` class covers it, and a hook failure now says "probably" and shows what git printed.
+- **The `pre-push` hook no longer runs `git:policy verify`**, which blocked every push of a project whose declared policy was not applied on GitHub yet. It still runs in `bun run repo:check`. An existing project gets this with `bun sync`.
+- **The installer commits and pushes its own configuration** after asking.
+- **`origin` handling:** repository names with dots work, the boilerplate's own repository is not taken as yours, and no repository is created when `origin` points at another host.
+- `internal` visibility is hidden for personal accounts, the private option warns about GitHub Free, and `git:policy setup` reports the plan's HTTP 403 on rulesets as a blocker.
+- **Shared with agentic-dev-boilerplate** (re-hashed in `scripts/shared-files.json`): `cli/lib/git-state.ts`, `cli/lib/git-errors.ts`, `scripts/lib/git-policy-setup.ts` and their tests.
+
 ### Added (first green run with no login)
 - **`bun run test:hello`** opens Chromium on `https://playwright.dev` and checks the page title. It needs no credentials and no `.env`, and writes the usual HTML report (`bun run test:report`). It reaches new projects only: `bun sync` does not offer the script to an existing one.
 

@@ -44,7 +44,7 @@ A repository's own reading of its strategy, including why it chose it and any di
 
 An intended disagreement between the yaml and the host is declared in `git_strategy.policy.accepted_divergences` (`.agents/project.yaml`), one entry per `verify` finding field, with a reason. That entry, not prose, is what `bun run git:policy verify` reads.
 
-- `verify` reports an accepted entry under `ACCEPTED` and exits 0, and warns if the entry goes stale (no matching drift). It runs in the pre-push hook and in `bun run repo:check`, and only unaccepted drift blocks. An unreachable host warns and exits 0, since absence of data is not drift.
+- `verify` reports an accepted entry under `ACCEPTED` and exits 0, and warns if the entry goes stale (no matching drift). It runs in `bun run repo:check`, never in the pre-push hook, and only unaccepted drift fails it. An unreachable host warns and exits 0, since absence of data is not drift.
 - `verify --stamp` records `meta.policy_source: accepted`, distinct from `verified`, which still means the host matches the yaml exactly.
 - `bun run git:policy apply` keeps the host's side of accepted fields (an accepted `pull_request` rule is carried forward verbatim, not derived away). Read the dry run before `--yes`.
 
