@@ -1,0 +1,4780 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>/shift-left-testing · Cómo funciona</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-size: clamp(14px, min(1.16vw, 1.88vh), 25px);
+        --mono: ui-monospace, Menlo, Consolas, monospace;
+      }
+      body {
+        --sky: #11121d;
+        --text: #e1e6ff;
+        --body: #b5bfdc;
+        --dim: #939fc2;
+        --ink: #a5baff;
+        --violet: #c6aaff;
+        --aqua: #8fe1e6;
+        --good: #87e4c8;
+        --error: #ff98ac;
+        --sheet: #1b1e30;
+        --tint: #252a42;
+        --edge: #353a57;
+        --light: rgba(105, 97, 219, 0.12);
+        --shadow: #05061955;
+        --cut: #12121f;
+        color-scheme: dark;
+        background: var(--sky);
+        color: var(--text);
+        margin: 0;
+        font:
+          1.25rem/1.48 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: 5.25rem 1fr 5.25rem;
+        isolation: isolate;
+      }
+      body.light {
+        color-scheme: light;
+        --sky: #f7f8fe;
+        --text: #1a2140;
+        --body: #414f71;
+        --dim: #55638b;
+        --ink: #394fbc;
+        --violet: #7642bb;
+        --aqua: #186b97;
+        --good: #046656;
+        --error: #b01d45;
+        --sheet: white;
+        --edge: #d3d9ef;
+        --tint: #eef1ff;
+        --light: rgba(120, 124, 226, 0.13);
+        --shadow: #5368a721;
+        --cut: white;
+      }
+      body:before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(ellipse 46% 58% at 50% 44%, var(--light), transparent);
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        padding: 0.35rem 0.65rem;
+        min-height: 44px;
+        border-radius: 0.65rem;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      button:hover:enabled {
+        color: var(--text);
+        background: var(--tint);
+      }
+      header,
+      footer {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding: 0 3rem;
+        color: var(--dim);
+        font-size: 1rem;
+        font-weight: 550;
+      }
+      header svg {
+        width: 1.32rem;
+        height: 1.32rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.75;
+      }
+      #contents,
+      #theme,
+      footer button {
+        display: flex;
+        gap: 0.7rem;
+        align-items: center;
+        justify-self: start;
+      }
+      #theme,
+      #next {
+        justify-self: end;
+      }
+      #theme {
+        width: 3rem;
+        justify-content: center;
+        padding: 0.25rem;
+      }
+      #sample {
+        font-size: 0.9rem;
+        letter-spacing: 0.035em;
+        font-weight: 500;
+      }
+      #next {
+        color: var(--ink);
+        min-width: 7.8rem;
+        justify-content: flex-end;
+      }
+      footer button span,
+      #back {
+        font-size: 1.6rem;
+        font-weight: 400;
+        line-height: 1;
+      }
+      #meter {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+      }
+      section {
+        width: min(72rem, 92vw);
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-weight: 780;
+        letter-spacing: -0.031em;
+        line-height: 1.1;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: 6.1rem;
+        margin: 0.65rem 0 1.05rem;
+        letter-spacing: -0.036em;
+      }
+      h2 {
+        font-size: 3.55rem;
+        margin: 0.95rem 0 2.3rem;
+      }
+      h1 span,
+      h2 span {
+        color: var(--violet);
+        background: linear-gradient(110deg, var(--ink), var(--violet) 54%, var(--aqua));
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .eyebrow {
+        font-size: 0.86rem;
+        line-height: 1.5;
+        font-weight: 650;
+        color: var(--ink);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      p {
+        color: var(--body);
+        font-size: 1.42rem;
+        line-height: 1.5;
+        text-wrap: balance;
+      }
+      b,
+      strong {
+        color: var(--text);
+      }
+      .caption {
+        margin: 2.1rem auto 0;
+        max-width: 47rem;
+        min-height: 4.5em;
+        font-size: 1.36rem;
+      }
+      .caption b {
+        font-weight: 650;
+      }
+      code {
+        font-family: var(--mono);
+        color: var(--ink);
+        font-size: 0.88em;
+      }
+      .quiz h2 {
+        outline: none;
+        font-size: 2.6rem;
+        max-width: 42rem;
+        min-height: 2.25em;
+        display: grid;
+        align-items: center;
+        margin-bottom: 1.45rem;
+      }
+      #choices {
+        width: min(38rem, 100%);
+        display: grid;
+        gap: 0.7rem;
+      }
+      #choices button {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 1rem;
+        padding: 0.9rem 1.1rem;
+        font-size: 1.17rem;
+      }
+      #choices button:hover {
+        border-color: var(--ink);
+      }
+      #choices button i {
+        font: 1rem var(--mono);
+        color: var(--dim);
+      }
+      #choices .right {
+        border-color: var(--good);
+        color: var(--good);
+      }
+      #choices .wrong {
+        border-color: var(--error);
+        color: var(--error);
+      }
+      #why {
+        margin-top: 1.5rem;
+        font-size: 1.22rem;
+        max-width: 40rem;
+      }
+      dialog {
+        color: var(--text);
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        border-radius: 1.25rem;
+        width: min(39rem, 92vw);
+        padding: 1.5rem 2rem;
+        max-height: 85svh;
+      }
+      dialog::backdrop {
+        background: #080919b8;
+      }
+      dialog p,
+      dt,
+      dd,
+      #links button {
+        font-size: 1.02rem;
+        text-align: left;
+      }
+      #links {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.3rem;
+        margin: 0.65rem 0 1.45rem;
+      }
+      #links button {
+        background: var(--tint);
+        color: var(--ink);
+      }
+      #links button:hover {
+        color: var(--text);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 4.3rem 1fr;
+        gap: 0.52rem;
+      }
+      dt {
+        color: var(--ink);
+        font-family: var(--mono);
+      }
+      dd {
+        margin: 0;
+      }
+      dialog p {
+        font-size: 0.96rem;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .hero {
+        position: relative;
+        width: min(60rem, 100%);
+        height: 11.5rem;
+        display: grid;
+        place-items: center;
+      }
+      .hero:before {
+        content: '';
+        position: absolute;
+        inset: -20% 0;
+        background: radial-gradient(ellipse 29% 58% at 50% 53%, #8073fa26, transparent);
+        z-index: -1;
+      }
+      .rings {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        color: var(--ink);
+      }
+      .key {
+        width: 11rem;
+        height: 11rem;
+        filter: drop-shadow(0 0.9rem 1.4rem #5141bc4d);
+      }
+      h1 {
+        margin: 0.65rem 0 0.85rem;
+        font-size: min(6.4rem, 12vw);
+        white-space: nowrap;
+        letter-spacing: -0.048em;
+      }
+      .opening p {
+        font-size: 1.3rem;
+      }
+      .chat {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        box-shadow: 0 1.4rem 3.4rem var(--shadow);
+        border-radius: 1.26rem;
+        width: min(41rem, 100%);
+        text-align: left;
+      }
+      .chat {
+        width: min(38rem, 100%);
+        margin: 2.05rem auto 0.85rem;
+        padding: 1.05rem 1.25rem 0.82rem;
+        border-color: color-mix(in srgb, var(--ink) 40%, var(--edge));
+      }
+      #demo {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        width: 44px;
+        margin: -0.35rem 0;
+        border-radius: 50%;
+      }
+      .chat svg {
+        width: 1.85rem;
+        height: 1.85rem;
+        color: var(--ink);
+      }
+      .chat .bar {
+        font-size: 0.92rem;
+        color: var(--dim);
+        margin-top: 0.85rem;
+      }
+      #typed {
+        font: 1.15rem/1.55 var(--mono);
+        letter-spacing: -0.028em;
+      }
+      #typed span {
+        display: inline-block;
+      }
+      #typed bdi {
+        white-space: nowrap;
+      }
+      #typed span:after {
+        content: '';
+        display: inline-block;
+        width: 2px;
+        height: 1.12em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        margin-left: 0.1em;
+      }
+      .logos {
+        display: flex;
+        gap: 0.55rem;
+        color: var(--body);
+        justify-content: center;
+        align-items: center;
+      }
+      .logos button {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.99rem;
+        padding: 0.35rem 0.65rem;
+      }
+      .logos button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      .mode {
+        display: flex;
+        gap: 0.4rem;
+        margin-bottom: 0.55rem;
+      }
+      .mode button {
+        font-size: 0.86rem;
+        padding: 0.2rem 0.7rem;
+        min-height: 36px;
+        color: var(--body);
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--tint);
+      }
+      #typed.nat {
+        font-family: inherit;
+        font-size: 1.08rem;
+        letter-spacing: 0;
+      }
+      #via {
+        margin: 0.7rem 0 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: var(--dim);
+      }
+      #via[hidden] {
+        display: none;
+      }
+      .logos svg {
+        width: 1.44rem;
+        height: 1.44rem;
+        border-radius: 0.26rem;
+      }
+      .routes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(42rem, 100%);
+        justify-items: center;
+        align-items: center;
+      }
+      .source {
+        display: grid;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--dim);
+        font: 1.25rem var(--mono);
+      }
+      .source svg,
+      .tree svg {
+        width: 2.4rem;
+        height: 2.4rem;
+        stroke: currentColor;
+        stroke-width: 2.1;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      [data-step='0'] .source:first-child,
+      [data-step='1'] .source:nth-child(2) {
+        color: var(--ink);
+      }
+      .fork {
+        grid-column: 1/-1;
+        width: 100%;
+        height: 6.4rem;
+        margin: 0.85rem 0 0;
+        stroke-width: 2.5;
+        fill: none;
+        stroke: var(--edge);
+      }
+      .fork path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+      }
+      [data-step='0'] .fork path:first-child,
+      [data-step='1'] .fork path {
+        stroke-dashoffset: 0;
+        stroke: var(--violet);
+      }
+      [data-step='1'] .fork path:first-child {
+        stroke: var(--edge);
+      }
+      .routes strong {
+        grid-column: 1/-1;
+        font: 600 1.75rem var(--mono);
+        letter-spacing: -0.05em;
+        background: var(--tint);
+        color: var(--violet);
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+      }
+      .path {
+        text-transform: none;
+        letter-spacing: 0.025em;
+        font: 1.03rem var(--mono);
+      }
+      .caption code {
+        white-space: nowrap;
+      }
+      .tree {
+        display: grid;
+        gap: 0;
+        width: min(26rem, 100%);
+        padding-left: 1rem;
+        color: var(--dim);
+        font: 1.38rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .tree div {
+        display: flex;
+        align-items: center;
+        gap: 0.78rem;
+        position: relative;
+        height: 3.1rem;
+      }
+      .tree div:first-child {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tree div:not(:first-child) {
+        margin-left: 2.65rem;
+      }
+      .tree div:last-child {
+        margin-left: 5.3rem;
+      }
+      .tree div:not(:first-child):before {
+        content: '';
+        position: absolute;
+        width: 1.4rem;
+        bottom: 50%;
+        left: -1.96rem;
+        height: 50%;
+        border-left: 1.6px solid var(--edge);
+        border-bottom: 1.6px solid var(--edge);
+        border-bottom-left-radius: 0.45rem;
+      }
+      .tree div:nth-child(2):after,
+      .tree div:nth-child(3):after {
+        content: '';
+        position: absolute;
+        left: -1.96rem;
+        top: 0;
+        height: 100%;
+        border-left: 1.6px solid var(--edge);
+      }
+      .tree svg {
+        width: 1.55rem;
+        height: 1.55rem;
+        stroke-width: 1.7;
+        flex-shrink: 0;
+      }
+      .tree .focus {
+        color: var(--ink);
+      }
+      .tree .pending {
+        visibility: hidden;
+      }
+      #browse {
+        color: var(--ink);
+        font:
+          500 1rem -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        padding: 0.2rem 0.45rem;
+      }
+      #files ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+        font: 1.04rem var(--mono);
+        color: var(--ink);
+      }
+      #files li {
+        padding: 0.52rem 0;
+        border-top: 1px solid var(--edge);
+        overflow-wrap: anywhere;
+      }
+      #files li span {
+        display: block;
+        font:
+          1rem/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        color: var(--body);
+        margin-top: 0.2rem;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .fork path {
+          transition:
+            stroke-dashoffset 0.52s,
+            stroke 0.36s;
+        }
+        .source {
+          transition:
+            color 0.34s,
+            background-color 0.34s;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          grid-template-rows: 4.5rem 1fr 4.5rem;
+        }
+        header,
+        footer {
+          padding: 0 0.55rem;
+        }
+        #contents span {
+          display: none;
+        }
+        #sample {
+          font-size: 0.77rem;
+        }
+        #meter {
+          gap: 0.22rem;
+        }
+        #next {
+          min-width: auto;
+          font-size: 0.95rem;
+          gap: 0.35rem;
+        }
+        h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.85rem;
+        }
+        .eyebrow {
+          font-size: 0.76rem;
+          letter-spacing: 0.09em;
+        }
+        p,
+        .caption,
+        .opening p {
+          font-size: 1.17rem;
+        }
+        .caption {
+          min-height: 6em;
+          margin-top: 1.8rem;
+        }
+        .hero {
+          height: 10rem;
+        }
+        .key {
+          width: 9rem;
+          height: 9rem;
+        }
+        .logos {
+          width: 100%;
+          gap: 0;
+          justify-content: space-evenly;
+        }
+        .logos button {
+          font-size: clamp(0.76rem, 3.2vw, 1rem);
+          padding: 0.5rem 0.35rem;
+          gap: 0.3rem;
+          flex-direction: column;
+          min-width: 44px;
+        }
+        .logos svg {
+          width: 1.55rem;
+          height: 1.55rem;
+        }
+        .mode button {
+          min-height: 44px;
+          padding: 0.2rem 0.8rem;
+        }
+        #typed.nat {
+          font-size: clamp(0.94rem, 3.55vw, 1.08rem);
+        }
+        .chat {
+          padding: 1rem 0.9rem 0.7rem;
+          margin-top: 1.75rem;
+        }
+        #typed {
+          font-size: clamp(0.94rem, 3.55vw, 1.15rem);
+          min-height: 3.1em;
+        }
+        .source {
+          font-size: clamp(0.83rem, 3.45vw, 1.2rem);
+        }
+        .routes strong {
+          font-size: 1.45rem;
+        }
+        .path {
+          font-size: 0.93rem;
+        }
+        .tree {
+          font-size: clamp(1rem, 4.1vw, 1.32rem);
+          padding-left: 0.3rem;
+          width: min(23rem, 100%);
+        }
+        .tree div {
+          gap: 0.45rem;
+        }
+        #browse {
+          font-size: 0.88rem;
+          padding: 0.2rem;
+        }
+        .quiz h2 {
+          font-size: 1.81rem;
+        }
+        #choices button {
+          font-size: 1.03rem;
+          padding: 0.72rem;
+        }
+        #why {
+          font-size: 1.1rem;
+        }
+        dialog {
+          padding: 1rem;
+        }
+      }
+      @media (max-height: 650px) {
+        body {
+          grid-template-rows: 3.6rem 1fr 3.6rem;
+        }
+        .hero {
+          height: 7rem;
+        }
+        .key {
+          width: 7rem;
+          height: 7rem;
+        }
+        .caption {
+          min-height: 0;
+          margin-top: 1.2rem;
+        }
+      }
+      @media (forced-colors: active) {
+        h1 span,
+        h2 span {
+          -webkit-text-fill-color: currentColor;
+        }
+      }
+      #meter {
+        height: 0.28rem;
+        width: min(24vw, 16rem);
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--edge);
+      }
+      #meter:after {
+        content: '';
+        height: 100%;
+        width: 100%;
+        background: var(--ink);
+        transform-origin: left;
+        transform: scaleX(var(--n));
+      }
+      #quizBody {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+      }
+      #links {
+        grid-template-columns: 1fr;
+      }
+      #links button[aria-current='page'] {
+        color: var(--text);
+        box-shadow: inset 3px 0 var(--ink);
+      }
+      #links button {
+        padding: 0.65rem 1rem;
+        overflow-wrap: anywhere;
+      }
+      #links {
+        margin-bottom: 0.15rem;
+      }
+      #sample {
+        font-variant-numeric: tabular-nums;
+      }
+      #typed {
+        min-height: 1.55em;
+      }
+
+      .map h2 {
+        text-wrap: balance;
+      }
+      .map p {
+        max-width: 48rem;
+        min-height: 4.5em;
+      }
+      .route {
+        --size: clamp(5rem, 8vw, 7rem);
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        margin: 1.3rem 0 3.8rem;
+      }
+      .station {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.85rem;
+        position: relative;
+        padding: 0;
+        color: var(--body);
+        font-size: clamp(1rem, 1.3vw, 1.12rem);
+      }
+      .station:hover:enabled {
+        background: transparent;
+      }
+      .station.quiet {
+        opacity: 0.74;
+      }
+      .station strong {
+        display: block;
+        margin-bottom: 0.43rem;
+        font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+        letter-spacing: -0.03em;
+      }
+      .station small {
+        font: 500 0.78em var(--mono);
+        color: var(--ink);
+      }
+      .station:after,
+      .station:before {
+        content: '';
+        position: absolute;
+        top: calc(var(--size) / 2);
+      }
+      .station:not(:last-child):after {
+        height: 2px;
+        background: linear-gradient(90deg, var(--edge), var(--ink));
+        left: calc(50% + var(--size) / 2 + 0.75rem);
+        width: calc(100% - var(--size) - 1.5rem);
+      }
+      .station:not(:first-child):before {
+        width: 0.6rem;
+        height: 0.6rem;
+        border: solid var(--ink);
+        border-width: 2px 2px 0 0;
+        transform: translateY(-40%) rotate(45deg);
+        right: calc(50% + var(--size) / 2 + 0.75rem);
+      }
+      .tile {
+        width: var(--size);
+        height: var(--size);
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+        --accent: var(--ink);
+        color: var(--accent);
+        background: linear-gradient(
+          155deg,
+          color-mix(in srgb, currentColor 20%, var(--sheet)),
+          var(--sheet) 90%
+        );
+        border: 1px solid color-mix(in srgb, currentColor 55%, var(--sheet));
+        border-radius: 28%;
+        box-shadow:
+          inset 0 2px 1px #ffffff24,
+          0 0.28rem var(--sheet),
+          0 0.34rem color-mix(in srgb, currentColor 40%, var(--sheet)),
+          0 0.65rem var(--tint),
+          0 0.72rem var(--edge),
+          0 1.5rem 2rem var(--shadow);
+      }
+      .station:nth-child(2) .tile {
+        --accent: var(--violet);
+      }
+      .station:nth-child(3) .tile {
+        --accent: var(--aqua);
+      }
+      .station:nth-child(4) .tile {
+        --accent: var(--good);
+      }
+      .here .tile {
+        outline: 2px solid;
+        outline-offset: 0.45rem;
+        background: linear-gradient(
+          140deg,
+          color-mix(in srgb, var(--accent) 40%, var(--sheet)),
+          var(--sheet)
+        );
+        box-shadow:
+          0 0.33rem var(--tint),
+          0 0 4rem color-mix(in srgb, var(--accent) 28%, transparent);
+      }
+      .tile svg {
+        width: 54%;
+      }
+      .pulse {
+        position: absolute;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 1.5rem currentColor;
+        opacity: 0;
+      }
+      .crumb,
+      .crumb button {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+      }
+      .crumb {
+        font-size: 1.08rem;
+        color: var(--body);
+        margin: 0 auto 1.25rem;
+        gap: 0.28rem;
+        text-align: left;
+      }
+      .crumb button {
+        color: var(--ink);
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .crumb svg {
+        width: 1.35rem;
+      }
+      .crumb span {
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .quiz h2 {
+        font-size: 1.76rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      #why,
+      .drill .caption {
+        overflow-wrap: anywhere;
+      }
+      .drill .caption {
+        min-height: 4.5em;
+        max-width: 51rem;
+        margin-top: 1.8rem;
+        font-size: 1.32rem;
+      }
+      .pane {
+        width: min(60rem, 100%);
+        border: 1px solid color-mix(in srgb, var(--edge) 79%, var(--ink));
+        border-radius: 1.05rem;
+        background: var(--sheet);
+        box-shadow: 0 1.3rem 4rem var(--shadow);
+        text-align: left;
+        font-size: 1.12rem;
+        line-height: 1.38;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .titlebar,
+      .rowline,
+      .tabs,
+      .field,
+      .entry,
+      .line,
+      .compare,
+      .composer {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+      .titlebar {
+        padding: 0.85rem 1.5rem;
+        background: var(--tint);
+        border-bottom: 1px solid var(--edge);
+        font-size: 1rem;
+      }
+      .titlebar i {
+        display: block;
+        width: 0.68rem;
+        height: 0.68rem;
+        background: #f48486;
+        box-shadow:
+          1.08rem 0 #e8c468,
+          2.16rem 0 #69c8a2;
+        border-radius: 50%;
+        margin-right: 2.8rem;
+      }
+      .titlebar span {
+        flex: auto;
+        text-align: center;
+        color: var(--body);
+        font: 0.94rem var(--mono);
+      }
+      .titlebar small {
+        font-weight: 550;
+        color: var(--violet);
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        font-size: 0.79rem;
+      }
+      .workspace {
+        display: flex;
+        min-height: 21.5rem;
+      }
+      .workspace > * {
+        min-width: 0;
+      }
+      .workspace small {
+        font-size: 0.9rem;
+        color: var(--body);
+      }
+      .workspace h3 {
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .workspace h3 span {
+        color: var(--dim);
+        font-weight: 400;
+      }
+      .workspace aside {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        width: 21%;
+        background: color-mix(in srgb, var(--sky) 52%, var(--sheet));
+        border-right: 1px solid var(--edge);
+        font-size: 1rem;
+        color: var(--body);
+        padding: 1.6rem 0.85rem;
+        gap: 0.18rem;
+      }
+      .workspace aside > * {
+        padding: 0.58rem 0.8rem;
+      }
+      .workspace aside strong {
+        margin-bottom: 0.7rem;
+      }
+      .diamond {
+        display: inline-block;
+        background: linear-gradient(120deg, #3c6ce9 50%, #78bcff 50%);
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 2px;
+        transform: rotate(45deg);
+        margin-right: 0.5rem;
+      }
+      .selected,
+      .entry.target,
+      .line.target,
+      .testrow.target {
+        background: var(--tint);
+        color: var(--ink);
+        box-shadow: inset 0.19rem 0 var(--ink);
+      }
+      .document,
+      .editor,
+      .browser,
+      .thread,
+      .shell {
+        flex: 1;
+      }
+      .document,
+      .shell,
+      .thread {
+        padding: 1.6rem 2.3rem;
+      }
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .rowline,
+      .composer {
+        justify-content: space-between;
+        color: var(--body);
+      }
+      .rowline b,
+      .entry.target strong,
+      .testrow.target strong {
+        color: var(--ink);
+      }
+      .chip,
+      .action {
+        padding: 0.28rem 0.7rem;
+        color: var(--ink);
+        font-size: 0.96rem;
+        font-weight: 600;
+        background: var(--tint);
+        border-radius: 0.36rem;
+      }
+      .action,
+      .rowline .action {
+        color: var(--sheet);
+        background: var(--ink);
+        display: inline-block;
+        padding: 0.55rem 1.2rem;
+      }
+      .bad,
+      .warn {
+        color: var(--error);
+      }
+      .ok,
+      .literal {
+        color: var(--good);
+      }
+      .entry,
+      .field,
+      .testrow {
+        border-radius: 0.36rem;
+        padding: 0.83rem 1rem;
+      }
+      .entry {
+        border-top: 1px solid var(--edge);
+      }
+      .entry span {
+        flex: 0 0 32%;
+        font-size: 1rem;
+        color: var(--body);
+      }
+      .entry strong,
+      .testrow strong {
+        font-weight: 530;
+      }
+      .tabs {
+        border-bottom: 1px solid var(--edge);
+        font-size: 0.98rem;
+        color: var(--body);
+      }
+      .tabs b {
+        border-bottom: 2px solid var(--ink);
+        padding: 0.5rem 0.25rem;
+      }
+      .compare {
+        margin: auto 0;
+        gap: 0;
+      }
+      .compare span,
+      .compare b {
+        margin-top: 1.7rem;
+      }
+      .compare div {
+        text-align: center;
+      }
+      .compare small {
+        display: block;
+        margin-bottom: 0.45rem;
+      }
+      .compare code {
+        display: inline-block;
+      }
+      .compare span {
+        transform-origin: left;
+        flex: 1;
+        height: 2px;
+        background: var(--edge);
+      }
+      .compare b {
+        font-size: 1.5rem;
+        color: var(--violet);
+      }
+      .compare code,
+      .query {
+        padding: 0.8rem;
+        background: var(--tint);
+        border-radius: 0.5rem;
+        font-size: 1.08rem;
+      }
+      .diffbox,
+      .field,
+      .bubble,
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 0.55rem;
+      }
+      .diffbox > strong {
+        display: block;
+        font: 1rem var(--mono);
+        padding: 0.75rem 1rem;
+      }
+      .comment b {
+        padding: 0.35rem 0.5rem;
+        background: var(--tint);
+        color: var(--violet);
+        border-radius: 50%;
+        font-size: 0.9rem;
+      }
+      .comment {
+        margin-top: 0.5rem;
+      }
+      .workspace .explorer {
+        width: 28%;
+        padding: 1rem 0.6rem;
+      }
+      .editor {
+        display: flex;
+        flex-direction: column;
+        padding-top: 0;
+        background: color-mix(in srgb, var(--sheet) 80%, var(--sky));
+      }
+      .filename {
+        background: var(--tint);
+        font-size: 1rem;
+        padding: 0.65rem 1.5rem;
+        border-top: 2px solid var(--ink);
+        align-self: flex-start;
+      }
+      .filename b,
+      .rowline code {
+        color: var(--aqua);
+      }
+      .filepath {
+        font-size: 0.94rem;
+        color: var(--body);
+        padding: 0.6rem 1.5rem;
+        margin-bottom: 0.9rem;
+        border-top: 1px solid var(--edge);
+      }
+      .statusbar {
+        margin-top: auto;
+        background: var(--tint);
+        color: var(--ink);
+        padding: 0.35rem 1rem;
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .line {
+        align-items: baseline;
+        padding: 0.4rem 0.85rem;
+        font: 1.08rem/1.48 var(--mono);
+      }
+      .line > span {
+        min-width: 2rem;
+        text-align: right;
+        color: var(--dim);
+        font-size: 0.93em;
+        white-space: nowrap;
+      }
+      .line code {
+        white-space: pre-wrap;
+        font-size: inherit;
+        color: var(--text);
+      }
+      .keyword {
+        color: var(--violet);
+      }
+      .line.plus {
+        background: color-mix(in srgb, var(--good) 11%, transparent);
+      }
+      .line.minus {
+        background: color-mix(in srgb, var(--error) 13%, transparent);
+      }
+      .shell {
+        background: color-mix(in srgb, var(--sky) 60%, var(--sheet));
+        font: 1.12rem/1.65 var(--mono);
+      }
+      .shell code {
+        display: block;
+        font: inherit;
+        color: var(--text);
+      }
+      .shell b {
+        color: var(--good);
+      }
+      .shell .output {
+        padding-left: 1.45rem;
+        margin-bottom: 1rem;
+        color: var(--aqua);
+      }
+      .shell .warn {
+        color: var(--error);
+      }
+      .thread {
+        display: flex;
+        flex-direction: column;
+        gap: 1.6rem;
+      }
+      .bubble {
+        background: var(--tint);
+        padding: 1rem 1.35rem;
+        align-self: end;
+        color: var(--ink);
+        font: 1.1rem/1.5 var(--mono);
+      }
+      .reply {
+        max-width: 85%;
+      }
+      .reply b {
+        display: block;
+        color: var(--violet);
+        margin-bottom: 0.5rem;
+      }
+      .composer {
+        margin-top: auto;
+        padding: 0.75rem 1rem;
+        color: var(--dim);
+      }
+      .composer b {
+        color: var(--ink);
+      }
+      .kanban {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        flex: 1;
+      }
+      .kanban > div {
+        background: color-mix(in srgb, var(--sky) 60%, var(--tint));
+        border-radius: 0.65rem;
+        padding: 0.8rem;
+      }
+      .ticket {
+        background: var(--sheet);
+        border: 1px solid var(--edge);
+        padding: 0.8rem;
+        border-radius: 0.52rem;
+        margin-top: 0.65rem;
+        box-shadow: 0 0.2rem 0.4rem var(--shadow);
+        font-size: 1.05rem;
+      }
+      .ticket .rowline {
+        font-size: 0.9rem;
+        gap: 0.5rem;
+        margin-top: 0.45rem;
+      }
+      .ticket.target,
+      .field.target {
+        border-color: var(--ink);
+      }
+      .ticket.target {
+        border-left-width: 4px;
+      }
+      .browser {
+        display: flex;
+        flex-direction: column;
+      }
+      .browser > .rowline,
+      .network {
+        padding: 0.8rem 1.8rem;
+        background: color-mix(in srgb, var(--tint) 42%, var(--sheet));
+      }
+      .formbody {
+        width: min(25rem, 88%);
+        margin: auto;
+        padding: 1rem 0;
+      }
+      .field {
+        background: var(--sky);
+        justify-content: space-between;
+      }
+      .formbody .field,
+      .network .rowline {
+        margin: 0.68rem 0;
+      }
+      .formbody > strong,
+      .formbody h3 {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.5rem;
+      }
+      .workspace table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .workspace td,
+      .workspace th {
+        border: 1px solid var(--edge);
+        padding: 0.8rem 1.3rem;
+      }
+      .workspace th {
+        background: var(--tint);
+      }
+      .workspace td:last-child {
+        color: var(--aqua);
+        font-family: var(--mono);
+      }
+      .target {
+        position: relative;
+      }
+      .pointer {
+        display: flex;
+        align-items: flex-start;
+        position: absolute;
+        left: 46%;
+        top: 48%;
+        opacity: 0;
+        pointer-events: none;
+        color: var(--violet);
+        z-index: 2;
+        transform-origin: top left;
+      }
+      .pointer svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .pointer b {
+        font: 600 0.83rem/1.3 system-ui;
+        color: var(--sky);
+        background: var(--violet);
+        border-radius: 0.55rem;
+        padding: 0.2rem 0.55rem;
+        margin: 1.2rem 0 0 -0.65rem;
+      }
+      @media (max-width: 960px) {
+        .map h2 {
+          font-size: 3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.6rem;
+        }
+        .line {
+          font-size: 1.01rem;
+        }
+        .workspace .explorer {
+          width: 26%;
+          font-size: 0.92rem;
+        }
+        .workspace aside > * {
+          padding-inline: 0.5rem;
+        }
+      }
+      @media (max-width: 720px) {
+        #sample {
+          font-size: 0.85rem;
+        }
+        #typed {
+          min-height: 3.1em;
+        }
+        .map h2 {
+          font-size: clamp(2.05rem, 8vw, 2.6rem);
+          margin-bottom: 1.2rem;
+        }
+        .route {
+          --size: 3.85rem;
+          grid-template-columns: 1fr;
+          width: fit-content;
+          margin: 0.3rem auto 1.25rem;
+        }
+        .station {
+          flex-direction: row;
+          text-align: left;
+          gap: 1.75rem;
+          padding: 1.32rem 0;
+        }
+        .station strong {
+          font-size: 1.25rem;
+          margin-bottom: 0.2rem;
+        }
+        .station:not(:last-child):after {
+          height: 1rem;
+          width: 2px;
+          left: calc(var(--size) / 2);
+          top: calc(100% - 0.4rem);
+          background: var(--ink);
+        }
+        .station:not(:first-child):before {
+          width: 0.44rem;
+          height: 0.44rem;
+          left: calc(var(--size) / 2 - 0.2rem);
+          top: 0.07rem;
+          transform: rotate(135deg);
+        }
+        .map p {
+          min-height: 6em;
+        }
+        .crumb,
+        .crumb button {
+          gap: 0.45rem;
+          font-size: 1rem;
+        }
+        .crumb {
+          margin-bottom: 1rem;
+        }
+        .crumb button {
+          padding-inline: 0.18rem;
+        }
+        .crumb span,
+        .titlebar i,
+        .workspace aside {
+          display: none;
+        }
+        .drill .caption {
+          font-size: 1.15rem;
+          margin-top: 1.5rem;
+          min-height: 7.5em;
+        }
+        .quiz h2 {
+          font-size: 1.45rem;
+        }
+        .pane {
+          font-size: 1.04rem;
+        }
+        .workspace .explorer {
+          display: none;
+        }
+        .titlebar {
+          font-size: 0.95rem;
+          padding: 0.85rem 0.8rem;
+          gap: 0.5rem;
+        }
+        .titlebar span {
+          font-size: 0.84rem;
+        }
+        .titlebar small {
+          font-size: 0.72rem;
+        }
+        .workspace {
+          min-height: 23rem;
+        }
+        .workspace h3 {
+          font-size: 1.24rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 1.2rem 0.95rem;
+          gap: 0.9rem;
+        }
+        .rowline,
+        .field,
+        .tabs {
+          gap: 0.65rem;
+        }
+        .entry {
+          display: block;
+          padding: 0.58rem 0.72rem;
+        }
+        .entry span {
+          display: block;
+          margin-bottom: 0.2rem;
+          font-size: 0.89rem;
+        }
+        .entry strong,
+        .testrow strong {
+          font-size: 0.99rem;
+        }
+        .chip,
+        .workspace small {
+          font-size: 0.82rem;
+        }
+        .compare code {
+          font-size: 0.98rem;
+          padding: 0.62rem 0.4rem;
+        }
+        .testrow {
+          padding: 0.6rem 0.45rem;
+        }
+        .kanban {
+          grid-template-columns: 1fr;
+          gap: 0.56rem;
+        }
+        .kanban > div,
+        .ticket {
+          padding: 0.5rem 0.66rem;
+        }
+        .ticket {
+          margin-top: 0.32rem;
+          font-size: 0.97rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .ticket .rowline {
+          margin-top: 0;
+        }
+        .line {
+          font-size: clamp(0.91rem, 3.5vw, 1rem);
+          gap: 0.66rem;
+          padding: 0.47rem 0.55rem;
+        }
+        .line > span {
+          min-width: 1.3rem;
+        }
+        .shell,
+        .bubble,
+        .query {
+          font-size: 1rem;
+        }
+        .browser > .rowline,
+        .network {
+          padding: 0.9rem 1.1rem;
+        }
+        .reply {
+          max-width: 100%;
+        }
+      }
+      @media (max-height: 760px) {
+        .route {
+          margin-block: 0.25rem 1.5rem;
+        }
+        .drill .caption {
+          min-height: 0;
+          margin-top: 1rem;
+        }
+        .crumb {
+          margin-bottom: 0.5rem;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .station {
+          transition: opacity 0.2s;
+        }
+      }
+
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 900px) {
+        .route {
+          --size: 6.25rem;
+          margin-block: 2.5rem 4rem;
+        }
+        .station {
+          gap: 2rem;
+          font-size: 1.1rem;
+        }
+        .station strong {
+          font-size: 1.34rem;
+        }
+        .pane {
+          font-size: 1.22rem;
+        }
+        .workspace {
+          min-height: 25.5rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2rem 1.65rem;
+          gap: 1.15rem;
+        }
+        .line {
+          padding-block: 0.67rem;
+        }
+        .drill .caption {
+          font-size: 1.44rem;
+          margin-top: 2.2rem;
+        }
+        .crumb,
+        .entry span {
+          font-size: 1.14rem;
+        }
+        .workspace h3 {
+          font-size: 1.66rem;
+        }
+      }
+      @media (max-width: 720px) {
+        .here .tile {
+          outline-offset: 0.24rem;
+        }
+        .tile {
+          box-shadow:
+            inset 0 2px 1px #ffffff24,
+            0 0.18rem var(--sheet),
+            0 0.23rem var(--edge),
+            0 0.4rem var(--tint),
+            0 0.46rem var(--edge);
+        }
+      }
+
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        justify-self: end;
+      }
+      #details {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        color: var(--ink);
+      }
+      #details svg {
+        width: 1.18rem;
+      }
+      .station:hover strong {
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      dialog:modal,
+      dialog::backdrop,
+      #reading {
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        overflow: hidden;
+      }
+      #reader {
+        width: min(51rem, 96vw);
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        inset: 0 0 0 auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-left: 1px solid var(--edge);
+        border-radius: 0;
+        box-shadow: -2rem 0 5rem var(--shadow);
+        font-size: clamp(16px, 1.1rem, 22px);
+      }
+      #reader[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+      }
+      .refHead,
+      .refSelect {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.9rem 1.5rem 0;
+        gap: 0.65rem;
+      }
+      #refTitle {
+        font-size: 1.26em;
+        text-align: left;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      .refSelect {
+        padding-block: 0.6rem 1rem;
+        border-bottom: 1px solid var(--edge);
+      }
+      .refHead button,
+      .refSelect button {
+        font-size: 0.93em;
+        color: var(--ink);
+        min-width: 44px;
+        white-space: nowrap;
+      }
+      .refSelect button {
+        font-size: 1.3em;
+      }
+      #topic {
+        flex: 1;
+        min-width: 0;
+        background: var(--tint);
+        color: var(--text);
+        border: 1px solid var(--edge);
+        font: inherit;
+        font-weight: 550;
+        min-height: 44px;
+        border-radius: 0.55rem;
+        padding: 0.48em;
+      }
+      #reading {
+        min-width: 0;
+        overflow: auto;
+        padding: 1.65em 1.9em 3em;
+        line-height: 1.55;
+        color: var(--body);
+        overflow-wrap: anywhere;
+        outline-offset: -3px;
+      }
+      #reading :is(p, li) {
+        font: inherit;
+        text-wrap: pretty;
+        margin: 0.42em 0;
+        color: inherit;
+      }
+      #reading :is(h3, h4) {
+        color: var(--text);
+        margin: 0 0 0.62em;
+        line-height: 1.22;
+        text-wrap: balance;
+      }
+      #reading h3 {
+        font-size: 1.5em;
+      }
+      #reading h4 {
+        font-size: 1.1em;
+      }
+      #reading .ref-kicker,
+      #reading .ref-eyebrow,
+      #reading .ref-lbl,
+      .ref-wlbl,
+      .ref-wn,
+      .ref-num,
+      .ref-wt {
+        color: var(--ink);
+        font-weight: 620;
+      }
+      #reading table {
+        width: 100%;
+        table-layout: fixed;
+        text-align: left;
+        border-spacing: 0;
+        border-collapse: collapse;
+        font-size: 0.97em;
+        margin: 1.3em 0;
+      }
+      #reading th,
+      #reading td {
+        vertical-align: top;
+        border: 1px solid var(--edge);
+        padding: 0.65em 0.72em;
+      }
+      #reading th {
+        background: var(--tint);
+        color: var(--text);
+      }
+      #reading a,
+      .ref-kw,
+      .ref-fn,
+      .ref-wg,
+      .ref-good {
+        color: var(--aqua);
+      }
+      #reading pre,
+      .ref-mono,
+      .ref-kbd {
+        font-family: var(--mono);
+        font-size: 0.94em;
+        color: var(--ink);
+      }
+      #reading pre {
+        white-space: pre-wrap;
+        background: var(--sky);
+        padding: 1em;
+        border-radius: 0.6em;
+      }
+      #reading ul {
+        padding-left: 1.2em;
+      }
+      .ref-card,
+      .ref-step,
+      .ref-wrow,
+      .ref-wf-node,
+      .ref-layer,
+      .ref-numbered,
+      .ref-callout {
+        margin: 0.9em 0;
+        border-top: 1px solid var(--edge);
+        padding-top: 0.9em;
+      }
+      .ref-notes {
+        padding: 1em;
+        margin-top: 1.45em;
+        border-left: 3px solid var(--violet);
+        background: var(--tint);
+      }
+      .ref-wlbl,
+      .ref-wn,
+      .ref-chip,
+      .ref-tag,
+      .ref-n,
+      .ref-lx {
+        display: inline-block;
+        margin: 0.2em 0.55em 0.2em 0;
+      }
+      .ref-wnode {
+        padding: 0.4em 0;
+      }
+      .ref-warr,
+      .ref-wchip {
+        display: block;
+        color: var(--violet);
+      }
+      .ref-num {
+        float: left;
+        margin-right: 0.55em;
+      }
+      .ref-warn,
+      .ref-bad,
+      .ref-stop {
+        color: var(--error);
+      }
+      @media (max-width: 720px) {
+        .tools {
+          gap: 0;
+        }
+        #details {
+          font-size: 0.91rem;
+          padding-inline: 0.34rem;
+        }
+        #details svg {
+          display: none;
+        }
+        header:has(#details:not([hidden])) #sample {
+          font-size: clamp(10px, 2.9vw, 12px);
+          letter-spacing: 0;
+        }
+        #reader {
+          width: 100vw;
+        }
+        #reading {
+          padding: 1.1em;
+        }
+        .refHead,
+        .refSelect {
+          padding-inline: 0.75rem;
+          gap: 0.2rem;
+        }
+        #refTitle {
+          font-size: 1.08em;
+        }
+        #reading h3 {
+          font-size: 1.33em;
+        }
+        #reading table:has(thead),
+        #reading table:has(thead) :is(tbody, tr, td) {
+          display: block;
+          width: 100%;
+        }
+        #reading table:has(thead) tr {
+          margin-bottom: 1em;
+        }
+        #reading table:has(thead) td + td {
+          border-top: 0;
+        }
+        #reading table:has(thead) td:before {
+          content: attr(data-column);
+          display: block;
+          color: var(--ink);
+          font-weight: 620;
+        }
+        #reading thead {
+          clip-path: inset(50%);
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (min-width: 961px) {
+        body:has(.drill:not([hidden])) {
+          grid-template-rows: 3.65rem 1fr 3.65rem;
+        }
+        .drill {
+          width: min(80rem, 91vw);
+        }
+        .drill .crumb {
+          margin-bottom: 0.65rem;
+        }
+        .drill .caption {
+          max-width: 58rem;
+          margin-top: 1rem;
+          min-height: 4.5em;
+        }
+        .pane {
+          width: 100%;
+          font-size: 1.39rem;
+        }
+        .workspace {
+          min-height: calc(61svh - 3.9rem);
+        }
+        .titlebar {
+          font-size: 1.22rem;
+          padding: 1rem 1.65rem;
+        }
+        .titlebar span {
+          font-size: 1.1rem;
+        }
+        .titlebar small {
+          font-size: 1rem;
+        }
+        .workspace h3 {
+          font-size: 1.87rem;
+        }
+        .workspace aside,
+        .workspace small,
+        .workspace .chip,
+        .tabs,
+        .entry span,
+        .ticket .rowline,
+        .filename,
+        .filepath,
+        .statusbar,
+        .comment,
+        .diffbox > strong {
+          font-size: 1.13rem;
+        }
+        .compare code,
+        .query,
+        .ticket,
+        .line,
+        .shell,
+        .bubble {
+          font-size: 1.3rem;
+        }
+        .document,
+        .shell,
+        .thread {
+          padding: 2.1rem 2.7rem;
+        }
+        .document {
+          gap: 1.15rem;
+        }
+        .entry,
+        .testrow {
+          padding: 1.05rem 1.25rem;
+        }
+        .line {
+          padding: 0.63rem 1rem;
+        }
+        .formbody {
+          width: min(34rem, 80%);
+        }
+        .shell .output {
+          margin-bottom: 1.55rem;
+        }
+        .shell {
+          line-height: 1.77;
+        }
+        .titlebar i {
+          margin-right: 3rem;
+        }
+        .editor .line {
+          gap: 1.5rem;
+        }
+        .pointer b,
+        .comment b {
+          font-size: 1rem;
+        }
+        .kanban {
+          gap: 1.3rem;
+        }
+      }
+      @media (min-width: 961px) and (max-height: 800px) {
+        .drill .caption {
+          min-height: 0;
+          font-size: 1.24rem;
+        }
+        .document {
+          gap: 0.82rem;
+        }
+        .entry,
+        .testrow {
+          padding-block: 0.73rem;
+        }
+        .line {
+          padding-block: 0.4rem;
+        }
+        .shell {
+          line-height: 1.55;
+        }
+        .shell .output {
+          margin-bottom: 1rem;
+        }
+        .workspace {
+          min-height: calc(58svh - 3.9rem);
+        }
+      }
+
+      .viewport {
+        position: relative;
+        width: min(60rem, 100%);
+        isolation: isolate;
+      }
+      @media (min-width: 961px) {
+        .viewport {
+          width: 100%;
+        }
+      }
+      .outgoing {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        translate: 0 -50%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .bridge {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: grid;
+        place-items: start center;
+        padding-top: 4%;
+      }
+      .track {
+        width: 84%;
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 0.65rem;
+        font-size: 1.32rem;
+      }
+      .wire {
+        display: grid;
+        place-items: center;
+        position: relative;
+        isolation: isolate;
+      }
+      .wire:before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--ink), var(--violet), var(--aqua));
+      }
+      .wire:after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        right: 0;
+        width: 0.55rem;
+        height: 0.55rem;
+        border: solid var(--aqua);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+      }
+      .wire span {
+        max-width: 80%;
+        color: var(--sky);
+        background: var(--violet);
+        box-shadow: 0 0.5rem 1.6rem var(--shadow);
+        font: 600 1.1rem var(--mono);
+        border-radius: 1.8rem;
+        padding: 0.7em 1.05em;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 720px) {
+        .bridge {
+          padding: 0;
+          align-items: center;
+        }
+        .track {
+          width: 100%;
+          grid-template-columns: 1fr 1.9fr 1fr;
+          gap: 0.1rem;
+          font-size: 0.96rem;
+        }
+        .wire span {
+          font-size: 0.88rem;
+          padding: 0.39em 0.55em;
+        }
+      }
+
+      @media (max-width: 960px) {
+        .titlebar small {
+          font-size: 0.86rem;
+          letter-spacing: 0.015em;
+        }
+        .pointer b {
+          font-size: 0.9rem;
+        }
+        .line > span {
+          font-size: max(12px, 0.93em);
+        }
+        .titlebar span {
+          font-size: 0.9rem;
+        }
+        .workspace small,
+        .chip {
+          font-size: 0.88rem;
+        }
+      }
+    
+      .wire span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46%;
+      }
+      @media (max-width: 960px) {
+        .wire span {
+          max-width: 56%;
+        }
+      }
+      @media (max-width: 720px) {
+        .wire span {
+          max-width: 64%;
+        }
+        #sample {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .titlebar strong,
+        .titlebar small {
+          white-space: nowrap;
+          flex: none;
+        }
+        .titlebar {
+          gap: 0.6rem;
+        }
+        .titlebar span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        h1 {
+          font-size: min(6.4rem, 7.4vw);
+          margin-left: auto;
+          margin-right: auto;
+        }
+      }
+      @media (min-width: 721px) and (max-width: 1100px) {
+        h1 {
+          font-size: min(6.4rem, 9.2vw);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="contents" aria-haspopup="dialog" aria-label="Índice">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h13M3 18h16" /></svg
+        ><span>Índice</span>
+      </button>
+      <span id="sample"></span>
+      <div class="tools">
+        <button id="details" hidden aria-haspopup="dialog" aria-controls="reader">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 6c-3-2-7-2-10-1v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14" /></svg
+          >Detalle</button
+        ><button id="theme" aria-label="Cambiar tema" title="Cambiar tema">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path fill="currentColor" stroke="none" d="M12 4a8 8 0 0 1 0 16Z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="opening">
+        <div class="hero" aria-hidden="true">
+          <svg viewBox="0 0 1000 240" class="rings">
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="278"
+              ry="30"
+              transform="rotate(-10.00 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.36"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="296"
+              ry="33"
+              transform="rotate(-9.05 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.33"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="314"
+              ry="36"
+              transform="rotate(-8.10 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.30"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="332"
+              ry="39"
+              transform="rotate(-7.15 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.27"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="350"
+              ry="42"
+              transform="rotate(-6.20 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.24"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="368"
+              ry="45"
+              transform="rotate(-5.25 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.21"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="386"
+              ry="48"
+              transform="rotate(-4.30 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.18"
+            />
+            <ellipse
+              cx="500"
+              cy="120"
+              rx="404"
+              ry="51"
+              transform="rotate(-3.35 500 120)"
+              stroke="currentColor"
+              fill="none"
+              stroke-width=".9"
+              opacity="0.15"
+            />
+            <circle cx="208" cy="167" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="808" cy="97" r="4" fill="currentColor" opacity=".8" />
+            <circle cx="343" cy="46" r="3" fill="currentColor" opacity=".8" />
+            <circle cx="664" cy="206" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="726" cy="44" r="2" fill="currentColor" opacity=".8" />
+            <circle cx="266" cy="97" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="136" cy="136" r="1.5" fill="currentColor" opacity=".8" />
+            <circle cx="578" cy="38" r="2" fill="currentColor" opacity=".8" />
+          </svg>
+          <svg class="key" viewBox="0 0 220 210">
+            <defs>
+              <linearGradient id="cap" x1=".08" y1="0" x2=".92" y2="1">
+                <stop stop-color="#f6f5ff" />
+                <stop offset=".48" stop-color="#b2afff" />
+                <stop offset="1" stop-color="#8274f6" />
+              </linearGradient>
+              <linearGradient id="base" x1="0" y1=".4" x2="1" y2=".7">
+                <stop stop-color="#6057bb" />
+                <stop offset=".12" stop-color="#9185ff" />
+                <stop offset=".64" stop-color="#5848be" />
+                <stop offset=".92" stop-color="#887dff" />
+                <stop offset="1" stop-color="#473395" />
+              </linearGradient>
+              <linearGradient id="shine" x1=".2" y1="0" x2=".6" y2="1">
+                <stop stop-color="#fff" />
+                <stop offset="1" stop-color="#d0cdff" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-12 110 105)">
+              <path
+                d="M38 53Q40 29 64 29H156Q180 29 182 53L192 151Q195 184 163 184H57Q25 184 28 151Z"
+                fill="url(#base)"
+                stroke="#9894ff"
+                stroke-width="2"
+              />
+              <rect
+                x="38"
+                y="23"
+                width="144"
+                height="135"
+                rx="29"
+                fill="url(#cap)"
+                stroke="url(#shine)"
+                stroke-width="3"
+              />
+              <rect
+                x="44"
+                y="29"
+                width="132"
+                height="123"
+                rx="24"
+                fill="none"
+                stroke="white"
+                opacity=".45"
+              />
+              <path d="M78 132l46-76h18l-46 76Z" fill="#ded8ff" />
+              <path d="M78 129l46-76h18l-46 76Z" fill="#443793" />
+              <path
+                d="M71 169h78"
+                stroke="#bcbbff"
+                stroke-linecap="round"
+                opacity=".48"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+        <h1>/shift-left-<span>testing</span></h1>
+        <p>El agente refina historias del backlog antes del sprint y deja criterios, plan y preguntas listos.</p>
+        <div class="chat">
+          <div class="mode" role="group" aria-label="Forma de invocar">
+            <button id="m-exp" aria-pressed="true">Explícita</button>
+            <button id="m-imp" aria-pressed="false">Implícita</button>
+          </div>
+          <div id="typed" aria-live="polite"></div>
+          <p id="via" hidden></p>
+          <div class="bar">
+            <span id="example">Ejemplo · Claude Code</span
+            ><button id="demo" aria-label="Ver cómo se invoca">
+              <svg viewBox="0 0 30 30" aria-hidden="true">
+                <circle cx="15" cy="15" r="15" fill="currentColor" />
+                <path
+                  d="M15 22V8m-6 6 6-6 6 6"
+                  stroke="var(--sky)"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="logos" role="group" aria-label="Ejemplo por agente">
+          <button aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="#d97757">
+              <path
+                d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+              />
+            </svg>
+            <span>Claude Code</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <metadata>
+                Codex icon from LobeHub Icons. MIT License Copyright (c) 2023 LobeHub Permission is
+                hereby granted, free of charge, to any person obtaining a copy of this software and
+                associated documentation files (the "Software"), to deal in the Software without
+                restriction, including without limitation the rights to use, copy, modify, merge,
+                publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+                persons to whom the Software is furnished to do so, subject to the following
+                conditions: The above copyright notice and this permission notice shall be included
+                in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS
+                IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+                THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR
+                ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+                OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                OTHER DEALINGS IN THE SOFTWARE.
+              </metadata>
+              <path
+                d="M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z"
+                fill="#fff"
+              ></path>
+              <path
+                d="M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z"
+                fill="url(#lobe-icons-codex-_R_0_)"
+              ></path>
+              <defs>
+                <linearGradient
+                  gradientUnits="userSpaceOnUse"
+                  id="lobe-icons-codex-_R_0_"
+                  x1="12"
+                  x2="12"
+                  y1="3"
+                  y2="21"
+                >
+                  <stop stop-color="#B1A7FF"></stop>
+                  <stop offset=".5" stop-color="#7A9DFF"></stop>
+                  <stop offset="1" stop-color="#3941FF"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span>Codex</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#131010"></rect>
+              <path d="M320 224V352H192V224H320Z" fill="#5A5858"></path>
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M384 416H128V96H384V416ZM320 160H192V352H320V160Z"
+                fill="white"
+              ></path>
+            </svg>
+            <span>OpenCode</span>
+          </button>
+          <button aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 560 560" fill="currentColor">
+              <path d="M420 280H280V140H0V0H420V280Z" />
+              <path d="M560 560H420V280H560V560Z" />
+              <path d="M140 560H0V140H140V280H280V420H140V560Z" />
+            </svg>
+            <span>Pi</span>
+          </button>
+        </div>
+      </section>
+      <section hidden class="origin">
+        <div class="eyebrow">Invocación</div>
+        <h2>Quién activa <span>la skill?</span></h2>
+        <div class="routes">
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="11" r="7" />
+              <path d="M5 32v-4q0-7 13-7t13 7v4" /></svg
+            >Persona
+          </div>
+          <div class="source">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 12v6M6 25v-7h24v7" />
+              <rect x="13" y="2" width="10" height="10" rx="2" />
+              <rect x="2" y="25" width="8" height="8" rx="2" />
+              <rect x="26" y="25" width="8" height="8" rx="2" /></svg
+            >/agentic-qa-onboard
+          </div>
+          <svg class="fork" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M150 0C150 65 300 35 300 100" />
+            <path pathLength="1" d="M450 0C450 65 300 35 300 100" />
+          </svg>
+          <strong>/shift-left-testing</strong>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section hidden class="folder">
+        <div class="eyebrow path">.agents/skills/shift-left-testing/</div>
+        <h2>Qué hay <span>en la carpeta?</span></h2>
+        <div class="tree">
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >shift-left-testing/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4" /></svg
+            >SKILL.md
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >references/<button id="browse" aria-haspopup="dialog">Ver archivos ↗</button>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path d="M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z" /></svg
+            >evals/
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M8 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M16 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3"
+              /></svg
+            >evals.json
+          </div>
+        </div>
+        <p class="caption"></p>
+      </section>
+      <section id="stage" hidden></section>
+      <section hidden class="quiz" id="quiz">
+        <div id="quizCrumb"></div>
+        <div id="quizBody">
+          <div class="eyebrow" id="quizTitle"></div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <div id="choices"></div>
+          <p class="caption" id="why" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <button id="back" aria-label="Anterior">←</button>
+      <div
+        id="meter"
+        role="progressbar"
+        aria-label="Diapositivas"
+        aria-valuemin="1"
+        aria-valuemax="36"
+      ></div>
+      <button id="next">Siguiente <span>→</span></button>
+    </footer>
+    <div id="announce" class="sr" aria-live="polite"></div>
+    <dialog aria-labelledby="toc">
+      <div class="bar">
+        <h3 id="toc">Índice · 36 diapositivas</h3>
+        <button id="close" aria-label="Cerrar">×</button>
+      </div>
+      <div id="links"></div>
+    </dialog>
+    <dialog id="files" aria-labelledby="filetitle">
+      <div class="bar">
+        <h3 id="filetitle">references/</h3>
+        <button id="dismiss" aria-label="Cerrar">×</button>
+      </div>
+      <p>El agente abre la guía que necesita en cada paso.</p>
+      <ul>
+        <li>ai-effort-checklist.md<span>Cómo se calcula el AI Effort</span></li>
+        <li>atp-outline-template.md<span>Esqueleto del plan de aceptación</span></li>
+        <li>backlog-selection.md<span>Filtro, veto y puntaje de riesgo</span></li>
+        <li>handoff-protocol.md<span>Cambios en Jira e informe del lote</span></li>
+        <li>refinement-playbook.md<span>Guía del subagente de refinamiento</span></li>
+        <li>refinement-questions.md<span>Preguntas para PO y Dev por tipo de criterio</span></li>
+      </ul>
+    </dialog>
+    <dialog id="reader" aria-labelledby="refTitle" closedby="any">
+      <form method="dialog" class="refHead">
+        <h2 id="refTitle"></h2>
+        <button autofocus>Cerrar ×</button>
+      </form>
+      <div class="refSelect">
+        <button id="beforeRef" aria-label="Tema anterior">←</button
+        ><select id="topic" aria-label="Tema de referencia"></select
+        ><button id="afterRef" aria-label="Tema siguiente">→</button>
+      </div>
+      <div id="reading" tabindex="0" role="region" aria-labelledby="refTitle"></div>
+    </dialog>
+    <template id="doc1" data-phase="0" data-doc="1" data-label="Portada">
+<div>
+    <p class="ref-eyebrow">AGENTIC QA · WORKFLOW SKILL · SHIFT-LEFT</p>
+    <p>QA pre-sprint sobre un lote de Stories del backlog: refina los Acceptance Criteria, saca a la luz gaps y ambigüedades, y deja redactado el ATP real de cada Story en madurez outline. Los defectos se <b>previenen en los requisitos</b>, antes de que alguien escriba una línea de la feature.</p>
+    <div>
+      <span class="ref-chip">Shift-Left (históricamente Stage 0) · Pre-sprint</span>
+      <span class="ref-chip">Batch de 1-12 Stories</span>
+      <span class="ref-chip">Sin ejecución: la feature no existe</span>
+      <span class="ref-chip">Jira es canónico</span>
+    </div>
+  </div>
+  <div class="ref-notes">Bienvenidos. Este deck recorre el workflow real del skill /shift-left-testing paso a paso: qué entra, qué hace la IA, qué gates esperan tu aprobación y qué artefactos salen. Regla de oro: corregir un defecto en los requisitos cuesta 1; en desarrollo, 10; en producción, 100.</div>
+    </template>
+    <template id="doc2" data-phase="0" data-doc="2" data-label="Mapa del workflow">
+<p class="ref-kicker">el mapa completo: índice mental del deck</p>
+  <h3 class="ref-h2 ref-md">Un pipeline, tres fases <span class="ref-grad">+ gates humanos</span></h3>
+    <div class="ref-card"><h4>! · Preflight Gate</h4><p class="ref-small">Readiness de tooling + contexto: los mapas tienen que estar <b>generados</b>, no solo presentes. <b>Args-as-answers</b> · <b>probe, don't assume</b>. Un solo checklist de gaps; RED bloqueante → STOP.</p><p class="ref-small"><span class="ref-chip">RED → arregla .env + reinicia</span><span class="ref-chip">placeholder → project-context</span></p></div>
+    <div class="ref-card"><h4>0 · Session Init</h4><p class="ref-small">Resume check · modalidad TMS A/B · carga <b>/acli</b> · verifica <b>contexto</b> · resuelve candidatos · crea <b>.session/&lt;batch-id&gt;/</b></p><p class="ref-small"><span class="ref-chip">falta contexto → STOP + handoff</span></p></div>
+    <div class="ref-card"><h4>1 · Selection</h4><p class="ref-small">Sync-read por candidato → filtro de tipo → frescura de label → <b>veto</b> → <b>risk score</b> → tabla ranqueada · tras el OK, subtask <b>[QA] Shift-Left Review</b> por Story</p><p class="ref-small"><span class="ref-chip">GATE · OK del usuario</span><span class="ref-chip">no-Story → rechazo en voz alta</span></p></div>
+    <div class="ref-card"><h4>2 · Refinement ×N</h4><p class="ref-small">1 subagente por Story, <b>SECUENCIAL</b> · playbook en alcance outline → buffer <b>shift-left-refinement.md</b> + resumen por Story</p><p class="ref-small"><span class="ref-chip">GATE · OK por Story</span><span class="ref-chip">fleet opcional: 1 worker/Story</span></p></div>
+    <div class="ref-card"><h4>3 · Handoff ×N</h4><p class="ref-small">Mutaciones Jira por Story · labels · qa_assignee · AI Effort · transición <b>Backlog → Shift-Left QA → Ready For Dev</b> y STOP · <b>light stage verifier</b></p><p class="ref-small"><span class="ref-chip">campo ausente → comment fallback</span><span class="ref-chip">subtask → Close vía complete</span></p></div>
+    <div class="ref-card"><h4>✓ · Batch report</h4><p class="ref-small">Agrega preguntas PO/Dev (dedupe) → <b>batch-report.md</b> → comment en el epic padre si comparten uno · archiva la sesión · <b>session footer</b> en el chat</p><p class="ref-small"><span class="ref-chip">→ /sprint-testing · cortocircuito</span></p></div>
+  <p class="ref-small ref-dim"><span class="ref-chip">GATE</span> espera aprobación humana &nbsp;·&nbsp; <span class="ref-chip">caja punteada</span> fallback / camino adyacente &nbsp;·&nbsp; <span class="ref-chip">→</span> handoff a otra skill</p>
+  <div><h4>El contrato agéntico de Shift-Left</h4><p>El <b>agente</b> reescribe los ACs como Given/When/Then con datos concretos, saca a la luz gaps y ambigüedades, redacta el ATP pre-sprint en el campo de la Story, asigna el AI Effort (Low, Medium o High) y aplica el Test-Design Checklist. La <b>persona</b> firma el lote de Stories candidatas y el resumen por Story, y nunca deja pasar una Story a <span class="ref-mono">Ready For Dev</span> sin eso. <b>Evidencia que sobrevive</b>: los ACs reescritos, los gaps como preguntas abiertas a PO/Dev, la label fechada y la subtask de revisión. Autonomía CSA <b>2</b> y <b>sin verificador separado</b>: el PO o el dev que refina la Story es el revisor natural.</p></div>
+  <div class="ref-notes">Memoriza esta columna: Preflight → Init → Selection → Refinement → Handoff → Batch report. Cada fila es una sección del deck; al final vienen el verificador de cierre, el session footer y el fleet opcional. A la derecha viven los caminos adyacentes: gates de aprobación, fallbacks y handoffs hacia otras skills.</div>
+    </template>
+    <template id="doc3" data-phase="0" data-doc="3" data-label="Preflight Gate">
+<p class="ref-kicker">antes de la Phase 0: readiness gate</p>
+  <h3 class="ref-h2 ref-md">Preflight: <span class="ref-grad">probar, no asumir</span></h3>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card ref-card-accent"><h4>Ley 1 · Args-as-answers</h4><p class="ref-small">Lo que el usuario ya dijo (los IDs de Story, la modalidad, "groom the backlog") cuenta como respuesta dada. Solo se preguntan los gaps reales, todos juntos, en UN checklist.</p></div>
+    <div class="ref-card ref-card-accent"><h4>Ley 2 · Probe, don't assume</h4><p class="ref-small">Cada capacidad se verifica con un probe real. Un RED bloqueante detiene la sesión: la skill nombra la env var exacta, apunta a <code>.env</code> y pide reiniciar la sesión del agente.</p></div>
+  </div>
+  <table class="ref-tt ref-sm ref-mt-m">
+    <thead><tr><th>Capacidad</th><th>Necesidad</th><th>Probe / por qué</th></tr></thead>
+    <tbody>
+      <tr><td><b>/acli</b> (issue tracker)</td><td>REQUIRED</td><td><code>bun run jira:check</code>: todo el output del refinamiento aterriza en Jira</td></tr>
+      <tr><td><b>Modalidad TMS resuelta</b></td><td>REQUIRED</td><td>A: Xray · B: Jira-native. Se persiste para <code>/sprint-testing</code>; el ATP pre-sprint vive en el campo en AMBAS</td></tr>
+      <tr><td><b>/xray-cli</b> + creds <code>XRAY_*</code></td><td>N/A</td><td>No se usa pre-sprint: el ATP es field-first y el Test Plan item lo crea <code>/sprint-testing</code> Planning desde el campo</td></tr>
+      <tr><td><b>Mapas de negocio + MTP</b></td><td>REQUIRED</td><td><code>business-data-context</code>, <code>business-api-context</code> y <code>business-e2e-context</code> existen Y están generados: <code>bun run context:map &lt;slug&gt; --list</code> lista secciones, sin aviso de placeholder. Más <code>master-test-plan.md</code>. Falta la skill → <code>bun sync</code> · placeholder → el modo de <code>project-context</code> · falta el MTP → <code>bun run context:hydrate</code> (y si el Epic no tiene plan, modo <code>test-plan</code>)</td></tr>
+      <tr><td><b>Lista de candidatos</b></td><td>REQUIRED</td><td>IDs explícitos o JQL de backlog, tamaño confirmado con el usuario</td></tr>
+    </tbody>
+  </table>
+  <div class="ref-callout"><h4>Gate ligero por diseño</h4><p>Shift-left nunca ejecuta contra un sistema vivo: env de la app, credenciales de test-user, DBHub, OpenAPI, Playwright y resend son N/A aquí. La viabilidad se establece LEYENDO código, APIs y schema, jamás corriendo la app.</p></div>
+  <div class="ref-notes">El preflight corre antes que todo, incluso antes del resume check. Sus dos leyes evitan los dos fallos clásicos: interrogar al usuario por cosas que ya dijo, y asumir que una CLI está autenticada sin probarla. Y un mapa placeholder pasa un chequeo de "el archivo existe" sin traer nada: por eso el probe es --list.</div>
+    </template>
+    <template id="doc4" data-phase="0" data-doc="4" data-label="Phase 0 · Session Init">
+<p class="ref-kicker">phase 0: session resume check + init</p>
+  <h3 class="ref-h2 ref-md">Phase 0 · Arrancar <span class="ref-grad">o retomar</span> la sesión</h3>
+  <div class="ref-grid ref-g2">
+    <ul>
+      <li><b>0.0 Resume check.</b> Existe <code>progress.md</code> del batch? → <b>retomar</b> sin preguntar y decirlo en el reporte. Restart o abort solo si te lo dicen; restart archiva lo anterior como <code>-aborted</code>.</li>
+      <li><b>0.1 Modalidad TMS.</b> El mismo probe automático de <code>test-documentation</code> §Phase 0 (A: Xray · B: Jira-native); solo pregunta si fallan los chequeos. Se persiste en <code>plan.md</code> §Inputs.</li>
+      <li><b>0.2 Tool skills.</b> <code>/acli</code> siempre (escrituras + búsqueda trivial). Lecturas de detalle → <code>bun run jira:sync-issues</code>, nunca <code>acli view</code>.</li>
+      <li><b>0.3 Contexto generado.</b> <code>bun run context:map &lt;slug&gt; --list</code> por cada mapa de negocio + el master test plan. Que el archivo exista no alcanza: un placeholder pasa ese chequeo vacío. Aviso de placeholder o plan ausente → STOP → <b>/project-discovery</b> o el modo de <code>project-context</code>. El glosario <code>business-domain-context</code> se lee igual, pero no frena: un placeholder solo significa que no hay glosario todavía y se refina con las palabras de la Story.</li>
+      <li><b>0.4 Candidatos.</b> IDs explícitos (DEMO-100,101,102) o JQL de backlog. Sweet spot 1-12; &gt;12 se divide en sesiones.</li>
+      <li><b>0.5 Carpeta de sesión</b> + <code>plan.md</code> (Goal · Inputs · fases · riesgos) + primer entry en <code>progress.md</code>.</li>
+    </ul>
+    <p class="ref-lbl">estado de sesión: dónde vive cada cosa</p><pre><span class="ref-fn">.session/shift-left-testing/2026-07-06-payments/</span>
+├─ plan.md          # canónico: modalidad + candidatos + fases
+├─ progress.md      # append-only, 1 entry por fase → resume
+├─ candidates.md    # output de Phase 1
+└─ batch-report.md  # output de Phase 3
+# buffer [LOCAL] por Story (gitignored, desechable
+# una vez que Phase 3 lo publica en el campo ATP):
+<span class="ref-fn">.context/PBI/epics/EPIC-&lt;KEY&gt;-&lt;slug&gt;/stories/</span>
+<span class="ref-fn">  STORY-&lt;KEY&gt;-&lt;slug&gt;/</span>shift-left-refinement.md
+# al cerrar: mv → .session/.archive/&lt;fecha&gt;-...-&lt;batch-id&gt;/</pre>
+  </div>
+  <div class="ref-notes">La sesión es resumible por diseño: plan.md es el registro canónico de decisiones y progress.md permite retomar a mitad de lote sin repetir Stories ya refinadas. El descriptor kebab-case permite dos sesiones el mismo día.</div>
+    </template>
+    <template id="doc5" data-phase="0" data-doc="5" data-label="Cómo invocarlo">
+<p class="ref-kicker">cómo invocar · cada host</p>
+<h3 class="ref-h2 ref-md">Dispara la skill <span class="ref-grad">por su nombre o por su descripción</span></h3>
+<p class="ref-lbl">invocación · cada host</p>
+<pre># Explícita en Claude Code y OpenCode: slash + la lista de Stories como args
+> /shift-left-testing DEMO-101,102,103
+# Explícita en Codex: signo de pesos
+> $shift-left-testing DEMO-101,102,103
+# Explícita en Pi: slash de skill
+> /skill:shift-left-testing DEMO-101,102,103
+# Implícita: sin nombrar la skill, el agente la elige por su descripción
+> groom the backlog</pre>
+<p class="ref-small ref-mt-m">Sin modos: la skill no tiene <code>## Mode routing</code> ni modo single-issue. Los args son la lista de Stories; para una urgente, una lista de largo 1. Sin IDs, arma la JQL de backlog.</p>
+<p class="ref-small">La descripción de la skill (refinar ACs de un lote del backlog antes del sprint) es lo que el agente compara con el pedido. No hay <code>disable-model-invocation</code>, así que la invocación implícita está habilitada. <code>/agentic-qa-onboard</code> deriva aquí el refinamiento pre-sprint.</p>
+    </template>
+    <template id="doc6" data-phase="1" data-doc="6" data-label="Phase 1 · Selection">
+<p class="ref-kicker">phase 1: selection · el embudo de triage</p>
+  <h3 class="ref-h2 ref-md">Selection: leer bien, <span class="ref-grad">filtrar en voz alta</span></h3>
+  <p class="ref-lbl">lectura de detalle: regla reads-vs-writes</p><pre>$ bun run jira:sync-issues get DEMO-100 --include-comments   # 1 Story: ACs + custom fields + comments
+$ bun run jira:sync-issues jql "project = DEMO AND issueType = Story AND status in (Backlog, ...)"
+# NUNCA `acli view` para custom fields: devuelve null. `acli search` solo para la lista trivial.</pre>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card"><h4>1 · Filtro de tipo</h4><p>Solo Stories. Bug / Spike / Sub-task / Tech-debt → rechazo CON motivo de una línea, nunca en silencio.</p></div>
+    <div class="ref-card"><h4>2 · Frescura de label</h4><p>Ya <code>shift-left-reviewed</code> y una label fechada de &lt;30 días? Se muestra aparte: el usuario decide skip o refresh.</p></div>
+    <div class="ref-card"><h4>3 · Tabla de veto</h4><p>Money / auth / data-integrity / integración / state machine → FORZAR FULL. CSS puro / copy / docs → SKIP.</p></div>
+    <div class="ref-card"><h4>4 · Risk score</h4><p>Solo sin veto. Feature nueva +3 · datos dinámicos +3 · AC-light +2 · esfuerzo +2 · &gt;5 comentarios +1…</p></div>
+  </div>
+  <div class="ref-callout"><h4>5 · Escaneo de viabilidad de datos (solo HIGH)</h4><p>Lectura de los mapas de datos y API (<code>bun run context:map</code>) y del <code>master-test-plan</code>, sin queries ni API calls. Si el modelo de datos no soporta los ACs → flag <code>DATA-FEASIBILITY-RISK</code> (suave: no bloquea, se vuelve pregunta crítica al PO).</p></div>
+  <div class="ref-notes">El embudo va en orden estricto: tipo antes que label, label antes que veto, veto antes que score. El rechazo ruidoso ES valor: a menudo revela que el tablero está mal etiquetado. La frescura sale de la label fechada, nunca del timestamp updated de la issue (cualquier comentario lo resetea).</div>
+    </template>
+    <template id="doc7" data-phase="1" data-doc="7" data-label="Veto y gate">
+<p class="ref-kicker">phase 1: el veto vence al score · gate de candidatos</p>
+  <h3 class="ref-h2 ref-md">El juicio anula la aritmética, <span class="ref-grad">y tú apruebas el set</span></h3>
+  <div class="ref-grid ref-g2">
+    <div>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead><tr><th>Score</th><th>Nivel</th><th>Profundidad de refinamiento</th></tr></thead>
+        <tbody>
+          <tr><td><b>0-3</b></td><td>LOW</td><td>SKIP: PO/Dev escriben los ACs sin QA</td></tr>
+          <tr><td><b>4-7</b></td><td>MEDIUM</td><td>Refinamiento estándar (Fases 1-3 + outlines)</td></tr>
+          <tr><td><b>8+</b></td><td>HIGH</td><td>Extendido: más caza de ambigüedades y edge cases; set de preguntas ampliado</td></tr>
+        </tbody>
+      </table>
+      <div class="ref-callout"><h4>El score es orientativo</h4><p>El usuario puede rescatar una LOW si huele complejidad oculta. Y el VETO cortocircuita: una Story de refunds es refinamiento obligatorio aunque puntúe 2; un retoque de CSS es skip aunque toque cinco archivos.</p></div>
+    </div>
+    <div class="ref-card">
+      <h4>GATE: presenta la tabla y ESPERA el OK</h4>
+      <p class="ref-small ref-mt-s">Phase 1 termina con una tabla ranqueada: <b>Accepted</b> (riesgo · score · veto override · data-feasibility), <b>Rejected</b> (no-Story, con motivo), <b>Skipped</b> (LOW), <b>Already Reviewed</b> (skip/refresh?), orden recomendado y preguntas abiertas.</p>
+      <p class="ref-small ref-mt-s"><b>No se refina nada</b> hasta que el humano confirme el set. Puede vetar Stories, rescatar LOWs o cambiar el orden. La lista aceptada final se persiste en <code>progress.md</code>, dentro del entry de Phase 1.</p>
+      <p class="ref-small ref-mt-s"><b>Tras el OK</b>, por cada Story aceptada: find-or-create de la subtask <code>[QA] Shift-Left Review</code> con <b>assignee = self</b> desde el create. Nace en <code>{{jira.status.subtask.active}}</code> (status <code>ACTIVE</code>) y ahí queda hasta Phase 3; si ya existía cerrada, se reabre con <code>reactive</code>. Sin work type subtask en el catálogo → skip con warning, nunca bloquea.</p>
+      <p class="ref-small ref-mt-s"><b>Opcional, con una persona al teclado</b>: si la lectura de las Stories ya muestra gaps que no piden leer código (un AC sin camino de fallo, un término sin definir, un número sin unidad), se juntan y deduplican y se llama a la skill <code>to-questionnaire</code> para armar <b>un</b> cuestionario para el PO. Se escribe en <code>.session/shift-left-testing/&lt;batch-id&gt;/</code>; así las respuestas pueden llegar mientras se refina el lote.</p>
+    </div>
+  </div>
+  <div class="ref-notes">La selección es una propuesta y el humano decide. Este gate mantiene al humano dirigiendo el lote, con el mismo patrón que el Story Explanation gate de sprint-testing. La subtask hace visible en el tablero el trabajo pre-sprint de QA y después recibe las anotaciones largas, para que la Story quede limpia.</div>
+    </template>
+    <template id="doc8" data-phase="2" data-doc="8" data-label="Alcance outline">
+<p class="ref-kicker">phase 2: refinement · un subagente por story, secuencial</p>
+  <h3 class="ref-h2 ref-md">Refinement: el playbook, en <span class="ref-grad">alcance outline</span></h3>
+  <p class="ref-small">Reuso deliberado: la mayor parte de la lógica vive en <code>sprint-testing/references/acceptance-test-planning.md</code> §Fases 1-3; el subagente la cita y aplica el <b>delta shift-left</b>. Secuencial por diseño: presentas cada resumen al usuario antes de despachar la siguiente Story.</p>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card ref-card-accent">
+      <h3>Corre (alcance outline)</h3>
+      <ul>
+        <li><b>Fase 1 · Critical Analysis</b>: contexto negocio + técnico; lecturas de código LIGERAS (es viable?), sin reproducción</li>
+        <li><b>Fase 2 · Story Quality Analysis</b>: el corazón (siguiente slide)</li>
+        <li><b>Fase 3 · Refined ACs</b>: Given/When/Then con datos específicos</li>
+        <li><b>Fase 4 · outlines</b>: solo NOMBRES + conteo de cobertura (alimenta el AI Effort y la decisión de partir)</li>
+        <li><b>Fase 5 · edge cases</b>: solo nombres + criticidad</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Difiere o prohíbe</h3>
+      <ul>
+        <li>Tablas de parametrización, test-data JSON, recetas Faker → in-sprint (<code>/sprint-testing</code>)</li>
+        <li>Creación de TCs → <code>/sprint-testing</code> o Documentation (<code>/test-documentation</code>), según la modalidad</li>
+        <li>Mutaciones Jira → las hace Phase 3, nunca el subagente</li>
+        <li>Ejecución: smoke, queries DB, API calls → NADA corre</li>
+        <li>Git: sin branch ni commit, Jira es canónico</li>
+        <li>Carpeta <code>evidence/</code>: no hay nada que capturar</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-notes">La disciplina outline separa shift-left del diseño de tests ejecutable: títulos de outline y conteo de cobertura, nunca los datos. El ATP que se escribe ya es el real, en madurez outline. Generar recetas de Faker ahora sería trabajo desperdiciado que se rehace in-sprint.</div>
+    </template>
+    <template id="doc9" data-phase="2" data-doc="9" data-label="El corazón">
+<p class="ref-kicker">phase 2: story quality analysis + doctrina de diseño</p>
+  <h3 class="ref-h2 ref-md">El corazón: <span class="ref-grad">lo que la Story calla</span></h3>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card ref-card-accent">
+      <h4>Qué cazas (Fase 2 del playbook)</h4>
+      <ul>
+        <li><b>Ambigüedades</b>: ubicación + pregunta a PO/Dev + impacto en testing + aclaración sugerida</li>
+        <li><b>Gaps</b>: AC / regla de negocio faltante, por qué es crítico, riesgo si se omite</li>
+        <li><b>Edge cases no escritos</b>: escenario + comportamiento probable + criticidad</li>
+        <li><b>Contradicciones</b>: "la descripción dice X pero el AC3 dice Y", explícito</li>
+        <li><b>Testeabilidad</b>: Yes / Partial / No, listando cada AC vago o dependencia no aislable</li>
+      </ul>
+      <p class="ref-small ref-mt-s">Toolkit: <code>refinement-questions.md</code>, catálogo por arquetipo (auth, money, search, state machine, integración, RBAC).</p>
+    </div>
+    <div class="ref-card ref-card-accent">
+      <h4>Doctrina de diseño (vinculante)</h4>
+      <ul>
+        <li><b>Los ACs son el PISO</b>: el refinamiento empuja más allá del happy path</li>
+        <li><b>1:N por defecto</b>: un AC no trivial implica varios outlines; colapsar a 1 exige justificación escrita "trivially atomic"</li>
+        <li><b>Técnica por gatillo</b>: rangos → BVA · estados → State-Transition · condiciones que interactúan → Decision Table · 3+ factores → Pairwise</li>
+        <li><b>Todo escenario inferido</b> lleva el marcador <code>NEEDS PO/DEV CONFIRMATION</code>, textual, hasta Jira</li>
+        <li><b>Una Story limpia es resultado válido</b>: cero preguntas forzadas; relleno y sub-derivación son AMBOS fallos</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-notes">Aquí es donde el shift-left crea valor: el PO todavía puede actuar. Cada ambigüedad cazada es un defecto de producción borrado antes de nacer, y cada gap es también un outline que falta.</div>
+    </template>
+    <template id="doc10" data-phase="2" data-doc="10" data-label="Buffer y gate">
+<p class="ref-kicker">phase 2: el buffer de staging + gate por story</p>
+  <h3 class="ref-h2 ref-md">shift-left-refinement.md <span class="ref-grad">y tu OK por Story</span></h3>
+  <div class="ref-grid ref-g2">
+    <p class="ref-lbl">shift-left-refinement.md: esqueleto + ejemplo</p><pre>├─ Phase 1 · Critical Analysis
+├─ Phase 2 · Story Quality Analysis   ← el corazón
+├─ Phase 3 · Refined ACs
+│   <span class="ref-kw">Given</span> user with active OTP &lt;5 min
+│   <span class="ref-kw">When</span>  submits code "000000" (wrong)
+│   <span class="ref-kw">Then</span>  UI "Invalid code" · API 401 · DB no session
+│   <span class="ref-fn">NEEDS PO/DEV CONFIRMATION</span> ← si fue inferido
+├─ Phase 4 · Test Outlines (pre-sprint) ← nombres + coverage
+├─ Phase 5 · Edge Cases (pre-sprint)    ← nombres + criticidad
+├─ Story Quality Assessment · Critical Questions for PO
+├─ Technical Questions for Dev · Suggested Improvements
+└─ Data feasibility flags · Recommended testing strategy</pre>
+    <div>
+      <ul>
+        <li><b>Buffer [LOCAL], no entregable.</b> Se escribe a mano en la carpeta PBI de la Story, bajo <code>.context/PBI/**</code> (gitignored): existe solo en la máquina que corrió el lote. Phase 3 publica su body completo en el campo ATP y desde ahí la copia canónica es la de Jira.</li>
+        <li><b>Nada depende de que esté en disco.</b> <code>/sprint-testing</code> cortocircuita leyendo el <code>acceptance-test-plan.md</code> SINCRONIZADO, nunca este archivo. Los espejos Jira (<code>story.md</code>, <code>acceptance-criteria.md</code>) solo los genera el sync.</li>
+        <li><b>Bootstrap</b>: si la carpeta PBI no existe, el subagente la crea con un <code>context.md</code> mínimo. Sin <code>evidence/</code>.</li>
+        <li><b>Convención de outline</b>: <code>Should &lt;behavior&gt; &lt;condition&gt;</code>, agrupados por tipo con tabla de coverage (Positive / Negative / Boundary / Integration).</li>
+        <li><b>Retorno al orquestador</b>: JSON compacto con quality, #gaps, #preguntas PO/Dev, outlines por tipo, flags.</li>
+        <li><b>Entrevista</b>: si el resumen trae dudas reales y hay una persona al teclado, el orquestador llama a la skill <code>grilling</code>: rondas numeradas, cada pregunta con respuesta recomendada, y no pregunta lo que la Story ya responde. El marcador <code>NEEDS PO/DEV CONFIRMATION</code> solo cae con la respuesta de quien lo posee (PO o BA para comportamiento, Dev para factibilidad).</li>
+        <li><b>Glosario</b>: si una respuesta fija un término que <code>business-domain-context</code> no tiene, <code>domain-modeling</code> lo propone como sección nueva con evidencia y se aplica solo si la persona dice sí. La skill nunca edita el mapa por su cuenta.</li>
+        <li><b>GATE</b>: el orquestador presenta el resumen, espera tu OK, registra el checkpoint <code>Phase 2.&lt;n&gt;</code> en <code>progress.md</code> y recién entonces despacha la siguiente Story.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-notes">El orden de secciones es estructural: se convierte en el bloque que el PO lee en Jira. El checkpoint por Story permite retomar un lote a la mitad sin repetir trabajo. Si el cortocircuito de sprint-testing dependiera de este archivo local, en cualquier otra máquina se degradaría en silencio a un re-run completo.</div>
+    </template>
+    <template id="doc11" data-phase="2" data-doc="11" data-label="Fleet seam">
+<p class="ref-kicker">opcional · lotes grandes · fleet seam</p>
+  <h3 class="ref-h2 ref-md">Un worker por Story, <span class="ref-grad">el mismo gate</span></h3>
+  <p class="ref-small">El refinamiento es secuencial por defecto y así se queda. El fleet (una sesión de worker persistente por Story y un conductor que junta sus reportes) entra solo cuando el usuario lo pide explícitamente para un lote grande.</p>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card ref-card-accent"><h4>Topología: el mismo checkout</h4><p class="ref-small">La skill solo escribe en Jira: sin código, sin branch, sin índice git en disputa. Un worktree por Story sería puro costo.</p></div>
+    <div class="ref-card ref-card-accent"><h4><code>launch.txt</code>, siempre</h4><p class="ref-small">El conductor escribe <code>.session/shift-left-testing/&lt;batch-id&gt;/launch.txt</code>, una línea autocontenida por Story, haya o no transporte de orquestación en la máquina. Lanzar, supervisar y cerrar esas sesiones es de <code>agent-orchestration</code>; si nada puede lanzarlas, una persona pega esas líneas.</p></div>
+    <div class="ref-card ref-card-accent"><h4>El OK por Story se muda al conductor</h4><p class="ref-small">El conductor presenta el resumen de cada worker a medida que llega y espera el mismo approve / veto antes del handoff de Phase 3 de esa Story. Un fleet que se saltea esto ya no está corriendo esta skill.</p></div>
+    <div class="ref-card ref-card-accent"><h4>Un escritor por Story</h4><p class="ref-small">Dos workers nunca refinan la misma Story, y toda escritura Jira de una Story es de su worker. El batch report y el comentario en el epic quedan en el conductor.</p></div>
+  </div>
+  <div class="ref-callout ref-warn"><h4>Sin humano al teclado, nada espera</h4><p>Un worker o una rutina no puede contestar: la entrevista sigue el camino autónomo de <code>grilling</code> (cada duda con su respuesta recomendada en <code>## Critical Questions for PO</code> o <code>## Technical Questions for Dev</code>, lo inferido sigue marcado y el reporte dice qué se asumió), los términos nuevos van como "Proposed glossary terms" y no se edita el mapa, y <code>to-questionnaire</code> escribe el archivo y se sigue. Lo que se escribe en Jira (subtask y handoff) solo corre si el brief lo autoriza; sin esa autorización la rutina deja el lote listo para el handoff.</p></div>
+  <div class="ref-callout"><h4>Regla de silencio</h4><p>Cuando la máquina no tiene transporte de orquestación, la skill no lo menciona: no aparece en el preflight, ni en el batch report, ni en el chat. El <code>launch.txt</code> queda escrito igual.</p></div>
+  <div class="ref-notes">La paralelización no compra velocidad a costa del humano: el gate por Story sigue existiendo, solo cambia quién lo presenta. Por defecto la skill corre secuencial, que es el ritmo de un grooming en equipo.</div>
+    </template>
+    <template id="doc12" data-phase="3" data-doc="12" data-label="Handoff">
+<p class="ref-kicker">phase 3: handoff · 6 mutaciones jira por story (vía /acli)</p>
+  <h3 class="ref-h2 ref-md">Handoff: <span class="ref-grad">seis mutaciones</span>, en orden</h3>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card"><h4>1 · ACs → campo</h4><p>Refined ACs al campo <code>acceptance_criteria</code>. Fallback si no existe: comentario "## Acceptance Criteria". Verifica con re-sync.</p></div>
+    <div class="ref-card"><h4>2 · Descripción</h4><p>Append de "QA Refinements (Shift-Left Analysis)": edge cases + reglas aclaradas + preguntas. Leer primero, NUNCA sobrescribir.</p></div>
+    <div class="ref-card"><h4>3 · ATP</h4><p>Puebla el campo <code>acceptance_test_plan</code> con el ATP pre-sprint (madurez outline), <b>field-first</b>: el Test Plan item <b>"ATP: {STORY-KEY}: {título}"</b> NO se crea aquí; lo crea <code>/sprint-testing</code> Planning desde este MISMO campo, sin variante de título. Fallback si el campo no existe: comentario "## Acceptance Test Plan (ATP)".</p></div>
+    <div class="ref-card"><h4>4 · Comentario</h4><p>UN comentario de handoff: puntero al campo (@PO / @Dev-lead solo si están en <code>project.yaml</code>). Body completo inline SOLO si el campo no existe.</p></div>
+    <div class="ref-card"><h4>5 · Labels + QA Assignee</h4><p><code>shift-left-reviewed</code> + <code>shift-left-{YYYY-MM-DD}</code>. <code>qa_assignee</code> = registro del QA que siguió la historia: se llena acá, se conserva toda su vida y el dev lo lee para saber a quién asignar en Ready For QA. Read-before-write, vía REST PUT (acli no escribe customfields).</p></div>
+    <div class="ref-card"><h4>6 · Transición + subtask + traza</h4><p>analyze → refined y STOP en Ready For Dev, con el AI Effort ya asignado. La subtask <b>[QA] Shift-Left Review</b> recibe las anotaciones exhaustivas de sesión y se cierra con <code>complete</code> → <code>Close</code> (la Story queda limpia). Re-sync: el ATP aterrizó en el campo y el comentario es un PUNTERO; el body inline solo aplica en modo fallback. <code>test-documentation</code> modo <code>repair-traceability</code> lo audita después.</p></div>
+  </div>
+  <div class="ref-card ref-card-accent"><h4>AI Effort (paso 2b del handoff)</h4><p class="ref-small">Con el refinamiento completo, el agente responde <code>references/ai-effort-checklist.md</code> y escribe Low, Medium o High en <code>{{jira.ai_effort}}</code>. Mide el esfuerzo de implementar y verificar la Story con agentes, nunca horas ni tokens. <b>High</b> solo avisa: el comentario de handoff dice que la Story puede necesitar partirse y sigue a Ready For Dev; el agente nunca parte ni crea Stories. Campo ausente → comentario <code>## AI Effort</code>, sin bloquear. DTU y QTU los escriben después dev y QA, nunca aquí.</p></div><div class="ref-callout"><h4>Ni ADF a mano ni Markdown crudo</h4><p>Los cuerpos rich-text (ATP, ATR, descripción del Test) se escriben en Markdown, se convierten y validan con el conversor <code>.agents/skills/acli/scripts/md-to-adf.ts</code>, y lo que se publica es el ADF JSON resultante; por la vía CLI, <code>acli</code> nunca convierte Markdown solo. Markdown crudo se ve en Jira con <code>#</code> y <code>**</code> literales; ADF artesanal se aleja del contenido que audita <code>repair-traceability</code>.</p></div>
+  <div class="ref-notes">Secuencial, una Story a la vez, para que revises el estado de Jira antes de la siguiente mutación. El subagente devuelve un log por Story: atp_container (campo o comentario fallback), subtask, labels, transiciones, light_verifier y trace_status.</div>
+    </template>
+    <template id="doc13" data-phase="3" data-doc="13" data-label="Guardrails">
+<p class="ref-kicker">phase 3: guardrails de transición + resume</p>
+  <h3 class="ref-h2 ref-md">STOP en Ready For Dev, <span class="ref-grad">y todo re-ejecutable</span></h3>
+  <div class="ref-grid ref-g2">
+    <div>
+      <table class="ref-tt ref-sm ref-mt-m">
+        <thead><tr><th>Status actual</th><th>Acción</th></tr></thead>
+        <tbody>
+          <tr><td><b>Backlog</b></td><td><code>analyze</code> → Shift-Left QA, luego <code>refined</code> → Ready For Dev</td></tr>
+          <tr><td><b>Shift-Left QA</b></td><td>solo <code>refined</code></td></tr>
+          <tr><td><b>Ready For Dev</b></td><td>nada: ya está en el objetivo</td></tr>
+          <tr><td><b>Más allá</b> (In Progress…)</td><td>SKIP + warning: el refinamiento aterriza igual, el workflow no se toca</td></tr>
+        </tbody>
+      </table>
+      <div class="ref-callout ref-warn"><h4>Partir una Story es opcional, nunca una barrera</h4><p>QA jamás compromete la Story a un sprint. Si el AI Effort sale High, QA deja una nota de que puede ser muy grande y necesitar partirse, pero la Story sigue a Ready For Dev y el dev la trabaja. Un PO puede clonarla o partirla y volver a refinar si quiere historias más cortas. Y NUNCA se transiciona a Ready For Dev sin el ATP pre-sprint poblado ni el AI Effort asignado: sin ATP no hay con qué juzgar el esfuerzo de verificar (anti-patrón L5).</p></div>
+    </div>
+    <div class="ref-card">
+      <h4>Resume seguro: cada paso es idempotente</h4>
+      <ul>
+        <li>Sección ya en la descripción → skip · campo ATP → overwrite OK · comentario ya existente → skip</li>
+        <li>Labels son set-based · transición lee el status antes de aplicar</li>
+        <li>Subtask <b>[QA] Shift-Left Review</b>: se busca por título exacto, nunca se duplica; si ya está en <code>Close</code> no se re-transiciona y las anotaciones van como comentario nuevo (sin subtasks en el proyecto → skip con warning)</li>
+        <li><b>Error de subagente</b> → STOP, estado parcial reportado, opciones retry / skip / abort. Sin auto-rollback: las mutaciones quedan registradas en el batch report para retomar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-notes">Dos innegociables: parar en Ready For Dev (partir una Story es decisión del PO) y ambos labels siempre; sin ellos se rompe el cortocircuito de /sprint-testing el próximo sprint.</div>
+    </template>
+    <template id="doc14" data-phase="3" data-doc="14" data-label="Light verifier">
+<p class="ref-kicker">phase 3: cierre de cada story · light stage verifier + definition of done</p>
+  <h3 class="ref-h2 ref-md">Cada Story cerrada <span class="ref-grad">se verifica línea por línea</span></h3>
+  <div class="ref-grid ref-g2">
+    <div>
+      <p class="ref-lbl">light stage verifier: líneas propias de Shift-Left</p><pre>[ ] Story en <span class="ref-fn">{{jira.status.story.ready_for_dev}}</span>
+    vía analyze → refined, y STOP ahí
+    (ya más allá: refinamiento sí, transición no)
+[ ] Subtask [QA] Shift-Left Review en <span class="ref-fn">Close</span>
+    vía complete
+    (N/A declarado si no hay work type subtask)
+[ ] Assignee de la subtask = self, desde el create
+[ ] Todo slug sin mapear pasó por el fallback §4
+    (se preguntó; nunca un skip en silencio)
+# + las líneas comunes del template:
+# artifact-lifecycle.md §5</pre>
+      <p class="ref-small ref-mt-m">Cada línea es <b>YES</b> o un <b>N/A declarado</b> con su motivo; una línea en blanco cuenta como fallo. Un <b>NO</b> deja el stage en <b>NEEDS REVISION</b>: se arregla o se reporta, nunca se avanza. "Ligero" quiere decir lo que el agente ya hizo, más a lo sumo UNA lectura de la Story.</p>
+    </div>
+    <div class="ref-card ref-card-accent">
+      <h4>Definition of Done del stage (<code>stage-gates.md</code>)</h4>
+      <p class="ref-small">El orquestador la verifica contra el reporte del subagente y lo que hay en Jira ANTES de escribir el checkpoint <code>status: completed</code>:</p>
+      <ul>
+        <li>ACs refinados en Given/When/Then con datos concretos</li>
+        <li>Gaps, ambigüedades y edge cases como preguntas a PO/Dev</li>
+        <li>Test-Design Checklist aplicado: cada AC no trivial explotado por técnica, o justificación <code>trivially atomic</code></li>
+        <li>Conteo de cobertura con el 1:N real, sin conteo minimizado</li>
+        <li>Inferidos marcados <code>NEEDS PO/DEV CONFIRMATION</code></li>
+        <li>Ninguna entidad TMS creada; label + transición aplicadas</li>
+        <li>Statuses según el lifecycle; light verifier corrido</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-callout ref-warn"><h4>Status sin mapear: se pregunta, nunca se saltea</h4><p>Si el proyecto renombró los status y falta un slug (por ejemplo el <code>complete</code> de la subtask), la skill lista las transiciones VIVAS de la issue, hace UNA pregunta con la mejor candidata, dispara el id vivo con tu OK y recomienda <code>bun run jira:sync-workflows</code>. <code>.agents/jira-workflows.json</code> es generado: nunca se edita a mano.</p></div>
+  <div class="ref-notes">Un stage no termina cuando el subagente devuelve: termina cuando su Definition of Done está cumplida. El verificador ligero existe para atrapar lo que se saltó en silencio, sin re-auditar todo lo que se acaba de crear.</div>
+    </template>
+    <template id="doc15" data-phase="3" data-doc="15" data-label="Batch report">
+<p class="ref-kicker">phase 3: cierre de sesión · batch report + archive</p>
+  <h3 class="ref-h2 ref-md">El batch report: <span class="ref-grad">lo único que el grooming lee</span></h3>
+  <div class="ref-grid ref-g2">
+    <div class="ref-card ref-card-accent">
+      <h4>Qué agrega</h4>
+      <ul>
+        <li>Metadatos de sesión: candidatos / aceptadas / rechazadas / saltadas / refinadas</li>
+        <li>Línea por Story: riesgo · #gaps · #preguntas PO · #tech Qs · #outlines · status final · traza</li>
+        <li><b>Preguntas al PO dedupeadas</b> y ranqueadas por cuántas Stories bloquea cada una</li>
+        <li>Distribución de riesgo + bloqueadores <code>DATA-FEASIBILITY</code> con pre-work requerido</li>
+        <li>Orden recomendado de sprint planning (riesgo + dependencias)</li>
+      </ul>
+    </div>
+    <div class="ref-card ref-card-accent">
+      <h4>Adónde va, y el cierre</h4>
+      <ul>
+        <li>Siempre: <code>.session/shift-left-testing/&lt;batch-id&gt;/batch-report.md</code></li>
+        <li>Si TODAS las Stories comparten epic padre → se publica como comentario en ese epic; si no, se entrega inline al usuario</li>
+        <li>Nunca se publica en cada Story: el comentario per-Story ya existe (paso 4)</li>
+        <li>Entry final en <code>progress.md</code> → <b>Archive</b>: la carpeta de sesión se mueve a <code>.session/.archive/</code></li>
+        <li>Cierre de memoria: <code>mem_session_summary</code> con el resumen + ruta del archive</li>
+      </ul>
+    </div>
+  </div>
+  <div class="ref-notes">"Esta pregunta bloquea tres Stories" es exactamente cómo un PO quiere triagear. Si publicar en el epic falla, no aborta: el reporte local es autoritativo.</div>
+    </template>
+    <template id="doc16" data-phase="3" data-doc="16" data-label="Session footer">
+<p class="ref-kicker">cierre de sesión: session footer + mejoras propuestas</p>
+  <h3 class="ref-h2 ref-md">Lo que se usó, <span class="ref-grad">dicho en el chat</span></h3>
+  <div class="ref-grid ref-g2">
+    <p class="ref-lbl">session footer · framing Execution (ejemplo)</p><pre><span class="ref-fn">### Session Footer: Tools &amp; Testing Levels</span>
+Skills loaded: shift-left-testing, acli
+MCPs used: none
+CLIs used: acli, bun (jira:sync-issues, context:map)
+Testing levels touched:
+- UI/E2E: none (pre-sprint, la feature no existe)
+- API/Integration: none
+- Database: none
+- Unit: none
+Refinements proposed: 1 →
+  .session/shift-left-testing/&lt;batch-id&gt;/refinements.md</pre>
+    <ul>
+      <li><b>Capturas</b>: cada ruta se muestra apenas la captura existe, y al cierre va la lista consolidada con rutas relativas verificadas en disco. En shift-left lo normal es no tener ninguna, porque no hay <code>evidence/</code>.</li>
+      <li><b>Framing Execution</b>: niveles de la pirámide ejercitados, con "none" explícito en cada nivel esperado y no tocado. Nunca se rellena cobertura que no ocurrió.</li>
+      <li><b>Lo compila el orquestador UNA vez</b>: cada subagente reporta sus campos (skills, MCPs, CLIs, niveles, capturas) y el footer se arma al final.</li>
+      <li><b>Solo en el chat</b>: nunca en un comentario de Jira ni en un ATR.</li>
+      <li><b>Refinements proposed</b>: las lecciones de la sesión se PROPONEN en <code>refinements.md</code> y nunca se aplican a la skill en vivo (<code>skill-refinement-protocol.md</code>).</li>
+    </ul>
+  </div>
+  <div class="ref-callout"><h4>Si la que falló es la skill</h4><p>Un paso equivocado, un verificador faltante o una regla vieja se reporta upstream según <code>agentic-qa-core/references/upstream-feedback.md</code>: borrador redactado en local, se publica solo con tu OK explícito y se verifica con <code>gh issue view</code>.</p></div>
+  <div class="ref-notes">El footer es la última línea del verificador ligero: sin él, el stage no está cerrado. Es el lugar donde se ve qué niveles de la pirámide quedaron en "none" y si la sesión dejó mejoras propuestas para revisar.</div>
+    </template>
+    <template id="doc17" data-phase="3" data-doc="17" data-label="Qué viene después">
+<p class="ref-kicker">cómo invocar · qué sigue en el pipeline</p>
+  <h3 class="ref-h2 ref-md">Dispara la skill, <span class="ref-grad">y qué viene después</span></h3>
+  <div class="ref-grid ref-g2">
+    <div>
+      
+      
+      <div>
+        <span class="ref-chip">Refined ACs en Jira</span>
+        <span class="ref-chip">ATP pre-sprint en el campo</span>
+        <span class="ref-chip">2 labels</span>
+        <span class="ref-chip">AI Effort asignado</span>
+        <span class="ref-chip">Status: Ready For Dev</span>
+        <span class="ref-chip">Subtask en Close</span>
+        <span class="ref-chip">batch-report.md</span>
+      </div>
+    </div>
+    <table class="ref-tt ref-sm ref-mt-m">
+      <thead><tr><th>Después necesitas…</th><th>Skill</th></tr></thead>
+      <tbody>
+        <tr><td>La Story llega a <b>Ready For QA</b></td><td><code>/sprint-testing</code>: lee los labels (&lt;30 días) y el ATP publicado en el campo, y solo con los dos cortocircuita sus fases de planning</td></tr>
+        <tr><td>TCs formales + ROI, cuando la Story shippea</td><td><code>/test-documentation</code> (Documentation)</td></tr>
+        <tr><td>Código de test automatizado</td><td><code>/test-automation</code> (Automation) · luego <code>/regression-testing</code> (Regression)</td></tr>
+        <tr><td>Falta contexto de negocio</td><td><code>/project-discovery</code> + <code>/project-context</code> (modos <code>data</code> / <code>e2e</code> / <code>api</code> y <code>test-plan</code>)</td></tr>
+        <tr><td>Revisión adversarial del refinamiento (opcional)</td><td><code>/judgment-day</code>, nunca auto-invocado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="ref-small ref-dim">← → navegar · O overview · S presentador · N notas · F pantalla completa</p>
+  <div class="ref-notes">Recuerda tres cosas: prevenir antes que detectar; el veto vence al score y la señal vence al volumen; un comando conduce las tres fases con un gate humano en cada paso de consecuencia. El label que pones en el refinamiento le ahorra trabajo al equipo el próximo sprint.</div>
+    </template>
+    <script>
+      const $ = id => document.getElementById(id);
+      const slides = [
+ {
+  "title": "La skill",
+  "words": [
+   ""
+  ],
+  "kind": "open"
+ },
+ {
+  "title": "Invocación",
+  "kind": "open",
+  "words": [
+   "<b>Directa.</b> La persona pide refinar un lote con <code>/shift-left-testing DEMO-101,102,103</code>, o dice «groom the backlog» y el agente arma la lista.",
+   "<b>Recomendada por otra skill.</b> <code>/agentic-qa-onboard</code> deriva aquí el refinamiento pre-sprint, pero ninguna skill la ejecuta sola. En un lote grande, un conductor puede lanzar un worker por Historia."
+  ]
+ },
+ {
+  "title": "Archivos",
+  "kind": "open",
+  "words": [
+   "El agente lee <b>SKILL.md</b>: las tres fases en orden (selección, refinamiento y entrega), las reglas compactas y los puntos donde espera tu OK.",
+   "En <b>references/</b> abre solo la guía del momento: <code>backlog-selection.md</code> para el filtro y el puntaje, <code>handoff-protocol.md</code> para los cambios en Jira.",
+   "La carpeta <b>evals/</b> comprueba cuándo debe activarse la skill. Estas evaluaciones van aparte de las pruebas del producto.",
+   "<b>evals.json</b> reúne pedidos y respuestas esperadas: refinar un lote del backlog es de esta skill; probar una Historia que ya está en el sprint es de <code>/sprint-testing</code>."
+  ]
+ },
+ {
+  "kind": "map",
+  "title": "Mapa · Preparar",
+  "phase": 0,
+  "words": [
+   "",
+   "El agente comprueba que puede trabajar, retoma o abre la sesión y fija la lista de Historias candidatas."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Pedido",
+  "meta": [
+   "QA · Chat",
+   "/shift-left-testing"
+  ],
+  "phase": 0,
+  "doc": 5,
+  "cargo": "",
+  "frames": [
+   [
+    "Con claves",
+    "/shift-left-testing DEMO-101,102,103",
+    "El agente usa las tres claves tal cual y no consulta el backlog."
+   ],
+   [
+    "Sin claves",
+    "groom the backlog",
+    "El agente arma la consulta JQL del backlog y pide confirmar el tamaño del lote."
+   ]
+  ],
+  "words": [
+   "Con claves explícitas, el agente toma la lista tal cual. No existe un modo de una sola Historia: para una urgente se pasa una lista de largo 1.",
+   "Sin claves, el agente busca en Jira las Historias en Backlog, Shift-Left QA o Ready For Dev y las ordena por prioridad. Un lote de más de 12 se divide en sesiones."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Preflight",
+  "meta": [
+   "qa / workspace"
+  ],
+  "phase": 0,
+  "doc": 3,
+  "cargo": "Pedido",
+  "frames": [
+   [
+    "bun run jira:check",
+    "✓ Jira   ·   authenticated"
+   ],
+   [
+    "bun run context:map business-data-context --list",
+    "12 sections   ·   map generated"
+   ],
+   [
+    "bun run context:map business-api-context --list",
+    "✕ placeholder   ·   run project-context api"
+   ]
+  ],
+  "words": [
+   "Antes de la fase 0, el agente prueba en vez de asumir: carga <code>/acli</code> y valida Jira. No usa <code>/xray-cli</code>, porque antes del sprint no se crea ningún caso en el TMS.",
+   "Comprueba cada mapa de negocio (datos, e2e y API) con <code>--list</code>. Un mapa generado lista sus secciones; que el archivo exista no basta.",
+   "Un mapa con aviso de placeholder detiene el trabajo: el agente nombra lo que falta y deriva a <code>/project-discovery</code> o a <code>project-context</code>. Sin contexto, las preguntas al PO valen poco."
+  ]
+ },
+ {
+  "kind": "edit",
+  "title": "Sesión del lote",
+  "meta": [
+   ".session/shift-left-testing",
+   "2026-12-17-refunds"
+  ],
+  "phase": 0,
+  "doc": 4,
+  "cargo": "batch-id",
+  "frames": [
+   [
+    "progress.md",
+    "# Progress",
+    "## Phase 0 · Session Init",
+    "status: completed",
+    "next: Phase 1 · Selection",
+    "3"
+   ],
+   [
+    "plan.md",
+    "# Plan · 2026-12-17-refunds",
+    "## Inputs",
+    "TMS modality: jira-xray",
+    "Candidates: DEMO-101, 102, 103",
+    "4"
+   ]
+  ],
+  "words": [
+   "El agente busca el <code>progress.md</code> del lote. Si existe, retoma donde quedó y lo dice en el informe; reiniciar o abortar solo ocurre si la persona lo pide.",
+   "Guarda en <code>plan.md</code> la modalidad del TMS y las candidatas. El id del lote lleva un descriptor en kebab-case para que dos sesiones del mismo día no choquen."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Repaso · Preparar",
+  "name": "Preparar",
+  "phase": 0,
+  "summary": "El agente comprueba que puede trabajar, retoma o abre la sesión y fija la lista de Historias candidatas.",
+  "questions": [
+   [
+    "Qué hace el agente si un mapa de negocio trae aviso de placeholder?",
+    [
+     "Refina con las palabras de la Historia",
+     "Se detiene y deriva a project-discovery o project-context",
+     "Lo ignora y sigue"
+    ],
+    1,
+    "Un archivo que existe puede estar vacío. Solo el glosario business-domain-context es la excepción: sin él se refina con las palabras de la Historia."
+   ],
+   [
+    "Ya existe el progress.md del lote. Qué sigue?",
+    [
+     "Reinicia el lote",
+     "Retoma y lo dice en el informe",
+     "Aborta la sesión"
+    ],
+    1,
+    "Reiniciar archiva la carpeta como -aborted y abortar detiene todo; ambos solo si la persona lo pide."
+   ],
+   [
+    "Cuántas Historias admite un lote por sesión?",
+    [
+     "Hasta 12; más se divide",
+     "Solo una",
+     "Sin límite"
+    ],
+    0,
+    "Pasadas 12, la atención se dispersa y el informe pierde señal. Se divide en sesiones con distinto descriptor."
+   ]
+  ]
+ },
+ {
+  "kind": "map",
+  "title": "Mapa · Seleccionar",
+  "phase": 1,
+  "words": [
+   "El agente lee cada candidata, descarta lo que no es una Historia y propone qué refinar y con qué profundidad."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Lectura",
+  "meta": [
+   "qa / backlog"
+  ],
+  "phase": 1,
+  "doc": 6,
+  "cargo": "",
+  "frames": [
+   [
+    "bun run jira:sync-issues get DEMO-101 --include-comments",
+    "✓ story.md   ·   acceptance-criteria.md"
+   ],
+   [
+    "bun run jira:sync-issues jql \"project = DEMO AND issuetype = Story\"",
+    "12 issues   ·   synced"
+   ],
+   [
+    "acli view DEMO-101",
+    "✕ null   ·   custom fields need the sync"
+   ]
+  ],
+  "words": [
+   "El agente lee cada candidata con <code>jira:sync-issues get</code>: título, descripción, criterios, prioridad, etiquetas, épica y comentarios.",
+   "Para un lote usa la consulta JQL. Los archivos sincronizados son la fuente de lectura de todo el análisis.",
+   "<code>acli view</code> devuelve nulo en los campos personalizados, así que no sirve para leer criterios. <code>acli</code> queda para escribir y para listar claves, resúmenes y estados."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Tipo y frescura",
+  "meta": [
+   "DEMO-110",
+   "Corregir un cobro duplicado",
+   "Bug"
+  ],
+  "phase": 1,
+  "doc": 6,
+  "cargo": "Candidatas",
+  "frames": [
+   [
+    "Tipo",
+    "Bug   →   rechazada: los defectos van a /sprint-testing"
+   ],
+   [
+    "Etiquetas",
+    "shift-left-reviewed  +  12 d   →   aparte"
+   ],
+   [
+    "Decisión",
+    "La persona elige: omitir o refrescar"
+   ]
+  ],
+  "words": [
+   "El filtro de tipo es estricto: solo pasan Historias. Un Bug, una Spike, una subtarea o la deuda técnica se rechazan, y el agente muestra cada rechazo con su motivo.",
+   "Una Historia con <code>shift-left-reviewed</code> y una etiqueta fechada de menos de 30 días cuenta como ya refinada. La frescura sale de la etiqueta, no de la fecha de actualización de la issue.",
+   "El agente la lista aparte y la persona decide, Historia por Historia, si la omite o la refresca."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Veto y puntaje",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Backlog"
+  ],
+  "phase": 1,
+  "doc": 7,
+  "cargo": "DEMO-103",
+  "frames": [
+   [
+    "Veto",
+    "Reembolsos (dinero)   →   refinamiento completo"
+   ],
+   [
+    "Puntaje",
+    "Solo sin veto: 0-3 omitir · 4-7 completo · 8+ ampliado"
+   ],
+   [
+    "Decisión",
+    "La persona puede rescatar una omitida"
+   ]
+  ],
+  "words": [
+   "El agente aplica primero la tabla de veto. Dinero, autenticación, integridad de datos, integraciones, máquinas de estado y cálculos obligan a refinar aunque el puntaje sea bajo; CSS puro, textos y documentación se omiten.",
+   "Solo sin veto calcula el puntaje de riesgo: de 0 a 3 omite, de 4 a 7 refina por completo y de 8 en adelante añade una búsqueda ampliada de ambigüedades y casos límite.",
+   "El puntaje es orientativo: si la persona sospecha complejidad oculta, puede rescatar una Historia omitida."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Tabla y OK",
+  "meta": [
+   "QA · Chat",
+   "Agente"
+  ],
+  "phase": 1,
+  "doc": 7,
+  "cargo": "Lote",
+  "frames": [
+   [
+    "Propuesta",
+    "Muéstrame el lote ordenado por riesgo.",
+    "DEMO-103 alto · DEMO-101 medio · DEMO-102 omitida. Espero tu OK antes de refinar."
+   ],
+   [
+    "Tu OK",
+    "OK. Rescata DEMO-102.",
+    "Lote confirmado: DEMO-101, 102 y 103. Creo las subtareas de revisión."
+   ]
+  ],
+  "words": [
+   "La fase 1 termina con una tabla ordenada: aceptadas, rechazadas, omitidas, ya revisadas, orden recomendado y preguntas abiertas. No se refina nada hasta tu OK.",
+   "La persona confirma, veta o rescata Historias. La lista final queda en <code>progress.md</code>, para que una reanudación lea la misma decisión."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Subtarea de revisión",
+  "meta": [
+   "DEMO-103",
+   "[QA] Shift-Left Review",
+   "ACTIVE"
+  ],
+  "phase": 1,
+  "doc": 7,
+  "cargo": "Lote OK",
+  "frames": [
+   [
+    "Subtarea",
+    "[QA] Shift-Left Review   ·   DEMO-120"
+   ],
+   [
+    "Responsable",
+    "QA (la sesión actual) desde la creación"
+   ],
+   [
+    "Estado",
+    "ACTIVE   ·   se cierra en la entrega"
+   ]
+  ],
+  "words": [
+   "Tras el OK, el agente busca por título exacto o crea la subtarea <code>[QA] Shift-Left Review</code> bajo cada Historia aceptada. Así el tablero muestra el trabajo previo de QA.",
+   "La crea con responsable desde el primer momento: un artefacto de QA sin dueño es un bloqueo en espera. Si ya existía cerrada, la reabre.",
+   "Queda en ACTIVE hasta la entrega. Si el proyecto no tiene subtareas, el agente avisa una vez y sigue sin bloquear."
+  ]
+ },
+ {
+  "kind": "edit",
+  "title": "Cuestionario al PO",
+  "meta": [
+   ".session/shift-left-testing",
+   "2026-12-17-refunds"
+  ],
+  "phase": 1,
+  "doc": 7,
+  "cargo": "Preguntas",
+  "frames": [
+   [
+    "po-questionnaire.md",
+    "# Questions for the PO",
+    "1. Is a partial refund allowed?",
+    "2. What is the maximum window?",
+    "3. Who approves above the limit?",
+    "2"
+   ],
+   [
+    "po-questionnaire.md",
+    "# Questions for the PO",
+    "2. What is the maximum window?",
+    "Recommended: 30 days",
+    "Status: waiting for the PO",
+    "4"
+   ]
+  ],
+  "words": [
+   "Si hay una persona al teclado y el PO es otra, el agente junta las dudas que las lecturas ya muestran (un criterio sin camino de fallo, un término sin definir) y las deduplica.",
+   "Con la skill <code>to-questionnaire</code> arma un solo cuestionario, con respuesta recomendada, en la carpeta del lote. Las respuestas pueden llegar mientras se refina; sin nadie al teclado, lo escribe y sigue."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Repaso · Seleccionar",
+  "name": "Seleccionar",
+  "phase": 1,
+  "summary": "El agente lee cada candidata, descarta lo que no es una Historia y propone qué refinar y con qué profundidad.",
+  "questions": [
+   [
+    "Un Bug figura entre las candidatas. Qué hace el agente?",
+    [
+     "Lo refina con prioridad",
+     "Lo rechaza y muestra el motivo",
+     "Lo omite sin avisar"
+    ],
+    1,
+    "Los defectos son reactivos y los atiende /sprint-testing. Todo rechazo se muestra con su motivo, nunca en silencio."
+   ],
+   [
+    "Una Historia de reembolsos puntúa 2. Qué decide?",
+    [
+     "El puntaje: se omite",
+     "El veto: se refina por completo",
+     "El orden de creación"
+    ],
+    1,
+    "El veto vence al puntaje, y el puntaje solo se calcula si no hay veto."
+   ],
+   [
+    "Cuándo empieza el refinamiento de la primera Historia?",
+    [
+     "Apenas la lee",
+     "Después de tu OK a la tabla",
+     "Cuando el puntaje es alto"
+    ],
+    1,
+    "La tabla ordenada es una compuerta: sin tu OK no se refina nada."
+   ]
+  ]
+ },
+ {
+  "kind": "map",
+  "title": "Mapa · Refinar",
+  "phase": 2,
+  "words": [
+   "Un subagente por Historia, una tras otra, aclara los criterios y deja un esquema de casos; tú das el OK antes de seguir."
+  ]
+ },
+ {
+  "kind": "edit",
+  "title": "Alcance outline",
+  "meta": [
+   ".context/PBI/…/STORY-DEMO-103",
+   "shift-left"
+  ],
+  "phase": 2,
+  "doc": 8,
+  "cargo": "",
+  "frames": [
+   [
+    "shift-left-refinement.md",
+    "# DEMO-103 · Refinement",
+    "## Phase 1 · Critical Analysis",
+    "Light code reads · feasibility only",
+    "## Phase 2 · Story Quality Analysis",
+    "2"
+   ],
+   [
+    "shift-left-refinement.md",
+    "## Phase 4 · Test Outlines",
+    "Outline names + coverage count",
+    "## Phase 5 · Edge Cases",
+    "Names + criticality only",
+    "2"
+   ],
+   [
+    "shift-left-refinement.md",
+    "# Not in scope pre-sprint",
+    "Parametrization tables · Faker recipes",
+    "Smoke · DB queries · API calls",
+    "Git branch · commit",
+    "1"
+   ]
+  ],
+  "words": [
+   "Un subagente por Historia carga las fases 1 a 3 de <code>acceptance-test-planning.md</code> de <code>/sprint-testing</code> y escribe <code>shift-left-refinement.md</code>. Del código solo lee lo necesario para juzgar la viabilidad.",
+   "En las fases 4 y 5 el alcance es outline: nombres de casos y de casos límite con su criticidad, más el conteo de cobertura. Sin tablas de parametrización ni datos de prueba.",
+   "Tampoco hay ejecución, ramas ni commits: la función aún no existe y Jira es la copia canónica."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Lo que la Historia calla",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Shift-Left QA"
+  ],
+  "phase": 2,
+  "doc": 9,
+  "cargo": "Análisis",
+  "frames": [
+   [
+    "Ambigüedad",
+    "¿El plazo cuenta días hábiles o corridos?"
+   ],
+   [
+    "Hueco",
+    "Falta el criterio cuando el banco rechaza"
+   ],
+   [
+    "Contradicción",
+    "La descripción dice 3 intentos; AC3 dice 5"
+   ],
+   [
+    "Testeabilidad",
+    "Parcial · AC2 no tiene umbral medible"
+   ]
+  ],
+  "words": [
+   "Este es el corazón de la skill. El agente señala ambigüedades con su ubicación, la pregunta para PO o Dev y el impacto en las pruebas.",
+   "Busca huecos: criterios o reglas de negocio que faltan, por qué importan y qué riesgo corre quien los omite.",
+   "Marca las contradicciones entre la descripción y los criterios de forma explícita.",
+   "Evalúa la testeabilidad (Sí, Parcial o No) y lista cada criterio vago. Una Historia limpia es un resultado válido: sin preguntas forzadas."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Técnica por gatillo",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Shift-Left QA"
+  ],
+  "phase": 2,
+  "doc": 9,
+  "cargo": "",
+  "frames": [
+   [
+    "Rango",
+    "Plazo de 30 días   →   valores límite"
+   ],
+   [
+    "Estados",
+    "Solicitado → aprobado → pagado   →   transiciones"
+   ],
+   [
+    "Condiciones",
+    "Monto y rol que interactúan   →   tabla de decisión"
+   ],
+   [
+    "3 o más factores",
+    "Moneda, canal y país   →   pairwise"
+   ]
+  ],
+  "words": [
+   "Los criterios son el piso: el agente empuja más allá del camino feliz. Un rango dispara el análisis de valores límite.",
+   "Un campo de estado o ciclo de vida pide transiciones de estado: qué cambios son válidos y cuáles no.",
+   "Dos o más condiciones que interactúan piden una tabla de decisión.",
+   "Con tres o más factores combinables, el agente recurre a pairwise. Sin gatillo, no inventa técnica."
+  ]
+ },
+ {
+  "kind": "edit",
+  "title": "Criterios y esquemas",
+  "meta": [
+   ".context/PBI/…/STORY-DEMO-103",
+   "shift-left"
+  ],
+  "phase": 2,
+  "doc": 10,
+  "cargo": "Criterios",
+  "frames": [
+   [
+    "shift-left-refinement.md",
+    "## Phase 3 · Refined ACs",
+    "Given a paid order under 30 days",
+    "When the user requests a refund",
+    "Then the refund is accepted",
+    "3"
+   ],
+   [
+    "shift-left-refinement.md",
+    "## Phase 3 · Refined ACs",
+    "Given a paid order over 30 days",
+    "Then it is rejected",
+    "NEEDS PO/DEV CONFIRMATION",
+    "4"
+   ],
+   [
+    "shift-left-refinement.md",
+    "## Test Outlines",
+    "Should accept a refund on day 29",
+    "Should accept a refund on day 30",
+    "Should reject a refund on day 31",
+    "4"
+   ],
+   [
+    "shift-left-refinement.md",
+    "## Coverage estimate",
+    "Positive 3 · Negative 4",
+    "Boundary 3 · Integration 1",
+    "Feeds AI Effort and the split call",
+    "3"
+   ]
+  ],
+  "words": [
+   "Cada criterio se reescribe como Given/When/Then con datos concretos. Es la aserción de negocio.",
+   "Todo escenario inferido, que la Historia no dice literalmente, lleva el marcador <code>NEEDS PO/DEV CONFIRMATION</code>, tal cual hasta Jira.",
+   "Un criterio no trivial genera varios outlines (1:N): partición válida, cada entrada inválida y los límites. El outline explora el criterio; no lo reemplaza.",
+   "El conteo de cobertura (positivos, negativos, límite e integración) se queda: alimenta el AI Effort y cualquier decisión de partir la Historia."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Entrevista",
+  "meta": [
+   "QA · Chat",
+   "Agente"
+  ],
+  "phase": 2,
+  "doc": 10,
+  "cargo": "Dudas",
+  "frames": [
+   [
+    "Con persona",
+    "Resuelve las dudas abiertas de DEMO-103.",
+    "Ronda 1 · ¿El plazo cuenta días corridos? Recomendado: sí."
+   ],
+   [
+    "Quien lo posee",
+    "Sí, días corridos (PO).",
+    "Anotado. Quito el marcador del AC2 porque responde su dueño."
+   ],
+   [
+    "Glosario",
+    "«Reembolso parcial» no está en el glosario.",
+    "Propongo una sección nueva en business-domain-context, con evidencia. La aplico si dices sí."
+   ],
+   [
+    "Sin nadie",
+    "(worker o rutina)",
+    "Escribo cada duda con su respuesta recomendada en Critical Questions for PO y sigo."
+   ]
+  ],
+  "words": [
+   "Si el resumen trae dudas reales y hay una persona al teclado, el agente llama a la skill <code>grilling</code>: rondas numeradas, cada pregunta con su respuesta recomendada, sin preguntar lo que la Historia ya contesta.",
+   "El marcador solo cae con la respuesta de quien lo posee: el PO o BA para el comportamiento, Dev para la viabilidad. Una respuesta de QA lo mantiene.",
+   "Si una respuesta fija un término que el glosario no tiene, <code>domain-modeling</code> propone una sección nueva. Se aplica solo con tu sí: la skill nunca edita el mapa por su cuenta.",
+   "Sin nadie al teclado, el agente no se detiene: deja las dudas en <code>Critical Questions for PO</code> o <code>Technical Questions for Dev</code>, y el informe dice qué asumió."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Resumen y OK",
+  "meta": [
+   "QA · Chat",
+   "Agente"
+  ],
+  "phase": 2,
+  "doc": 10,
+  "cargo": "",
+  "frames": [
+   [
+    "Resumen",
+    "Dame el resumen de DEMO-103.",
+    "Calidad: parcial · 3 huecos · 2 preguntas al PO · 8 outlines. ¿OK para seguir?"
+   ],
+   [
+    "Tu OK",
+    "OK, sigue con DEMO-101.",
+    "Checkpoint Phase 2.1 registrado. Despacho la siguiente Historia."
+   ],
+   [
+    "Tu veto",
+    "Salta DEMO-102.",
+    "Anotado. DEMO-102 sale del lote antes de refinarla."
+   ]
+  ],
+  "words": [
+   "Al volver el subagente, el orquestador presenta el resumen de la Historia: calidad, huecos, preguntas y outlines por tipo. Reemplaza la explicación de la Historia de <code>/sprint-testing</code>.",
+   "Con tu OK registra el checkpoint <code>Phase 2.n</code> en <code>progress.md</code> y recién entonces despacha la siguiente. Es secuencial a propósito: una reanudación no repite Historias.",
+   "Puedes vetar una Historia a mitad del lote. El orden estricto mantiene a la persona dirigiendo el refinamiento."
+  ]
+ },
+ {
+  "kind": "board",
+  "title": "Flota opcional",
+  "meta": [
+   "Lote reembolsos",
+   "Un worker por Historia"
+  ],
+  "phase": 2,
+  "doc": 11,
+  "cargo": "launch.txt",
+  "still": true,
+  "base": 101,
+  "cols": [
+   "Worker 1",
+   "Worker 2",
+   "Worker 3"
+  ],
+  "tix": [
+   "Reembolso",
+   "Plazo",
+   "Moneda"
+  ],
+  "frames": [
+   [
+    "Un worker por Historia",
+    "Refina",
+    "Refina",
+    "Refina"
+   ],
+   [
+    "El conductor espera tu OK",
+    "OK",
+    "Espera",
+    "Espera"
+   ],
+   [
+    "Entrega por worker",
+    "Entrega",
+    "OK",
+    "Espera"
+   ]
+  ],
+  "words": [
+   "Para un lote grande, y solo si la persona lo pide, el conductor lanza un worker por Historia en el mismo checkout, porque la skill solo escribe en Jira. Siempre deja <code>launch.txt</code>, una línea por Historia.",
+   "El OK por Historia se muda al conductor: presenta cada resumen cuando llega y espera aprobar o vetar. Un fleet que se salta eso ya no está corriendo esta skill.",
+   "Cada Historia tiene un solo escritor, su worker. El informe del lote y el comentario en la épica quedan con el conductor."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Repaso · Refinar",
+  "name": "Refinar",
+  "phase": 2,
+  "summary": "Un subagente por Historia, una tras otra, aclara los criterios y deja un esquema de casos; tú das el OK antes de seguir.",
+  "questions": [
+   [
+    "Por qué se refina una Historia a la vez?",
+    [
+     "Por un límite de la herramienta",
+     "Para que veas cada resumen y puedas vetar antes de la siguiente",
+     "Porque Jira no admite paralelo"
+    ],
+    1,
+    "El orden secuencial mantiene a la persona en el circuito y permite retomar un lote a la mitad."
+   ],
+   [
+    "Cuándo cae el marcador NEEDS PO/DEV CONFIRMATION?",
+    [
+     "Cuando QA responde",
+     "Con la respuesta de quien posee la decisión",
+     "Al pasar a Ready For Dev"
+    ],
+    1,
+    "Una respuesta solo de QA lo mantiene, para que el PO lo vea en la planificación del sprint."
+   ],
+   [
+    "Qué incluye el alcance outline?",
+    [
+     "Nombres de outlines y conteo de cobertura",
+     "Tablas de parametrización y datos",
+     "Ejecutar un smoke"
+    ],
+    0,
+    "Los datos, las tablas y la ejecución pertenecen a /sprint-testing o a /test-documentation."
+   ]
+  ]
+ },
+ {
+  "kind": "map",
+  "title": "Mapa · Entregar",
+  "phase": 3,
+  "words": [
+   "El agente publica el análisis en Jira, cierra la subtarea y deja el lote listo para la planificación del sprint."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Criterios y descripción",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Shift-Left QA"
+  ],
+  "phase": 3,
+  "doc": 12,
+  "cargo": "ACs refinados",
+  "frames": [
+   [
+    "Criterios",
+    "Given/When/Then en el campo acceptance_criteria"
+   ],
+   [
+    "Descripción",
+    "QA Refinements (Shift-Left Analysis) añadido"
+   ],
+   [
+    "Verificación",
+    "Re-sync   ·   el criterio aterrizó en el campo"
+   ]
+  ],
+  "words": [
+   "Con tu OK, un subagente de entrega escribe los criterios refinados en el campo de criterios. Si el campo no existe, usa un comentario <code>## Acceptance Criteria</code> y nunca bloquea.",
+   "Después añade a la descripción <code>QA Refinements (Shift-Left Analysis)</code>: casos límite, reglas aclaradas y preguntas. Lee primero y nunca sobrescribe.",
+   "Vuelve a sincronizar y lee <code>acceptance-criteria.md</code> para comprobar que el campo cambió. La verificación ocurre en el destino."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "ATP y AI Effort",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Shift-Left QA"
+  ],
+  "phase": 3,
+  "doc": 12,
+  "cargo": "",
+  "frames": [
+   [
+    "Plan de aceptación",
+    "ATP completo en el campo · sin Test Plan item"
+   ],
+   [
+    "AI Effort",
+    "Medium · lo decide la lista de verificación"
+   ],
+   [
+    "Comentario",
+    "Puntero al campo ATP · AI Effort: Medium"
+   ]
+  ],
+  "words": [
+   "El ATP va primero al campo <code>acceptance_test_plan</code>, igual en ambas modalidades. No se crea un Test Plan item: lo crea <code>/sprint-testing</code> desde ese campo cuando la Historia entra al sprint.",
+   "Con los criterios y la cobertura, el agente responde la lista de AI Effort y escribe Low, Medium o High. Mide el esfuerzo de implementar y verificar con agentes, no horas ni tokens.",
+   "Un solo comentario de handoff apunta al campo. Si el nivel es High, añade la nota de que la Historia puede necesitar partirse: es un aviso, no una barrera."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Etiquetas y transición",
+  "meta": [
+   "DEMO-103",
+   "Reembolso parcial",
+   "Shift-Left QA"
+  ],
+  "phase": 3,
+  "doc": 13,
+  "cargo": "",
+  "frames": [
+   [
+    "Etiquetas",
+    "shift-left-reviewed  +  shift-left-2026-12-17"
+   ],
+   [
+    "QA Assignee",
+    "Se asigna solo si está vacío"
+   ],
+   [
+    "Transición",
+    "Backlog → Shift-Left QA → Ready For Dev"
+   ]
+  ],
+  "words": [
+   "El agente añade siempre las dos etiquetas: la fechada le dice a <code>/sprint-testing</code> si el refinamiento sigue fresco.",
+   "Fija <code>qa_assignee</code> en la primera toma de QA: lee antes de escribir y no pisa a un dueño existente, salvo un traspaso explícito y justificado.",
+   "Aplica <code>analyze</code> y <code>refined</code> y se detiene en Ready For Dev. Una Historia más avanzada recibe un aviso y ningún cambio de estado: el sprint es del PO y del Dev."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Subtarea y verificador",
+  "meta": [
+   "DEMO-120",
+   "[QA] Shift-Left Review",
+   "ACTIVE"
+  ],
+  "phase": 3,
+  "doc": 14,
+  "cargo": "",
+  "frames": [
+   [
+    "Anotaciones",
+    "Análisis largo en la subtarea · la Historia queda limpia"
+   ],
+   [
+    "Transición",
+    "complete   ·   ACTIVE → Close"
+   ],
+   [
+    "Verificador ligero",
+    "Cada línea es YES o un N/A declarado"
+   ]
+  ],
+  "words": [
+   "Las anotaciones largas van a la subtarea, para que la Historia quede limpia.",
+   "La cierra con <code>complete</code>. Si un slug no está mapeado, el agente lista las transiciones vivas, pregunta una vez y recomienda <code>jira:sync-workflows</code>; nunca se salta en silencio.",
+   "Al final corre el verificador ligero de la etapa. Un NO deja la etapa en NEEDS REVISION: se arregla o se reporta, nunca se avanza."
+  ]
+ },
+ {
+  "kind": "term",
+  "title": "Relectura",
+  "meta": [
+   "qa / backlog"
+  ],
+  "phase": 3,
+  "doc": 12,
+  "cargo": "Trazabilidad",
+  "frames": [
+   [
+    "bun run jira:sync-issues get DEMO-103 --include-comments",
+    "✓ acceptance-test-plan.md   ·   ✓ handoff comment"
+   ],
+   [
+    "bun run jira:sync-issues get DEMO-120",
+    "✓ subtask   ·   Close"
+   ]
+  ],
+  "words": [
+   "El agente vuelve a sincronizar la Historia y lee los archivos: el ATP está en el campo y el comentario apunta a él.",
+   "Comprueba también la subtarea en Close. Si el campo no existía, el cuerpo completo está en el comentario de respaldo."
+  ]
+ },
+ {
+  "kind": "edit",
+  "title": "Informe del lote",
+  "meta": [
+   ".session/shift-left-testing",
+   "2026-12-17-refunds"
+  ],
+  "phase": 3,
+  "doc": 15,
+  "cargo": "Informe",
+  "frames": [
+   [
+    "batch-report.md",
+    "# Batch report",
+    "Stories 3 · Risk H1 M2 L0",
+    "Top questions · deduped",
+    "Blockers: DATA-FEASIBILITY",
+    "3"
+   ],
+   [
+    "batch-report.md",
+    "## Recommended order",
+    "1. DEMO-103 (risk, dependency)",
+    "2. DEMO-101",
+    "Next: /sprint-testing at Ready For QA",
+    "2"
+   ]
+  ],
+  "words": [
+   "Un subagente reúne los resúmenes: una línea por Historia, la distribución de riesgo, los bloqueos de viabilidad de datos y las preguntas deduplicadas, ordenadas por cuántas Historias bloquea cada una.",
+   "Añade el orden recomendado para la planificación y el puntero a <code>/sprint-testing</code>. El informe local es la fuente autoritativa: si publicarlo falla, no aborta."
+  ]
+ },
+ {
+  "kind": "jira",
+  "title": "Comentario en la épica",
+  "meta": [
+   "DEMO-10",
+   "Épica · Reembolsos",
+   "In progress"
+  ],
+  "phase": 3,
+  "doc": 15,
+  "cargo": "Informe",
+  "frames": [
+   [
+    "Informe del lote",
+    "3 Historias · 1 riesgo alto · 2 medio"
+   ],
+   [
+    "Preguntas al PO",
+    "Deduplicadas · la primera bloquea 3 Historias"
+   ]
+  ],
+  "words": [
+   "Si todas las Historias comparten épica padre, el informe se publica como comentario ahí. Si no, se entrega en el chat al cerrar.",
+   "Nunca se publica Historia por Historia: ya tienen su comentario de handoff. El PO ve primero qué pregunta desbloquea más Historias."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Cierre de sesión",
+  "meta": [
+   "QA · Chat",
+   "Agente"
+  ],
+  "phase": 3,
+  "doc": 16,
+  "cargo": "Pie de sesión",
+  "frames": [
+   [
+    "Pie de sesión",
+    "Cierra el lote.",
+    "Skills loaded: shift-left-testing, acli · Testing levels touched: none (pre-sprint)"
+   ],
+   [
+    "Archivo",
+    "Cierra el lote.",
+    "Carpeta movida a .session/.archive/ · mem_session_summary guardado."
+   ]
+  ],
+  "words": [
+   "Antes de terminar, el agente imprime en el chat el pie de sesión: skills, MCPs y CLIs usados y los niveles de prueba, con «none» explícito donde no hubo nada. Nunca va a Jira.",
+   "Archiva la carpeta de sesión y llama a <code>mem_session_summary</code>. Las lecciones se proponen en <code>refinements.md</code>; nunca se aplican a la skill en vivo."
+  ]
+ },
+ {
+  "kind": "chat",
+  "title": "Qué viene después",
+  "meta": [
+   "QA · Chat",
+   "Agente"
+  ],
+  "phase": 3,
+  "doc": 17,
+  "cargo": "",
+  "frames": [
+   [
+    "Sprint",
+    "/sprint-testing DEMO-103",
+    "Ready For QA: acorta las fases 1 a 3 solo con el ATP publicado y las etiquetas frescas."
+   ],
+   [
+    "Casos formales",
+    "/test-documentation",
+    "Convierte outlines y criterios refinados en casos con ROI, en Xray o Jira nativo."
+   ],
+   [
+    "Automatización",
+    "/test-automation",
+    "Escribe el código de pruebas. Después, /regression-testing corre la suite."
+   ],
+   [
+    "Revisión extra",
+    "/judgment-day",
+    "Revisión adversarial opcional de un refinamiento de alto riesgo."
+   ]
+  ],
+  "words": [
+   "Cuando la Historia llega a Ready For QA, <code>/sprint-testing</code> lee las etiquetas (menos de 30 días) y el cuerpo del ATP publicado. Solo con ambos acorta su planificación; las etiquetas solas no bastan.",
+   "<code>/test-documentation</code> toma los outlines y los criterios refinados para crear casos formales y puntuar el ROI, según la modalidad del TMS.",
+   "<code>/test-automation</code> escribe el código y <code>/regression-testing</code> ejecuta la suite. Esta skill no crea casos ni código.",
+   "<code>/judgment-day</code> ofrece una revisión adversarial. Es opcional y nunca se activa sola."
+  ]
+ },
+ {
+  "kind": "quiz",
+  "title": "Repaso · Entregar",
+  "name": "Entregar",
+  "phase": 3,
+  "summary": "El agente publica el análisis en Jira, cierra la subtarea y deja el lote listo para la planificación del sprint.",
+  "questions": [
+   [
+    "Dónde se detiene la Historia?",
+    [
+     "En In Progress",
+     "En Ready For Dev",
+     "En Ready For QA"
+    ],
+    1,
+    "Comprometerla en un sprint y empezar el desarrollo es decisión del PO y del Dev."
+   ],
+   [
+    "Qué abre el atajo de /sprint-testing?",
+    [
+     "Cualquier etiqueta shift-left",
+     "El cuerpo del ATP publicado y las etiquetas frescas",
+     "La subtarea cerrada"
+    ],
+    1,
+    "Es a prueba de fallos: las etiquetas solas nunca lo abren."
+   ],
+   [
+    "Dónde se imprime el pie de sesión?",
+    [
+     "En un comentario de Jira",
+     "En el chat",
+     "En el ATR"
+    ],
+    1,
+    "Solo en el chat, nunca en Jira."
+   ]
+  ]
+ }
+],
+        phases = [["Preparar", "Contexto y lote", "El agente comprueba que puede trabajar, retoma o abre la sesión y fija la lista de Historias candidatas.", 3], ["Seleccionar", "Triage del backlog", "El agente lee cada candidata, descarta lo que no es una Historia y propone qué refinar y con qué profundidad.", 8], ["Refinar", "Criterios y esquemas", "Un subagente por Historia, una tras otra, aclara los criterios y deja un esquema de casos; tú das el OK antes de seguir.", 16], ["Entregar", "Jira e informe", "El agente publica el análisis en Jira, cierra la subtarea y deja el lote listo para la planificación del sprint.", 25]];
+      const opening = [...document.querySelectorAll('main section')].slice(0, 3);
+      const last = slides.length - 1;
+      const titles = slides.map(x => x.title);
+      const reviews = Object.fromEntries(
+        slides.map((x, i) => [i, x]).filter(([, x]) => x.kind === 'quiz')
+      );
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let page = 0,
+        step = 0;
+      const steps = slides.map(x => x.words?.length ?? x.questions.length + 1);
+      const responses = {};
+      const pad = n => String(n).padStart(2, '0');
+      titles.forEach((title, i) => {
+        const link = document.createElement('button');
+        link.dataset.page = i;
+        link.textContent = pad(i + 1) + '　' + title;
+        $('links').append(link);
+      });
+      function enter(node, dir = 1) {
+        if (!reduced.matches && node.animate) {
+          node.getAnimations().forEach(a => a.cancel());
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(' + dir * 9 + 'px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 275, easing: 'cubic-bezier(.2,.7,.25,1)' }
+          );
+        }
+      }
+      const prompts = {
+        'Claude Code': '/shift-left-testing DEMO-101,102,103',
+        Codex: '$shift-left-testing DEMO-101,102,103',
+        OpenCode: '/shift-left-testing DEMO-101,102,103',
+        Pi: '/skill:shift-left-testing DEMO-101,102,103',
+      };
+      const implicit = {
+        sentence: "Revisemos el backlog antes del sprint: refina los criterios de aceptación de las historias DEMO-101, 102 y 103",
+        via: "El agente reconoce el pedido por la descripción de la skill. /agentic-qa-onboard también deriva aquí el refinamiento pre-sprint.",
+      };
+      let mode = 0,
+        at = 0;
+      const logos = [...document.querySelectorAll('.logos button')];
+      function type(i) {
+        at = i;
+        logos.forEach((b, k) => b.setAttribute('aria-pressed', i === k));
+        $('example').textContent = mode
+          ? 'Ejemplo · cualquier agente'
+          : 'Ejemplo · ' + logos[i].querySelector('span').textContent;
+        $('typed').classList.toggle('nat', !!mode);
+        $('via').hidden = !mode;
+        $('via').textContent = implicit.via;
+        const host = logos[i].querySelector('span').textContent;
+        const text = mode ? implicit.sentence : prompts[host];
+        const run = document.createElement('span');
+        const ticket = document.createElement('bdi');
+        ticket.textContent = 'DEMO-101,102,103';
+        const cut = text.indexOf(ticket.textContent);
+        if (cut < 0) run.append(text);
+        else run.append(text.slice(0, cut), ticket, text.slice(cut + ticket.textContent.length));
+        $('typed').replaceChildren(run);
+        if (!reduced.matches && run.animate) {
+          const seq = [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }];
+          if (run.offsetHeight < parseFloat(getComputedStyle(run).lineHeight) * 1.5)
+            run.animate(seq, { duration: 1050, easing: 'steps(' + text.length + ',end)' });
+          else enter(run);
+        }
+      }
+      logos.forEach((b, i) => (b.onclick = () => type(i)));
+      [$('m-exp'), $('m-imp')].forEach((b, m) => {
+        b.onclick = () => {
+          mode = m;
+          $('m-exp').setAttribute('aria-pressed', !m);
+          $('m-imp').setAttribute('aria-pressed', !!m);
+          type(at);
+        };
+      });
+      const reader = $('reader'),
+        topic = $('topic'),
+        reading = $('reading');
+      function readTopic(idx) {
+        topic.selectedIndex = idx;
+        const source = $(topic.value);
+        reading.replaceChildren(source.content.cloneNode(true));
+        reading.querySelectorAll('thead').forEach(head => {
+          const names = Array.from(head.rows[0].cells, c => c.textContent);
+          for (const body of head.closest('table').tBodies)
+            for (const row of body.rows)
+              for (const [i, cell] of Array.from(row.cells).entries())
+                cell.dataset.column = names[i];
+        });
+        reading.scrollTop = 0;
+        $('beforeRef').disabled = idx === 0;
+        $('afterRef').disabled = idx === topic.length - 1;
+      }
+      $('details').onclick = () => {
+        const { phase, doc } = slides[page];
+        const pages = Array.from(document.querySelectorAll(`template[data-phase="${phase}"]`));
+        $('refTitle').textContent = `Detalle · ${phase + 1} · ${phases[phase][0]}`;
+        topic.replaceChildren(
+          ...pages.map((t, i) => new Option(`${i + 1}/${pages.length}　${t.dataset.label}`, t.id))
+        );
+        readTopic(
+          Math.max(
+            0,
+            pages.findIndex(t => Number(t.dataset.doc) === doc)
+          )
+        );
+        reader.showModal();
+      };
+      topic.onchange = () => readTopic(topic.selectedIndex);
+      $('beforeRef').onclick = () => readTopic(topic.selectedIndex - 1);
+      $('afterRef').onclick = () => readTopic(topic.selectedIndex + 1);
+
+      const automation = false;
+      const skill = 'Shift-left testing';
+      const icons = ["<circle cx=\"16\" cy=\"16\" r=\"13\"/><path d=\"m22 10-4 8-8 4 4-8Z\"/>", "<path d=\"M4 6h24l-9 11v9l-6 3V17Z\"/>", "<circle cx=\"14\" cy=\"14\" r=\"10\"/><path d=\"m22 22 7 7M9 14h10m-5-5v10\"/>", "<path d=\"M19 3H6v26h20V10Zm0 0v7h7M11 19l4 4 7-8\"/>"];
+      function emblem(i) {
+        return `<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85">${icons[i]}</svg>`;
+      }
+      function crumb(x) {
+        return `<div class="crumb"><button data-map="${x.phase}" aria-label="Volver al mapa · ${phases[x.phase][0]}">${emblem(x.phase)} <span>${skill}　›</span> ${x.phase + 1} · ${phases[x.phase][0]}</button> ›　${x.kind === 'quiz' ? 'Repaso' : x.title}</div>`;
+      }
+      const center = el => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      };
+      function animate(el, frames, duration, delay = 0) {
+        if (el && !reduced.matches && el.animate)
+          el.animate(frames, {
+            duration,
+            delay,
+            easing: el.matches('.pointer,.pulse')
+              ? 'linear'
+              : duration > 950
+                ? 'ease-in-out'
+                : 'cubic-bezier(.25,.72,.2,1)',
+            fill: 'backwards',
+          });
+      }
+      function mapView(x, prev) {
+        const active = page === 3 && !step ? -1 : x.phase;
+        const title = "Del backlog a <span>Ready For Dev</span>";
+        const overview = "El agente sigue esta ruta con cada lote. Se detiene en Ready For Dev: el sprint es del PO y del Dev.";
+        const stage = $('stage');
+        stage.className = 'map';
+        stage.innerHTML = `<div class="eyebrow">${active < 0 ? 'Mapa de la skill' : 'Fase ' + pad(active + 1) + ' / 04'}</div><h2>${title}</h2>
+ <div class="route">${phases
+   .map(
+     (
+       [label, topic],
+       i
+     ) => `<button data-index="${i}" class="station ${active === i ? 'here' : active < 0 ? '' : 'quiet'}" ${active === i ? 'aria-current="step"' : ''}>
+ <span class="tile">${emblem(i)}</span><span><strong><small>${pad(i + 1)}</small> ${label}</strong><span>${topic}</span></span></button>`
+   )
+   .join('')}</div>
+ <p>${active < 0 ? overview : phases[active][2]}</p>`;
+        const tiles = [...stage.querySelectorAll('.tile')];
+        const start = prev.kind === 'quiz' && prev.phase === active - 1 ? prev.phase : -1;
+        if (active < 0)
+          tiles.forEach((el, i) =>
+            animate(
+              el,
+              [
+                { opacity: 0, transform: 'translateY(16px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              780,
+              240 * i
+            )
+          );
+        else {
+          if (start >= 0) {
+            const a = center(tiles[start]),
+              b = center(tiles[active]);
+            const dot = document.createElement('i');
+            dot.className = 'pulse';
+            tiles[active].append(dot);
+            animate(
+              dot,
+              [
+                { opacity: 0, transform: `translate(${a[0] - b[0]}px,${a[1] - b[1]}px)` },
+                { opacity: 1, offset: 0.32 },
+                { opacity: 1, offset: 0.75 },
+                { opacity: 0, transform: 'none' },
+              ],
+              1380
+            );
+          }
+          animate(
+            tiles[active],
+            [
+              { transform: 'scale(.9)' },
+              { transform: 'scale(1.09)', offset: 0.65 },
+              { transform: 'none' },
+            ],
+            1160,
+            start >= 0 ? 900 : 0
+          );
+          animate(
+            stage.querySelector('p'),
+            [{ opacity: 0 }, { opacity: 1 }],
+            820,
+            start >= 0 ? 910 : 250
+          );
+        }
+      }
+      function transfer(pane, oldPane, from, to, cargo) {
+        const frame = pane.parentElement;
+        const mobile = matchMedia('(max-width:720px)').matches;
+        const h = frame.clientHeight,
+          w = frame.clientWidth;
+        const scale = mobile ? 0.425 : 0.445;
+        const fromSide = mobile
+          ? `translate(0,${-h * 0.27}px) scale(${scale})`
+          : `translate(${-w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const toSide = mobile
+          ? `translate(0,${h * 0.27}px) scale(${scale})`
+          : `translate(${w * 0.257}px,${h * 0.04}px) scale(${scale})`;
+        const bridge = document.createElement('div');
+        bridge.className = 'bridge';
+        bridge.setAttribute('aria-hidden', 'true');
+        bridge.innerHTML = `<div class="track"><strong>${from}</strong><div class="wire"><span>${cargo}</span></div><strong>${to}</strong></div>`;
+        oldPane.classList.add('outgoing');
+        oldPane.setAttribute('aria-hidden', 'true');
+        oldPane.querySelector('.pointer')?.remove();
+        frame.append(oldPane, bridge);
+        const token = bridge.querySelector('.wire span');
+        const dx = Math.max(0, (token.parentElement.clientWidth - token.offsetWidth) / 2);
+        const duration = 2840;
+        const clip = (el, frames) => el.animate(frames, { duration, easing: 'linear' });
+        clip(oldPane, [
+          { opacity: 1, transform: 'none', easing: 'ease-in-out' },
+          { opacity: 1, transform: fromSide, offset: 0.27 },
+          { opacity: 0.94, transform: fromSide, offset: 0.68 },
+          { opacity: 0, transform: fromSide, offset: 0.84 },
+          { opacity: 0 },
+        ]);
+        clip(pane, [
+          { opacity: 0, transform: toSide },
+          { opacity: 0, transform: toSide, offset: 0.16 },
+          { opacity: 0.74, transform: toSide, offset: 0.32 },
+          { opacity: 1, transform: toSide, offset: 0.74, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'none' },
+        ]);
+        clip(token, [
+          { transform: `translateX(-${dx}px)` },
+          { transform: `translateX(-${dx}px)`, offset: 0.295, easing: 'ease-in-out' },
+          { transform: `translateX(${dx}px)`, offset: 0.705 },
+          { transform: `translateX(${dx}px)` },
+        ]);
+        const route = clip(bridge, [
+          { opacity: 0 },
+          { opacity: 0, offset: 0.16 },
+          { opacity: 1, offset: 0.28 },
+          { opacity: 1, offset: 0.74 },
+          { opacity: 0, offset: 0.88 },
+          { opacity: 0 },
+        ]);
+        const clean = () => {
+          oldPane.remove();
+          bridge.remove();
+        };
+        route.finished.then(clean, clean);
+        return duration - 120;
+      }
+      reduced.addEventListener('change', () => {
+        if (reduced.matches) document.getAnimations().forEach(a => a.cancel());
+      });
+
+      const escapeText = v =>
+        v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      function highlight(line) {
+        return escapeText(line).replace(
+          /('[^']*'|"[^"]*"|\b(?:async|await|const|private|class|type|test|expect|extends|SELECT|FROM|WHERE)\b|@atc|^#.*$)/g,
+          m => `<span class="${m.match(/^['"]/) ? 'literal' : 'keyword'}">${m}</span>`
+        );
+      }
+      function screenFor(x) {
+        const { kind, frames, meta: m } = x;
+        const row = frames[step],
+          [a, b, c, d, e] = row;
+        const past = frames.slice(0, step + 1);
+        const active = i => (i === step ? 'target' : '');
+        const jira = 'Jira',
+          github = 'GitHub';
+        let app = jira,
+          route = 'Projects / DEMO',
+          view = '';
+        const sidebar = `<aside><strong><i class="diamond"></i> DEMO</strong><span>Roadmap</span><span>Backlog</span><span class="selected">Board</span><span>Reports</span><span>Issues</span></aside>`;
+        const status = v =>
+          `<span class="chip ${/FAILED|BLOCKED|NOT |STOP|503|behind/.test(v) ? 'bad' : /PASSED|CONTAINED|200|merged|Automated/.test(v) ? 'ok' : ''}">${v}</span>`;
+        switch (kind) {
+          case 'jira':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline"><b>☑　${m[0]}</b>${status(m[2] + '　⌄')}</div><h3>${m[1]}</h3>
+ ${past.map(([key, value], i) => `<div class="entry ${active(i)}"><span>${key}</span><strong>${value}</strong></div>`).join('')}</div>`;
+            break;
+          case 'issue':
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">DEMO　/　${a.startsWith('PASS') || a === 'FAILED' ? 'DEMO-42' : 'Create issue'} <b>•••</b></div><h3>${m[0]}</h3><div class="field target">${status(a)}　⌄</div><div class="field reveal">${b}</div><div class="rowline">${c} <b class="action">Vista previa</b></div></div>`;
+            break;
+          case 'xray':
+            app = a === 'Jira' ? jira : 'Xray';
+            route = 'DEMO / ' + m[0];
+            view =
+              sidebar +
+              `<div class="document"><div class="rowline">${m[0]} ${status(a)}</div><h3>${b}</h3><div class="tabs"><b>Tests</b> Activity　 History</div>
+ ${(x.frames[0][0] === 'Jira' ? [c, d] : past.map(r => r[2])).map((name, i) => `<div class="rowline testrow ${x.frames[0][0] === 'Jira' ? (i === 0 ? 'target' : '') : active(i)}"><strong>☑　${name}</strong>${x.frames[0][0] === 'Jira' ? '•••' : status(frames[i][3])}</div>`).join('')}</div>`;
+            break;
+          case 'board':
+            route = 'DEMO / ' + m[0];
+            view = `<div class="document"><div class="rowline"><h3>${m[1]}</h3>${status(a)}</div>
+ <div class="kanban">${(x.cols || ['TO DO', 'IN QA', 'DONE'])
+   .map((topic, i) => {
+     return `<div><small>${topic}</small>${row
+       .slice(1)
+       .map((owner, j) =>
+         (x.still || x.phase === 0 ? i === j : Math.min(j, step) === i)
+           ? `<div class="ticket ${j === step ? 'target' : ''}" data-id="${j}"><strong>${(x.tix || ['Profile', 'Orders', 'Billing'])[j]}</strong><div class="rowline">DEMO-${(x.base || 42) + j}<b>${owner}</b></div></div>`
+           : ''
+       )
+       .join('')}</div>`;
+   })
+   .join('')}</div></div>`;
+            break;
+          case 'gh':
+            app = github;
+            route = 'demo / product';
+            view = `<div class="document"><div class="tabs">〈 〉 Code　 ◉ Issues <b>⑂ Pull requests</b></div>
+ <h3>${m[0]} <span>#${m[1]}</span></h3>
+ <div class="rowline">${status(a)} <small>${automation ? 'Git' : 'Deployments'}　⌄</small></div>
+ <div class="compare"><div><small>${automation ? 'Head' : 'Merge'}</small><code>${b}</code></div><span></span><b>${d === 'behind' ? '←' : d === 'unknown' ? '?' : '→'}</b><span></span><div><small>${automation ? 'Base' : 'Staging'}</small><code class="target">${c}</code></div></div>
+ <div class="rowline reveal">${e} ${status(d)}</div></div>`;
+            break;
+          case 'diff':
+            app = 'VS Code';
+            route = 'demo / tests / profile';
+            view = `<div class="document"><div class="tabs">⑂　Source Control <b>Changes</b></div><h3>${m[1]}</h3>
+ <div class="diffbox"><strong>⌄　${m[0]}</strong>${past
+   .map(([line], i) => {
+     const minus = i === 0 && frames.length === 3;
+     return `<div class="line ${minus ? 'minus' : 'plus'} ${active(i)}"><span>${i + 32} ${minus ? '−' : '+'}</span><code>${highlight(line)}</code></div>`;
+   })
+   .join('')}</div><div class="comment reveal"><b>QA</b>　${b}</div></div>`;
+            break;
+          case 'edit': {
+            app = 'VS Code';
+            route = m[0];
+            const files = [...new Set(frames.map(f => f[0]))];
+            view = `<aside class="explorer"><small>EXPLORER</small><strong>⌄　${m[1]}</strong>${files.map(f => `<span class="${a === f ? 'selected' : ''}">${f}</span>`).join('')}</aside>
+ <div class="editor"><div class="filename"><b>${a.endsWith('ts') ? 'TS' : '≡'}</b>　${a}　 ×</div><div class="filepath">${m[1]}　›　${a}</div>
+ ${row
+   .slice(1, -1)
+   .map(
+     (line, i) =>
+       `<div class="line ${i + 1 === Number(row.at(-1)) ? 'target' : ''}"><span>${i + 1}</span><code>${highlight(line)}</code></div>`
+   )
+   .join('')}
+ <div class="statusbar">⑂　qa　　 Ln ${row.at(-1)}　 UTF-8　 ${a.split('.').pop().toUpperCase()}</div></div>`;
+            break;
+          }
+          case 'term':
+            app = 'Terminal';
+            route = m[0];
+            view = `<div class="shell">${past.map(([cmd, out], i) => `<div class="${active(i)}"><code><b>${/^(bun |curl |ls |acli )/.test(cmd) ? '❯' : '•'}</b> ${escapeText(cmd)}</code><code class="output ${/✕|403/.test(out) ? 'warn' : ''}">${escapeText(out)}</code></div>`).join('')}<b>❯　▍</b></div>`;
+            break;
+          case 'chat':
+            app = m[0];
+            route = a;
+            view = `<div class="thread"><div class="bubble target">${b}</div><div class="reply reveal"><b>✦　${m[1]}</b>${c}</div><div class="composer">＋　Mensaje <b>↑</b></div></div>`;
+            break;
+          case 'db':
+            app = 'DBHub';
+            route = 'staging / public';
+            view = `<aside><strong>▱　public</strong><span>users</span><span class="selected">${m[0]}</span><span>orders</span></aside><div class="document"><div class="rowline">Query.sql <b class="action target">▷ Run</b></div><code class="query">${highlight('SELECT id, state FROM items WHERE id = 42')}</code>
+ <table><thead><tr><th>id</th><th>state</th></tr></thead><tbody><tr><td>42</td><td class="reveal">${a}</td></tr></tbody></table><small>1 row　·　${b}</small></div>`;
+            break;
+          case 'form':
+          case 'save':
+          case 'web': {
+            app = 'Navegador';
+            route = 'app.example.test' + (kind === 'web' ? b : '/' + m[0]);
+            const valid = m[2] === '3' ? +a >= 3 : +a <= 10;
+            const body =
+              kind === 'web'
+                ? `<h3 class="target">${a}</h3><div class="reveal">${d}</div>`
+                : kind === 'save'
+                  ? `<strong>${a}</strong><div class="field ${step === 2 ? 'reveal bad' : ''}">${step === 2 ? 'Vacío' : b}</div><b class="action target">${c}</b>`
+                  : `<strong>${m[1]}</strong><div class="field target">${m[2] === '3' ? 'Aria'.slice(0, +a) : a}<small>${m[2] === '3' ? a + ' / 3 min' : ' / 10 max'}</small></div><strong class="reveal ${valid ? 'ok' : 'bad'}">${valid ? '✓' : '×'}　${b}</strong>`;
+            view = `<div class="browser"><div class="rowline"><strong>◈　Demo</strong><span>${kind === 'save' ? 'DEMO-42　' : ''}☰</span></div><div class="formbody">${body}</div>
+ ${kind === 'form' ? '' : `<div class="network"><div class="tabs">Elements　 Console <b>Network</b></div><div class="rowline reveal"><code>${kind === 'save' ? (step === 2 ? 'GET /profile' : 'PATCH /profile') : 'GET ' + b}</code> ${status(kind === 'save' ? (step ? d : 'pending') : c)}</div></div>`}</div>`;
+            break;
+          }
+        }
+        return `<div class="pane app-${kind}"><div class="titlebar"><i></i><strong>${app}</strong><span>${route}</span><small>Ejemplo</small></div><div class="workspace">${view}</div></div>`;
+      }
+      function operate(stage, origin, oldCards, delay) {
+        const el = stage.querySelector('.target');
+        if (!el) return;
+        const cmd = el.querySelector('.shell code');
+        if (cmd) {
+          animate(
+            cmd,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1310,
+            delay
+          );
+          animate(el.querySelector('.output'), [{ opacity: 0 }, { opacity: 1 }], 610, delay + 1220);
+          return;
+        }
+        stage.querySelectorAll('.ticket').forEach(card => {
+          const prev = oldCards[card.dataset.id];
+          if (!prev) return;
+          const [x, y] = center(card);
+          animate(
+            card,
+            [{ transform: `translate(${prev[0] - x}px,${prev[1] - y}px)` }, { transform: 'none' }],
+            1250
+          );
+        });
+        const [x, y] = center(el);
+        const code = stage.querySelector('.line.target code');
+        if (code)
+          animate(
+            code,
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            1060,
+            delay + 575
+          );
+        const rail = stage.querySelectorAll('.compare span');
+        rail.forEach((line, i) =>
+          animate(line, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 720, delay + i * 550)
+        );
+        const selected = stage.querySelector('.editor');
+        if (selected && origin)
+          animate(
+            stage.querySelector('.line.target'),
+            [
+              { transform: 'translateY(' + (origin[1] - y) + 'px)', opacity: 0 },
+              { transform: 'none', opacity: 1 },
+            ],
+            1010
+          );
+        const dx = origin && Math.abs(origin[0] - x) > 30 ? origin[0] - x : 65;
+        const dy = origin && Math.abs(origin[1] - y) > 18 ? origin[1] - y : 47;
+        const pointer = document.createElement('div');
+        pointer.className = 'pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML =
+          '<svg viewBox="0 0 24 24"><path d="M2 2l7 19 3-9 9-3Z" fill="currentColor" stroke="var(--sky)" stroke-width="1.5"/></svg><b>Agente</b>';
+        el.append(pointer);
+        animate(
+          pointer,
+          [
+            { opacity: 0, transform: `translate(${dx}px,${dy}px)` },
+            { opacity: 1, offset: 0.2 },
+            { opacity: 1, transform: 'none', offset: 0.5 },
+            { transform: 'scale(.8)', offset: 0.58 },
+            { opacity: 1, transform: 'none', offset: 0.75 },
+            { opacity: 0, transform: 'none' },
+          ],
+          1810,
+          delay
+        );
+        animate(
+          el,
+          [
+            { boxShadow: 'inset 0 0 0 2px var(--ink)' },
+            { boxShadow: 'inset 0 0 0 2px transparent' },
+          ],
+          915,
+          delay + 930
+        );
+        stage.querySelectorAll('.reveal,.entry.target strong').forEach(item =>
+          animate(
+            item,
+            [
+              { opacity: 0, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            775,
+            delay + 957
+          )
+        );
+      }
+
+      function quiz() {
+        const review = reviews[page];
+        const checks = review.questions;
+        const answers = (responses[page] ??= []);
+        const q = checks[step];
+        $('choices').replaceChildren();
+        const title = 'Repaso ' + (Object.keys(reviews).indexOf(String(page)) + 1) + ' · ';
+        if (!q) {
+          const points = answers.filter((a, i) => a === checks[i][2]).length;
+          $('quizTitle').textContent = title + review.name;
+          $('prompt').textContent = points + ' / ' + checks.length + ' respuestas correctas';
+          $('why').textContent = review.summary;
+          const retry = document.createElement('button');
+          retry.textContent = '↻　Repetir el repaso';
+          retry.onclick = () => {
+            responses[page] = [];
+            go(page, 0);
+          };
+          $('choices').append(retry);
+          return;
+        }
+        $('quizTitle').textContent = title + (step + 1) + ' / ' + checks.length;
+        $('prompt').textContent = q[0];
+        function feedback() {
+          const chosen = answers[step],
+            key = q[2];
+          $('why').textContent =
+            chosen === undefined
+              ? 'Elige una respuesta para continuar.'
+              : (chosen === key ? 'Correcto. ' : 'Respuesta incorrecta. ') + q[3];
+          if (chosen === undefined) return;
+          [...$('choices').children].forEach((b, i) => {
+            b.setAttribute('aria-disabled', 'true');
+            if (i === key || i === chosen) {
+              b.className = i === key ? 'right' : 'wrong';
+              b.firstChild.textContent = i === key ? '✓' : '×';
+            }
+          });
+        }
+        q[1].forEach((choice, i) => {
+          const b = document.createElement('button');
+          const mark = document.createElement('i');
+          mark.textContent = String.fromCharCode(65 + i);
+          b.append(mark, choice);
+          b.onclick = () => {
+            if (answers[step] !== undefined) return;
+            answers[step] = i;
+            feedback();
+            $('next').disabled = false;
+          };
+          $('choices').append(b);
+        });
+        feedback();
+      }
+      document.querySelector('main').addEventListener('click', e => {
+        const item = e.target.closest('[data-index],[data-map]');
+        if (!item) return;
+        const i = Number(item.dataset.index ?? item.dataset.map);
+        const n = phases[i][3];
+        if (item.hasAttribute('data-index') && page === n && (i || step)) next();
+        else go(n, i ? 0 : 1);
+      });
+      function go(n, s) {
+        const prev = slides[page],
+          x = slides[n];
+        const changed = n !== page,
+          dir = Math.sign(changed ? n - page : s - step);
+        const stage = $('stage');
+        const oldPage = page;
+        const oldPane = stage.querySelector('.viewport > .pane');
+        if (oldPane) oldPane.getAnimations({ subtree: true }).forEach(a => a.cancel());
+        $('details').hidden = x.kind === 'open';
+        const origin = center(stage.querySelector('.here .tile, .target'));
+        const oldCards = [...stage.querySelectorAll('.ticket')].map(center);
+        page = n;
+        step = s;
+        const node = opening[n] ?? (reviews[n] ? $('quiz') : stage);
+        for (const el of [...opening, stage, $('quiz')]) el.hidden = el !== node;
+        if (node !== stage) stage.replaceChildren();
+        node.dataset.step = s;
+        if (changed || reviews[n]) window.scrollTo(0, 0);
+        if (reviews[n]) {
+          $('quizCrumb').innerHTML = crumb(x);
+          quiz();
+          $('prompt').focus({ preventScroll: true });
+          enter(node, dir);
+        } else if (x.kind === 'map') {
+          mapView(x, prev);
+        } else if (x.kind === 'open') {
+          const caption = node.querySelector('.caption');
+          if (n) caption.innerHTML = x.words[s];
+          if (n === 2 && s === 0 && document.activeElement === $('browse'))
+            $('next').focus({ preventScroll: true });
+          if (n === 2)
+            node.querySelectorAll('.tree div').forEach((el, i) => {
+              el.classList.toggle('focus', i === s + 1);
+              el.classList.toggle('pending', i > s + 1);
+              if (i === s + 1 && dir) enter(el, dir);
+            });
+          if (dir) enter(changed ? node : caption, dir);
+        } else {
+          stage.className = 'drill';
+          stage.innerHTML =
+            crumb(x) +
+            '<div class="viewport">' +
+            screenFor(x) +
+            '</div>' +
+            `<p class="caption">${x.words[s]}</p>`;
+          const pane = stage.querySelector('.pane');
+          const from = oldPane?.querySelector('.titlebar strong').textContent;
+          const to = pane.querySelector('.titlebar strong').textContent;
+          const hop = from && from !== to && (Math.abs(n - oldPage) === 1 || !changed);
+          const cargo = (dir < 0 ? prev : x).cargo || x.meta[0];
+          let delay = 0;
+          if (hop) {
+            const path = from + ' → ' + to + ' · ' + cargo;
+            pane.setAttribute('aria-label', path);
+            pane.setAttribute('role', 'group');
+            if (reduced.matches) pane.querySelector('.titlebar span').textContent = path;
+            else delay = transfer(pane, oldPane, from, to, cargo);
+          } else if (prev.kind === 'map' && origin) {
+            const [cx, cy] = center(pane);
+            animate(
+              pane,
+              [
+                {
+                  opacity: 0.14,
+                  transform: `translate(${origin[0] - cx}px,${origin[1] - cy}px) scale(.11)`,
+                },
+                { opacity: 1, transform: 'none' },
+              ],
+              1320
+            );
+            delay = 1000;
+          } else if (changed) enter(pane, dir);
+          animate(
+            stage.querySelector('p'),
+            [
+              { opacity: 0, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            560,
+            Math.max(0, delay - 410)
+          );
+          if (!reduced.matches)
+            operate(pane, changed ? null : origin, changed ? [] : oldCards, delay);
+        }
+        $('back').disabled = n === 0;
+        const end = n === last && s === steps[n] - 1;
+        $('next').disabled = !!reviews[n] && s < steps[n] - 1 && responses[n][s] === undefined;
+        const label = end
+          ? 'Al inicio'
+          : reviews[n + 1] && s === steps[n] - 1
+            ? 'Repaso'
+            : 'Siguiente';
+        $('next').innerHTML = label + ' <span aria-hidden="true">' + (end ? '↻' : '→') + '</span>';
+        $('sample').textContent = '/shift-left-testing　·　' + pad(n + 1) + ' / ' + slides.length;
+        $('meter').style.setProperty('--n', (n + (s + 1) / steps[n]) / slides.length);
+        $('meter').setAttribute('aria-valuenow', n + 1);
+        $('meter').setAttribute('aria-valuetext', titles[n] + ' · ' + (s + 1) + ' / ' + steps[n]);
+        [...$('links').children].forEach((el, i) => {
+          if (n === i) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        });
+        $('announce').textContent =
+          titles[n] +
+          ', ' +
+          (n + 1) +
+          ' / ' +
+          slides.length +
+          '. ' +
+          (reviews[n] ? $('prompt').textContent : node.querySelector('p').textContent);
+      }
+      function next() {
+        if ($('next').disabled) return;
+        if (step + 1 < steps[page]) go(page, step + 1);
+        else if (page === last) {
+          for (const k in responses) delete responses[k];
+          go(0, 0);
+          type(0);
+        } else go(page + 1, 0);
+      }
+      function back() {
+        if (step) go(page, step - 1);
+        else if (page) {
+          const i = page - 1;
+          go(i, reviews[i] ? Math.min(responses[i]?.length || 0, steps[i] - 1) : steps[i] - 1);
+        }
+      }
+      $('demo').onclick = next;
+      $('next').onclick = next;
+      $('back').onclick = back;
+      const outline = document.querySelector('dialog');
+      $('contents').onclick = () => {
+        outline.showModal();
+        $('links').children[page].focus();
+      };
+      $('close').onclick = () => outline.close();
+      $('browse').onclick = () => $('files').showModal();
+      $('dismiss').onclick = () => $('files').close();
+      $('links').onclick = e => {
+        const link = e.target.closest('button');
+        if (link) {
+          outline.close();
+          go(Number(link.dataset.page), 0);
+        }
+      };
+      $('theme').onclick = () => document.body.classList.toggle('light');
+      addEventListener('keydown', e => {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (
+          e.key === 'ArrowRight' ||
+          e.key === 'PageDown' ||
+          (e.key === ' ' && !e.target.closest('button'))
+        ) {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          back();
+        }
+        if (e.key === 'Home') {
+          e.preventDefault();
+          go(0, 0);
+        }
+        if (e.key === 'End') {
+          e.preventDefault();
+          go(last, 0);
+        }
+        if (e.key === 't') $('theme').click();
+      });
+      go(0, 0);
+      type(0);
+    </script>
+  </body>
+</html>
